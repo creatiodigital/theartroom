@@ -153,6 +153,15 @@ Add a "Built" note per step at the bottom of this file. Open points go in a **Qu
   admin, so the email links to **Artists** (`/admin/users?type=artists`) and the artist's public page. Nothing stored; a
   failed send shows an error and keeps the text. Empty box: silent until Send. `[2 working days]` left visible.
   Spec `e2e/studio-message.spec.ts`.
+- **S3** (2026-11-30): `/dashboard/how-it-works` (`src/components/dashboard/HowItWorks/`), static, with the S4 box. Copy
+  as the board except where the code won: step 5 "Your earnings are sent to your bank" (no "via Stripe": payouts are
+  manual bank transfers today, `paid_manual`; Connect is kept for later); Limited editions "If an order is cancelled
+  before its print is made, that number goes back on sale" (from production start a number is never released,
+  `stageAllowsEditionRelease`); no agreement date or document is stored, so "Your agreement" drops `[SIGNED DATE]` and
+  the **Read your agreement** button and reads "Everything on this page is part of your agreement with us." + the
+  promise. The 14-day wait is the admin's payout step (docs/order-lifecycle-flows.md), not enforced in code. The
+  board's own box copy ("Your question", "We'll answer at") follows S4's single component. Icons (Phosphor): Coins,
+  Package, "No.", ArrowsClockwise, ShieldCheck, Diamond.
 
 ## Questions
 
@@ -160,3 +169,5 @@ Add a "Built" note per step at the bottom of this file. Open points go in a **Qu
   date until the replacement arrives (the reprint clears `shippedAt`), so it leaves Print sales until then and comes back
   with the new date. Fine, or should it keep the first delivery date? (Keeping it needs the first "Marked delivered" event,
   no migration.)
+- **Q2 (S3) Agreement.** When the signed agreement (date or PDF) is stored per artist, the date and **Read your
+  agreement** come back. Where will it live? (A column or a file per artist = a migration: ask first.)
