@@ -1,11 +1,14 @@
 import { test, expect, type APIRequestContext } from '@playwright/test'
 
 import { ADMIN_EMAIL_TO } from '@/lib/emails/recipients'
+import prisma from '@/lib/prisma'
 import { buildStudioMessageEmail } from '@/lib/emails/studioMessageAdminNotification'
 import {
   STUDIO_MESSAGE_MAX_LENGTH,
   validateStudioMessage,
 } from '@/lib/studioMessage/validateStudioMessage'
+
+import { getArtistCredentials } from './auth-helpers'
 
 /**
  * The studio's "Send us a message" (docs/artist-sales/README.md, S4): the rule and the email in
@@ -67,6 +70,15 @@ test.describe('the email to the gallery', () => {
     expect(email.html).not.toContain('<b>there</b>')
   })
 
+  test('escapes the artist’s name in the heading', () => {
+    const email = buildStudioMessageEmail({
+      ...args,
+      artist: { ...args.artist, name: 'Ana <i>&</i> Bo' },
+    })
+    expect(email.html).toContain('Message from Ana &lt;i&gt;&amp;&lt;/i&gt; Bo')
+    expect(email.html).not.toContain('<i>&</i>')
+  })
+
   test('says when an admin sent it as the artist; a name never breaks the subject line', () => {
     const email = buildStudioMessageEmail({
       ...args,
@@ -89,6 +101,29 @@ test.describe('POST /api/studio/message', () => {
 
   test.describe('as an artist', () => {
     test.use({ storageState: 'e2e/.auth/artist.json' })
+
+    // A fresh limit for the e2e artist, so runs close together never meet a 429 from earlier ones.
+    test.beforeAll(async () => {
+      const artist = await prisma.user.findUnique({
+        where: { email: getArtistCredentials().email },
+        select: { id: true },
+      })
+      if (!artist) throw new Error('The e2e artist is not in the database.')
+      await prisma.rateLimit.deleteMany({
+        where: { key: { in: [`studio-message:${artist.id}`, `studio-message-day:${artist.id}`] } },
+      })
+    })
+
+    test('a message that can’t be sent never uses up the limit; too long says so', async ({
+      request,
+    }) => {
+      for (let i = 0; i < 6; i++) expect((await post(request, { message: ' ' })).status()).toBe(400)
+      const long = await post(request, { message: 'a'.repeat(STUDIO_MESSAGE_MAX_LENGTH + 1) })
+      expect(long.status()).toBe(400)
+      expect(await long.json()).toEqual({
+        error: `Your message is too long. Please keep it under ${STUDIO_MESSAGE_MAX_LENGTH.toLocaleString('en-US')} characters.`,
+      })
+    })
 
     test('refuses another site, a form post and an empty message', async ({ request }) => {
       expect(

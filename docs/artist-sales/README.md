@@ -134,11 +134,13 @@ Add a "Built" note per step at the bottom of this file. Open points go in a **Qu
 ## Built
 
 - **S1** (2026-11-30): `/dashboard/sales`. Query `src/lib/artistSales/listArtistSales.ts` (explicit selects, no buyer field;
-  "Delivered" = `PrintOrder.shippedAt`, which markDelivered stamps and a reprint clears; a manual payout's null
-  `transferStatus` counts as paid). View helpers `salesView.ts` (year, months, per-currency totals, CSV), action
+  every payout action requires the order delivered, so a paid line was delivered; "Delivered" = the FIRST "Marked
+  delivered" event, else `PrintOrder.shippedAt`, else the payout date, so a line in a replacement reprint stays with its
+  first date; manual payouts are `paid_manual`, older rows may have no status, only `reversed` is dropped). View helpers `salesView.ts` (year, months, per-currency totals, CSV), action
   `src/app/dashboard/sales/actions.ts`, page `src/components/dashboard/Sales/`. Title uses the studio's page header (sans),
   not the board's serif: the greeting stays the studio's only serif heading. The year list always holds the current year;
-  a year with no sales says "No prints sold in {year}". CSV = the rows of the chosen year. Spec `e2e/artist-sales.spec.ts`.
+  a year with no sales says "No prints sold in {year}". CSV = the rows of the chosen year, with a UTF-8 BOM (Excel keeps
+  accents). Spec `e2e/artist-sales.spec.ts`.
 - **S2** (2026-11-30): menu **Sales** (Phosphor Receipt) between Profile and Payouts, **How it works** (Question) first in
   the foot above the artist's name (`studioNav.ts`, `StudioMenuBody.tsx`). Home: four cards Artworks, Sales, Profile,
   Payouts; the Sales card reads the same `getMySales` action (rows filed under the user they were read for, so an
@@ -147,11 +149,12 @@ Add a "Built" note per step at the bottom of this file. Open points go in a **Qu
   `e2e/studio-shell.spec.ts` checks the Sales item.
 - **S4** (2026-11-30): `StudioMessageBox` (`src/components/dashboard/StudioMessageBox/`), on the home under My
   exhibitions; shown only when the effective user is an artist. `POST /api/studio/message`: same origin, JSON, size cap,
-  5 per 10 minutes and 30 a day per artist, artists only (an admin in their own studio gets 403; impersonating, it sends
+  5 per 10 minutes and 30 a day per artist, counted only for a message that passed validation, artists only (an admin in their own studio gets 403; impersonating, it sends
   as the artist with a "Sent by {admin}" line). Email `src/lib/emails/studioMessageAdminNotification.ts` to the gallery
   address, Reply-To = the artist, subject "Message from {name}" (one sanitized line). No page per artist exists in the
   admin, so the email links to **Artists** (`/admin/users?type=artists`) and the artist's public page. Nothing stored; a
-  failed send shows an error and keeps the text. Empty box: silent until Send. `[2 working days]` left visible.
+  failed send shows an error and keeps the text. Empty box: silent until Send. The box caps the text at 5,000
+  characters; a longer one (pasted, scripted) gets "Your message is too long…". `[2 working days]` left visible.
   Spec `e2e/studio-message.spec.ts`.
 - **S3** (2026-11-30): `/dashboard/how-it-works` (`src/components/dashboard/HowItWorks/`), static, with the S4 box. Copy
   as the board except where the code won: step 5 "Your earnings are sent to your bank" (no "via Stripe": payouts are
@@ -165,9 +168,14 @@ Add a "Built" note per step at the bottom of this file. Open points go in a **Qu
 
 ## Questions
 
-- **Q1 (S1) Reprint after payout.** A line already paid whose order is sent for a replacement reprint has no delivery
-  date until the replacement arrives (the reprint clears `shippedAt`), so it leaves Print sales until then and comes back
-  with the new date. Fine, or should it keep the first delivery date? (Keeping it needs the first "Marked delivered" event,
-  no migration.)
+- **Q1 (S1) Reprint after payout. Resolved 2026-11-30 (final review):** a paid line keeps showing during and after a
+  replacement reprint, with its first delivery date (the reprint keeps the payout; otherwise a paid sale vanished, for
+  good if the replacement was then cancelled).
 - **Q2 (S3) Agreement.** When the signed agreement (date or PDF) is stored per artist, the date and **Read your
   agreement** come back. Where will it live? (A column or a file per artist = a migration: ask first.)
+- **Q3 (final review) Open-edition lines of several prints.** A cart line can hold 3 copies of an open edition: the row
+  reads "Open edition · €318.00" with no count (the cards do count 3), and the CSV has no Quantity column (not in the
+  spec's list). Show "Open edition · 3 prints" and add a Quantity column?
+- **Q4 (final review) "Your agreement" wording.** With no stored date, S3 says "Everything on this page is part of your
+  agreement with us." That makes the page contractual (the 14-day wait included, which is the admin's step, not code).
+  Keep it, or drop the sentence and keep only the promise?

@@ -14,8 +14,8 @@ import {
  * "Have a question? Send us a message." (docs/artist-sales/README.md, S4). Signed-in artists only;
  * under impersonation it sends as the artist and the email says who sent it. Emails the gallery
  * with Reply-To = the artist; nothing is stored. Safeguards as /api/feedback: same origin (403),
- * JSON (415), a size cap (413), a per-artist limit (429); the message is never in a log, an error
- * or a header.
+ * JSON (415), a size cap (413), a per-artist limit (429) counted after validation; the message is
+ * never in a log, an error or a header.
  */
 
 const BODY_LIMIT = STUDIO_MESSAGE_MAX_LENGTH * 4 + 1024
@@ -46,7 +46,19 @@ export async function POST(request: NextRequest) {
     if (!artist || artist.userType !== 'artist') return json({ error: 'Forbidden' }, 403)
     if (!artist.email) return json({ error: 'There is no email on your account to reply to.' }, 409)
 
-    // Per artist (impersonating admins count against the artist they are viewing as).
+    const raw = await request.text()
+    if (raw.length > BODY_LIMIT) return invalid(413)
+    let body: unknown
+    try {
+      body = JSON.parse(raw)
+    } catch {
+      return invalid(400)
+    }
+    const result = validateStudioMessage(body)
+    if (!result.ok) return json({ error: result.error }, result.status)
+
+    // Per artist (impersonating admins count against the artist they are viewing as), and only a
+    // message that can be sent counts: a refused one never uses up the artist's tries.
     const tooMany = () => json({ error: 'Too many messages. Please try again later.' }, 429)
     const perTen = await rateLimit({
       name: 'studio-message',
@@ -62,17 +74,6 @@ export async function POST(request: NextRequest) {
       windowSeconds: DAY,
     })
     if (!perDay.success) return tooMany()
-
-    const raw = await request.text()
-    if (raw.length > BODY_LIMIT) return invalid(413)
-    let body: unknown
-    try {
-      body = JSON.parse(raw)
-    } catch {
-      return invalid(400)
-    }
-    const result = validateStudioMessage(body)
-    if (!result.ok) return invalid(result.status)
 
     const sent = await sendStudioMessageEmail({
       message: result.message,

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { listArtistSales, type ArtistSaleRow } from '@/lib/artistSales/listArtistSales'
+import { salesToCsv } from '@/lib/artistSales/salesView'
 import prisma from '@/lib/prisma'
 
 import { getArtistCredentials } from './auth-helpers'
@@ -11,7 +12,7 @@ import { getArtistCredentials } from './auth-helpers'
  * throwaway second artist, then removed.
  *
  * Shown: the artist's own print lines that were delivered and paid. Never shown: other artists'
- * lines, unpaid / reversed / refunded / undelivered lines, off-platform copies, unique pieces, and
+ * lines, unpaid / reversed / refunded lines, off-platform copies, unique pieces, and
  * nothing about the buyer.
  */
 
@@ -30,7 +31,8 @@ const EARNED = {
   unpaid: 1111,
   reversed: 2222,
   refunded: 3333,
-  undelivered: 4444,
+  reprinting: 4444,
+  redelivered: 6666,
   legacyReversed: 5555,
   gift: 5000,
   unique: 70000,
@@ -215,19 +217,37 @@ async function seedSales(): Promise<void> {
     transferStatus: 'reversed',
   })
 
-  // Refunded, and not delivered (shipped only): never listed, even with a payout stamped.
+  // Refunded: never listed, even with a payout stamped.
   const refunded = await order({
     paymentStatus: 'refunded',
     fulfillmentStatus: 'Complete',
     shippedAt: deliveredAt,
   })
   await item(refunded, seed.artworkIds.open, artistA.id, EARNED.refunded, paid)
-  const shipped = await order({
+
+  // Paid, then sent for a replacement reprint (reorderForReprint clears shippedAt and keeps the
+  // payout): the sale stands, with its first delivery date (the "Marked delivered" event).
+  const delivered1 = (orderId: string, at: Date) =>
+    prisma.printOrderEvent.create({
+      data: { orderId, at, kind: 'admin_action', actor: 'admin:e2e', message: 'Marked delivered' },
+    })
+  const reprinting = await order({
     paymentStatus: 'succeeded',
-    fulfillmentStatus: 'Shipped',
+    fulfillmentStatus: null,
     shippedAt: null,
   })
-  await item(shipped, seed.artworkIds.open, artistA.id, EARNED.undelivered, paid)
+  await delivered1(reprinting, deliveredAt)
+  await item(reprinting, seed.artworkIds.open, artistA.id, EARNED.reprinting, paid)
+  // ...and once the replacement has arrived (a second delivery, later): still the first date.
+  const later = new Date(paidAt.getTime() + 2 * DAY)
+  const redelivered = await order({
+    paymentStatus: 'succeeded',
+    fulfillmentStatus: 'Complete',
+    shippedAt: later,
+  })
+  await delivered1(redelivered, deliveredAt)
+  await delivered1(redelivered, later)
+  await item(redelivered, seed.artworkIds.open, artistA.id, EARNED.redelivered, paid)
 
   // Legacy single-print orders: the payout on the order itself.
   await order({
@@ -330,6 +350,8 @@ test.describe('listArtistSales', () => {
     const rows = seededRows(await listArtistSales(seed.artistAId))
 
     expect(rows.map((r) => r.earnedCents).sort((a, b) => a - b)).toEqual([
+      EARNED.reprinting,
+      EARNED.redelivered,
       EARNED.manual,
       EARNED.legacy,
       EARNED.open,
@@ -396,6 +418,12 @@ test.describe('listArtistSales', () => {
   })
 })
 
+test.describe('salesToCsv', () => {
+  test('starts with a UTF-8 BOM, so Excel keeps accented titles', () => {
+    expect(salesToCsv([]).charCodeAt(0)).toBe(0xfeff)
+  })
+})
+
 test.describe('the Print sales page', () => {
   test.describe('as the artist', () => {
     test.use({ storageState: 'e2e/.auth/artist.json' })
@@ -405,7 +433,7 @@ test.describe('the Print sales page', () => {
       await page.getByRole('combobox', { name: 'Year' }).selectOption('all')
       const sales = page.getByRole('region', { name: 'Sales, all years' })
       await expect(sales.getByRole('link', { name: TITLES.limited })).toHaveCount(1)
-      await expect(sales.getByRole('link', { name: TITLES.open })).toHaveCount(3)
+      await expect(sales.getByRole('link', { name: TITLES.open })).toHaveCount(5)
       await expect(
         sales.getByText('No. 29, 30 of 50', { exact: true }).filter({ visible: true }),
       ).toBeVisible()

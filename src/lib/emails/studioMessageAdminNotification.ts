@@ -74,7 +74,7 @@ export function buildStudioMessageEmail(args: StudioMessageArgs): StudioMessageE
   ]
 
   const body =
-    emailHeading(`Message from ${name}`) +
+    emailHeading(escapeHtml(`Message from ${name}`)) +
     emailDetailRows(rows) +
     emailDivider() +
     emailEyebrow('Message') +

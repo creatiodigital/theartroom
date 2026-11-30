@@ -6,10 +6,12 @@ import prisma from '@/lib/prisma'
  *
  * - Prints only: shop orders. Off-platform copies (gifts, artist copies, test prints) and unique
  *   pieces live in their own tables and never reach this query.
- * - Finished only: a payout stamped (`paidOutAt`), not reversed, on an order that wasn't refunded
- *   and was delivered. "Delivered" is `PrintOrder.shippedAt`: markDelivered stamps it (the column
- *   name is historical, it is the payout clock's start) and a reprint clears it until the
- *   replacement arrives.
+ * - Finished only: a payout stamped (`paidOutAt`), not reversed, on an order that wasn't refunded.
+ *   Every payout action requires the order delivered (stage Complete), so a paid line was
+ *   delivered. Its date is the FIRST delivery: the earliest "Marked delivered" event (markDelivered;
+ *   the event log is append-only), else `PrintOrder.shippedAt` (which markDelivered also stamps),
+ *   else the payout. A replacement reprint clears `shippedAt` and keeps the payout: the sale
+ *   stands, so it stays listed with its first date.
  * - Never the buyer: every relation is read with an explicit `select`, so no buyer field is ever
  *   in the result, not even in memory.
  *
@@ -44,9 +46,20 @@ const EDITION_NUMBER = {
   select: { number: true, variant: { select: { name: true, editionSize: true } } },
 } as const
 
+/** The first "Marked delivered" (advanceStage's log for markDelivered): its time only. */
+const FIRST_DELIVERY = {
+  where: { kind: 'admin_action', message: 'Marked delivered' },
+  orderBy: { at: 'asc' },
+  take: 1,
+  select: { at: true },
+} as const
+
 type EditionNumberRead = { number: number; variant: { name: string; editionSize: number } }
 
-/** A payout that went out and stayed out. A manual payout has no transfer status (null). */
+/**
+ * A payout that went out and stayed out: Stripe ('paid'), by hand ('paid_manual') or an older row
+ * with no status. Prisma's `not` drops NULLs, hence the OR.
+ */
 const PAID = {
   paidOutAt: { not: null },
   OR: [{ transferStatus: null }, { transferStatus: { not: 'reversed' } }],
@@ -64,20 +77,25 @@ function editionOf(numbers: EditionNumberRead[]): ArtistSaleEdition {
   }
 }
 
+/** ISO: the first delivery, else the stamped one, else the payout (never later than it). */
+function deliveredOn(events: { at: Date }[], shippedAt: Date | null, paidOutAt: Date): string {
+  return (events[0]?.at ?? shippedAt ?? paidOutAt).toISOString()
+}
+
 export async function listArtistSales(artistUserId: string): Promise<ArtistSaleRow[]> {
   const [items, singles] = await Promise.all([
     prisma.printOrderItem.findMany({
       where: {
         artistUserId,
         ...PAID,
-        order: { paymentStatus: { not: 'refunded' }, shippedAt: { not: null } },
+        order: { paymentStatus: { not: 'refunded' } },
       },
       select: {
         id: true,
         quantity: true,
         artistCents: true,
         paidOutAt: true,
-        order: { select: { currency: true, shippedAt: true } },
+        order: { select: { currency: true, shippedAt: true, events: FIRST_DELIVERY } },
         artwork: ARTWORK,
         editionNumbers: EDITION_NUMBER,
       },
@@ -88,7 +106,6 @@ export async function listArtistSales(artistUserId: string): Promise<ArtistSaleR
         items: { none: {} },
         ...PAID,
         paymentStatus: { not: 'refunded' },
-        shippedAt: { not: null },
       },
       select: {
         id: true,
@@ -96,6 +113,7 @@ export async function listArtistSales(artistUserId: string): Promise<ArtistSaleR
         currency: true,
         paidOutAt: true,
         shippedAt: true,
+        events: FIRST_DELIVERY,
         artwork: ARTWORK,
         editionNumber: EDITION_NUMBER,
       },
@@ -105,7 +123,7 @@ export async function listArtistSales(artistUserId: string): Promise<ArtistSaleR
   const rows: ArtistSaleRow[] = [
     ...items.map((it) => ({
       key: `item:${it.id}`,
-      deliveredAt: it.order.shippedAt!.toISOString(),
+      deliveredAt: deliveredOn(it.order.events, it.order.shippedAt, it.paidOutAt!),
       paidOutAt: it.paidOutAt!.toISOString(),
       artworkId: it.artwork.id,
       artworkTitle: it.artwork.title,
@@ -117,7 +135,7 @@ export async function listArtistSales(artistUserId: string): Promise<ArtistSaleR
     })),
     ...singles.map((o) => ({
       key: `order:${o.id}`,
-      deliveredAt: o.shippedAt!.toISOString(),
+      deliveredAt: deliveredOn(o.events, o.shippedAt, o.paidOutAt!),
       paidOutAt: o.paidOutAt!.toISOString(),
       artworkId: o.artwork.id,
       artworkTitle: o.artwork.title,

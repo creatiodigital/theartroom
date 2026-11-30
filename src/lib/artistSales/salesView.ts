@@ -127,7 +127,10 @@ function localDate(iso: string): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 }
 
-/** RFC 4180 with CRLF, as the admin exports; the artwork title is text someone typed. */
+/**
+ * RFC 4180 with CRLF, as the admin exports; the artwork title is text someone typed. Opens with a
+ * UTF-8 BOM: without it Excel reads the file as Latin-1 and garbles accented titles.
+ */
 export function salesToCsv(rows: ArtistSaleRow[]): string {
   const lines = [CSV_HEADERS.map(csvField).join(',')]
   for (const row of rows) {
@@ -146,7 +149,7 @@ export function salesToCsv(rows: ArtistSaleRow[]): string {
       ].join(','),
     )
   }
-  return lines.join('\r\n')
+  return '\uFEFF' + lines.join('\r\n')
 }
 
 /** "print-sales-2026.csv", "print-sales-all-years.csv". */

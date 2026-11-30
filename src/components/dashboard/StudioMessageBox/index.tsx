@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import page from '@/components/dashboard/StudioPanel/studioPage.module.scss'
 
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
+import { STUDIO_MESSAGE_MAX_LENGTH } from '@/lib/studioMessage/validateStudioMessage'
 import { useGetUserQuery } from '@/redux/slices/userApi'
 
 import styles from './StudioMessageBox.module.scss'
@@ -61,7 +62,9 @@ export function StudioMessageBox() {
         setSubmitted(false)
       } else {
         const body = (await res.json().catch(() => null)) as { error?: string } | null
-        setError(res.status === 429 && body?.error ? body.error : SEND_FAILED)
+        // Words the route chose for the artist (too long, too many); otherwise the general line.
+        const said = body?.error && body.error !== 'Invalid request.' ? body.error : null
+        setError((res.status === 400 || res.status === 429) && said ? said : SEND_FAILED)
       }
     } catch {
       setError(SEND_FAILED)
@@ -114,6 +117,7 @@ export function StudioMessageBox() {
             className={`${page.textarea} ${styles.textarea}`}
             placeholder="Write your message here"
             value={message}
+            maxLength={STUDIO_MESSAGE_MAX_LENGTH}
             onChange={(e) => setMessage(e.target.value)}
             aria-invalid={emptyError ? true : undefined}
             aria-describedby={shownError ? errorId : undefined}
