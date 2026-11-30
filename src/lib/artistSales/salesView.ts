@@ -92,6 +92,15 @@ export function formatDay(iso: string, withYear = false): string {
   })
 }
 
+/** "12 November"; "12 November 2025" when asked (the studio home's Sales card). */
+export function formatLongDay(iso: string, withYear = false): string {
+  return new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    ...(withYear ? { year: 'numeric' } : {}),
+  })
+}
+
 /** "Paid 26 Nov"; the year joins when the payout fell in another year than the delivery. */
 export function paidLabel(row: ArtistSaleRow): string {
   return `Paid ${formatDay(row.paidOutAt, yearOf(row.paidOutAt) !== yearOf(row.deliveredAt))}`

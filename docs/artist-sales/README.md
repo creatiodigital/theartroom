@@ -139,6 +139,12 @@ Add a "Built" note per step at the bottom of this file. Open points go in a **Qu
   `src/app/dashboard/sales/actions.ts`, page `src/components/dashboard/Sales/`. Title uses the studio's page header (sans),
   not the board's serif: the greeting stays the studio's only serif heading. The year list always holds the current year;
   a year with no sales says "No prints sold in {year}". CSV = the rows of the chosen year. Spec `e2e/artist-sales.spec.ts`.
+- **S2** (2026-11-30): menu **Sales** (Phosphor Receipt) between Profile and Payouts, **How it works** (Question) first in
+  the foot above the artist's name (`studioNav.ts`, `StudioMenuBody.tsx`). Home: four cards Artworks, Sales, Profile,
+  Payouts; the Sales card reads the same `getMySales` action (rows filed under the user they were read for, so an
+  impersonation switch never shows the previous artist's), "Last print delivered on {12 November}" (year added when not
+  this year), this year's total + "{n} prints in {year}" under a hairline; plain line until the first sale. New sub line.
+  `e2e/studio-shell.spec.ts` checks the Sales item.
 
 ## Questions
 

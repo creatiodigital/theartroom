@@ -3,12 +3,12 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useEffect, useCallback, useId } from 'react'
+import { useState, useEffect, useCallback, useId, type ReactNode } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useSession } from 'next-auth/react'
 import c from 'classnames'
 
-import { Bank, Cube, Images, Plus, User, type Icon } from '@phosphor-icons/react'
+import { Bank, Cube, Images, Plus, Receipt, User, type Icon } from '@phosphor-icons/react'
 
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { Callout } from '@/components/admin/ui/Callout'
@@ -21,7 +21,18 @@ import { Button } from '@/components/ui/Button'
 import { ExhibitionModal } from '@/components/ui/ExhibitionModal'
 import { Modal } from '@/components/ui/Modal'
 
+import { getMySales } from '@/app/dashboard/sales/actions'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
+import type { ArtistSaleRow } from '@/lib/artistSales/listArtistSales'
+import {
+  formatLongDay,
+  formatTotals,
+  printCount,
+  printsLabel,
+  rowsInYear,
+  totalsByCurrency,
+  yearOf,
+} from '@/lib/artistSales/salesView'
 import { isSafeImageSrc } from '@/lib/imageSafety'
 import { selectExhibitionsForUser } from '@/redux/selectors/userSelectors'
 import { selectSpace } from '@/redux/slices/dashboardSlice'
@@ -50,33 +61,60 @@ type Shortcut = {
   title: string
   text: string
   cta: string
+  /** Under a hairline, above the link (the Sales card): the amount and its line. */
+  figures?: { amount: string; caption: string }
 }
 
-// The three shortcut cards (artist.md §1). Payouts stays neutral: nothing the
+// The shortcut cards (artist.md §1; Sales from docs/artist-sales S2), in this
+// order: Artworks, Sales, Profile, Payouts. Payouts stays neutral: nothing the
 // studio has knows the payouts state (questions.md Q98).
-const SHORTCUTS: Shortcut[] = [
-  {
-    href: '/dashboard/artworks',
-    icon: Images,
-    title: 'Artworks',
-    text: 'Add images, texts, sound and video, and choose which prints you sell.',
-    cta: 'Open library',
-  },
-  {
-    href: '/dashboard/profile',
-    icon: User,
-    title: 'Profile',
-    text: 'Your photo, signature, name and biography on your public page.',
-    cta: 'Edit profile',
-  },
-  {
-    href: '/dashboard/payouts',
-    icon: Bank,
-    title: 'Payouts',
-    text: 'Connect a bank account with Stripe so we can pay you for your sales.',
-    cta: 'Set up payouts',
-  },
-]
+const ARTWORKS: Shortcut = {
+  href: '/dashboard/artworks',
+  icon: Images,
+  title: 'Artworks',
+  text: 'Add images, texts, sound and video, and choose which prints you sell.',
+  cta: 'Open library',
+}
+
+const PROFILE: Shortcut = {
+  href: '/dashboard/profile',
+  icon: User,
+  title: 'Profile',
+  text: 'Your photo, signature, name and biography on your public page.',
+  cta: 'Edit profile',
+}
+
+const PAYOUTS: Shortcut = {
+  href: '/dashboard/payouts',
+  icon: Bank,
+  title: 'Payouts',
+  text: 'Connect a bank account with Stripe so we can pay you for your sales.',
+  cta: 'Set up payouts',
+}
+
+/**
+ * The Sales card: the last delivery and this year's figures once a print has
+ * sold; one plain line before that. `rows` null = not read (yet, or the read
+ * failed): the plain first sentence, no figures and no guess.
+ */
+function salesShortcut(rows: ArtistSaleRow[] | null, year: number): Shortcut {
+  const base = { href: '/dashboard/sales', icon: Receipt, title: 'Sales', cta: 'See your sales' }
+  if (rows === null) return { ...base, text: 'Every print of your work bought in our shop.' }
+  const last = rows[0]
+  if (!last) {
+    return { ...base, text: 'Every print of your work bought in our shop will be listed here.' }
+  }
+  const thisYear = rowsInYear(rows, year)
+  const day = formatLongDay(last.deliveredAt, yearOf(last.deliveredAt) !== year)
+  return {
+    ...base,
+    text: `Every print of your work bought in our shop. Last print delivered on ${day}.`,
+    figures: {
+      amount: formatTotals(totalsByCurrency(thisYear)),
+      caption: `${printsLabel(printCount(thisYear))} in ${year}`,
+    },
+  }
+}
 
 const exhibitionsCount = (n: number) => (n === 1 ? '1 exhibition' : `${n} exhibitions`)
 
@@ -84,13 +122,19 @@ const exhibitionsCount = (n: number) => (n === 1 ? '1 exhibition' : `${n} exhibi
 function ShortcutCard({ shortcut }: { shortcut: Shortcut }) {
   const id = useId()
   const TileIcon = shortcut.icon
+  const figures: ReactNode = shortcut.figures && (
+    <span id={`${id}-figures`} className={styles.tileFigures}>
+      <span className={styles.tileAmount}>{shortcut.figures.amount}</span>
+      <span className={styles.tileCaption}>{shortcut.figures.caption}</span>
+    </span>
+  )
   return (
     <li>
       <Link
         href={shortcut.href}
         className={styles.tile}
         aria-labelledby={`${id}-title`}
-        aria-describedby={`${id}-text`}
+        aria-describedby={shortcut.figures ? `${id}-text ${id}-figures` : `${id}-text`}
       >
         <span aria-hidden className={styles.tileIcon}>
           <TileIcon size={20} weight="light" />
@@ -101,6 +145,7 @@ function ShortcutCard({ shortcut }: { shortcut: Shortcut }) {
         <span id={`${id}-text`} className={styles.tileText}>
           {shortcut.text}
         </span>
+        {figures}
         <span className={styles.tileCta}>
           {shortcut.cta}
           <span aria-hidden> →</span>
@@ -135,6 +180,21 @@ export const DashboardPage = () => {
   const { data: userData } = useGetUserQuery(userId ?? '', {
     skip: !userId,
   })
+
+  // The Sales card's rows (docs/artist-sales S2), filed under the user they were
+  // read for, so a switch of impersonated artist never shows the previous one's.
+  const [sales, setSales] = useState<{ userId: string; rows: ArtistSaleRow[] } | null>(null)
+  useEffect(() => {
+    if (!userId) return
+    let canceled = false
+    getMySales().then((res) => {
+      if (!canceled && res.ok) setSales({ userId, rows: res.rows })
+    })
+    return () => {
+      canceled = true
+    }
+  }, [userId])
+  const salesRows = sales && sales.userId === userId ? sales.rows : null
   const {
     data: exhibitionsData,
     // Which user this data was actually fetched FOR. Tagging the store with
@@ -263,7 +323,9 @@ export const DashboardPage = () => {
 
       <header className={styles.header}>
         <h1 className={styles.greeting}>{greetingName ? `Hello, ${greetingName}` : 'Hello'}</h1>
-        <p className={styles.sub}>Your exhibitions, artworks and profile, all in one place.</p>
+        <p className={styles.sub}>
+          Your exhibitions, artworks, sales and profile, all in one place.
+        </p>
       </header>
 
       {deleteError && (
@@ -273,9 +335,11 @@ export const DashboardPage = () => {
       )}
 
       <ul className={styles.tiles}>
-        {SHORTCUTS.map((shortcut) => (
-          <ShortcutCard key={shortcut.href} shortcut={shortcut} />
-        ))}
+        {[ARTWORKS, salesShortcut(salesRows, new Date().getFullYear()), PROFILE, PAYOUTS].map(
+          (shortcut) => (
+            <ShortcutCard key={shortcut.href} shortcut={shortcut} />
+          ),
+        )}
       </ul>
 
       <section aria-labelledby={panelTitleId} className={styles.panel}>
