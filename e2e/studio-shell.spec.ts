@@ -46,7 +46,7 @@ test.describe('as an artist', () => {
     await page.goto('/dashboard')
     const nav = artistNav(page)
     await expectCurrent(page, 'Home')
-    for (const name of ['Artworks', 'Profile', 'Payouts']) {
+    for (const name of ['Artworks', 'Profile', 'Sales', 'Payouts']) {
       await expect(nav.getByRole('link', { name, exact: true })).not.toHaveAttribute(
         'aria-current',
         'page',

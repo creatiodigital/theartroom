@@ -1,4 +1,4 @@
-import { Bank, House, Images, Key, User } from '@phosphor-icons/react'
+import { Bank, House, Images, Key, Question, Receipt, User } from '@phosphor-icons/react'
 
 import { isNavItemActive, type AdminNavItemDef } from '@/components/admin/shell/adminNav'
 
@@ -19,8 +19,17 @@ export const STUDIO_NAV_ITEMS: AdminNavItemDef[] = [
   { label: 'Home', href: STUDIO_HOME, icon: House },
   { label: 'Artworks', href: '/dashboard/artworks', icon: Images },
   { label: 'Profile', href: '/dashboard/profile', icon: User },
+  { label: 'Sales', href: '/dashboard/sales', icon: Receipt },
   { label: 'Payouts', href: '/dashboard/payouts', icon: Bank },
 ]
+
+/** The foot's first row, above the artist's name (docs/artist-sales, S2). */
+export const HOW_IT_WORKS_ITEM: AdminNavItemDef = {
+  label: 'How it works',
+  href: '/dashboard/how-it-works',
+  icon: Question,
+  compact: true,
+}
 
 /** A quiet row at the foot of the menu. */
 export const CHANGE_PASSWORD_ITEM: AdminNavItemDef = {

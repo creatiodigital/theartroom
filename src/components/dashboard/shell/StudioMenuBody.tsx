@@ -12,7 +12,12 @@ import { Button } from '@/components/ui/Button'
 import { signOutAndVerify } from '@/lib/auth/signOutAndVerify'
 
 import { ImpersonationCard } from './ImpersonationCard'
-import { CHANGE_PASSWORD_ITEM, STUDIO_NAV_ITEMS, isStudioItemActive } from './studioNav'
+import {
+  CHANGE_PASSWORD_ITEM,
+  HOW_IT_WORKS_ITEM,
+  STUDIO_NAV_ITEMS,
+  isStudioItemActive,
+} from './studioNav'
 import { useStudioImpersonation, useStudioPerson } from './useStudioShell'
 
 import styles from './StudioMenuBody.module.scss'
@@ -26,8 +31,9 @@ type StudioMenuBodyProps = {
 
 /**
  * Everything under the brand, shared by the side menu and the drawer: the
- * impersonation card, the four items, and the foot (who, the public page,
- * Change password, Log out). artist-home.dc.html.
+ * impersonation card, the five items, and the foot (How it works, who, the
+ * public page, Change password, Log out). artist-home.dc.html; How it works and
+ * Sales from docs/artist-sales/designs/studio-home.dc.html.
  */
 export function StudioMenuBody({ layout, onNavigate }: StudioMenuBodyProps) {
   const pathname = usePathname() ?? ''
@@ -59,6 +65,14 @@ export function StudioMenuBody({ layout, onNavigate }: StudioMenuBodyProps) {
       </div>
 
       <div className={c(styles.foot, styles[layout])}>
+        <AdminNavItem
+          item={HOW_IT_WORKS_ITEM}
+          tone="light"
+          size={size}
+          active={isStudioItemActive(pathname, HOW_IT_WORKS_ITEM.href)}
+          onNavigate={onNavigate}
+        />
+
         <div className={styles.person}>
           {person.imageUrl ? (
             <Image
