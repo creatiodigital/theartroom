@@ -49,6 +49,7 @@ import type { TSpaceOption } from '@/types/dashboard'
 import type { TExhibition } from '@/types/exhibition'
 
 import { spaceOptions } from './constants'
+import { StudioMessageBox } from './StudioMessageBox'
 import dashboardStyles from './DashboardLayout/DashboardLayout.module.scss'
 import styles from './Home.module.scss'
 
@@ -477,6 +478,9 @@ export const DashboardPage = () => {
           </ul>
         )}
       </section>
+
+      {/* docs/artist-sales S4: under My exhibitions. */}
+      <StudioMessageBox />
 
       {isModalShown && (
         <Modal onClose={() => setIsModalShown(false)}>

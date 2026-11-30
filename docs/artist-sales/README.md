@@ -145,6 +145,14 @@ Add a "Built" note per step at the bottom of this file. Open points go in a **Qu
   impersonation switch never shows the previous artist's), "Last print delivered on {12 November}" (year added when not
   this year), this year's total + "{n} prints in {year}" under a hairline; plain line until the first sale. New sub line.
   `e2e/studio-shell.spec.ts` checks the Sales item.
+- **S4** (2026-11-30): `StudioMessageBox` (`src/components/dashboard/StudioMessageBox/`), on the home under My
+  exhibitions; shown only when the effective user is an artist. `POST /api/studio/message`: same origin, JSON, size cap,
+  5 per 10 minutes and 30 a day per artist, artists only (an admin in their own studio gets 403; impersonating, it sends
+  as the artist with a "Sent by {admin}" line). Email `src/lib/emails/studioMessageAdminNotification.ts` to the gallery
+  address, Reply-To = the artist, subject "Message from {name}" (one sanitized line). No page per artist exists in the
+  admin, so the email links to **Artists** (`/admin/users?type=artists`) and the artist's public page. Nothing stored; a
+  failed send shows an error and keeps the text. Empty box: silent until Send. `[2 working days]` left visible.
+  Spec `e2e/studio-message.spec.ts`.
 
 ## Questions
 
