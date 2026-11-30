@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Artist studio · Sales (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;600;700&amp;family=EB+Garamond:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f9f9f9}
+a{color:#333333}a:hover{color:#000000}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1180px; box-sizing: border-box; background: #f9f9f9; color: #333333; font-family: Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column">
+
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 20px; background: #ffffff; border-bottom: 1px solid #eaeaea">
+<a href="#" style="display: flex; flex-direction: column; gap: 1px; color: #000000; text-decoration: none"><span style="font-family: 'EB Garamond', Georgia, serif; font-weight: 500; font-size: 20px; line-height: 1.1">The Art Room</span><span style="font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #bd1622">Artist studio</span></a>
+<button type="button" aria-label="Open menu" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; background: #ffffff; border: 1px solid #eaeaea; border-radius: 4px; color: #000000"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+</header>
+
+<main style="padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 0 4px">
+<h1 style="margin: 0; font-family: 'EB Garamond', Georgia, serif; font-weight: 400; font-size: 34px; line-height: 1.1; color: #000000">Print sales</h1>
+<span style="color: #666666; font-size: 14px">Every print of your work bought in our shop that has reached its buyer. Unique pieces are not included.</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 14px; background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px">
+<span style="font-size: 12px; color: #666666">Prints sold in 2026</span>
+<span style="font-size: 24px; font-weight: 600; color: #000000; font-variant-numeric: tabular-nums">6</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 14px; background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px">
+<span style="font-size: 12px; color: #666666">You earned in 2026</span>
+<span style="font-size: 24px; font-weight: 600; color: #000000; font-variant-numeric: tabular-nums">€798.00</span>
+</div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 8px">
+<label for="yearp" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Year</label>
+<select id="yearp" style="flex: 1 1 auto; font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 8px 12px; background: #ffffff; color: #000000; border: 1px solid #dcdcdc; border-radius: 4px">
+<option>2026</option>
+<option>2025</option>
+<option>All years</option>
+</select>
+<button type="button" style="display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; min-height: 44px; background: #ffffff; color: #000000; border: 1px solid #dcdcdc; border-radius: 4px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>CSV</button>
+</div>
+
+<sc-for list="{{months}}" as="m" hint-placeholder-count="3">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 4px 0">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600; color: #000000">{{m.label}}</h2>
+<span style="font-size: 12px; color: #666666; font-variant-numeric: tabular-nums">{{m.summary}}</span>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px">
+<sc-for list="{{m.rows}}" as="r" hint-placeholder-count="2">
+<li style="{{r.liStyle}}">
+<div style="display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="{{r.thumb}}"></span>
+<div style="display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto">
+<a href="#" style="font-weight: 600; font-size: 15px; color: #000000; text-decoration: none">{{r.title}}</a>
+<span style="font-size: 12px; color: #666666">Print · delivered {{r.date}}</span>
+<sc-if value="{{r.limited}}" hint-placeholder-val="{{true}}"><span style="font-size: 12px; color: #000000"><span style="font-weight: 600; font-variant-numeric: tabular-nums">No. {{r.no}} of {{r.of}}</span> · {{r.variant}}</span></sc-if>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: #666666">Open edition</span></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; flex: 0 0 auto">
+<span style="font-size: 16px; font-weight: 700; color: #000000; font-variant-numeric: tabular-nums">{{r.earned}}</span>
+<span style="font-size: 12px; color: #2e7d4f; font-variant-numeric: tabular-nums">{{r.paid}}</span>
+</div>
+</div>
+</li>
+</sc-for>
+</ul>
+</section>
+</sc-for>
+
+<p style="margin: 0; display: flex; align-items: flex-start; gap: 10px; padding: 0 4px; font-size: 13px; color: #666666"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 auto; margin-top: 2px"><rect x="5" y="10.5" width="14" height="10" rx="1.5"></rect><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"></path></svg><span>Only completed sales are listed. Buyers stay anonymous, so no names or addresses are shown. <a href="HowItWorks.dc.html" style="font-weight: 600; color: #000000; text-decoration: none">→ How sales and payments work</a></span></p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const thumb = (bg) => ({ width: '56px', height: '42px', flex: '0 0 auto', borderRadius: '3px', background: bg });
+    const A = {
+      unveiled: 'linear-gradient(135deg,#f3ead8 0%,#e2d2b4 45%,#6b2a1f 70%,#efe4cf 100%)',
+      petal: 'linear-gradient(160deg,#f7f1e6,#d8c3a0 60%,#a98b62)',
+      pistil: 'linear-gradient(120deg,#efe7d6,#c9b48d 50%,#4a2418 80%,#e9dcc3)',
+      magnolia: 'linear-gradient(140deg,#f5eee3,#e6cfc3 50%,#b98a7a)'
+    };
+    const R = (i, date, t, img, ed, earned, paid) => ({ date, title: t, thumb: thumb(img), earned, paid,
+      limited: !!ed, open: !ed, variant: ed ? ed[0] : '', no: ed ? ed[1] : '', of: ed ? ed[2] : '',
+      liStyle: { display: 'flex', flexDirection: 'column', padding: '14px', borderTop: i ? '1px solid #f0f0f0' : '0' } });
+    return {
+      months: [
+        { label: 'November 2026', summary: '3 prints · €438.00', rows: [
+          R(0, '12 Nov', 'Unveiled I', A.unveiled, null, '€106.00', 'Paid 26 Nov'),
+          R(1, '5 Nov', 'Petal Study No. 4', A.petal, ['Small', 7, 25], '€118.00', 'Paid 19 Nov'),
+          R(2, '2 Nov', 'The Quiet Pistil', A.pistil, ['Large', 3, 15], '€214.00', 'Paid 16 Nov')
+        ]},
+        { label: 'October 2026', summary: '2 prints · €242.00', rows: [
+          R(0, '16 Oct', 'Unveiled I', A.unveiled, null, '€106.00', 'Paid 30 Oct'),
+          R(1, '6 Oct', 'Magnolia, Late Light', A.magnolia, ['Medium', 12, 25], '€136.00', 'Paid 20 Oct')
+        ]},
+        { label: 'September 2026', summary: '1 print · €118.00', rows: [
+          R(0, '3 Sep', 'Petal Study No. 4', A.petal, ['Small', 6, 25], '€118.00', 'Paid 17 Sep')
+        ]}
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

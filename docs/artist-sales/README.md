@@ -1,0 +1,132 @@
+# Artist studio: Print sales, How it works, Send us a message
+
+Owner's decisions, 2026-11-30. Planned with Design Claude. **Status: approved by the owner 2026-11-30, ready to
+build (steps S1–S4 below). Branch per the owner's instructions.**
+
+Designs in `designs/` (copies; the source of truth is the canvas
+https://claude.ai/code/artifact/1c67b110-8e51-446b-919d-6be9394a3341):
+
+| File | What it shows |
+|---|---|
+| `sales-desktop.dc.html` | `/dashboard/sales`, desktop. Tweaks: **Empty state** |
+| `sales-phone.dc.html` | `/dashboard/sales`, phone |
+| `studio-home.dc.html` | `/dashboard` with the new **Sales** card, the **Sales** and **How it works** menu items and the message box |
+| `how-it-works.dc.html` | `/dashboard/how-it-works` with the message box (Play to see the sent state) |
+
+Sample data on the boards (titles, amounts, dates) is made up. Read the boards' source for layout and copy; don't copy
+their markup or script. The studio keeps its radii (the square-corners rule is for visitors only).
+
+## Why (owner)
+
+Artists from all over the world will join, people the owner has never met. They need a reason to trust that every
+print sale is reported to them. Today they only hear about a sale when they get paid. This adds a **sales history in
+their own studio, filled automatically from the orders**, so no sale depends on someone remembering to tell them. It is
+"a small token of trust", backed by the artist agreement, not an audit tool: no Stripe data, no statuses, no buyer data.
+
+## Rules (owner)
+
+1. **Prints only**: paid shop orders (checkout items). **Not** unique pieces (`UniqueSale`, later, separately), **not**
+   off-platform copies (`OffPlatformOrder`: gifts, artist copies, test prints).
+2. **Only finished sales.** A sale appears once the print was **delivered** and the artist **paid** for it. No pending,
+   in-production or shipped rows, and no status labels anywhere.
+3. **Never the buyer.** No name, email, address, country or anything else about the buyer, not even in the query's
+   result: select explicitly, never `include` the order's buyer fields.
+4. **Basic info only.** No size, paper, frame, border or any other print configuration, and no sale price. What the
+   artist earns does not depend on the buyer's choices.
+5. **Limited editions show the number and the variant** ("No. 5 of 25 · Small"): each numbered copy is an individual
+   work, so the artist must know exactly which copy sold.
+
+## S1 · Print sales page (`/dashboard/sales`)
+
+**Which rows.** One row per sold line for the signed-in artist (impersonation works as on the other studio pages):
+
+- `PrintOrderItem` with `artistUserId` = the artist, `paidOutAt` set, `transferStatus` not `'reversed'`, and its order's
+  `paymentStatus` not `'refunded'`.
+- Legacy single-print orders: `PrintOrder` with no items (`items: none`), same three conditions on the header fields
+  (same split as `listArtistPayouts()` in `src/app/admin/orders/actions.ts`).
+
+**Each row** (design: Delivered · Artwork · Edition · You earned · Paid to you):
+
+| Column | Source |
+|---|---|
+| Delivered | When the order reached Complete (delivered). Use the recorded event/timestamp for that step; if no reliable delivery date is stored, stop and ask (no migration without asking). |
+| Artwork | Artwork thumbnail + title (links to the artwork in the artist's library), "Print" underneath |
+| Edition | Limited: **"No. {number} of {editionSize}"** bold, "Limited edition · {variant.name}" underneath, from `editionNumbers` → `variant`. Quantity > 1 lists every number ("No. 29, 30 of 50"). Open edition: "Open edition", grey. |
+| You earned | `artistCents` (line total), in the order's currency, with the existing money formatter |
+| Paid to you | "Paid {paidOutAt}" (green, as drawn) |
+
+**Page.**
+- Title **Print sales**, sub: *Every print of your work bought in our shop. Each sale appears here on its own once the
+  print has been delivered and you've been paid, 14 days later. Unique pieces are not included.*
+- Right of the title: **Year** select (years that have rows + "All years"; default the current year) and **Download
+  CSV** (outline). CSV is client-side over the loaded rows: Delivered, Artwork, Edition type, Variant, Number, Edition
+  size, Earned, Currency, Paid on. No buyer columns.
+- Three summary cards: **Prints sold in {year}** (sum of quantities), **You earned in {year}**, **Since you joined**
+  (amount + "{n} prints").
+- Rows grouped by month of delivery, newest first; each month header shows "{n} prints · {amount}". Totals row at the
+  bottom for the year.
+- Footnote with lock icon: *Only completed sales are listed. Buyers stay anonymous, so no names or addresses are shown.*
+  + link **→ How sales and payments work** (`/dashboard/how-it-works`).
+- Empty: *No prints sold yet* / *When a print of your work reaches its buyer, it will appear here with the date and
+  what you earned.*
+- Phone: cards as drawn (thumbnail, title, "Print · delivered {date}", edition line; earned + paid on the right), 44 px
+  touch targets, CSV button stays.
+- Mixed currencies (if ever): totals per currency, never added together.
+
+## S2 · Studio home and menu
+
+- Menu (`src/components/dashboard/shell/studioNav.ts`): add **Sales** between Profile and Payouts (receipt icon, as
+  drawn), and **How it works** in the lower group above the artist's name (question icon).
+- Home cards: four, in this order: **Artworks**, **Sales**, **Profile**, **Payouts**. The Sales card: *Every print of your
+  work bought in our shop. Last print delivered on {date}.*, this year's earnings + "{n} prints in {year}" under a hairline,
+  **See your sales →**. With no sales yet: *Every print of your work bought in our shop will be listed here.* and no
+  figures.
+- Home sub line: *Your exhibitions, artworks, sales and profile, all in one place.*
+- The message box (S4) goes under My exhibitions.
+
+## S3 · How it works (`/dashboard/how-it-works`)
+
+A static page; copy exactly as on the board (`how-it-works.dc.html`), checked against the code below. Sections: the 5
+steps (order → print → ships → arrives → paid 14 days later, appears in Print sales), What you earn, What we take care
+of, Limited editions, If something goes wrong, Buyers' privacy, Unique pieces, Your agreement, and the message box.
+
+Facts the copy relies on (from `docs/order-lifecycle-flows.md` and the schema). If the code disagrees, the code wins:
+fix the copy and note it in Built notes.
+- Artist paid after delivery behind the 14-day gate.
+- Artist's share: `Artwork.printPriceCents` for open editions, `LimitedVariant.priceCents` per variant for limited ones.
+  Paper, frame and other wizard choices never change it.
+- Cancel or refund frees the edition number; a reprint keeps the same number and doesn't touch the payout.
+
+Placeholders the owner fills before release (leave them visible as `[…]` until then):
+- `[SIGNED DATE]` in "Your agreement". If there is no stored agreement date or document, hide the date and the **Read
+  your agreement** button; keep the promise sentence.
+- `[2 working days]` reply time (also in S4).
+
+## S4 · "Have a question? Send us a message." (studio home + How it works)
+
+One shared component, used in both places.
+- Title **Have a question? Send us a message.**, sub *Anything at all, big or small. It comes straight to us, and we'll
+  reply by email.* One textarea (visually hidden label "Your message"), note *We'll reply to {artist email}, usually
+  within [2 working days].*, black **Send message** button.
+- Sent: green status *Thank you, your message is on its way. We'll reply at {email}.* + **Send another**.
+- **No chat.** A new route (e.g. `POST /api/studio/message`, signed-in artists only; under impersonation it sends as
+  the artist and says so in the email) emails the gallery owner with **Reply-To = the artist's email**, subject
+  "Message from {artist name}", body = the text + artist name, email and a link to the artist in the admin.
+- Safeguards like `/api/feedback`: same origin, JSON, size cap, per-artist rate limit, the message never in logs or
+  errors.
+- **Email only, nothing stored** (storing would need a new table = migration: ask first if wanted later). If the email
+  fails, show an error and keep the text in the box so it isn't lost.
+
+## Build order
+
+S1 (data + page) → S2 (menu, home card) → S4 (component + route) → S3 (page). Per step: type check, lint, unit tests of
+what you touched (the S1 query: only own rows, refunded/reversed excluded, off-platform and unique excluded, no buyer
+fields selected), a quick look in the browser. E2E at the end: an artist sees only their delivered + paid lines;
+another artist sees none of them; the message route emails with Reply-To.
+
+Add a "Built" note per step at the bottom of this file. Open points go in a **Questions** section here.
+
+## Later (not now)
+
+- Unique pieces in Sales (a "Prints / Unique pieces" switch at the top), when `docs/unique-sales/` is built.
+- An email to the artist when a sale is completed; an edition register per artwork.
