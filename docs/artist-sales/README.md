@@ -130,3 +130,19 @@ Add a "Built" note per step at the bottom of this file. Open points go in a **Qu
 
 - Unique pieces in Sales (a "Prints / Unique pieces" switch at the top), when `docs/unique-sales/` is built.
 - An email to the artist when a sale is completed; an edition register per artwork.
+
+## Built
+
+- **S1** (2026-11-30): `/dashboard/sales`. Query `src/lib/artistSales/listArtistSales.ts` (explicit selects, no buyer field;
+  "Delivered" = `PrintOrder.shippedAt`, which markDelivered stamps and a reprint clears; a manual payout's null
+  `transferStatus` counts as paid). View helpers `salesView.ts` (year, months, per-currency totals, CSV), action
+  `src/app/dashboard/sales/actions.ts`, page `src/components/dashboard/Sales/`. Title uses the studio's page header (sans),
+  not the board's serif: the greeting stays the studio's only serif heading. The year list always holds the current year;
+  a year with no sales says "No prints sold in {year}". CSV = the rows of the chosen year. Spec `e2e/artist-sales.spec.ts`.
+
+## Questions
+
+- **Q1 (S1) Reprint after payout.** A line already paid whose order is sent for a replacement reprint has no delivery
+  date until the replacement arrives (the reprint clears `shippedAt`), so it leaves Print sales until then and comes back
+  with the new date. Fine, or should it keep the first delivery date? (Keeping it needs the first "Marked delivered" event,
+  no migration.)
