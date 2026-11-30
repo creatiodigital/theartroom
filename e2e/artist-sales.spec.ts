@@ -200,9 +200,10 @@ async function seedSales(): Promise<void> {
     where: { variantId: variant.id, number: { in: [29, 30] } },
     data: { orderItemId: limitedLine.id, state: 'sold' },
   })
+  // Paid by hand (markItemPaidManually), the launch path.
   await item(delivered, seed.artworkIds.open, artistA.id, EARNED.manual, {
     paidOutAt: paidAt,
-    transferStatus: null,
+    transferStatus: 'paid_manual',
   })
   await item(delivered, seed.artworkIds.other, artistB.id, EARNED.otherArtist, paid)
   await item(delivered, seed.artworkIds.open, artistA.id, EARNED.unpaid, {
@@ -392,5 +393,39 @@ test.describe('listArtistSales', () => {
     ]) {
       expect(text).not.toContain(secret)
     }
+  })
+})
+
+test.describe('the Print sales page', () => {
+  test.describe('as the artist', () => {
+    test.use({ storageState: 'e2e/.auth/artist.json' })
+
+    test('shows their delivered and paid lines, and nobody else’s', async ({ page }) => {
+      await page.goto('/dashboard/sales')
+      await page.getByRole('combobox', { name: 'Year' }).selectOption('all')
+      const sales = page.getByRole('region', { name: 'Sales, all years' })
+      await expect(sales.getByRole('link', { name: TITLES.limited })).toHaveCount(1)
+      await expect(sales.getByRole('link', { name: TITLES.open })).toHaveCount(3)
+      await expect(
+        sales.getByText('No. 29, 30 of 50', { exact: true }).filter({ visible: true }),
+      ).toBeVisible()
+      await expect(
+        sales.getByText('Limited edition · Small', { exact: true }).filter({ visible: true }),
+      ).toBeVisible()
+      await expect(page.getByText(TITLES.other)).toHaveCount(0)
+      await expect(page.getByText(BUYER.buyerName)).toHaveCount(0)
+    })
+  })
+
+  test.describe('as another account (the admin in their own studio)', () => {
+    test.use({ storageState: 'e2e/.auth/admin.json' })
+
+    test('shows none of them', async ({ page }) => {
+      await page.goto('/dashboard/sales')
+      await expect(page.getByRole('heading', { name: 'Print sales' })).toBeVisible()
+      await page.getByRole('combobox', { name: 'Year' }).selectOption('all')
+      await expect(page.getByText('Loading…')).toHaveCount(0)
+      await expect(page.getByText(tag)).toHaveCount(0)
+    })
   })
 })
