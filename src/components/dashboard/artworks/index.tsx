@@ -47,6 +47,7 @@ import { Button } from '@/components/ui/Button'
 import { AddArtworkModal } from '@/components/dashboard/AddArtworkModal'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
+import { sessionRole } from '@/lib/gallerists/permissions'
 
 import styles from './artworks.module.scss'
 
@@ -293,7 +294,9 @@ function ArtworkThumb({ artwork, title, isPlaying, onTogglePlay }: ArtworkThumbP
 }
 
 export const ArtworkLibraryPage = () => {
-  const { effectiveUser } = useEffectiveUser()
+  const { effectiveUser, realUser } = useEffectiveUser()
+  // docs/gallerists: a gallerist never deletes an artwork (the API refuses it too).
+  const canDelete = sessionRole({ user: realUser }) !== 'gallerist'
   const router = useRouter()
 
   const [artworks, setArtworks] = useState<Artwork[]>([])
@@ -698,15 +701,17 @@ export const ArtworkLibraryPage = () => {
                         <PencilSimple size={16} weight="light" aria-hidden />
                         Edit
                       </Button>
-                      <Button
-                        variant="bare"
-                        font="dashboard"
-                        className={styles.trash}
-                        aria-label={`Delete ${title}`}
-                        onClick={() => handleDeleteClick(artwork.id, artwork.title || 'Artwork')}
-                      >
-                        <Trash size={16} weight="light" aria-hidden />
-                      </Button>
+                      {canDelete && (
+                        <Button
+                          variant="bare"
+                          font="dashboard"
+                          className={styles.trash}
+                          aria-label={`Delete ${title}`}
+                          onClick={() => handleDeleteClick(artwork.id, artwork.title || 'Artwork')}
+                        >
+                          <Trash size={16} weight="light" aria-hidden />
+                        </Button>
+                      )}
                     </>
                   ),
                 }

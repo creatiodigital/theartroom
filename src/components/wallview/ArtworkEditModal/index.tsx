@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { sessionSeesOwnerView } from '@/lib/gallerists/permissions'
 import { useSession } from 'next-auth/react'
 import { useDispatch } from 'react-redux'
 
@@ -81,10 +82,8 @@ export const ArtworkEditModal = ({ artworkId }: ArtworkEditModalProps) => {
         }
         const data = await response.json()
 
-        // Verify ownership (allow admin and superAdmin to edit any artwork)
-        const userType = session?.user?.userType
-        const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-        if (data.userId !== session?.user?.id && !isAdminOrAbove) {
+        // Verify ownership: the owner, whoever views as them, or an admin (lib/gallerists).
+        if (!sessionSeesOwnerView(session, data.userId)) {
           dispatch(closeArtworkEditModal())
           return
         }

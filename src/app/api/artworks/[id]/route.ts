@@ -15,6 +15,15 @@ import { TPS_FRAME_TYPES, TPS_PAPERS, TPS_WINDOW_MOUNTS } from '@/lib/print-prov
 import type { PrintRecommendations, PrintRestrictions } from '@/lib/print-providers'
 import { Prisma } from '@/generated/prisma'
 import { auth } from '@/auth'
+import {
+  actorFromSession,
+  forbidden,
+  getActor,
+  seesOwnerView,
+  withoutOriginalLocation,
+} from '@/lib/gallerists/actor'
+import { EDIT_COALESCE_MINUTES, changedFields, recordAudit } from '@/lib/gallerists/audit'
+import { can } from '@/lib/gallerists/permissions'
 import prisma from '@/lib/prisma'
 import { secondLanguageOf, secondTextFields } from '@/lib/roomLanguage'
 import { recordSlugChange } from '@/lib/seo/slugRedirects'
@@ -117,9 +126,8 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     // artist's cut, unannounced draft variants, and live sales counts. So fork
     // on privilege rather than bolting on `requireOwnership`, which would break
     // the dashboard and wall-view loaders that legitimately depend on it.
-    const session = await auth()
-    const privileged =
-      isAdminOrAbove(session?.user?.userType) || session?.user?.id === artwork.userId
+    // The owner, whoever views as them, or an admin (lib/gallerists/actor).
+    const privileged = seesOwnerView(actorFromSession(await auth()), artwork.userId)
 
     if (!privileged) {
       // An unpublished artist's works are hidden from the public.
@@ -610,7 +618,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       // line rather than below it.
       if (membershipOperations.length > 0) await prisma.$transaction(membershipOperations)
 
-      return NextResponse.json(artwork)
+      await auditArtworkUpdate(artwork, body)
+      return NextResponse.json(withoutOriginalLocation(await getActor(), artwork))
     } catch (innerError) {
       // If new field fails, try without it (fallback for schema mismatch)
       console.warn('[PUT /api/artworks/[id]] retrying without new fields:', innerError)
@@ -625,12 +634,31 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       // that still fails here never leaves membership changed behind it.
       if (membershipOperations.length > 0) await prisma.$transaction(membershipOperations)
 
-      return NextResponse.json(artwork)
+      await auditArtworkUpdate(artwork, body)
+      return NextResponse.json(withoutOriginalLocation(await getActor(), artwork))
     }
   } catch (error) {
     console.error('[PUT /api/artworks/[id]] error:', error)
     return NextResponse.json({ error: 'Failed to update artwork' }, { status: 500 })
   }
+}
+
+/** One "Updated" per editing session of an artwork (docs/gallerists G1): field names only. */
+async function auditArtworkUpdate(
+  artwork: { id: string; title: string },
+  body: Record<string, unknown>,
+) {
+  const fields = changedFields(body)
+  if (fields.length === 0) return
+  await recordAudit(
+    await getActor(),
+    {
+      action: 'artwork.update',
+      record: { type: 'artwork', id: artwork.id, label: artwork.title },
+      details: { fields },
+    },
+    { coalesceMinutes: EDIT_COALESCE_MINUTES },
+  )
 }
 
 // DELETE artwork (requires auth + ownership)
@@ -646,6 +674,7 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
       select: {
         id: true,
         userId: true,
+        title: true,
         imageUrl: true,
         originalImageUrl: true,
         soundUrl: true,
@@ -664,6 +693,11 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     // Verify ownership
     const { error: authError } = await requireOwnership(artwork.userId)
     if (authError) return authError
+    // Not a gallerist, not even as the artist (docs/gallerists; conservative, see its Questions).
+    const actor = await getActor()
+    if (!actor || !can(actor.role, 'artwork.delete')) {
+      return forbidden('Only the artist or The Art Room can delete an artwork.')
+    }
 
     // The row goes FIRST, files after. Orders reference the artwork with
     // `onDelete: Restrict`, so the delete of a work that has sold is refused —
@@ -758,6 +792,11 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     for (const { url } of artwork.media) await deleteFile(url, 'artwork media blob')
     // An Object's 3D model.
     await deleteFile(artwork.modelUrl, '3D model')
+
+    await recordAudit(actor, {
+      action: 'artwork.delete',
+      record: { type: 'artwork', id, label: artwork.title },
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {

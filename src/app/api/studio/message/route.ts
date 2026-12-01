@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { auth } from '@/auth'
 import { sendStudioMessageEmail } from '@/lib/emails/studioMessageAdminNotification'
+import { roleOf } from '@/lib/gallerists/permissions'
 import prisma from '@/lib/prisma'
 import { rateLimit } from '@/lib/rateLimit'
 import { isSameOrigin } from '@/lib/sameOrigin'
@@ -83,7 +84,12 @@ export async function POST(request: NextRequest) {
         handler: artist.handler,
       },
       sentBy: impersonating
-        ? { name: session.user.name ?? 'An admin', email: session.user.email ?? null }
+        ? {
+            name: session.user.name ?? 'An admin',
+            email: session.user.email ?? null,
+            // An admin, or (docs/gallerists) the gallerist who manages this artist.
+            role: roleOf(session.user) === 'gallerist' ? 'gallerist' : 'admin',
+          }
         : null,
       sentAt: new Date(),
     })

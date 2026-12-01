@@ -96,7 +96,7 @@ export async function signInThroughUi(
   const codeField = page.locator('#loginCode')
   await Promise.race([
     codeField.waitFor({ state: 'visible', timeout: 10_000 }),
-    page.waitForURL(/\/(admin\/)?dashboard/, { timeout: 10_000 }),
+    page.waitForURL(/\/((admin\/)?dashboard|gallerist)/, { timeout: 10_000 }),
   ]).catch(() => {
     // Both raced timed out — let the assertion below produce a
     // useful error rather than a generic "racing rejected".
@@ -111,7 +111,7 @@ export async function signInThroughUi(
   // Wait for NextAuth to resolve and the client-side redirect to
   // run. We're agnostic about which dashboard URL we land on — the
   // caller asserts that.
-  await page.waitForURL(/\/(admin\/)?dashboard/, { timeout: 15_000 })
+  await page.waitForURL(/\/((admin\/)?dashboard|gallerist)/, { timeout: 15_000 })
 
   // Wait for the session-token cookie to actually be committed
   // before returning. Without this, callers that immediately

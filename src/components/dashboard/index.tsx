@@ -23,6 +23,7 @@ import { Modal } from '@/components/ui/Modal'
 
 import { getMySales } from '@/app/dashboard/sales/actions'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
+import { sessionRole } from '@/lib/gallerists/permissions'
 import type { ArtistSaleRow } from '@/lib/artistSales/listArtistSales'
 import {
   formatLongDay,
@@ -235,6 +236,15 @@ export const DashboardPage = () => {
     setIsModalShown(true)
   }, [])
 
+  // The gallerist's "New exhibition" (docs/gallerists G1) lands here as the chosen artist with
+  // ?new=exhibition: open the same dialog once, and drop the flag so a reload doesn't reopen it.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('new') !== 'exhibition') return
+    setIsModalShown(true)
+    router.replace('/dashboard')
+  }, [router])
+
   const handleCreateExhibition = useCallback(
     async (mainTitle: string, customUrl: string) => {
       try {
@@ -305,6 +315,7 @@ export const DashboardPage = () => {
   const userType = session?.user?.userType
   const isAdminOrSuperAdmin = userType === 'admin' || userType === 'superAdmin'
   const showBackToAdmin = isAdminOrSuperAdmin && !isImpersonating
+  const hideSales = isImpersonating && sessionRole(session) === 'gallerist'
 
   // ── Render-only ──
   const panelTitleId = useId()
@@ -336,11 +347,15 @@ export const DashboardPage = () => {
       )}
 
       <ul className={styles.tiles}>
-        {[ARTWORKS, salesShortcut(salesRows, new Date().getFullYear()), PROFILE, PAYOUTS].map(
-          (shortcut) => (
-            <ShortcutCard key={shortcut.href} shortcut={shortcut} />
-          ),
-        )}
+        {[
+          ARTWORKS,
+          // No Sales for a gallerist viewing as one of her artists (docs/gallerists; the API refuses it).
+          ...(hideSales ? [] : [salesShortcut(salesRows, new Date().getFullYear())]),
+          PROFILE,
+          PAYOUTS,
+        ].map((shortcut) => (
+          <ShortcutCard key={shortcut.href} shortcut={shortcut} />
+        ))}
       </ul>
 
       <section aria-labelledby={panelTitleId} className={styles.panel}>

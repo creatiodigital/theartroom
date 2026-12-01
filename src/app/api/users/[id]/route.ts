@@ -4,13 +4,10 @@ import { revalidatePath } from 'next/cache'
 import type { Prisma } from '@/generated/prisma'
 import { UserType as UserTypeEnum } from '@/generated/prisma'
 import { auth } from '@/auth'
-import {
-  requireAdminOrAbove,
-  requireSuperAdmin,
-  canModifyUser,
-  isAdminOrAbove,
-  isSuperAdmin,
-} from '@/lib/authUtils'
+import { requireSuperAdmin, canModifyUser, isAdminOrAbove, isSuperAdmin } from '@/lib/authUtils'
+import { actorFromSession, requirePermission } from '@/lib/gallerists/actor'
+import { EDIT_COALESCE_MINUTES, changedFields, recordAudit } from '@/lib/gallerists/audit'
+import { GALLERIST_PROFILE_FIELDS, can, canWorkOnArtist } from '@/lib/gallerists/permissions'
 import prisma from '@/lib/prisma'
 import { deleteFromR2 } from '@/lib/r2'
 import { recordSlugChange } from '@/lib/seo/slugRedirects'
@@ -85,8 +82,9 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
 /* ------------------------ PUT ------------------------ */
 export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    // Require admin or superAdmin
-    const { session, error: authError } = await requireAdminOrAbove()
+    // Admins, and since docs/gallerists G1 a gallerist for herself and her artists: profile text
+    // only (GALLERIST_PROFILE_FIELDS). Email, role, publishing and featuring stay the admin's.
+    const { actor, session, error: authError } = await requirePermission('artist.update')
     if (authError) return authError
 
     const { id } = await context.params
@@ -98,8 +96,19 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    // Check if actor can modify target user based on role hierarchy
-    if (
+    if (actor.role === 'gallerist') {
+      const allowed: readonly string[] = GALLERIST_PROFILE_FIELDS
+      if (!canWorkOnArtist(actor, targetUser) || targetUser.userType !== 'artist') {
+        return NextResponse.json({ error: 'Forbidden - Cannot modify this user' }, { status: 403 })
+      }
+      if (Object.keys(body).some((key) => !allowed.includes(key))) {
+        return NextResponse.json(
+          { error: 'Only The Art Room can change this. Write to us if it needs changing.' },
+          { status: 403 },
+        )
+      }
+    } else if (
+      // Check if actor can modify target user based on role hierarchy
       !canModifyUser(session.user.userType, targetUser.userType, targetUser.id === session.user.id)
     ) {
       return NextResponse.json({ error: 'Forbidden - Cannot modify this user' }, { status: 403 })
@@ -194,6 +203,19 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       await recordSlugChange('artist', targetUser.handler, id)
     }
 
+    const changed = changedFields(body as Record<string, unknown>)
+    if (changed.length > 0) {
+      await recordAudit(
+        actor,
+        {
+          action: 'artist.update',
+          record: { type: 'artist', id, label: `${updated.name} ${updated.lastName}`.trim() },
+          details: { fields: changed },
+        },
+        { coalesceMinutes: EDIT_COALESCE_MINUTES },
+      )
+    }
+
     // Cascade: unpublishing an artist also unpublishes all their exhibitions
     if (body.published === false) {
       await prisma.exhibition.updateMany({
@@ -214,9 +236,14 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
 /* ------------------------ DELETE ------------------------ */
 export async function DELETE(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    // Only superAdmin can delete users
+    // Only superAdmin can delete users — never a gallerist (docs/gallerists, decision 2), which the
+    // superAdmin gate already guarantees; the permission says it in the matrix's own words.
     const { session, error: authError } = await requireSuperAdmin()
     if (authError) return authError
+    const actor = actorFromSession(session)
+    if (!actor || !can(actor.role, 'artist.delete')) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
     const { id } = await context.params
 
@@ -228,6 +255,8 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     const targetUser = await prisma.user.findUnique({
       where: { id },
       select: {
+        name: true,
+        lastName: true,
         profileImageUrl: true,
         signatureUrl: true,
         _count: { select: { artworks: true, exhibitions: true } },
@@ -282,6 +311,11 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
         console.warn('[DELETE /api/users/[id]] failed to delete a file:', error)
       }
     }
+
+    await recordAudit(actor, {
+      action: 'artist.delete',
+      record: { type: 'artist', id, label: `${targetUser.name} ${targetUser.lastName}`.trim() },
+    })
 
     revalidatePath('/')
 

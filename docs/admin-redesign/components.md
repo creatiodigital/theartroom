@@ -594,3 +594,20 @@ like the real Pause switch). Logic and dialogs unchanged.
   room), `pedestalGeometry`. `exhibitions/view/FloorObjectModal` (an Object's page over the room).
 - `Scene`: `fill?: boolean` (fills its container: the Floor view's live 3D).
 
+
+### Gallerists (docs/gallerists, G1)
+- **Built** · `gallerist/shell/GalleristLayout` · `{ value: GalleristShellValue; children }`: the studio's light
+  `ShellFrame` with the gallerist menu; `value = { gallerist: { id, name, lastName, profileImageUrl, isArtist };
+  adminView }` from `app/gallerist/layout.tsx` (`getGalleristView`). Ends her own impersonation when shown (as
+  `AdminLayout`), never an admin's. Pieces: `GalleristSidebar`, `GalleristTopBar`, `GalleristMenuDrawer`,
+  `GalleristMenuBody { layout; onNavigate? }`, `galleristNav.ts`.
+- **Built** · `gallerist/shell/RoleSwitch` · `{ current: 'gallerist' | 'studio'; onNavigate? }`: "Gallerist | My artist
+  studio", in her menu and at the top of her own studio menu (`StudioMenuBody`).
+- **Built** · `gallerist/ArtistCards` · `{ artists; onError }`, `gallerist/ExhibitionList` · `{ exhibitions; title?;
+  onNew?; onError; emptyText }`, `gallerist/NewExhibitionModal` · `{ artists; onClose }`, `gallerist/GalleristPages`
+  (`GalleristHome`, `GalleristArtists`, `GalleristExhibitions`), `gallerist/PermissionsGuide`. Styles: the studio
+  Home's (`dashboard/Home.module.scss`) + `Gallerist.module.scss`.
+- `admin/AddArtistModal`: `variant?: 'admin' | 'gallerist'` (gallerist: "Add artist", no Password / Type row).
+- `dashboard/shell/ImpersonationCard`: `line: string` (the second line; `useStudioImpersonation().line`).
+- **Built** · `admin/team/AuditLog` · `{ rows; filters; actors; total; page; pages; first }` (Team › Audit log).
+- Token: `--studio-switch-shadow`.

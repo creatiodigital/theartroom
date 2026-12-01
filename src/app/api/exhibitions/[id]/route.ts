@@ -5,13 +5,23 @@ import { deleteFromR2 } from '@/lib/r2'
 
 import { Prisma } from '@/generated/prisma'
 import { auth } from '@/auth'
-import { requireAdminOrAbove, requireOwnership, isAdminOrAbove } from '@/lib/authUtils'
+import { requireOwnership } from '@/lib/authUtils'
 import { isBakedSpace } from '@/lib/bake/bakedSpaces'
 import { deleteBakeObjects } from '@/lib/bake/bakeStorage'
 import { BAKE_GATE_MESSAGES } from '@/lib/bake/publishGate'
 import { clampTrackThrow } from '@/lib/bake/trackThrow'
 import { FILL_MAX } from '@/lib/bake/dimmer'
 import { exhibitionUpdateRoles } from '@/lib/exhibitionUpdateRoles'
+import {
+  actorFromSession,
+  forbidden,
+  getActor,
+  requirePermission,
+  seesOwnerView,
+  withoutPreviewToken,
+} from '@/lib/gallerists/actor'
+import { EDIT_COALESCE_MINUTES, changedFields, recordAudit } from '@/lib/gallerists/audit'
+import { can } from '@/lib/gallerists/permissions'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 import { freezeExhibition } from '@/lib/exhibitionSnapshot'
@@ -138,10 +148,8 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
     // /api/exhibitions/by-url, which applies the same gate. Neither is the
     // draft `bake` (AR-161): an unreviewed bake no visitor may get; the one
     // visitors get travels in `publishedSnapshot`.
-    const session = await auth()
-    const viewerId = session?.impersonating?.id || session?.user?.id
-    const isOwnerOrAdmin =
-      isAdminOrAbove(session?.user?.userType) || (!!viewerId && viewerId === exhibition.userId)
+    const actor = actorFromSession(await auth())
+    const isOwnerOrAdmin = seesOwnerView(actor, exhibition.userId)
 
     if (!exhibition.published && !isOwnerOrAdmin) {
       return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
@@ -152,7 +160,8 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
       return NextResponse.json(safe)
     }
 
-    return NextResponse.json(exhibition)
+    // Never the preview token for a gallerist, whoever she views as (decision 3).
+    return NextResponse.json(withoutPreviewToken(actor, exhibition))
   } catch (error) {
     console.error('[GET /api/exhibitions/[id]] error:', error)
     return NextResponse.json({ error: 'Failed to fetch exhibition' }, { status: 500 })
@@ -196,6 +205,56 @@ async function deleteReplacedBake(exhibitionId: string, previousBakeId: string) 
   }
 }
 
+/**
+ * The audit events of one PUT (docs/gallerists G1): each publishing step on its own, and the
+ * owner's edits as one "Updated" per editing session (field names only).
+ */
+async function auditExhibitionUpdate(
+  id: string,
+  before: { mainTitle: string; published: boolean },
+  body: Record<string, unknown>,
+  edits: boolean,
+) {
+  const actor = await getActor()
+  const record = { type: 'exhibition' as const, id, label: before.mainTitle }
+  if (body.published === true) {
+    await recordAudit(actor, {
+      action: before.published ? 'exhibition.publish-changes' : 'exhibition.publish',
+      record,
+    })
+  } else if (body.published === false) {
+    await recordAudit(actor, { action: 'exhibition.unpublish', record })
+  } else if (body.hasPendingChanges === false) {
+    await recordAudit(actor, { action: 'exhibition.publish-changes', record })
+  }
+  if (typeof body.previewEnabled === 'boolean') {
+    await recordAudit(actor, {
+      action: 'exhibition.preview-link',
+      record,
+      details: { enabled: body.previewEnabled },
+    })
+  }
+  if (typeof body.spacePublished === 'boolean') {
+    await recordAudit(actor, {
+      action: 'exhibition.room',
+      record,
+      details: { shown: body.spacePublished },
+    })
+  }
+  if (edits) {
+    const fields = changedFields(body, PUBLISH_KEYS)
+    if (fields.length > 0) {
+      await recordAudit(
+        actor,
+        { action: 'exhibition.update', record, details: { fields } },
+        { coalesceMinutes: EDIT_COALESCE_MINUTES },
+      )
+    }
+  }
+}
+
+const PUBLISH_KEYS = ['published', 'spacePublished', 'previewEnabled', 'hasPendingChanges'] as const
+
 /* -------------- PUT (requires auth + ownership; publishing requires an admin) -------------- */
 export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
@@ -206,6 +265,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       select: {
         userId: true,
         url: true,
+        mainTitle: true,
         spaceId: true,
         published: true,
         spacePublished: true,
@@ -218,12 +278,22 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     const body = (await request.json()) as ExhibitionUpdateBody
 
     // Publishing is the gallery's call: whatever puts the show (or its preview) in front
-    // of people needs an admin, any admin. Every other edit is the owner's (or an
-    // impersonating admin's, or a superAdmin's).
+    // of people needs an admin, any admin — never a gallerist, whoever she views as
+    // (docs/gallerists, decision 3). Every other edit is the owner's (or whoever views as
+    // them, or a superAdmin's).
     const roles = exhibitionUpdateRoles(body as Record<string, unknown>)
     if (roles.admin) {
-      const { error } = await requireAdminOrAbove()
-      if (error) return error
+      // The preview link and the publishing keys are two rows of the matrix; a body with both
+      // needs both.
+      const previewOnly = Object.keys(body).every((key) => key === 'previewEnabled')
+      if (body.previewEnabled !== undefined) {
+        const { error } = await requirePermission('exhibition.preview-link')
+        if (error) return error
+      }
+      if (!previewOnly) {
+        const { error } = await requirePermission('exhibition.publish')
+        if (error) return error
+      }
     }
     if (roles.owner) {
       const { error } = await requireOwnership(currentExhibition.userId)
@@ -546,6 +616,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
 
     if (frozen && previousBakeId) await deleteReplacedBake(id, previousBakeId)
 
+    await auditExhibitionUpdate(id, currentExhibition, body as Record<string, unknown>, roles.owner)
+
     // Re-render the homepage, which lists current exhibitions.
     if (
       body.published !== undefined ||
@@ -570,7 +642,7 @@ export async function DELETE(_req: NextRequest, context: { params: Promise<{ id:
     // Fetch the exhibition to verify ownership and get the featuredImageUrl
     const exhibition = await prisma.exhibition.findUnique({
       where: { id },
-      select: { userId: true, featuredImageUrl: true },
+      select: { userId: true, featuredImageUrl: true, mainTitle: true },
     })
 
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
@@ -578,6 +650,11 @@ export async function DELETE(_req: NextRequest, context: { params: Promise<{ id:
     // Verify ownership
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
+    // Never a gallerist, not even as the artist (docs/gallerists, decision 6).
+    const actor = await getActor()
+    if (!actor || !can(actor.role, 'exhibition.delete')) {
+      return forbidden('Only The Art Room can delete an exhibition.')
+    }
     if (exhibition?.featuredImageUrl) {
       try {
         await deleteFromR2(exhibition.featuredImageUrl)
@@ -588,6 +665,11 @@ export async function DELETE(_req: NextRequest, context: { params: Promise<{ id:
     }
 
     await prisma.exhibition.delete({ where: { id } })
+
+    await recordAudit(actor, {
+      action: 'exhibition.delete',
+      record: { type: 'exhibition', id, label: exhibition.mainTitle },
+    })
 
     revalidatePath('/')
 

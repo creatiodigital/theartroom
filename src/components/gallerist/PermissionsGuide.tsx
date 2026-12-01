@@ -1,0 +1,128 @@
+import { Check, Prohibit } from '@phosphor-icons/react/dist/ssr'
+
+import homeStyles from '@/components/dashboard/Home.module.scss'
+import styles from './PermissionsGuide.module.scss'
+
+// permissions.dc.html. The rules themselves live in lib/gallerists/permissions (PERMISSIONS);
+// this is the plain-words guide to them. Change both together.
+const YOU_CAN = [
+  'See yourself and the artists you manage: the ones The Art Room assigns to you and the ones you add. Nobody else.',
+  'Add artists. They join The Art Room, with you as their gallerist.',
+  'Edit their profiles, artworks and exhibitions: choice of works, texts, layout of the 3D room.',
+  'View the studio as one of your artists, to help them out.',
+  'Submit an exhibition for review when it’s ready.',
+  'Upload high-resolution originals, or send the artist a link to do it.',
+  'Keep your own artist studio, with the switch at the top of the menu.',
+]
+
+const ONLY_THE_ART_ROOM = [
+  'Publish or unpublish any exhibition, including your own as an artist. Visitors only ever see what The Art Room publishes.',
+  'Create or share preview links for visitors.',
+  'Production: optimizing 3D scans and baking the light.',
+  'Download originals, and order prints.',
+  'See any other artist, gallerist, sale or buyer.',
+  'Delete an artist, ever, even one you added yourself. Delete exhibitions or artworks.',
+  'Move artists to another gallerist. The Art Room assigns artists and can take them back at any time.',
+]
+
+const STAGES = [
+  { name: 'Draft', text: 'You prepare it with your artist.', who: 'You' },
+  { name: 'Submitted', text: 'Locked while The Art Room reviews it.', who: 'The Art Room' },
+  { name: 'In production', text: '3D scans and light.', who: 'The Art Room' },
+  { name: 'Ready', text: 'All done.', who: 'The Art Room' },
+  { name: 'Published', text: 'Live on the site.', who: 'The Art Room' },
+]
+
+/** /gallerist/permissions: "What gallerists can do", a short guide she can share. */
+export function PermissionsGuide() {
+  return (
+    <div className={homeStyles.page}>
+      <header className={homeStyles.header}>
+        <h1 className={homeStyles.greeting}>What gallerists can do</h1>
+        <p className={homeStyles.sub}>A short guide for new gallerists. You can share this page.</p>
+      </header>
+
+      <div className={styles.columns}>
+        <section aria-labelledby="perm-can" className={styles.box}>
+          <h2 id="perm-can" className={styles.title}>
+            You can
+          </h2>
+          <ul className={styles.list}>
+            {YOU_CAN.map((line) => (
+              <li key={line} className={styles.item}>
+                <Check size={16} weight="bold" aria-hidden className={styles.mark} />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="perm-cant" className={styles.box}>
+          <h2 id="perm-cant" className={styles.title}>
+            Only The Art Room can
+          </h2>
+          <ul className={styles.list}>
+            {ONLY_THE_ART_ROOM.map((line) => (
+              <li key={line} className={styles.item}>
+                <Prohibit size={16} weight="light" aria-hidden className={styles.mark} />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <section aria-labelledby="perm-flow" className={styles.box}>
+        <h2 id="perm-flow" className={styles.title}>
+          How an exhibition gets published
+        </h2>
+        <ol className={styles.flow}>
+          {STAGES.map((stage) => (
+            <li key={stage.name} className={styles.stage}>
+              <span className={styles.stageName}>{stage.name}</span>
+              <span className={styles.stageText}>{stage.text}</span>
+              <span className={styles.stageWho}>{stage.who}</span>
+            </li>
+          ))}
+        </ol>
+        <p className={styles.para}>
+          The Art Room approves an exhibition for production or sends it back to you with a note.
+        </p>
+      </section>
+
+      <div className={styles.columns}>
+        <section aria-labelledby="perm-originals" className={styles.box}>
+          <h2 id="perm-originals" className={styles.title}>
+            Originals
+          </h2>
+          <p className={styles.para}>
+            Originals go straight to The Art Room for printing and are never shared. Nobody can
+            download them here, not even you: only The Art Room, for printing.
+          </p>
+          <p className={styles.para}>
+            The artist uploads them directly when possible, so the files don’t need to pass through
+            you.
+          </p>
+        </section>
+        <section aria-labelledby="perm-together" className={styles.box}>
+          <h2 id="perm-together" className={styles.title}>
+            Working together
+          </h2>
+          <p className={styles.para}>
+            When someone is editing an artist, artwork or exhibition, everyone else sees who is
+            editing and gets read-only mode. The Art Room can take over if needed; your unsaved
+            changes stay on your device as a draft.
+          </p>
+        </section>
+        <section aria-labelledby="perm-artists" className={styles.box}>
+          <h2 id="perm-artists" className={styles.title}>
+            Your artists
+          </h2>
+          <p className={styles.para}>
+            Artists always belong to The Art Room. The Art Room can move an artist to another
+            gallerist, or back to itself, at any time.
+          </p>
+        </section>
+      </div>
+    </div>
+  )
+}

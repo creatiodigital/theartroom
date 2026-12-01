@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import { auth } from '@/auth'
+import { actorFromSession, seesOwnerView, withoutOriginalLocation } from '@/lib/gallerists/actor'
+import { recordAudit } from '@/lib/gallerists/audit'
 import { MAX_ARTWORK_UPLOAD_SIZE } from '@/lib/imageConfig'
 import { processImage, isValidImageType } from '@/lib/imageProcessor'
 import { captureError } from '@/lib/observability/captureError'
@@ -88,6 +90,7 @@ export async function POST(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const actor = actorFromSession(session)
 
     // Step 1: Generate presigned upload URL for the original
     if (body.type === 'request-upload') {
@@ -120,9 +123,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Artwork not found' }, { status: 404 })
       }
 
-      const userType = session.user.userType
-      const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-      if (artwork.userId !== session.user.id && !isAdminOrAbove) {
+      // The owner, whoever views as them, or an admin (lib/gallerists/actor).
+      if (!seesOwnerView(actor, artwork.userId)) {
         return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
       }
 
@@ -131,7 +133,10 @@ export async function POST(request: NextRequest) {
       const presignedUrl = await getPresignedUploadUrl(originalKey, contentType)
       const originalUrl = `${process.env.R2_PUBLIC_URL}/${originalKey}`
 
-      return NextResponse.json({ presignedUrl, originalUrl, originalKey })
+      // The original's address is the admin's alone (docs/gallerists G5).
+      return NextResponse.json(
+        withoutOriginalLocation(actor, { presignedUrl, originalUrl, originalKey }),
+      )
     }
 
     // Step 2: Finalize — download original from R2, generate web version, update DB
@@ -148,16 +153,15 @@ export async function POST(request: NextRequest) {
 
       const artwork = await prisma.artwork.findUnique({
         where: { id: artworkId },
-        select: { userId: true, imageUrl: true, originalImageUrl: true },
+        select: { userId: true, title: true, imageUrl: true, originalImageUrl: true },
       })
 
       if (!artwork) {
         return NextResponse.json({ error: 'Artwork not found' }, { status: 404 })
       }
 
-      const userType = session.user.userType
-      const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-      if (artwork.userId !== session.user.id && !isAdminOrAbove) {
+      // The owner, whoever views as them, or an admin (lib/gallerists/actor).
+      if (!seesOwnerView(actor, artwork.userId)) {
         return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
       }
 
@@ -312,16 +316,23 @@ export async function POST(request: NextRequest) {
       }
       mark('deleteOldImages')
 
-
-      return NextResponse.json({
-        imageUrl: webUrl,
-        originalImageUrl: originalUrl,
-        originalWidth,
-        originalHeight,
-        originalDpi,
-        originalFormat,
-        originalSizeBytes,
+      await recordAudit(actor, {
+        action: 'artwork.upload',
+        record: { type: 'artwork', id: artworkId, label: artwork.title },
+        details: { what: 'image' },
       })
+
+      return NextResponse.json(
+        withoutOriginalLocation(actor, {
+          imageUrl: webUrl,
+          originalImageUrl: originalUrl,
+          originalWidth,
+          originalHeight,
+          originalDpi,
+          originalFormat,
+          originalSizeBytes,
+        }),
+      )
     }
 
     return NextResponse.json({ error: 'Invalid request type' }, { status: 400 })

@@ -55,6 +55,22 @@ model User {
   stripeAccountId          String?
   stripeOnboardingComplete Boolean @default(false)
 
+  // Gallerists (docs/gallerists, G1). A role ON TOP of the account, not a userType: a gallerist
+  // is usually also an artist, and her own artist account stays an ordinary artist (public pages,
+  // studio, sales). null = not a gallerist. Every rule about it lives in src/lib/gallerists.
+  galleristStatus GalleristStatus?
+  galleristSince  DateTime?
+
+  // The gallerist who manages this artist; null = The Art Room (the admin). Artists always belong
+  // to The Art Room: this only decides which gallerist may see them and work on them.
+  managedById         String?
+  managedBy           User?     @relation("ManagedArtists", fields: [managedById], references: [id], onDelete: SetNull)
+  managedArtists      User[]    @relation("ManagedArtists")
+  // When managedById last changed, and who changed it: an admin's assignment shows to the
+  // gallerist as "New · from Eduardo" for a few days; an artist she added herself never does.
+  managedSince        DateTime?
+  managedAssignedById String?
+
   exhibitions     Exhibition[]
   artworks        Artwork[]
   presets         ArtworkPreset[]
@@ -62,6 +78,42 @@ model User {
   sessions        Session[]
   printOrders     PrintOrder[]
   printOrderItems PrintOrderItem[]
+
+  @@index([managedById])
+}
+
+/// docs/gallerists G1. `invited` and `deactivated` are G6's (invite sent, password not set yet /
+/// access ended, artists back with the admin); G1 only ever writes `active`.
+enum GalleristStatus {
+  invited
+  active
+  deactivated
+}
+
+/// docs/gallerists G1: who changed what, and as whom. Admin-only (Team › Audit log). No relations
+/// on purpose: the log outlives the records and the people it names (a deleted artwork, a
+/// deactivated gallerist), so it keeps their names as they were. Never updated, never deleted.
+model AuditEvent {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  // The real, signed-in person; null = the system.
+  actorId     String?
+  actorName   String
+  actorRole   String // "admin" | "gallerist" | "artist", at the time
+  // The account they were viewing as (impersonation), if any.
+  asUserId    String?
+  asUserName  String?
+  // One list in src/lib/gallerists/audit.ts, e.g. "exhibition.update", "impersonation.start".
+  action      String
+  recordType  String? // "artist" | "artwork" | "exhibition" | "gallerist"
+  recordId    String?
+  recordLabel String? // the record's name at the time
+  // What changed: field names, from → to, a note, a file name.
+  details     Json?
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([recordType, recordId, createdAt])
 }
 
 model ArtworkPreset {

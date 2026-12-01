@@ -7,6 +7,7 @@ import { isBakedSpace } from '@/lib/bake/bakedSpaces'
 import { isBakeRecord } from '@/lib/bake/bakeRecord'
 import { fingerprintRoom } from '@/lib/bake/loadBakeFingerprint'
 import { toPlacedRows } from '@/lib/exhibitionArtworkMapper'
+import { actorFromSession, seesOwnerView, withoutPreviewToken } from '@/lib/gallerists/actor'
 import { captureError } from '@/lib/observability/captureError'
 import { getPrintPresentations } from '@/lib/printPresentation/getPrintPresentations'
 import prisma from '@/lib/prisma'
@@ -129,11 +130,8 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ url: s
       }
 
       if (!isValidPreview) {
-        const session = await auth()
-        const isOwner = session?.user?.id === exhibition.userId
-        const userType = session?.user?.userType
-        const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-        if (!isOwner && !isAdminOrAbove) {
+        // The owner (or whoever views as them) and admins (lib/gallerists/actor).
+        if (!seesOwnerView(actorFromSession(await auth()), exhibition.userId)) {
           return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
         }
       }
@@ -453,11 +451,8 @@ async function getEditModeResponse(url: string) {
 
   // Check permissions for edit mode
   const session = await auth()
-  const isOwner = session?.user?.id === exhibition.userId
-  const userType = session?.user?.userType
-  const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-
-  if (!isOwner && !isAdminOrAbove) {
+  const actor = actorFromSession(session)
+  if (!seesOwnerView(actor, exhibition.userId)) {
     return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
   }
 
@@ -467,14 +462,15 @@ async function getEditModeResponse(url: string) {
     .filter((artwork) => !artwork.hiddenFromExhibition)
 
   return NextResponse.json({
-    ...exhibition,
+    // Never the preview token for a gallerist, whoever she views as (decision 3).
+    ...withoutPreviewToken(actor, exhibition),
     floorArtworks: await loadFloorArtworks(exhibition.floorLayout, exhibition.userId),
     // `bake` is the draft here. The room's current light fingerprint (for the
     // stale check) is admin-only: bakes are made and reviewed by admins. Judged
     // from the very rows returned (the full exhibition row and every placed
     // row, with its artwork's type and visibility), so a save between two reads
     // can never label this room with another room's fingerprint.
-    ...(isAdminOrAbove && {
+    ...(actor?.role === 'admin' && {
       bakeFingerprint: fingerprintRoom(exhibition, exhibition.exhibitionArtworks),
     }),
     exhibitionArtworks: placedExhibitionArtworks,

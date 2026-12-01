@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Text } from '@/components/ui/Typography'
 import { useFormValidation } from '@/hooks/useFormValidation'
+import { homePathFor } from '@/lib/gallerists/permissions'
 import { email as emailRule, required } from '@/lib/validation'
 
 import styles from './login.module.scss'
@@ -108,12 +109,8 @@ export const LoginPage = () => {
           return
         }
         const session = await getSession()
-        const userType = session?.user?.userType
-        if (userType === 'admin' || userType === 'superAdmin') {
-          router.push('/admin/dashboard')
-        } else {
-          router.push('/dashboard')
-        }
+        // Admin dashboard, gallerist home (docs/gallerists) or the studio.
+        router.push(homePathFor(session?.user))
         router.refresh()
         return
       }
@@ -150,12 +147,8 @@ export const LoginPage = () => {
       // Get session to check user type
       const session = await getSession()
 
-      const userType = session?.user?.userType
-      if (userType === 'admin' || userType === 'superAdmin') {
-        router.push('/admin/dashboard')
-      } else {
-        router.push('/dashboard')
-      }
+      // Admin dashboard, gallerist home (docs/gallerists) or the studio.
+      router.push(homePathFor(session?.user))
       router.refresh()
     } catch {
       setError('Something went wrong')

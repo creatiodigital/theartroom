@@ -1,0 +1,41 @@
+@use '@/styles/mixins' as *;
+
+// gallerist-home.dc.html: a 3px tray (#f2f0ec) with two 36px options, the current one white and raised.
+.switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--studio-nav-active);
+  border-radius: var(--radius-md);
+}
+
+.option {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--studio-foot-text);
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--color-black);
+    text-decoration: none;
+  }
+
+  @include media-up(tablet) {
+    min-height: 36px;
+  }
+}
+
+.current {
+  background: var(--color-white);
+  color: var(--color-black);
+  font-weight: var(--font-semibold);
+  box-shadow: var(--studio-switch-shadow);
+}

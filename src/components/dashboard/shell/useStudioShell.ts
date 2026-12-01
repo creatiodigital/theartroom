@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
+import { sessionRole } from '@/lib/gallerists/permissions'
 import { useGetUserQuery } from '@/redux/slices/userApi'
 
 import { PROFILE_PATH } from './studioNav'
@@ -12,6 +13,8 @@ import { PROFILE_PATH } from './studioNav'
 export type StudioImpersonation = {
   /** The impersonated user's full name. */
   name: string
+  /** The card's second line: who is signed in, and where changes go. */
+  line: string
   stop: () => Promise<void>
 }
 
@@ -22,16 +25,23 @@ export type StudioImpersonation = {
  * an impersonation on its own: only Stop does (and AdminLayout, on an admin page).
  */
 export function useStudioImpersonation(): StudioImpersonation | null {
-  const { effectiveUser, isImpersonating, stopImpersonation } = useEffectiveUser()
+  const { effectiveUser, isImpersonating, realUser, stopImpersonation } = useEffectiveUser()
   const router = useRouter()
+  // A gallerist viewing as one of her artists (docs/gallerists G1) goes back to her own home.
+  const gallerist = sessionRole({ user: realUser }) === 'gallerist'
 
   const stop = useCallback(async () => {
     await stopImpersonation()
-    router.push('/admin/dashboard')
-  }, [stopImpersonation, router])
+    router.push(gallerist ? '/gallerist' : '/admin/dashboard')
+  }, [stopImpersonation, router, gallerist])
 
   if (!(isImpersonating && effectiveUser)) return null
-  return { name: effectiveUser.name ?? '', stop }
+  const name = effectiveUser.name ?? ''
+  const firstName = name.split(' ')[0] || name
+  const line = gallerist
+    ? `You’re signed in as ${realUser?.name ?? 'yourself'} (gallerist). Changes save to ${firstName}’s account.`
+    : 'You’re signed in as an admin. Changes save to this account.'
+  return { name, line, stop }
 }
 
 export type StudioPerson = {

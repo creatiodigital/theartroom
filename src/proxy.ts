@@ -78,6 +78,13 @@ export default auth((request) => {
     }
   }
 
+  // The gallerist pages (docs/gallerists) need a login; who may see them is the pages' own check.
+  if (nextUrl.pathname === '/gallerist' || nextUrl.pathname.startsWith('/gallerist/')) {
+    if (!session?.user) {
+      return NextResponse.redirect(new URL('/dashboard/login', nextUrl.origin))
+    }
+  }
+
   // Protect exhibition edit routes - require authentication
   // Real route: /exhibitions/:artistSlug/:exhibitionSlug/edit
   const editRouteMatch = nextUrl.pathname.match(/^\/exhibitions\/[^/]+\/[^/]+\/edit$/)
@@ -94,6 +101,8 @@ export const config = {
   matcher: [
     '/admin/:path*',
     '/dashboard/:path*',
+    '/gallerist',
+    '/gallerist/:path*',
     '/exhibitions/:artistSlug/:exhibitionSlug/edit',
     // Every other page and API — on the staging host ONLY, so production never
     // runs the proxy for them (no extra function call per page view).

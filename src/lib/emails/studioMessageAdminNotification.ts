@@ -26,7 +26,7 @@ export type StudioMessageArgs = {
   message: string
   artist: { name: string; email: string; handler: string | null }
   /** The admin who sent it while viewing the studio as the artist; null when the artist did. */
-  sentBy: { name: string; email: string | null } | null
+  sentBy: { name: string; email: string | null; role?: 'admin' | 'gallerist' } | null
   sentAt: Date
 }
 
@@ -61,7 +61,7 @@ export function buildStudioMessageEmail(args: StudioMessageArgs): StudioMessageE
     ? `${EMAIL_BRAND.siteUrl}/artists/${encodeURIComponent(args.artist.handler)}`
     : null
   const sentBy = args.sentBy
-    ? `${sanitizeLine(args.sentBy.name)}${args.sentBy.email ? ` (${args.sentBy.email})` : ''}, an admin viewing the studio as this artist`
+    ? `${sanitizeLine(args.sentBy.name)}${args.sentBy.email ? ` (${args.sentBy.email})` : ''}, ${args.sentBy.role === 'gallerist' ? 'their gallerist' : 'an admin'} viewing the studio as this artist`
     : null
 
   const rows = [

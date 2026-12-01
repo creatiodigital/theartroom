@@ -2,6 +2,7 @@ import {
   Article,
   ChartLine,
   ChatCircle,
+  ClockCounterClockwise,
   Code,
   Door,
   Gift,
@@ -29,7 +30,7 @@ export type AdminNavItemDef = {
 }
 
 export type AdminNavSection = {
-  label: 'Sales' | 'Gallery' | 'Developer'
+  label: 'Sales' | 'Gallery' | 'Team' | 'Developer'
   items: AdminNavItemDef[]
 }
 
@@ -67,6 +68,11 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
       // F1 (feedback-list.md): every visitor feedback, each deletable. No badge.
       { label: 'Feedback', href: '/admin/feedback', icon: ChatCircle },
     ],
+  },
+  {
+    // docs/gallerists (decision 6): gallerists and the audit log. Gallerists comes with G6.
+    label: 'Team',
+    items: [{ label: 'Audit log', href: '/admin/audit-log', icon: ClockCounterClockwise }],
   },
 ]
 

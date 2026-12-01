@@ -81,6 +81,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             name: user.name,
             handler: user.handler,
             userType: user.userType,
+            galleristStatus: user.galleristStatus,
             mustChangePassword: true,
           }
         }
@@ -124,6 +125,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           name: user.name,
           handler: user.handler,
           userType: user.userType,
+          galleristStatus: user.galleristStatus,
           mustChangePassword: false,
         }
       },
@@ -139,6 +141,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.id = user.id
         token.handler = (user as { handler?: string }).handler
         token.userType = (user as { userType?: string }).userType
+        token.galleristStatus =
+          (user as { galleristStatus?: string | null }).galleristStatus ?? null
         token.mustChangePassword =
           (user as { mustChangePassword?: boolean }).mustChangePassword ?? false
         token.loginAt = now
@@ -159,10 +163,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       try {
         const dbUser = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { userType: true, mustChangePassword: true },
+          select: { userType: true, galleristStatus: true, mustChangePassword: true },
         })
         if (!dbUser) return null
         token.userType = dbUser.userType
+        // The gallerist role too (docs/gallerists): a deactivation ends her powers on her next request.
+        token.galleristStatus = dbUser.galleristStatus
         token.mustChangePassword = dbUser.mustChangePassword
       } catch {
         // Keep the token's values.
@@ -175,13 +181,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.id = token.id as string
         session.user.handler = token.handler as string
         session.user.userType = token.userType as string
+        session.user.galleristStatus = (token.galleristStatus as string | null | undefined) ?? null
         session.user.mustChangePassword = (token.mustChangePassword as boolean) ?? false
       }
 
       // Impersonation comes from its own cookie, re-checked against the real
       // user on every read — never from the token (see lib/impersonation).
       if (session.user) {
-        const impersonating = await readImpersonation(session.user.id, session.user.userType)
+        const impersonating = await readImpersonation(
+          session.user.id,
+          session.user.userType,
+          session.user.galleristStatus,
+        )
         if (impersonating) session.impersonating = impersonating
       }
 

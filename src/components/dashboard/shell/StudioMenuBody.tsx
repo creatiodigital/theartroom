@@ -11,11 +11,16 @@ import { initialsOf } from '@/components/admin/ui/initials'
 import { Button } from '@/components/ui/Button'
 import { signOutAndVerify } from '@/lib/auth/signOutAndVerify'
 
+import { RoleSwitch } from '@/components/gallerist/shell/RoleSwitch'
+import { useEffectiveUser } from '@/hooks/useEffectiveUser'
+import { sessionRole } from '@/lib/gallerists/permissions'
+
 import { ImpersonationCard } from './ImpersonationCard'
 import {
   CHANGE_PASSWORD_ITEM,
   HOW_IT_WORKS_ITEM,
   STUDIO_NAV_ITEMS,
+  STUDIO_SALES,
   isStudioItemActive,
 } from './studioNav'
 import { useStudioImpersonation, useStudioPerson } from './useStudioShell'
@@ -39,20 +44,29 @@ export function StudioMenuBody({ layout, onNavigate }: StudioMenuBodyProps) {
   const pathname = usePathname() ?? ''
   const impersonation = useStudioImpersonation()
   const person = useStudioPerson()
+  const { realUser } = useEffectiveUser()
   const size = layout === 'drawer' ? 'drawer' : 'menu'
+  // docs/gallerists G1: a gallerist in her own studio gets the switch back to her gallerist
+  // pages; viewing as one of her artists, no Sales (the API refuses it too).
+  const gallerist = sessionRole({ user: realUser }) === 'gallerist'
+  const items = STUDIO_NAV_ITEMS.filter(
+    (item) => !(gallerist && impersonation && item.href === STUDIO_SALES),
+  )
 
   return (
     <>
       {impersonation && (
         <ImpersonationCard
           name={impersonation.name}
+          line={impersonation.line}
           onStop={() => void impersonation.stop()}
           layout={layout}
         />
       )}
+      {gallerist && !impersonation && <RoleSwitch current="studio" onNavigate={onNavigate} />}
 
       <div className={styles.group}>
-        {STUDIO_NAV_ITEMS.map((item) => (
+        {items.map((item) => (
           <AdminNavItem
             key={item.href}
             item={item}

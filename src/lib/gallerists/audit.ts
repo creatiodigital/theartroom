@@ -1,0 +1,96 @@
+import type { Prisma } from '@/generated/prisma/client'
+import prisma from '@/lib/prisma'
+
+import type { Actor } from './actor'
+import type { AuditAction } from './auditCatalog'
+
+/**
+ * The audit log (docs/gallerists G1, audit-log.dc.html): who changed what, and as whom. Admin-only
+ * to read (Team › Audit log). The writer; the list of actions is ./auditCatalog.
+ */
+
+export { AUDIT_ACTIONS, AUDIT_GROUPS, type AuditAction, type AuditGroup } from './auditCatalog'
+
+export type AuditRecordType = 'artist' | 'artwork' | 'exhibition' | 'gallerist'
+
+export type AuditEventInput = {
+  action: AuditAction
+  record?: { type: AuditRecordType; id: string; label?: string | null }
+  /** What changed: field names, from → to, a note, a file name. Never a secret or a file URL. */
+  details?: Prisma.InputJsonValue
+}
+
+type AuditOptions = {
+  /**
+   * Skip the event when the same person (as the same account) already logged the same action on
+   * the same record this many minutes ago: one "Updated" per editing session, not one per save.
+   */
+  coalesceMinutes?: number
+  /**
+   * Throw when the event can't be written. For the actions that must be logged before they happen
+   * (an original's download link, G5). Otherwise a failed write is reported and the action goes on.
+   */
+  strict?: boolean
+}
+
+/** One row: the real person (+ whom they viewed as) did `action` on `record`. */
+export async function recordAudit(
+  actor: Actor | null,
+  event: AuditEventInput,
+  options: AuditOptions = {},
+): Promise<void> {
+  try {
+    if (options.coalesceMinutes && actor && event.record) {
+      const recent = await prisma.auditEvent.findFirst({
+        where: {
+          actorId: actor.id,
+          asUserId: actor.as?.id ?? null,
+          action: event.action,
+          recordType: event.record.type,
+          recordId: event.record.id,
+          createdAt: { gte: new Date(Date.now() - options.coalesceMinutes * 60_000) },
+        },
+        select: { id: true },
+      })
+      if (recent) return
+    }
+
+    // The full name, as it is now: the session only carries the first one.
+    const person = actor
+      ? await prisma.user.findUnique({
+          where: { id: actor.id },
+          select: { name: true, lastName: true },
+        })
+      : null
+
+    await prisma.auditEvent.create({
+      data: {
+        actorId: actor?.id ?? null,
+        actorName: person ? `${person.name} ${person.lastName}`.trim() : (actor?.name ?? 'System'),
+        actorRole: actor?.role ?? 'system',
+        asUserId: actor?.as?.id ?? null,
+        asUserName: actor?.asName ?? null,
+        action: event.action,
+        recordType: event.record?.type ?? null,
+        recordId: event.record?.id ?? null,
+        recordLabel: event.record?.label ?? null,
+        details: event.details,
+      },
+    })
+  } catch (error) {
+    if (options.strict) throw error
+    // Never the details: they can name what was changed.
+    console.error(
+      '[audit] could not record',
+      event.action,
+      error instanceof Error ? error.name : 'unknown',
+    )
+  }
+}
+
+/** The changed fields of a body, for an "Updated" event's details: names only, never values. */
+export const changedFields = (body: Record<string, unknown>, ignore: readonly string[] = []) =>
+  Object.keys(body).filter((key) => !ignore.includes(key))
+
+/** Minutes within which repeated saves of one record are one "Updated" event. */
+export const EDIT_COALESCE_MINUTES = 10

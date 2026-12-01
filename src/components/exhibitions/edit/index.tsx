@@ -1,6 +1,7 @@
 'use client'
 
 import { parseFloorLayout } from '@/lib/floor/floorLayout'
+import { sessionSeesOwnerView } from '@/lib/gallerists/permissions'
 import { useEffect, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useSession } from 'next-auth/react'
@@ -238,11 +239,8 @@ export const ExhibitionEditPage = ({
   // Check ownership: user must own the exhibition OR be an admin/superAdmin
   useEffect(() => {
     if (sessionStatus === 'authenticated' && exhibition) {
-      const isOwner = session?.user?.id === exhibition.userId
-      const userType = session?.user?.userType
-      const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-
-      if (!isOwner && !isAdminOrAbove) {
+      // The owner, whoever views as them, or an admin (lib/gallerists).
+      if (!sessionSeesOwnerView(session, exhibition.userId)) {
         router.push('/dashboard')
       }
     }
@@ -278,11 +276,7 @@ export const ExhibitionEditPage = ({
   }
 
   // Final ownership check before rendering
-  const isOwner = session?.user?.id === exhibition.userId
-  const userType = session?.user?.userType
-  const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-
-  if (!isOwner && !isAdminOrAbove) {
+  if (!sessionSeesOwnerView(session, exhibition.userId)) {
     return (
       <div
         style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}

@@ -2,6 +2,13 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import { auth } from '@/auth'
+import {
+  actorFromSession,
+  getActor,
+  seesOwnerView,
+  withoutOriginalLocation,
+} from '@/lib/gallerists/actor'
+import { recordAudit } from '@/lib/gallerists/audit'
 import { getEffectiveUserId } from '@/lib/authUtils'
 import { isArtworkKind } from '@/lib/artwork/artworkKinds'
 import {
@@ -56,7 +63,8 @@ export async function GET(request: NextRequest) {
 
     // Mirrors the access rules resolved below: the target's own account, or an
     // admin acting on an artist, may see draft exhibition titles.
-    const viewerOwnsTarget = requesterId === userId || isAdmin || isSuperAdmin
+    // Since docs/gallerists: also whoever views as the target (lib/gallerists/actor).
+    const viewerOwnsTarget = seesOwnerView(actorFromSession(session), userId)
 
     // An unpublished artist is hidden everywhere public — their works too.
     // Answered exactly like a missing user.
@@ -243,7 +251,12 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    return NextResponse.json(artwork, { status: 201 })
+    const actor = await getActor()
+    await recordAudit(actor, {
+      action: 'artwork.create',
+      record: { type: 'artwork', id: artwork.id, label: artwork.title },
+    })
+    return NextResponse.json(withoutOriginalLocation(actor, artwork), { status: 201 })
   } catch (error) {
     console.error('[POST /api/artworks] error:', error)
     return NextResponse.json({ error: 'Failed to create artwork' }, { status: 500 })

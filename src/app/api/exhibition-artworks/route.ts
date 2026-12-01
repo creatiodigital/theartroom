@@ -5,6 +5,8 @@ import { isAdminOrAbove, isSuperAdmin, requireAuth, requireOwnership } from '@/l
 import { PUBLIC_ARTWORK_OMIT } from '@/lib/artworkFields'
 import { toPlacedRows } from '@/lib/exhibitionArtworkMapper'
 import { lightboxFieldsError, readLightbox } from '@/lib/lightbox'
+import { actorFromSession } from '@/lib/gallerists/actor'
+import { EDIT_COALESCE_MINUTES, recordAudit } from '@/lib/gallerists/audit'
 import prisma from '@/lib/prisma'
 
 export const dynamic = 'force-dynamic'
@@ -251,7 +253,7 @@ export async function POST(request: NextRequest) {
     // Verify exhibition ownership
     const exhibition = await prisma.exhibition.findUnique({
       where: { id: exhibitionId },
-      select: { userId: true },
+      select: { userId: true, mainTitle: true },
     })
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
     const { session, error: authError } = await requireOwnership(exhibition.userId)
@@ -527,6 +529,16 @@ export async function POST(request: NextRequest) {
         data: { hasPendingChanges: true },
       })
     }
+
+    // One "Changed the 3D room" per editing session (docs/gallerists G1).
+    await recordAudit(
+      actorFromSession(session),
+      {
+        action: 'exhibition.layout',
+        record: { type: 'exhibition', id: exhibitionId, label: exhibition.mainTitle },
+      },
+      { coalesceMinutes: EDIT_COALESCE_MINUTES },
+    )
 
     return NextResponse.json(
       {

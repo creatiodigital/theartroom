@@ -221,8 +221,67 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
 
 ## Built
 
-(none yet)
+**G1 · Gallerist role & permissions (2026-12-01, `feat/gallerists`).**
+- Schema (owner OK 2026-12-01): `User.galleristStatus` (`invited | active | deactivated`, G1 writes
+  only `active`), `galleristSince`, `managedById` (self-relation, `SetNull`), `managedSince`,
+  `managedAssignedById`; `AuditEvent` (append-only, no FKs).
+- **One permissions module:** `src/lib/gallerists/permissions.ts` (the matrix as `PERMISSIONS`, `roleOf`,
+  `canImpersonate`, `galleristArtistsWhere`, `canWorkOnArtist`, payouts/sales rules, `homePathFor`), with
+  `actor.ts` (server: `getActor`, `requirePermission`, `getGalleristView`, `seesOwnerView`,
+  `withoutPreviewToken`, `withoutOriginalLocation`). A role always comes from the real signed-in person,
+  never from the account viewed as.
+- **How she works on her artists:** by viewing as them (impersonation), which `canImpersonate` allows only
+  for artists with `managedById = her`, re-checked on every request (a reassignment ends it at once).
+  The studio's own checks then apply. Gallerist role is a role on the account, not a `userType`: her own
+  artist account stays an ordinary artist.
+- **Refused server-side for a gallerist, also while viewing as an artist:** publish / unpublish / room /
+  "Update exhibition" and preview links (`PUT /api/exhibitions/[id]`), deleting an artist (superAdmin
+  only, plus `artist.delete`), deleting an exhibition or an artwork, Stripe payouts actions, Print sales,
+  the audit log. Never sent to her: the preview token, an original's address (every artwork reply and the
+  upload replies; for every non-admin, not only gallerists).
+- **The old "same user or admin" checks** (exhibition and artwork reads, uploads, artwork media, the 3D
+  editor and the artwork editors) now ask `seesOwnerView` / `sessionSeesOwnerView`: the owner, whoever
+  views as them, or an admin.
+- **Gallerist pages** `/gallerist` (Home, empty state), `/gallerist/artists`, `/gallerist/exhibitions`
+  (`?artist=` = one artist's), `/gallerist/permissions`: the studio's light shell with the role switch
+  "Gallerist | My artist studio" (also at the top of her own studio menu). Data from
+  `loadGalleristOverview` (also `GET /api/gallerist/overview`). Add artist = the admin's Add user dialog,
+  `variant="gallerist"` (artist only, managed by her, no password shown to her). New exhibition = choose
+  the artist, then the studio's own New exhibition dialog as that artist (`/dashboard?new=exhibition`).
+  Exhibition settings / Edit 3D space / Preview 3D room open the studio or the room as the artist.
+- **Login** lands a gallerist on `/gallerist` (`homePathFor`).
+- **Audit log:** `recordAudit` (`src/lib/gallerists/audit.ts`, actions in `auditCatalog.ts`): impersonation
+  start / end, artist create / update / delete, artwork create / update / upload / delete, exhibition create
+  / update / delete / 3D room changes, publish / unpublish / publish changes / room / preview link.
+  Repeated saves of one record by one person are one event per 10 minutes. Admin › **Team › Audit log**
+  (`/admin/audit-log`): filters Who / Action group / Record / When / search / Only impersonated, 25 a page,
+  "Ended HH:MM" under an impersonation, Export CSV (`/api/admin/audit/export`, UTF-8 BOM).
+- Studio: the impersonation card says "You're signed in as Maria (gallerist). Changes save to Lucía's
+  account." and Stop returns her to `/gallerist`; no Sales item and no artwork Delete for a gallerist;
+  the studio message email names "their gallerist" instead of "an admin".
+- Tests: `e2e/gallerist-permissions.spec.ts` (API only, throwaway fixtures).
+- Deviations: copy says "The Art Room" where the boards say "Eduardo" (no hardcoded names); "New · from
+  …" uses the assigning admin's first name from the DB. No city line on artist cards (no such field).
+  The exhibition page fields of `review-submit.dc.html` are edited in the studio as the artist (see Q-G1).
+  "Open" on an artist card opens that artist's exhibitions in the gallerist pages (no artist detail board).
 
 ## Questions
 
-(none yet)
+Open points; the conservative choice is built meanwhile.
+
+- **Q-G1 Editing from her own pages.** `review-submit.dc.html` edits name, featured image and short
+  description on the gallerist's exhibition page. Built: her pages never write; "Exhibition settings" opens
+  the studio as the artist (one permission path, impersonation). OK, or should her pages edit directly?
+- **Q-G2 Deleting artworks.** Not in the matrix. Built: a gallerist can't delete artworks (also not her
+  own, as her own artist account under the gallerist role). Allow for her artists?
+- **Q-G3 Sales and payouts while viewing as an artist.** Built: no Print sales; Payouts readable but
+  connect / disconnect / Stripe dashboard refused. OK?
+- **Q-G4 Profile fields.** Built: a gallerist may change first name, last name, handler and biography of
+  herself and her artists; never email, publishing, featuring or role. Photo and signature through the
+  studio as the artist. OK?
+- **Q-G5 Logins for artists she adds.** Built: she never sees a password; the artist gets no login until
+  you invite them from Users. Should adding an artist send them an invite straight away?
+- **Q-G6 "New · from …".** Built: shown for 7 days after an admin assigns the artist. Until she opens
+  them instead?
+- **Q-G7 Originals' address for artists.** Built: no artwork reply carries an original's URL to anyone but
+  an admin (artists included; nothing in the studio used it). The files stay on the public bucket until G5.

@@ -2,6 +2,8 @@
 
 import { listArtistSales, type ArtistSaleRow } from '@/lib/artistSales/listArtistSales'
 import { getEffectiveUserId } from '@/lib/authUtils'
+import { getActor } from '@/lib/gallerists/actor'
+import { canSeeSales } from '@/lib/gallerists/permissions'
 
 /**
  * The signed-in artist's Print sales (docs/artist-sales/README.md, S1). Under impersonation, the
@@ -13,6 +15,9 @@ export async function getMySales(): Promise<
 > {
   const { userId, error } = await getEffectiveUserId()
   if (error || !userId) return { ok: false, error: 'Not signed in.' }
+  // Not a gallerist viewing as one of her artists (docs/gallerists, decision 1).
+  const actor = await getActor()
+  if (!actor || !canSeeSales(actor)) return { ok: false, error: 'Sales are the artist’s own.' }
 
   try {
     return { ok: true, rows: await listArtistSales(userId) }

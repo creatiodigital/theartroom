@@ -1,0 +1,42 @@
+/**
+ * The audit log's one list of actions (docs/gallerists G1): every writer (./audit), the page's
+ * labels and its Action filter groups read it. Pure, so client code may import it.
+ */
+
+/** The page's Action filter, in its order. */
+export const AUDIT_GROUPS = {
+  impersonation: 'Impersonation',
+  locks: 'Takeovers and locks',
+  reassignments: 'Reassignments',
+  review: 'Review and publishing',
+  originals: 'Originals',
+  edits: 'Edits',
+  gallerists: 'Gallerist management',
+} as const
+
+export type AuditGroup = keyof typeof AUDIT_GROUPS
+
+export const AUDIT_ACTIONS = {
+  'impersonation.start': { label: 'Impersonation started', group: 'impersonation' },
+  'impersonation.end': { label: 'Impersonation ended', group: 'impersonation' },
+
+  'artist.create': { label: 'Created', group: 'edits' },
+  'artist.update': { label: 'Updated', group: 'edits' },
+  'artist.delete': { label: 'Deleted', group: 'edits' },
+  'artwork.create': { label: 'Created', group: 'edits' },
+  'artwork.update': { label: 'Updated', group: 'edits' },
+  'artwork.upload': { label: 'Uploaded', group: 'edits' },
+  'artwork.delete': { label: 'Deleted', group: 'edits' },
+  'exhibition.create': { label: 'Created', group: 'edits' },
+  'exhibition.update': { label: 'Updated', group: 'edits' },
+  'exhibition.layout': { label: 'Changed the 3D room', group: 'edits' },
+  'exhibition.delete': { label: 'Deleted', group: 'edits' },
+
+  'exhibition.publish': { label: 'Published', group: 'review' },
+  'exhibition.unpublish': { label: 'Unpublished', group: 'review' },
+  'exhibition.publish-changes': { label: 'Published changes', group: 'review' },
+  'exhibition.room': { label: '3D room shown or hidden', group: 'review' },
+  'exhibition.preview-link': { label: 'Preview link changed', group: 'review' },
+} as const satisfies Record<string, { label: string; group: AuditGroup }>
+
+export type AuditAction = keyof typeof AUDIT_ACTIONS

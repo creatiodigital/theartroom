@@ -8,6 +8,8 @@ declare module 'next-auth' {
       name?: string | null
       handler?: string
       userType?: string
+      /** docs/gallerists: 'invited' | 'active' | 'deactivated', or null for anyone else. */
+      galleristStatus?: string | null
       mustChangePassword?: boolean
     }
     impersonating?: {
@@ -20,6 +22,7 @@ declare module 'next-auth' {
   interface User {
     handler?: string
     userType?: string
+    galleristStatus?: string | null
     mustChangePassword?: boolean
   }
 }
@@ -29,6 +32,7 @@ declare module 'next-auth/jwt' {
     id?: string
     handler?: string
     userType?: string
+    galleristStatus?: string | null
     mustChangePassword?: boolean
   }
 }
