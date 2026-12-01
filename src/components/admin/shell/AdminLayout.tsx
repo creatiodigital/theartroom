@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 
+import { usePresence } from '@/components/gallerist/locks/usePresence'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
 
 import { AdminMenuDrawer } from './AdminMenuDrawer'
@@ -20,6 +21,8 @@ import { ShellFrame } from './ShellFrame'
  */
 export function AdminLayout({ children }: { children: ReactNode }) {
   const { isImpersonating, stopImpersonation } = useEffectiveUser()
+  // docs/gallerists G3: Active now (another admin sees this one).
+  usePresence()
 
   // Admin pages are always the real admin. Landing on one while an
   // impersonation is still on (Back button, another tab, a typed URL) ends it —

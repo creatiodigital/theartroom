@@ -616,3 +616,18 @@ like the real Pause switch). Logic and dialogs unchanged.
   title; message; noteLabel; noteHelp?; confirmLabel?; onClose }` + `postStageMove(id, move, note)`.
   `gallerist/GalleristExhibitionStatus` · `{ detail; openSubmit }`. `admin/exhibitions/AdminExhibitionReview` ·
   `{ review }`. `gallerist/ExhibitionList` gained `toolbar?`. Admin menu: `showsReviewBadge` (`useReviewBadge`).
+- **G3** · `gallerist/locks`: `useEditLock({ recordType; recordId; enabled?; onRegained?; onTakenOver? })` →
+  `{ state; editable; takeOver(); startEditing() }`; `useGuardedEditor({ recordType; recordId; recordLabel; enabled?;
+  reload; draftFields(); applyDraft(fields) })` → `{ lock; readOnly; notices; refused(body); saved(); draft }` (what
+  the three form editors use); `LockBanner` · `{ lock; recordType; recordLabel; hasDraft?; onViewDraft? }` (amber
+  Callout); `TakeOverModal` · `{ holder; recordType; recordLabel; busy?; onConfirm; onCancel }` (AdminConfirmModal,
+  dark button); `EditingBadge` · `{ holder?: LockHolder }` (amber StatusPill + PencilSimpleLine) with
+  `useEditingBadges(type, ids)`; `ReadOnlyScope` · `{ readOnly; children }` (a `<fieldset disabled>` with
+  `display: contents` that also swallows drops, drag starts and non-link clicks); `LocalDraftPanel` · `{ draft;
+  recordNoun; onDiscard; onClose }` (Modal admin, × only); `ApplyDraftNotice` · `{ draft; onApply; onView;
+  onDiscard }`; `StaleSaveNotice` · `{ onOpenLatest; onKeepDraft }`; `EditorLockCover` · `{ lock; exhibitionLabel;
+  viewHref; backHref }` (the 3D editor while read-only; brings its own AdminDialogProvider); `usePresence()` (the
+  studio, gallerist and admin shells). `admin/dashboard/ActiveNowPanel` (no props; `GET /api/admin/active-now`).
+- `SaveBar`: `readOnlyMessage?: string` (shows it; Save and Discard gone, Cancel stays). `ImageUploader`:
+  `disabled?`. `RichTextEditor`: `editable?` (default true). `SectionsEditor`: `readOnly?`. `ArtworkEditForm`:
+  `readOnly?` (its rich text and uploader).

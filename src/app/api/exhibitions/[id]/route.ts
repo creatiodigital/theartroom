@@ -16,12 +16,17 @@ import {
   actorFromSession,
   forbidden,
   getActor,
-  lockedExhibitionError,
   requirePermission,
   seesOwnerView,
   withoutPreviewToken,
 } from '@/lib/gallerists/actor'
 import { EDIT_COALESCE_MINUTES, changedFields, recordAudit } from '@/lib/gallerists/audit'
+import {
+  exhibitionWriteError,
+  isRecordNotFound,
+  staleError,
+  takeEditVersion,
+} from '@/lib/gallerists/editLocks'
 import { can } from '@/lib/gallerists/permissions'
 import { recordPublishEvent } from '@/lib/gallerists/stageEvents'
 import { captureError } from '@/lib/observability/captureError'
@@ -273,12 +278,15 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         spacePublished: true,
         previewEnabled: true,
         stage: true,
+        editVersion: true,
       },
     })
     if (!currentExhibition)
       return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
 
     const body = (await request.json()) as ExhibitionUpdateBody
+    // Out of the body before anything reads its keys: never a field, never a publish key.
+    const expectedVersion = takeEditVersion(body as Record<string, unknown>)
 
     // Publishing is the gallery's call: whatever puts the show (or its preview) in front
     // of people needs an admin, any admin — never a gallerist, whoever she views as
@@ -301,9 +309,18 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     if (roles.owner) {
       const { error } = await requireOwnership(currentExhibition.userId)
       if (error) return error
-      // docs/gallerists G2: the owner's edits wait while the exhibition is with the admin.
-      const locked = lockedExhibitionError(await getActor(), currentExhibition.stage)
+      // docs/gallerists G2: the owner's edits wait while the exhibition is with the admin; G3:
+      // and while someone else is editing it.
+      const locked = await exhibitionWriteError(await getActor(), {
+        id,
+        stage: currentExhibition.stage,
+      })
       if (locked) return locked
+      // G3's safety net: a form save that carried the version it loaded is refused when someone
+      // saved since (the 3D tools and background writes don't take part).
+      if (expectedVersion !== null && expectedVersion !== currentExhibition.editVersion) {
+        return staleError()
+      }
     }
 
     // Sanitize single-line text fields. `description` is rich-text
@@ -620,10 +637,18 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       previousBakeId = publishedBakeIdOf(previous?.publishedSnapshot)
     }
 
-    const updated = await prisma.exhibition.update({
-      where: { id },
-      data,
-    })
+    if (expectedVersion !== null) data.editVersion = { increment: 1 }
+    let updated
+    try {
+      updated = await prisma.exhibition.update({
+        // The version again, in the write itself: a save that raced past the check above.
+        where: expectedVersion !== null ? { id, editVersion: expectedVersion } : { id },
+        data,
+      })
+    } catch (error) {
+      if (expectedVersion !== null && isRecordNotFound(error)) return staleError()
+      throw error
+    }
 
     // A new URL: the old address keeps working, sent on to the new one (AR-193).
     if (typeof data.url === 'string' && data.url !== currentExhibition.url) {
@@ -644,7 +669,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       revalidatePath('/')
     }
 
-    return NextResponse.json(updated)
+    // Never the preview link's token to a gallerist (G1), also in a save's reply.
+    return NextResponse.json(withoutPreviewToken(await getActor(), updated))
   } catch (error) {
     console.error('[PUT /api/exhibitions/[id]] error:', error)
     return NextResponse.json({ error: 'Failed to update exhibition' }, { status: 500 })
@@ -672,8 +698,8 @@ export async function DELETE(_req: NextRequest, context: { params: Promise<{ id:
     if (!actor || !can(actor.role, 'exhibition.delete')) {
       return forbidden('Only The Art Room can delete an exhibition.')
     }
-    // Nor its artist while it is with the admin (G2).
-    const locked = lockedExhibitionError(actor, exhibition.stage)
+    // Nor its artist while it is with the admin (G2), nor while someone else edits it (G3).
+    const locked = await exhibitionWriteError(actor, { id, stage: exhibition.stage })
     if (locked) return locked
     if (exhibition?.featuredImageUrl) {
       try {

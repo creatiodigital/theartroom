@@ -156,21 +156,10 @@ export function withoutOriginalLocation<T extends object>(actor: Actor | null, r
 /**
  * docs/gallerists G2: an exhibition in a locked stage (submitted, in production, ready) can be
  * changed by an admin only — not its artist, not their gallerist, whoever they view as. The 409
- * every exhibition-changing route returns then; null when the change may go ahead.
+ * every exhibition-changing route returns then; null when the change may go ahead. Routes use
+ * `exhibitionWriteError` (./editLocks), which adds the editing lock (G3).
  */
 export function lockedExhibitionError(actor: Actor | null, stage: string): NextResponse | null {
   if (actor?.role === 'admin' || !isLockedStage(stage)) return null
   return NextResponse.json({ error: LOCKED_MESSAGE, code: 'locked' }, { status: 409 })
-}
-
-/** `lockedExhibitionError` for a route that only has the exhibition's id. */
-export async function requireUnlockedExhibition(
-  exhibitionId: string,
-): Promise<NextResponse | null> {
-  const exhibition = await prisma.exhibition.findUnique({
-    where: { id: exhibitionId },
-    select: { stage: true },
-  })
-  if (!exhibition) return null
-  return lockedExhibitionError(await getActor(), exhibition.stage)
 }

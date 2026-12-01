@@ -34,11 +34,7 @@ import type { LimitedVariantDraft } from '@/lib/editions/types'
 import { resolveArtworkAuthor } from '@/utils/artistDisplayName'
 import { LimitedVariantsEditor } from './LimitedVariantsEditor'
 import { ArtworkMediaManager } from './ArtworkMediaManager'
-import {
-  ObjectSize,
-  objectFormFields,
-  type ObjectFormFields,
-} from './ObjectFields'
+import { ObjectSize, objectFormFields, type ObjectFormFields } from './ObjectFields'
 import { ObjectMediaManager } from './ObjectMediaManager'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
 import { ObjectSpaceSection, type ObjectModelState } from '@/components/objects/ObjectSpaceSection'
@@ -86,6 +82,8 @@ export const stripHtml = (html: string): string => {
 export type Artwork = {
   id: string
   userId: string
+  /** docs/gallerists G3: the version an editor sends back with its save (the stale-save check). */
+  editVersion?: number
   /**
    * The artwork's own artist, used to prefill the Author field. Optional
    * because `ArtworkEditModal` populates from a payload that does not carry it;
@@ -356,6 +354,11 @@ type ArtworkEditFormProps = {
   onRichTextReady?: (field: 'technique' | 'description', html: string) => void
   /** Display only: the variants editor's unsaved count, for the page's save bar. */
   onVariantsDirtyChange?: (count: number) => void
+  /**
+   * docs/gallerists G3: someone else is editing this artwork. The page wraps the form in its
+   * ReadOnlyScope (fields, buttons, drops); this turns off what that can't reach: the rich text.
+   */
+  readOnly?: boolean
   /** Objects (docs/objects O4): the 3D model's state, for In the 3D space (the studio page). */
   objectModel?: ObjectModelState
   /** The model changed there (asked for, uploaded): saved already, by its own routes. */
@@ -557,6 +560,7 @@ export const ArtworkEditForm = ({
   variant = 'overlay',
   onRichTextReady,
   onVariantsDirtyChange,
+  readOnly = false,
   objectModel,
   onObjectModelChange,
 }: ArtworkEditFormProps) => {
@@ -1109,6 +1113,7 @@ export const ArtworkEditForm = ({
               <ImageUploader
                 tone="admin"
                 align="start"
+                disabled={readOnly}
                 imageUrl={imageUrl}
                 onUpload={onImageUpload}
                 onRemove={onImageRemove}
@@ -1549,6 +1554,7 @@ export const ArtworkEditForm = ({
                   </span>
                   <RichTextEditor
                     tone="admin"
+                    editable={!readOnly}
                     labelledBy="technique-label"
                     content={formData.technique}
                     onChange={(content) => onFormChange('technique', content)}
@@ -1603,6 +1609,7 @@ export const ArtworkEditForm = ({
               <EditorPanel section={ARTWORK_SECTION.description}>
                 <RichTextEditor
                   tone="admin"
+                  editable={!readOnly}
                   labelledBy={panelTitleId(ARTWORK_SECTION.description)}
                   content={formData.description}
                   onChange={(content) => onFormChange('description', content)}

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import { requireOwnership } from '@/lib/authUtils'
-import { requireUnlockedExhibition } from '@/lib/gallerists/actor'
+import { requireUnlockedExhibition } from '@/lib/gallerists/editLocks'
 import prisma from '@/lib/prisma'
 
 export const dynamic = 'force-dynamic'

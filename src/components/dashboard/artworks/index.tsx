@@ -43,6 +43,7 @@ import { SearchField } from '@/components/admin/ui/SearchField'
 import { SegmentedControl } from '@/components/admin/ui/SegmentedControl'
 import { SORTABLE_KEYBOARD_HINT, SortableList } from '@/components/admin/ui/SortableList'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
+import { EditingBadge, useEditingBadges } from '@/components/gallerist/locks'
 import { Button } from '@/components/ui/Button'
 import { AddArtworkModal } from '@/components/dashboard/AddArtworkModal'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
@@ -301,6 +302,11 @@ export const ArtworkLibraryPage = () => {
 
   const [artworks, setArtworks] = useState<Artwork[]>([])
   const [loading, setLoading] = useState(true)
+  // docs/gallerists G3: "Maria is editing" on a work someone else has open.
+  const editing = useEditingBadges(
+    'artwork',
+    artworks.map((a) => a.id),
+  )
   const [showAddModal, setShowAddModal] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -659,6 +665,7 @@ export const ArtworkLibraryPage = () => {
                         )}
                         {mediaSummary && <span>{mediaSummary}</span>}
                         {isObject && <ObjectSpaceChip modelStatus={artwork.modelStatus} />}
+                        <EditingBadge holder={editing[artwork.id]} />
                       </span>
                       {/* Not drawn, kept (questions.md Q105): the library's only way
                         to take a work out of an exhibition. */}

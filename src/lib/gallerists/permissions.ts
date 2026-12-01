@@ -61,6 +61,10 @@ export const PERMISSIONS = {
   'artist.reassign': ['admin'],
   'gallerist.manage': ['admin'],
   'audit.view': ['admin'],
+  /** Take over someone's editing lock (G3). Never a gallerist, not even from her own artist. */
+  'lock.take-over': ['admin'],
+  /** Active now: who is online and what they're editing (G3). */
+  'presence.view': ['admin'],
 } as const satisfies Record<string, readonly Role[]>
 
 export type Permission = keyof typeof PERMISSIONS

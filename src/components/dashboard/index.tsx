@@ -17,6 +17,7 @@ import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
 import { PublishState } from '@/components/admin/ui/PublishState'
 import { RowMenu } from '@/components/admin/ui/RowMenu'
 import { StageChip } from '@/components/admin/ui/StageChip'
+import { EditingBadge, useEditingBadges } from '@/components/gallerist/locks'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
 import { ExhibitionModal } from '@/components/ui/ExhibitionModal'
@@ -177,6 +178,11 @@ export const DashboardPage = () => {
   // Owner-guarded read: the store is global and outlives a user switch, so this
   // returns nothing rather than the previous user's exhibitions.
   const exhibitions = useSelector((state: RootState) => selectExhibitionsForUser(state, userId))
+  // docs/gallerists G3: "Maria is editing" on an exhibition someone else has open.
+  const editing = useEditingBadges(
+    'exhibition',
+    exhibitions.map((e) => e.id),
+  )
   const [deleteExhibition] = useDeleteExhibitionMutation()
 
   const [isModalShown, setIsModalShown] = useState(false)
@@ -439,6 +445,8 @@ export const DashboardPage = () => {
                         />
                       )}
                       <PublishState published={ex.published} />
+                      {/* G3: someone else (the gallerist, The Art Room) has it open. */}
+                      <EditingBadge holder={editing[ex.id]} />
                       {ex.published && ex.hasPendingChanges ? (
                         <StatusPill label="Pending changes" tone="amber" shape="tag" />
                       ) : ex.published ? (

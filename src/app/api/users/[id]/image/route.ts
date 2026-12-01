@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import { requireOwnership } from '@/lib/authUtils'
+import { getActor } from '@/lib/gallerists/actor'
+import { editLockError } from '@/lib/gallerists/editLocks'
 import { processImage, isValidImageType } from '@/lib/imageProcessor'
 import prisma from '@/lib/prisma'
 import { uploadToR2, deleteFromR2, buildProfileImageKey } from '@/lib/r2'
@@ -16,6 +18,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Verify user can only update their own profile
     const { error: authError } = await requireOwnership(id)
     if (authError) return authError
+    // docs/gallerists G3: not while someone else is editing this profile.
+    const editing = await editLockError(await getActor(), 'artist', id)
+    if (editing) return editing
 
     const user = await prisma.user.findUnique({
       where: { id },
@@ -86,6 +91,9 @@ export async function DELETE(
     // Verify user can only delete their own profile image
     const { error: authError } = await requireOwnership(id)
     if (authError) return authError
+    // docs/gallerists G3: not while someone else is editing this profile.
+    const editing = await editLockError(await getActor(), 'artist', id)
+    if (editing) return editing
 
     const user = await prisma.user.findUnique({
       where: { id },

@@ -8,6 +8,7 @@ import { PencilSimple, Plus } from '@phosphor-icons/react'
 import { EmptyState } from '@/components/admin/ui/EmptyState'
 import { RowMenu } from '@/components/admin/ui/RowMenu'
 import { StageChip } from '@/components/admin/ui/StageChip'
+import { EditingBadge, useEditingBadges } from '@/components/gallerist/locks'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
 import { isSafeImageSrc } from '@/lib/imageSafety'
@@ -50,6 +51,11 @@ export function ExhibitionList({
 }) {
   const [opening, setOpening] = useState<string | null>(null)
   const needsChanges = exhibitions.filter(isSentBack).length
+  // docs/gallerists G3: "Eduardo is editing" on an exhibition someone else has open.
+  const editing = useEditingBadges(
+    'exhibition',
+    exhibitions.map((e) => e.id),
+  )
 
   const open = async (row: GalleristExhibitionRow, href: string) => {
     setOpening(row.id)
@@ -125,6 +131,7 @@ export function ExhibitionList({
                     {row.display === 'published' && row.hasPendingChanges && (
                       <StatusPill label="Pending changes" tone="amber" shape="tag" />
                     )}
+                    <EditingBadge holder={editing[row.id]} />
                   </span>
                 </div>
                 <div className={homeStyles.actions}>

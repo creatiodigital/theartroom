@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server'
 import { requireOwnership } from '@/lib/authUtils'
 import { MAX_UPLOAD_SIZE } from '@/lib/imageConfig'
 import { processImage, isValidImageType } from '@/lib/imageProcessor'
-import { requireUnlockedExhibition } from '@/lib/gallerists/actor'
+import { requireUnlockedExhibition } from '@/lib/gallerists/editLocks'
 import prisma from '@/lib/prisma'
 import { uploadToR2, deleteFromR2, buildExhibitionImageKey } from '@/lib/r2'
 

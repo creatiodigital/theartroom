@@ -10,7 +10,8 @@ import { signInThroughUi } from './auth-helpers'
 /**
  * Throwaway gallerist fixtures (docs/gallerists): a gallerist with a known password, one artist
  * she manages, one she doesn't, an exhibition and an artwork each — and a signed-in API context
- * as her. `teardownGalleristFixture` removes all of it, with everything it wrote in the audit log.
+ * as her. `teardownGalleristFixture` removes all of it, with everything it wrote in the audit log
+ * and every editing lock on its records.
  */
 
 export type GalleristFixture = {
@@ -115,9 +116,24 @@ export async function teardownGalleristFixture(fx: GalleristFixture | undefined)
     const exhibitionIds = (
       await prisma.exhibition.findMany({ where: { userId: { in: userIds } }, select: { id: true } })
     ).map((e) => e.id)
+    const artworkIds = (
+      await prisma.artwork.findMany({ where: { userId: { in: userIds } }, select: { id: true } })
+    ).map((a) => a.id)
+    // G3: the editing locks on its records, whoever held them (the admin too).
+    await prisma.editLock.deleteMany({
+      where: {
+        OR: [
+          { holderId: { in: userIds } },
+          { recordId: { in: [...userIds, ...exhibitionIds, ...artworkIds] } },
+        ],
+      },
+    })
     await prisma.auditEvent.deleteMany({
       where: {
-        OR: [{ actorId: { in: userIds } }, { recordId: { in: [...userIds, ...exhibitionIds] } }],
+        OR: [
+          { actorId: { in: userIds } },
+          { recordId: { in: [...userIds, ...exhibitionIds, ...artworkIds] } },
+        ],
       },
     })
     await prisma.exhibition.deleteMany({ where: { userId: { in: userIds } } })

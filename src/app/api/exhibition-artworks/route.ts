@@ -5,7 +5,8 @@ import { isAdminOrAbove, isSuperAdmin, requireAuth, requireOwnership } from '@/l
 import { PUBLIC_ARTWORK_OMIT } from '@/lib/artworkFields'
 import { toPlacedRows } from '@/lib/exhibitionArtworkMapper'
 import { lightboxFieldsError, readLightbox } from '@/lib/lightbox'
-import { actorFromSession, requireUnlockedExhibition } from '@/lib/gallerists/actor'
+import { actorFromSession } from '@/lib/gallerists/actor'
+import { requireUnlockedExhibition } from '@/lib/gallerists/editLocks'
 import { EDIT_COALESCE_MINUTES, recordAudit } from '@/lib/gallerists/audit'
 import prisma from '@/lib/prisma'
 

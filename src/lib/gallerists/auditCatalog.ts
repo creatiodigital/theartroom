@@ -20,6 +20,8 @@ export const AUDIT_ACTIONS = {
   'impersonation.start': { label: 'Impersonation started', group: 'impersonation' },
   'impersonation.end': { label: 'Impersonation ended', group: 'impersonation' },
 
+  'lock.takeover': { label: 'Took over editing', group: 'locks' },
+
   'artist.create': { label: 'Created', group: 'edits' },
   'artist.update': { label: 'Updated', group: 'edits' },
   'artist.delete': { label: 'Deleted', group: 'edits' },

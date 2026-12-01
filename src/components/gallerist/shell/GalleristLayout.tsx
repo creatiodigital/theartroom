@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 
 import { AdminDialogProvider } from '@/components/admin/shell/AdminDialogContext'
 import { ShellFrame } from '@/components/admin/shell/ShellFrame'
+import { usePresence } from '@/components/gallerist/locks/usePresence'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
 
 import { GalleristMenuDrawer } from './GalleristMenuDrawer'
@@ -29,6 +30,8 @@ export function GalleristLayout({
 }) {
   const { isImpersonating, stopImpersonation } = useEffectiveUser()
   const endOwnImpersonation = isImpersonating && !value.adminView
+  // docs/gallerists G3: Active now.
+  usePresence()
 
   const ending = useRef(false)
   useEffect(() => {

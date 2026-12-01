@@ -19,6 +19,7 @@ import { PublishState } from '@/components/admin/ui/PublishState'
 import { RowMenu, type RowMenuGroup, type RowMenuItem } from '@/components/admin/ui/RowMenu'
 import { SegmentedControl } from '@/components/admin/ui/SegmentedControl'
 import { StageChip } from '@/components/admin/ui/StageChip'
+import { EditingBadge, useEditingBadges } from '@/components/gallerist/locks'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { spaceConfigs, type SpaceKey } from '@/components/scene/constants'
 import { Button } from '@/components/ui/Button'
@@ -356,6 +357,11 @@ export const ExhibitionsList = () => {
         .map((g) => [g.id, `${g.name} ${g.lastName}`.trim()]),
     ),
   ].sort((a, b) => a[1].localeCompare(b[1]))
+  // docs/gallerists G3: "Maria is editing" on an exhibition someone has open.
+  const editing = useEditingBadges(
+    'exhibition',
+    exhibitions.map((e) => e.id),
+  )
   const byGallerist = exhibitions.filter((e) =>
     !gallerist
       ? true
@@ -643,6 +649,7 @@ export const ExhibitionsList = () => {
                               lastEvent: lastEventOf(exhibition),
                             })}
                           </span>
+                          <EditingBadge holder={editing[exhibition.id]} />
                           {stage === 'submitted' && (
                             <Link href={reviewHref} className={styles.reviewLink}>
                               Review

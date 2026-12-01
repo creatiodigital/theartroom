@@ -293,8 +293,58 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
 - **Studio:** a locked exhibition shows its stage on Home and a notice on its settings page.
 - Audit: submit, approve, send back (with the note), ready, back to production.
 - Tests: `e2e/gallerist-review.spec.ts` (API); fixtures shared in `e2e/gallerist-helpers.ts`.
-- Not yet: the 3D editor has no read-only mode for a locked exhibition (its saves get the 409); G3's locks
-  bring the read-only editor.
+- The 3D editor's read-only mode for a locked exhibition came with G3 (below).
+
+**G3 · Editing locks, presence & takeover (2026-12-01).**
+- Schema (owner OK 2026-12-01): `EditLock` (one row per record: holder, whom they view as, acquired,
+  heartbeat, `takenFromId`; unique on record type + id; no FKs), `User.lastSeenAt`, `editVersion` on
+  User, Artwork and Exhibition.
+- **One locks module:** `src/lib/gallerists/locks.ts` (timings: heartbeat 15 s, free after 10 min, online =
+  2 min, presence every 60 s; reply shapes; wording) and `editLocks.ts` (server: who may lock a record =
+  the owner's view; acquire = heartbeat; peek; release; take over; `editLockError`; `exhibitionWriteError`
+  = G2's stage lock + the editing lock; the version check). Two new rows in the matrix: `lock.take-over`
+  and `presence.view`, admin only.
+- **API:** `POST /api/locks { recordType, recordId, action }` (acquire | peek | release | take-over; 404 for
+  a record she can't edit), `GET /api/locks?type=&ids=` (the list badges, scoped like her lists),
+  `POST /api/presence`, `GET /api/admin/active-now`.
+- **Held server-side:** while someone else holds a live lock, every save of that record is refused (409,
+  code `editing`): exhibition PUT (content, not publishing) and DELETE, sections, guides, image, placements;
+  artwork PUT, image, video, sound, the upload routes, and an artwork save that changes which exhibitions
+  it's in; profile PUT, picture, signature. So after a takeover the previous holder can't save over you.
+- **Version check:** the three form saves (exhibition settings name + texts, the artwork editor, the
+  profile) send the `editVersion` they loaded; a stale one is refused (409, code `stale`) both before and
+  in the write itself. The 3D tools and background writes don't take part.
+- **Editors** (`src/components/gallerist/locks`, `useGuardedEditor`): Exhibition settings, the artwork
+  editor and the profile take the lock on open, keep it, and let go on close (also by beacon). Someone
+  else's: the amber banner ("Maria López is editing this exhibition (since 10:52, active 20 seconds ago).
+  You're in read-only mode…" with Take over for an admin; "Eduardo is editing this exhibition. You can look
+  around…" otherwise), every field, uploader, drop zone and drag handle off (`ReadOnlyScope`), and the save
+  bar says "Read-only while Maria is editing". Free again: "Maria has finished. Start editing" (reloads the
+  record). After a takeover: "Eduardo took over editing", unsaved fields kept on the device
+  (`localStorage`), View my draft (Copy text, Discard draft), and Apply my draft once editable again.
+  A stale save: "This was changed by someone else…" with Open latest version / Keep mine as a draft.
+- **3D editor:** read-only = the editor isn't mounted; a card says who is editing (or that it's with The
+  Art Room for its stage), with View 3D room, Exhibition settings and, for an admin, Take over (which loads
+  the editor fresh).
+- **Lists:** "Maria is editing" badges on the gallerist's artist cards and exhibition rows, the admin's
+  Exhibitions list, the studio's Home and artwork library (never on your own lock).
+- **Admin dashboard:** Active now under "Needs your attention": who was here in the last 10 minutes (green
+  dot = online), what each is editing, "as Lucía Ferrer · Impersonating", Take over (then opens the
+  editor), a Who filter. "Nobody else is online." when empty.
+- Audit: `lock.takeover` (from whom, as whom).
+- G1 fixes found here: the exhibition PUT's reply carried the preview token (now stripped for a
+  gallerist, as the GET); her artist's profile save was refused because the form always sends the email
+  (now only a changed field she may not touch is refused).
+- Found by the full E2E run (2026-12-03): in the artwork editor and the profile, Save pressed before the
+  lock's first answer (the editor's first half second or so) did nothing, without a word. The fields
+  still stay read-only until that answer, but a Save pressed then now goes to the server, which refuses
+  it over someone else's lock (`saveBlocked` in `useGuardedEditor`). Exhibition settings was fine: its
+  Save is off until then.
+- Tests: `e2e/gallerist-locks.spec.ts` (API).
+- Deviations: "Eduardo's" pronouns on the boards ("as soon as he's done", "Her editor…") are names instead
+  ("as soon as Eduardo is done", "Maria's editor…"). The 3D editor shows a card instead of disabled tools
+  (Q-G10). The Who filter is by role, not by gallerist (Q-G11). The 3D editor's artwork window takes the
+  server's refusal but no lock of its own (Q-G12).
 
 ## Questions
 
@@ -318,5 +368,16 @@ Open points; the conservative choice is built meanwhile.
   production work is done; an edit would undo it). The admin can send it back. OK?
 - **Q-G9 Notes by email.** Built: no emails in the review flow (she sees notes on her pages; you see the
   "to review" badge). Email the gallerist when you send back or approve?
+- **Q-G10 The 3D editor while read-only.** The boards disable its tools. Built: the editor isn't opened at
+  all; a card says who is editing, with View 3D room (look around) and Take over for you. Safer (nothing in
+  the editor can change anything) and much less code. OK?
+- **Q-G11 Active now's filter.** The board's select reads "All gallerists". Built: Everyone / Gallerists /
+  Artists / Admins. Per gallerist instead?
+- **Q-G12 The artwork window inside the 3D editor.** It saves the artwork without a lock or a version of its
+  own; a save while someone else edits that artwork is refused by the server with the "is editing" message.
+  Give it the full banner and read-only mode too?
+- **Q-G13 An artist's own profile save.** `PUT /api/users/[id]` has been admin-only since before G1, so an
+  artist saving their own profile in the studio is refused (unchanged here; admins and gallerists, viewing
+  as the artist, can save it). Was that on purpose?
 - **Q-G7 Originals' address for artists.** Built: no artwork reply carries an original's URL to anyone but
   an admin (artists included; nothing in the studio used it). The files stay on the public bucket until G5.

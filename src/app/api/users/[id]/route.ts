@@ -7,6 +7,12 @@ import { auth } from '@/auth'
 import { requireSuperAdmin, canModifyUser, isAdminOrAbove, isSuperAdmin } from '@/lib/authUtils'
 import { actorFromSession, requirePermission } from '@/lib/gallerists/actor'
 import { EDIT_COALESCE_MINUTES, changedFields, recordAudit } from '@/lib/gallerists/audit'
+import {
+  editLockError,
+  isRecordNotFound,
+  staleError,
+  takeEditVersion,
+} from '@/lib/gallerists/editLocks'
 import { GALLERIST_PROFILE_FIELDS, can, canWorkOnArtist } from '@/lib/gallerists/permissions'
 import prisma from '@/lib/prisma'
 import { deleteFromR2 } from '@/lib/r2'
@@ -68,6 +74,8 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
         published: true,
         profileImageUrl: true,
         signatureUrl: true,
+        // docs/gallerists G3: the profile form sends it back with its save.
+        editVersion: true,
       },
     })
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
@@ -89,6 +97,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
 
     const { id } = await context.params
     const body = (await request.json()) as Body
+    // docs/gallerists G3: the version the profile form loaded (never a field).
+    const expectedVersion = takeEditVersion(body as Record<string, unknown>)
 
     // Get target user to check their role
     const targetUser = await prisma.user.findUnique({ where: { id } })
@@ -101,7 +111,14 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       if (!canWorkOnArtist(actor, targetUser) || targetUser.userType !== 'artist') {
         return NextResponse.json({ error: 'Forbidden - Cannot modify this user' }, { status: 403 })
       }
-      if (Object.keys(body).some((key) => !allowed.includes(key))) {
+      // The profile form sends every field: only a change to one she may not touch is refused
+      // (an unchanged email rides along).
+      const current = targetUser as unknown as Record<string, unknown>
+      const sameAsNow = (key: string, value: unknown) =>
+        (value ?? '') === (current[key] ?? '') || value === current[key]
+      if (
+        Object.entries(body).some(([key, value]) => !allowed.includes(key) && !sameAsNow(key, value))
+      ) {
         return NextResponse.json(
           { error: 'Only The Art Room can change this. Write to us if it needs changing.' },
           { status: 403 },
@@ -113,6 +130,11 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     ) {
       return NextResponse.json({ error: 'Forbidden - Cannot modify this user' }, { status: 403 })
     }
+
+    // G3: not while someone else edits this profile, nor over a save made since the form loaded.
+    const editing = await editLockError(actor, 'artist', id)
+    if (editing) return editing
+    if (expectedVersion !== null && expectedVersion !== targetUser.editVersion) return staleError()
 
     const userTypeEnum = toUserType(body.userType)
     if (body.userType && !userTypeEnum) {
@@ -179,10 +201,14 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     // "Set as Featured" toggle. `api/artists/route.ts` states the rule outright:
     // never return the full row, it carries the password hash and the
     // login/reset secret columns.
-    const updated = await prisma.user.update({
-      where: { id },
-      data,
-      select: {
+    if (expectedVersion !== null) data.editVersion = { increment: 1 }
+    let updated
+    try {
+      updated = await prisma.user.update({
+        // The version again, in the write itself (a save that raced past the check above).
+        where: expectedVersion !== null ? { id, editVersion: expectedVersion } : { id },
+        data,
+        select: {
         id: true,
         name: true,
         lastName: true,
@@ -194,8 +220,13 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         published: true,
         profileImageUrl: true,
         signatureUrl: true,
+        editVersion: true,
       },
-    })
+      })
+    } catch (error) {
+      if (expectedVersion !== null && isRecordNotFound(error)) return staleError()
+      throw error
+    }
 
     // A new handler: the old artist address keeps working, sent on to the new one (AR-193). Their
     // exhibitions' pages follow by their own URL (movedExhibitionPath).

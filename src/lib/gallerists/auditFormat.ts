@@ -113,6 +113,11 @@ export function detailsText(event: AuditEventLike): string {
     const name = (value: string) => (isStage(value) ? STAGE_CHIPS[value].label : value)
     parts.push(`${name(details.from)} → ${name(details.to)}`)
   }
+  if (typeof details.from === 'string' && details.to === undefined) {
+    // A takeover (G3): whom the editing was taken from.
+    const as = typeof details.fromAs === 'string' ? ` (as ${details.fromAs})` : ''
+    parts.push(`From ${details.from}${as}`)
+  }
   if (typeof details.fileName === 'string') parts.push(details.fileName)
   if (typeof details.note === 'string' && details.note.trim()) {
     const note = details.note.trim()

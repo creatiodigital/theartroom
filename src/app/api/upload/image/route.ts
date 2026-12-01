@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server'
 import { auth } from '@/auth'
 import { actorFromSession, seesOwnerView, withoutOriginalLocation } from '@/lib/gallerists/actor'
 import { recordAudit } from '@/lib/gallerists/audit'
+import { editLockError } from '@/lib/gallerists/editLocks'
 import { MAX_ARTWORK_UPLOAD_SIZE } from '@/lib/imageConfig'
 import { processImage, isValidImageType } from '@/lib/imageProcessor'
 import { captureError } from '@/lib/observability/captureError'
@@ -127,6 +128,9 @@ export async function POST(request: NextRequest) {
       if (!seesOwnerView(actor, artwork.userId)) {
         return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
       }
+      // docs/gallerists G3: not while someone else is editing the artwork.
+      const editing = await editLockError(actor, 'artwork', artworkId)
+      if (editing) return editing
 
       const ext = MIME_TO_EXT[contentType] || 'jpg'
       const originalKey = await buildOriginalImageKey(artwork.userId, artworkId, ext)
@@ -164,6 +168,9 @@ export async function POST(request: NextRequest) {
       if (!seesOwnerView(actor, artwork.userId)) {
         return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
       }
+      // docs/gallerists G3: not while someone else is editing the artwork.
+      const editing = await editLockError(actor, 'artwork', artworkId)
+      if (editing) return editing
 
       // Rebuild the public URL from the validated key — we never use a
       // URL supplied by the client, so no SSRF / host substitution is

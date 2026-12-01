@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import { requireOwnership } from '@/lib/authUtils'
+import { getActor } from '@/lib/gallerists/actor'
+import { editLockError } from '@/lib/gallerists/editLocks'
 import prisma from '@/lib/prisma'
 import { isValidAudioType } from '@/lib/audioType'
 import { uploadToR2, deleteFromR2, buildArtworkSoundKey } from '@/lib/r2'
@@ -49,6 +51,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Verify user owns this artwork
     const { error: authError } = await requireOwnership(artwork.userId)
     if (authError) return authError
+    // docs/gallerists G3: not while someone else is editing the artwork.
+    const editing = await editLockError(await getActor(), 'artwork', id)
+    if (editing) return editing
 
     // Get the sound file from form data
     const formData = await request.formData()
@@ -139,6 +144,9 @@ export async function DELETE(
     // Verify user owns this artwork
     const { error: authError } = await requireOwnership(artwork.userId)
     if (authError) return authError
+    // docs/gallerists G3: not while someone else is editing the artwork.
+    const editing = await editLockError(await getActor(), 'artwork', id)
+    if (editing) return editing
 
     if (!artwork.soundUrl) {
       return NextResponse.json({ message: 'No sound to delete' })

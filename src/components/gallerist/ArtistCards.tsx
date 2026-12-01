@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Eye, House } from '@phosphor-icons/react'
 
 import { StatusPill } from '@/components/admin/ui/StatusPill'
+import { EditingBadge, useEditingBadges } from '@/components/gallerist/locks'
 import { initialsOf } from '@/components/admin/ui/initials'
 import { Button } from '@/components/ui/Button'
 import type { GalleristArtistCard } from '@/lib/gallerists/overview'
@@ -30,6 +31,11 @@ export function ArtistCards({
   onError: (message: string) => void
 }) {
   const [opening, setOpening] = useState<string | null>(null)
+  // docs/gallerists G3: "Eduardo is editing" on a profile someone else has open.
+  const editing = useEditingBadges(
+    'artist',
+    artists.map((a) => a.id),
+  )
 
   const viewAs = async (artist: GalleristArtistCard) => {
     setOpening(artist.id)
@@ -68,6 +74,7 @@ export function ArtistCards({
                 {artist.newFrom && (
                   <StatusPill label={`New · from ${artist.newFrom}`} tone="info" shape="tag" />
                 )}
+                <EditingBadge holder={editing[artist.id]} />
               </span>
             </div>
             <span className={styles.cardMeta}>

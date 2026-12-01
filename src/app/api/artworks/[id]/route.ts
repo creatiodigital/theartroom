@@ -24,6 +24,12 @@ import {
   withoutOriginalLocation,
 } from '@/lib/gallerists/actor'
 import { EDIT_COALESCE_MINUTES, changedFields, recordAudit } from '@/lib/gallerists/audit'
+import {
+  editLockError,
+  isRecordNotFound,
+  staleError,
+  takeEditVersion,
+} from '@/lib/gallerists/editLocks'
 import { can } from '@/lib/gallerists/permissions'
 import prisma from '@/lib/prisma'
 import { secondLanguageOf, secondTextFields } from '@/lib/roomLanguage'
@@ -276,6 +282,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         widthCm: true,
         depthCm: true,
         saleMode: true,
+        editVersion: true,
       },
     })
     if (!existing) return NextResponse.json({ error: 'Artwork not found' }, { status: 404 })
@@ -284,6 +291,12 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     const requesterIsAdmin = isAdminOrAbove(session?.user?.userType)
 
     const body = await request.json()
+    // docs/gallerists G3: not while someone else edits it, and not over a save made since the
+    // editor loaded it (the version it sends; the version is never a field).
+    const expectedVersion = takeEditVersion(body)
+    const editing = await editLockError(await getActor(), 'artwork', id)
+    if (editing) return editing
+    if (expectedVersion !== null && expectedVersion !== existing.editVersion) return staleError()
 
     // The type is chosen when the artwork is created. An Object never becomes another type and
     // nothing becomes an Object: an image's print sales (prices, a locked edition) must not ride
@@ -588,6 +601,11 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
           ? lockedExhibitionError(await getActor(), lockedTouched.stage)
           : null
         if (locked) return locked
+        // G3: nor one that someone else is editing.
+        const editingExhibition = await editLockError(await getActor(), 'exhibition', [
+          ...touchedExhibitions,
+        ])
+        if (editingExhibition) return editingExhibition
       }
     }
 
@@ -598,11 +616,16 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     }
 
     // Try with new fields first
+    // G3: the version again, in the write itself (a save that raced past the check above).
+    const versioned = expectedVersion !== null
+    const versionWhere = versioned ? { id, editVersion: expectedVersion } : { id }
+    const versionBump = versioned ? { editVersion: { increment: 1 } } : {}
     try {
       const artwork = await prisma.artwork.update({
-        where: { id },
+        where: versionWhere,
         data: {
           ...baseData,
+          ...versionBump,
           hiddenFromExhibition:
             body.hiddenFromExhibition === true || body.hiddenFromExhibition === 'true',
         },
@@ -641,11 +664,12 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       await auditArtworkUpdate(artwork, body)
       return NextResponse.json(withoutOriginalLocation(await getActor(), artwork))
     } catch (innerError) {
+      if (versioned && isRecordNotFound(innerError)) return staleError()
       // If new field fails, try without it (fallback for schema mismatch)
       console.warn('[PUT /api/artworks/[id]] retrying without new fields:', innerError)
       const artwork = await prisma.artwork.update({
-        where: { id },
-        data: baseData,
+        where: versionWhere,
+        data: { ...baseData, ...versionBump },
       })
       await rememberOldSlug()
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { sessionSeesOwnerView } from '@/lib/gallerists/permissions'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -11,6 +11,12 @@ import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { Callout } from '@/components/admin/ui/Callout'
 import { SaveBar } from '@/components/admin/ui/SaveBar'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
+import {
+  ReadOnlyScope,
+  useGuardedEditor,
+  type DraftField,
+  type GuardedEditor,
+} from '@/components/gallerist/locks'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
 import {
   ARTWORK_EDIT_FORM_ID,
@@ -174,6 +180,10 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     description: string | null
   }>({ technique: null, description: null })
   const [variantsDirty, setVariantsDirty] = useState(0)
+  // docs/gallerists G3: the lock, the draft and the version check; the save reaches it here. A
+  // reload (after a takeover, Start editing, Open latest version) remounts the form.
+  const guardRef = useRef<GuardedEditor | null>(null)
+  const [loadCount, setLoadCount] = useState(0)
   const [failedSave, setFailedSave] = useState<{ key: string; withFile: boolean } | null>(null)
 
   // Cleanup preview URL when component unmounts or file changes
@@ -186,69 +196,72 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   }, [previewUrl])
 
   // Fetch artwork
-  useEffect(() => {
-    const fetchArtwork = async () => {
-      try {
-        const response = await fetch(`/api/artworks/${artworkId}`)
-        if (!response.ok) {
-          setError('Artwork not found')
-          return
-        }
-        const data = await response.json()
-
-        // Verify ownership: the owner, whoever views as them, or an admin (lib/gallerists).
-        if (!sessionSeesOwnerView(session, data.userId)) {
-          router.push(backLink)
-          return
-        }
-
-        setArtwork(data)
-        setOriginalImageUrl(data.imageUrl)
-        setImageDpi(data.originalDpi ?? null)
-        setOriginalInfo({
-          width: data.originalWidth ?? null,
-          height: data.originalHeight ?? null,
-          originalImageUrl: data.originalImageUrl ?? null,
-          format: data.originalFormat ?? null,
-          sizeBytes: data.originalSizeBytes ?? null,
-        })
-        setSoundUrl(data.soundUrl || null)
-        setVideoUrl(data.videoUrl || null)
-        setFormData(populateFormData(data))
-        setBaseline(populateFormData(data))
-
-        // The artwork's OWN artist's exhibitions, not necessarily the viewer's
-        // — an admin editing someone else's work must see that artist's shows.
-        if (data.userId) {
-          try {
-            const exhibitionsRes = await fetch(`/api/exhibitions?userId=${data.userId}`)
-            if (exhibitionsRes.ok) {
-              const exhibitionsData: ExhibitionOption[] = await exhibitionsRes.json()
-              setExhibitions(
-                exhibitionsData.map((ex) => ({
-                  id: ex.id,
-                  mainTitle: ex.mainTitle,
-                  published: ex.published,
-                  sections: ex.sections ?? [],
-                })),
-              )
-            }
-          } catch {
-            // Non-fatal: the picker just renders empty. The artwork itself
-            // still loaded, so the artist can still save everything else.
-          }
-        }
-      } catch {
-        setError('Failed to load artwork')
-      } finally {
-        setLoading(false)
+  const fetchArtwork = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/artworks/${artworkId}`)
+      if (!response.ok) {
+        setError('Artwork not found')
+        return
       }
-    }
+      const data = await response.json()
 
-    if (session?.user?.id) {
-      fetchArtwork()
+      // Verify ownership: the owner, whoever views as them, or an admin (lib/gallerists).
+      if (!sessionSeesOwnerView(session, data.userId)) {
+        router.push(backLink)
+        return
+      }
+
+      setArtwork(data)
+      setOriginalImageUrl(data.imageUrl)
+      setImageDpi(data.originalDpi ?? null)
+      setOriginalInfo({
+        width: data.originalWidth ?? null,
+        height: data.originalHeight ?? null,
+        originalImageUrl: data.originalImageUrl ?? null,
+        format: data.originalFormat ?? null,
+        sizeBytes: data.originalSizeBytes ?? null,
+      })
+      setSoundUrl(data.soundUrl || null)
+      setVideoUrl(data.videoUrl || null)
+      setFormData(populateFormData(data))
+      setBaseline(populateFormData(data))
+      setEditorForm({ technique: null, description: null })
+      setFailedSave(null)
+      setError('')
+      setLoadCount((count) => count + 1)
+
+      // The artwork's OWN artist's exhibitions, not necessarily the viewer's
+      // — an admin editing someone else's work must see that artist's shows.
+      if (data.userId) {
+        try {
+          const exhibitionsRes = await fetch(`/api/exhibitions?userId=${data.userId}`)
+          if (exhibitionsRes.ok) {
+            const exhibitionsData: ExhibitionOption[] = await exhibitionsRes.json()
+            setExhibitions(
+              exhibitionsData.map((ex) => ({
+                id: ex.id,
+                mainTitle: ex.mainTitle,
+                published: ex.published,
+                sections: ex.sections ?? [],
+              })),
+            )
+          }
+        } catch {
+          // Non-fatal: the picker just renders empty. The artwork itself
+          // still loaded, so the artist can still save everything else.
+        }
+      }
+    } catch {
+      setError('Failed to load artwork')
+    } finally {
+      setLoading(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as before: the session's id and role
   }, [artworkId, session?.user?.id, session?.user?.userType, router, backLink])
+
+  useEffect(() => {
+    if (session?.user?.id) void fetchArtwork()
+  }, [session?.user?.id, fetchArtwork])
 
   const handleChange = (field: string, value: ArtworkFormValue) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -537,7 +550,13 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
       const exhibitionSections = Object.fromEntries(
         rest.exhibitionIds.map((id) => [id, rest.exhibitionSections[id] ?? null]),
       )
-      const payload = { ...rest, exhibitionSections, printPriceCents }
+      const payload = {
+        ...rest,
+        exhibitionSections,
+        printPriceCents,
+        // G3: the version this form loaded; refused if someone saved since.
+        editVersion: artwork?.editVersion,
+      }
 
       const response = await fetch(`/api/artworks/${artworkId}`, {
         method: 'PUT',
@@ -547,10 +566,12 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
 
       if (!response.ok) {
         const data = await response.json()
-        setError(data.error || 'Failed to update artwork')
+        // G3: someone else's lock or a newer version; the notices at the top say it.
+        if (!guardRef.current?.refused(data)) setError(data.error || 'Failed to update artwork')
         return false
       }
 
+      guardRef.current?.saved()
       return true
     } catch {
       setError('Something went wrong')
@@ -560,6 +581,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (guardRef.current?.saveBlocked) return
     setSaving(true)
     const sent = { key: comparableKey(formData), withFile: pendingFile !== null }
     const ok = await saveArtwork()
@@ -826,6 +848,52 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   // refused save that started with one and no longer has it stored the image only.
   const halfSaved = failed && failedSave.withFile && pendingFile === null
 
+  // docs/gallerists G3: one person edits at a time (read-only for everyone else, Take over for an
+  // admin); what isn't saved when that changes is kept on this device.
+  const DRAFT_LABELS: Partial<Record<keyof ArtworkFormData, string>> = {
+    title: 'Title',
+    author: 'Author',
+    year: 'Year',
+    technique: 'Technique',
+    dimensions: 'Dimensions',
+    description: 'Description',
+    textContent: 'Text',
+    textContentSecond: 'Text (second language)',
+  }
+  const guard = useGuardedEditor({
+    recordType: 'artwork',
+    recordId: artwork?.id ?? null,
+    recordLabel: artwork?.title || 'this artwork',
+    reload: () => void fetchArtwork(),
+    draftFields: () => {
+      if (!baseline) return []
+      const fields: DraftField[] = []
+      for (const [key, label] of Object.entries(DRAFT_LABELS)) {
+        const field = key as keyof ArtworkFormData
+        const rich = field === 'technique' || field === 'description'
+        const changed = rich ? richTextChanged(field) : formData[field] !== baseline[field]
+        const value = formData[field]
+        if (changed && typeof value === 'string' && label) {
+          fields.push({ key, label, value, html: rich })
+        }
+      }
+      return fields
+    },
+    applyDraft: (fields) =>
+      setFormData((prev) => ({
+        ...prev,
+        ...Object.fromEntries(fields.map((field) => [field.key, field.value])),
+      })),
+  })
+  guardRef.current = guard
+  const lockState = guard.lock.state
+  const readOnlyMessage =
+    lockState.status === 'held'
+      ? `Read-only while ${lockState.holder.firstName} is editing`
+      : lockState.status === 'free'
+        ? 'Read-only until you start editing'
+        : undefined
+
   // With unsaved changes, reloading, closing the tab or typing a URL asks the
   // browser's own "Leave site?" (as the page editor, Q81). In-app links (the
   // menu, the breadcrumb, Cancel) are not caught.
@@ -883,65 +951,72 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           </span>
         }
       />
-      <ArtworkEditForm
-        variant="page"
-        formData={formData}
-        artworkId={artworkId}
-        imageUrl={displayImageUrl}
-        imageDpi={imageDpi}
-        originalWidth={originalInfo.width}
-        originalHeight={originalInfo.height}
-        originalImageUrl={originalInfo.originalImageUrl}
-        originalFormat={originalInfo.format}
-        originalSizeBytes={originalInfo.sizeBytes}
-        soundUrl={soundUrl}
-        videoUrl={videoUrl}
-        exhibitions={exhibitions}
-        textRooms={artwork?.textRooms}
-        uploading={soundUploading || videoUploading}
-        loadingText={videoUploading ? 'Uploading video…' : 'Uploading sound…'}
-        saving={saving}
-        error={error}
-        onFormChange={handleChange}
-        onPrintOptionsChange={handlePrintOptionsChange}
-        onPrintRecommendationsChange={handlePrintRecommendationsChange}
-        onEditionTypeChange={handleEditionTypeChange}
-        onVariantsChange={handleVariantsChange}
-        isAdmin={isAdmin}
-        isSuperAdmin={isSuperAdmin}
-        onReadyToSell={handleReadyToSell}
-        onUnblock={handleUnblock}
-        onUnblockVariant={handleUnblockVariant}
-        onReadyToSellVariant={handleReadyToSellVariant}
-        onDeleteVariant={handleDeleteVariant}
-        onSaveVariant={handleSaveVariant}
-        onImageUpload={handleImageUpload}
-        onImageRemove={handleRemoveImage}
-        onSoundUpload={handleSoundUpload}
-        onSoundRemove={handleSoundRemove}
-        onVideoUpload={handleVideoUpload}
-        onVideoRemove={handleVideoRemove}
-        onSubmit={handleSubmit}
-        onCancel={() => router.push(backLink)}
-        onRichTextReady={handleRichTextReady}
-        onVariantsDirtyChange={setVariantsDirty}
-        objectModel={
-          artwork?.artworkType === 'object'
-            ? {
-                modelStatus: artwork.modelStatus ?? 'none',
-                modelUrl: artwork.modelUrl ?? null,
-                modelSizeBytes: artwork.modelSizeBytes ?? null,
-                modelBoundsCm: artwork.modelBoundsCm ?? null,
-                modelReadyAt: artwork.modelReadyAt ?? null,
-              }
-            : undefined
-        }
-        onObjectModelChange={(next) => setArtwork((prev) => (prev ? { ...prev, ...next } : prev))}
-      />
+      {/* G3: who else is editing, Take over, the stale-save notice, the on-device draft. */}
+      {guard.notices}
+      <ReadOnlyScope readOnly={guard.readOnly}>
+        <ArtworkEditForm
+          key={loadCount}
+          readOnly={guard.readOnly}
+          variant="page"
+          formData={formData}
+          artworkId={artworkId}
+          imageUrl={displayImageUrl}
+          imageDpi={imageDpi}
+          originalWidth={originalInfo.width}
+          originalHeight={originalInfo.height}
+          originalImageUrl={originalInfo.originalImageUrl}
+          originalFormat={originalInfo.format}
+          originalSizeBytes={originalInfo.sizeBytes}
+          soundUrl={soundUrl}
+          videoUrl={videoUrl}
+          exhibitions={exhibitions}
+          textRooms={artwork?.textRooms}
+          uploading={soundUploading || videoUploading}
+          loadingText={videoUploading ? 'Uploading video…' : 'Uploading sound…'}
+          saving={saving}
+          error={error}
+          onFormChange={handleChange}
+          onPrintOptionsChange={handlePrintOptionsChange}
+          onPrintRecommendationsChange={handlePrintRecommendationsChange}
+          onEditionTypeChange={handleEditionTypeChange}
+          onVariantsChange={handleVariantsChange}
+          isAdmin={isAdmin}
+          isSuperAdmin={isSuperAdmin}
+          onReadyToSell={handleReadyToSell}
+          onUnblock={handleUnblock}
+          onUnblockVariant={handleUnblockVariant}
+          onReadyToSellVariant={handleReadyToSellVariant}
+          onDeleteVariant={handleDeleteVariant}
+          onSaveVariant={handleSaveVariant}
+          onImageUpload={handleImageUpload}
+          onImageRemove={handleRemoveImage}
+          onSoundUpload={handleSoundUpload}
+          onSoundRemove={handleSoundRemove}
+          onVideoUpload={handleVideoUpload}
+          onVideoRemove={handleVideoRemove}
+          onSubmit={handleSubmit}
+          onCancel={() => router.push(backLink)}
+          onRichTextReady={handleRichTextReady}
+          onVariantsDirtyChange={setVariantsDirty}
+          objectModel={
+            artwork?.artworkType === 'object'
+              ? {
+                  modelStatus: artwork.modelStatus ?? 'none',
+                  modelUrl: artwork.modelUrl ?? null,
+                  modelSizeBytes: artwork.modelSizeBytes ?? null,
+                  modelBoundsCm: artwork.modelBoundsCm ?? null,
+                  modelReadyAt: artwork.modelReadyAt ?? null,
+                }
+              : undefined
+          }
+          onObjectModelChange={(next) => setArtwork((prev) => (prev ? { ...prev, ...next } : prev))}
+        />
+      </ReadOnlyScope>
       {artwork && (
         <SaveBar
           form={ARTWORK_EDIT_FORM_ID}
           width="list"
+          readOnlyMessage={readOnlyMessage}
           dirty={dirty}
           failed={failed}
           failedMessage={

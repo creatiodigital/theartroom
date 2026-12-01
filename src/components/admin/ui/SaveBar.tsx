@@ -42,6 +42,11 @@ type SaveBarProps = {
    * is open). Default "All changes saved".
    */
   cleanMessage?: string
+  /**
+   * docs/gallerists G3: the editor is read-only ("Read-only while Maria is editing"). The status
+   * says it; Save and Discard are gone (Cancel stays).
+   */
+  readOnlyMessage?: string
 } & (
   | { onSave: () => void; form?: undefined }
   | {
@@ -70,13 +75,19 @@ export function SaveBar({
   failed,
   failedMessage = 'Not saved. Please try again.',
   cleanMessage = 'All changes saved',
+  readOnlyMessage,
   form,
 }: SaveBarProps) {
+  const readOnly = readOnlyMessage !== undefined
   return (
     <div role="region" aria-label="Save" className={c(styles.bar, width === 'list' && styles.list)}>
       <div className={styles.inner}>
         {/* A refused save is an alert of its own, not a change of the polite status. */}
-        {failed ? (
+        {readOnly ? (
+          <span role="status" className={styles.status}>
+            <span className={styles.clean}>{readOnlyMessage}</span>
+          </span>
+        ) : failed ? (
           <span role="alert" className={c(styles.status, styles.failed)}>
             {failedMessage}
           </span>
@@ -93,7 +104,7 @@ export function SaveBar({
           </span>
         )}
         <div className={styles.actions}>
-          {onDiscard && (
+          {onDiscard && !readOnly && (
             <Button
               variant="bare"
               font="dashboard"
@@ -109,25 +120,27 @@ export function SaveBar({
               Cancel
             </Button>
           )}
-          <Button
-            variant="bare"
-            font="dashboard"
-            className={styles.save}
-            type={form ? 'submit' : 'button'}
-            form={form}
-            onClick={form ? undefined : onSave}
-          >
-            {saving ? (
-              'Saving…'
-            ) : saved && !dirty ? (
-              <>
-                <Check size={16} weight="bold" aria-hidden />
-                Saved
-              </>
-            ) : (
-              'Save changes'
-            )}
-          </Button>
+          {!readOnly && (
+            <Button
+              variant="bare"
+              font="dashboard"
+              className={styles.save}
+              type={form ? 'submit' : 'button'}
+              form={form}
+              onClick={form ? undefined : onSave}
+            >
+              {saving ? (
+                'Saving…'
+              ) : saved && !dirty ? (
+                <>
+                  <Check size={16} weight="bold" aria-hidden />
+                  Saved
+                </>
+              ) : (
+                'Save changes'
+              )}
+            </Button>
+          )}
         </div>
       </div>
     </div>

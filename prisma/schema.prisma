@@ -71,6 +71,12 @@ model User {
   managedSince        DateTime?
   managedAssignedById String?
 
+  // docs/gallerists G3. The last heartbeat of any signed-in page: "Active now" (the last 2 minutes)
+  // and "Last active". `editVersion` goes up with each profile form save (the stale-save check);
+  // not `updatedAt`, which background writes change too.
+  lastSeenAt  DateTime?
+  editVersion Int       @default(0)
+
   exhibitions     Exhibition[]
   artworks        Artwork[]
   presets         ArtworkPreset[]
@@ -144,6 +150,29 @@ model AuditEvent {
   @@index([createdAt])
   @@index([actorId, createdAt])
   @@index([recordType, recordId, createdAt])
+}
+
+/// docs/gallerists G3: who is editing a record right now. One row per record; a lock whose
+/// heartbeat is older than 10 minutes counts as free (src/lib/gallerists/locks.ts). No relations:
+/// a lock on a deleted record simply expires.
+model EditLock {
+  id          String   @id @default(uuid())
+  recordType  String // "artist" | "artwork" | "exhibition"
+  recordId    String
+  // The real person holding it, and whom they view as, if anyone.
+  holderId    String
+  holderName  String
+  holderRole  String
+  asUserId    String?
+  asUserName  String?
+  acquiredAt  DateTime @default(now())
+  heartbeatAt DateTime @default(now())
+  // After an admin's takeover: whom it was taken from, so their editor says "Eduardo took over".
+  takenFromId String?
+
+  @@unique([recordType, recordId])
+  @@index([holderId])
+  @@index([heartbeatAt])
 }
 
 model ArtworkPreset {
@@ -385,6 +414,9 @@ model Artwork {
   printOrders        PrintOrder[]
   printOrderItems    PrintOrderItem[]
   limitedVariants    LimitedVariant[]
+
+  // docs/gallerists G3: up with each editor save, for the stale-save check.
+  editVersion Int @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1053,6 +1085,9 @@ model Exhibition {
   stage          ExhibitionStage        @default(draft)
   stageChangedAt DateTime?
   stageEvents    ExhibitionStageEvent[]
+
+  // docs/gallerists G3: up with each settings save, for the stale-save check.
+  editVersion Int @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

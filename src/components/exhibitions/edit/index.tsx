@@ -8,6 +8,7 @@ import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 
 import { EditView } from '@/components/editview'
+import { EditorLockCover, useEditLock } from '@/components/gallerist/locks'
 import { resetSaveTracking } from '@/components/editorChrome/saveTracking'
 import { keepAsCancelPoint, needsLinkCancelPoint } from '@/components/wallview/wallBaseline'
 import { LoadingBar } from '@/components/ui/LoadingBar'
@@ -183,6 +184,20 @@ export const ExhibitionEditPage = ({
     }
   }, [exhibition, dispatch])
 
+  // docs/gallerists G3: one person edits an exhibition at a time. Read-only, the editor isn't
+  // mounted (a cover says who is editing, with Take over for an admin); getting the lock back
+  // loads the editor fresh. The review stage's lock (G2) shows the same way.
+  const ownerView =
+    sessionStatus === 'authenticated' &&
+    !!exhibition &&
+    sessionSeesOwnerView(session, exhibition.userId)
+  const lock = useEditLock({
+    recordType: 'exhibition',
+    recordId: exhibition?.id ?? null,
+    enabled: ownerView,
+    onRegained: () => window.location.reload(),
+  })
+
   // Load saved artworks from database
   const { isReady: artworksReady, loadedExhibitionId } = useLoadExhibitionArtworks(
     exhibition?.id,
@@ -283,6 +298,19 @@ export const ExhibitionEditPage = ({
       >
         Not authorized
       </div>
+    )
+  }
+
+  if (lock.state.status === 'loading') return <LoadingBar />
+  if (!lock.editable) {
+    const base = `/exhibitions/${_artistSlug}/${exhibition.url}`
+    return (
+      <EditorLockCover
+        lock={lock}
+        exhibitionLabel={exhibition.mainTitle}
+        viewHref={`${base}/visit`}
+        backHref={`/dashboard/exhibitions/${exhibition.id}/settings`}
+      />
     )
   }
 
