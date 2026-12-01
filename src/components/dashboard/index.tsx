@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/admin/ui/EmptyState'
 import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
 import { PublishState } from '@/components/admin/ui/PublishState'
 import { RowMenu } from '@/components/admin/ui/RowMenu'
+import { StageChip } from '@/components/admin/ui/StageChip'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
 import { ExhibitionModal } from '@/components/ui/ExhibitionModal'
@@ -24,6 +25,7 @@ import { Modal } from '@/components/ui/Modal'
 import { getMySales } from '@/app/dashboard/sales/actions'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
 import { sessionRole } from '@/lib/gallerists/permissions'
+import { displayStage, isLockedStage } from '@/lib/gallerists/stages'
 import type { ArtistSaleRow } from '@/lib/artistSales/listArtistSales'
 import {
   formatLongDay,
@@ -55,7 +57,11 @@ import dashboardStyles from './DashboardLayout/DashboardLayout.module.scss'
 import styles from './Home.module.scss'
 
 /** A row of the exhibitions list: every GET /api/exhibitions row carries its featured image. */
-type HomeExhibition = TExhibition & { featuredImageUrl?: string | null }
+type HomeExhibition = TExhibition & {
+  featuredImageUrl?: string | null
+  /** docs/gallerists G2: submitted … ready = with the admin. */
+  stage?: string
+}
 
 type Shortcut = {
   href: string
@@ -426,6 +432,12 @@ export const DashboardPage = () => {
                     </Link>
                     <span className={styles.meta}>
                       <span className={styles.space}>{space}</span>
+                      {/* With the admin (G2): the stage says why it can't be changed now. */}
+                      {ex.stage && isLockedStage(ex.stage) && (
+                        <StageChip
+                          stage={displayStage({ stage: ex.stage, published: ex.published })}
+                        />
+                      )}
                       <PublishState published={ex.published} />
                       {ex.published && ex.hasPendingChanges ? (
                         <StatusPill label="Pending changes" tone="amber" shape="tag" />

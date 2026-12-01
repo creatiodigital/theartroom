@@ -1,17 +1,23 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
-import { Plus } from '@phosphor-icons/react'
+import { ChatCircleText, Plus } from '@phosphor-icons/react'
 
 import { AddArtistModal } from '@/components/admin/AddArtistModal/AddArtistModal'
+import { Callout } from '@/components/admin/ui/Callout'
 import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
+import { SegmentedControl } from '@/components/admin/ui/SegmentedControl'
+import { StageChip } from '@/components/admin/ui/StageChip'
 import { Button } from '@/components/ui/Button'
-import type { GalleristOverview } from '@/lib/gallerists/overview'
+import type { GalleristExhibitionRow, GalleristOverview } from '@/lib/gallerists/overview'
+import { isSentBack } from '@/lib/gallerists/stageLine'
+import { STAGE_CHIPS, type DisplayStage } from '@/lib/gallerists/stages'
 
 import { ArtistCards } from './ArtistCards'
 import { ExhibitionList } from './ExhibitionList'
 import { NewExhibitionModal } from './NewExhibitionModal'
-import { GALLERIST_PERMISSIONS } from './shell/galleristNav'
+import { GALLERIST_EXHIBITIONS, GALLERIST_PERMISSIONS } from './shell/galleristNav'
 
 import homeStyles from '@/components/dashboard/Home.module.scss'
 import styles from './Gallerist.module.scss'
@@ -58,6 +64,30 @@ function useGalleristActions(overview: GalleristOverview) {
     addArtist: () => setAdding(true),
     newExhibition: overview.artists.length > 0 ? () => setCreating(true) : undefined,
   }
+}
+
+/** "Salt and Silence was sent back with a note from Eduardo…" (gallerist-home.dc.html). */
+function SentBackCallouts({ exhibitions }: { exhibitions: GalleristExhibitionRow[] }) {
+  return (
+    <>
+      {exhibitions.filter(isSentBack).map((row) => (
+        <Callout
+          key={row.id}
+          tone="amber"
+          icon={ChatCircleText}
+          action={
+            <Link href={`${GALLERIST_EXHIBITIONS}/${row.id}`} className={homeStyles.edit3d}>
+              Open exhibition
+            </Link>
+          }
+        >
+          <strong>{row.mainTitle}</strong> was sent back with a note from{' '}
+          {row.lastEvent?.byName.split(' ')[0] ?? 'The Art Room'}. Make the changes, then submit it
+          again.
+        </Callout>
+      ))}
+    </>
+  )
 }
 
 function AddArtistButton({
@@ -187,6 +217,7 @@ export function GalleristHome({ overview, firstName }: PageProps) {
         </p>
       </header>
       {errorBar}
+      <SentBackCallouts exhibitions={overview.exhibitions} />
       <ArtistsSection overview={overview} addArtist={addArtist} setError={setError} />
       <ExhibitionList
         exhibitions={overview.exhibitions}
@@ -217,6 +248,16 @@ export function GalleristArtists({ overview }: { overview: GalleristOverview }) 
   )
 }
 
+type ExhibitionTab = 'all' | 'drafts' | 'review' | 'published'
+
+const TAB_OF: Record<DisplayStage, ExhibitionTab> = {
+  draft: 'drafts',
+  submitted: 'review',
+  in_production: 'review',
+  ready: 'review',
+  published: 'published',
+}
+
 /** /gallerist/exhibitions (exhibitions-gallerist.dc.html), optionally one artist's (?artist=). */
 export function GalleristExhibitions({
   overview,
@@ -226,10 +267,13 @@ export function GalleristExhibitions({
   artistId: string | null
 }) {
   const { dialogs, errorBar, setError, newExhibition } = useGalleristActions(overview)
+  const [tab, setTab] = useState<ExhibitionTab>('all')
   const artist = artistId ? overview.artists.find((a) => a.id === artistId) : undefined
-  const rows = artist
+  const mine = artist
     ? overview.exhibitions.filter((e) => e.artist.id === artist.id)
     : overview.exhibitions
+  const count = (t: ExhibitionTab) => mine.filter((e) => TAB_OF[e.display] === t).length
+  const rows = tab === 'all' ? mine : mine.filter((e) => TAB_OF[e.display] === tab)
   return (
     <div className={homeStyles.page}>
       <header className={homeStyles.header}>
@@ -239,21 +283,54 @@ export function GalleristExhibitions({
         </p>
       </header>
       {errorBar}
+      <SentBackCallouts exhibitions={mine} />
       {artist && (
         <p className={styles.filterBar}>
           {`${artist.name} ${artist.lastName}`.trim()}’s exhibitions ·{' '}
-          <a href="/gallerist/exhibitions">Show all</a>
+          <a href={GALLERIST_EXHIBITIONS}>Show all</a>
         </p>
       )}
       <ExhibitionList
         exhibitions={rows}
         onNew={newExhibition}
         onError={setError}
-        emptyText="Start one for any of your artists with New exhibition."
+        emptyText={
+          tab === 'all'
+            ? 'Start one for any of your artists with New exhibition.'
+            : 'Nothing at this stage.'
+        }
+        toolbar={
+          mine.length > 0 && (
+            <SegmentedControl
+              label="Stage"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { id: 'all', label: 'All' },
+                { id: 'drafts', label: `Drafts (${count('drafts')})` },
+                { id: 'review', label: `With The Art Room (${count('review')})` },
+                { id: 'published', label: 'Published' },
+              ]}
+            />
+          )
+        }
       />
-      <p className={styles.scopeNote}>
-        Publishing and preview links for visitors are The Art Room’s.
-      </p>
+      <section aria-labelledby="stages-meaning" className={styles.section}>
+        <h2 id="stages-meaning" className={styles.sectionTitle}>
+          What the stages mean
+        </h2>
+        <ul className={styles.legend}>
+          {(Object.keys(STAGE_CHIPS) as DisplayStage[]).map((stage) => (
+            <li key={stage} className={styles.legendItem}>
+              <StageChip stage={stage} />
+              <span>{STAGE_CHIPS[stage].meaning}</span>
+            </li>
+          ))}
+        </ul>
+        <p className={styles.scopeNote}>
+          Publishing and preview links for visitors are The Art Room’s.
+        </p>
+      </section>
       {dialogs}
     </div>
   )

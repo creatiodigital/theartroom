@@ -5,7 +5,7 @@ import { isAdminOrAbove, isSuperAdmin, requireAuth, requireOwnership } from '@/l
 import { PUBLIC_ARTWORK_OMIT } from '@/lib/artworkFields'
 import { toPlacedRows } from '@/lib/exhibitionArtworkMapper'
 import { lightboxFieldsError, readLightbox } from '@/lib/lightbox'
-import { actorFromSession } from '@/lib/gallerists/actor'
+import { actorFromSession, requireUnlockedExhibition } from '@/lib/gallerists/actor'
 import { EDIT_COALESCE_MINUTES, recordAudit } from '@/lib/gallerists/audit'
 import prisma from '@/lib/prisma'
 
@@ -258,6 +258,9 @@ export async function POST(request: NextRequest) {
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
     const { session, error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
+    // docs/gallerists G2: not while the exhibition is with the admin (submitted … ready).
+    const locked = await requireUnlockedExhibition(exhibitionId)
+    if (locked) return locked
 
     // Ownership of the EXHIBITION is not enough — every incoming artwork must
     // also belong to the exhibition's owner. Without this an artist could

@@ -243,3 +243,41 @@
     outline: none;
   }
 }
+
+// ── docs/gallerists G2: the stage tabs, Gallerist and Stage columns ──
+.filters {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+
+  @include media-up(tablet) {
+    flex: 1 1 auto;
+  }
+}
+
+.cellGallerist {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.stageLine {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.reviewLink {
+  font-size: 13px;
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}

@@ -172,8 +172,20 @@ export async function GET(request: NextRequest) {
             handler: true,
             userType: true,
             published: true,
+            // docs/gallerists G2: who manages the artist — the admin's list only.
+            ...((isAdmin || isSuperAdmin) && {
+              managedBy: { select: { id: true, name: true, lastName: true } },
+            }),
           },
         },
+        // The last move of its review round ("Sent back 30 Nov") — the admin's list only.
+        ...((isAdmin || isSuperAdmin) && {
+          stageEvents: {
+            orderBy: { createdAt: 'desc' as const },
+            take: 1,
+            select: { kind: true, byName: true, byRole: true, createdAt: true, note: true },
+          },
+        }),
         // For the artwork form's per-exhibition section dropdown. Titles only;
         // drafts are already filtered out above for anyone but the owner.
         sections: {

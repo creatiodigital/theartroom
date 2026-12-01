@@ -1,11 +1,18 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test, type APIRequestContext, type Browser } from '@playwright/test'
-import bcrypt from 'bcryptjs'
+import { expect, test, type APIRequestContext } from '@playwright/test'
 
 import prisma from '@/lib/prisma'
 
-import { getAdminCredentials, signInThroughUi } from './auth-helpers'
+import { getAdminCredentials } from './auth-helpers'
+import {
+  setupGalleristFixture,
+  signInAsGallerist,
+  stopViewingAs as stop,
+  teardownGalleristFixture,
+  viewAs,
+  type GalleristFixture,
+} from './gallerist-helpers'
 
 /**
  * docs/gallerists G1: the gallerist's rules, held server-side, called straight at the API (no UI):
@@ -21,137 +28,30 @@ import { getAdminCredentials, signInThroughUi } from './auth-helpers'
 
 test.describe.configure({ mode: 'serial' })
 
-const tag = `${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`
-const PASSWORD = `Gallerist-${tag}-9!`
-
-type Fixture = {
-  galleristId: string
-  galleristEmail: string
-  managedId: string
-  outsideId: string
-  managedExhibitionId: string
-  outsideExhibitionId: string
-  managedArtworkId: string
-  outsideArtworkId: string
-  createdArtistIds: string[]
-}
-
-let fx: Fixture
+let fx: GalleristFixture
 let api: APIRequestContext
 let closeBrowserContext: () => Promise<void>
-
-async function makeUser(
-  role: 'gallerist' | 'managed' | 'outside',
-  extra: Record<string, unknown> = {},
-) {
-  return prisma.user.create({
-    data: {
-      name: 'E2E',
-      lastName: `${role[0].toUpperCase()}${role.slice(1)} ${tag}`,
-      handler: `e2e-${role}-${tag}`,
-      email: `e2e-${role}-${tag}@example.com`,
-      biography: '',
-      userType: 'artist',
-      ...extra,
-    },
-    select: { id: true, email: true },
-  })
-}
-
-async function makeExhibition(userId: string, handler: string, name: string) {
-  return prisma.exhibition.create({
-    data: {
-      userId,
-      handler,
-      mainTitle: `E2E ${name} ${tag}`,
-      url: `e2e-${name}-${tag}`,
-      spaceId: 'paris',
-      status: 'current',
-    },
-    select: { id: true },
-  })
-}
-
-async function makeArtwork(userId: string, name: string) {
-  return prisma.artwork.create({
-    data: {
-      userId,
-      name: `E2E ${name}`,
-      slug: `e2e-${name}-${tag}`,
-      title: `E2E ${name}`,
-      // An original on file: its address must never reach her.
-      originalImageUrl: `https://example.invalid/e2e-${name}-${tag}.tif`,
-      originalWidth: 4000,
-      originalHeight: 3000,
-    },
-    select: { id: true },
-  })
-}
-
-async function signInAsGallerist(browser: Browser, baseURL: string) {
-  const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
-  const page = await context.newPage()
-  await signInThroughUi(page, { email: fx.galleristEmail, password: PASSWORD })
-  return { request: context.request, close: () => context.close() }
-}
+let tag: string
 
 test.beforeAll(async ({ browser }, testInfo) => {
-  const gallerist = await makeUser('gallerist', {
-    galleristStatus: 'active',
-    galleristSince: new Date(),
-    password: await bcrypt.hash(PASSWORD, 10),
-  })
-  const managed = await makeUser('managed', {
-    managedById: gallerist.id,
-    managedSince: new Date(),
-  })
-  const outside = await makeUser('outside')
-  const [managedExhibition, outsideExhibition, managedArtwork, outsideArtwork] = await Promise.all([
-    makeExhibition(managed.id, `e2e-managed-${tag}`, 'managed-show'),
-    makeExhibition(outside.id, `e2e-outside-${tag}`, 'outside-show'),
-    makeArtwork(managed.id, 'managed-work'),
-    makeArtwork(outside.id, 'outside-work'),
-  ])
-  fx = {
-    galleristId: gallerist.id,
-    galleristEmail: gallerist.email as string,
-    managedId: managed.id,
-    outsideId: outside.id,
-    managedExhibitionId: managedExhibition.id,
-    outsideExhibitionId: outsideExhibition.id,
-    managedArtworkId: managedArtwork.id,
-    outsideArtworkId: outsideArtwork.id,
-    createdArtistIds: [],
-  }
-  const baseURL = testInfo.project.use.baseURL ?? 'http://localhost:3001'
-  const session = await signInAsGallerist(browser, baseURL)
+  fx = await setupGalleristFixture()
+  tag = fx.tag
+  const session = await signInAsGallerist(
+    browser,
+    testInfo.project.use.baseURL ?? 'http://localhost:3001',
+    fx,
+  )
   api = session.request
   closeBrowserContext = session.close
 })
 
 test.afterAll(async () => {
   await closeBrowserContext?.()
-  if (!fx) return
-  const userIds = [fx.galleristId, fx.managedId, fx.outsideId, ...fx.createdArtistIds]
-  try {
-    await prisma.auditEvent.deleteMany({
-      where: { OR: [{ actorId: { in: userIds } }, { recordId: { in: userIds } }] },
-    })
-    await prisma.exhibition.deleteMany({ where: { userId: { in: userIds } } })
-    await prisma.artwork.deleteMany({ where: { userId: { in: userIds } } })
-    // Managed artists first: they point at the gallerist.
-    await prisma.user.deleteMany({
-      where: { id: { in: userIds.filter((id) => id !== fx.galleristId) } },
-    })
-    await prisma.user.deleteMany({ where: { id: fx.galleristId } })
-  } catch (error) {
-    console.warn('[gallerist-permissions] cleanup failed:', error)
-  }
+  await teardownGalleristFixture(fx)
 })
 
-const startViewingAs = (userId: string) =>
-  api.post('/api/admin/impersonation', { data: { userId } })
-const stopViewingAs = () => api.delete('/api/admin/impersonation')
+const startViewingAs = (userId: string) => viewAs(api, userId)
+const stopViewingAs = () => stop(api)
 
 test('she sees only herself and the artists she manages', async () => {
   const res = await api.get('/api/gallerist/overview')

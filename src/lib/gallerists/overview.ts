@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma'
 
 import { NEW_ASSIGNMENT_DAYS, galleristArtistsWhere } from './permissions'
+import { displayStage, type DisplayStage, type Stage, type StageEventKind } from './stages'
 
 /**
  * Everything a gallerist's pages show (docs/gallerists G1): herself, the artists she manages and
@@ -22,6 +23,15 @@ export type GalleristArtistCard = {
   newFrom: string | null
 }
 
+/** The last move of an exhibition's review round (G2): "Sent back by Eduardo · 30 Nov" + its note. */
+export type StageEventSummary = {
+  kind: StageEventKind
+  byName: string
+  byRole: string
+  at: string
+  note: string | null
+}
+
 export type GalleristExhibitionRow = {
   id: string
   mainTitle: string
@@ -32,6 +42,11 @@ export type GalleristExhibitionRow = {
   publishedAt: string | null
   hasPendingChanges: boolean
   updatedAt: string
+  /** The stored stage (G2) and what the chip shows. */
+  stage: Stage
+  display: DisplayStage
+  stageChangedAt: string | null
+  lastEvent: StageEventSummary | null
 }
 
 export type GalleristOverview = {
@@ -121,6 +136,13 @@ export async function loadGalleristOverview(galleristId: string): Promise<Galler
       publishedAt: true,
       hasPendingChanges: true,
       updatedAt: true,
+      stage: true,
+      stageChangedAt: true,
+      stageEvents: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        select: { kind: true, byName: true, byRole: true, createdAt: true, note: true },
+      },
     },
     orderBy: { updatedAt: 'desc' },
   })
@@ -147,8 +169,74 @@ export async function loadGalleristOverview(galleristId: string): Promise<Galler
           publishedAt: e.publishedAt?.toISOString() ?? null,
           hasPendingChanges: e.hasPendingChanges,
           updatedAt: e.updatedAt.toISOString(),
+          stage: e.stage,
+          display: displayStage(e),
+          stageChangedAt: e.stageChangedAt?.toISOString() ?? null,
+          lastEvent: e.stageEvents[0]
+            ? {
+                kind: e.stageEvents[0].kind as StageEventKind,
+                byName: e.stageEvents[0].byName,
+                byRole: e.stageEvents[0].byRole,
+                at: e.stageEvents[0].createdAt.toISOString(),
+                note: e.stageEvents[0].note,
+              }
+            : null,
         },
       ]
     }),
+  }
+}
+
+export type GalleristExhibitionDetail = GalleristExhibitionRow & {
+  shortDescription: string | null
+  /** Works on the exhibition's page, and how many are hung in the 3D room. */
+  artworkCount: number
+  placedCount: number
+  /** Every move of every round, oldest first: the timeline and the notes. */
+  events: StageEventSummary[]
+}
+
+/**
+ * One of her exhibitions, for its status page (review-submit, review-submitted,
+ * production-gallerist): null when it isn't one of her artists' (the page answers 404).
+ */
+export async function loadGalleristExhibition(
+  galleristId: string,
+  exhibitionId: string,
+): Promise<GalleristExhibitionDetail | null> {
+  const overview = await loadGalleristOverview(galleristId)
+  const row = overview.exhibitions.find((e) => e.id === exhibitionId)
+  if (!row) return null
+  const detail = await prisma.exhibition.findUnique({
+    where: { id: exhibitionId },
+    select: {
+      shortDescription: true,
+      stageEvents: {
+        orderBy: { createdAt: 'asc' },
+        select: { kind: true, byName: true, byRole: true, createdAt: true, note: true },
+      },
+      _count: {
+        select: {
+          exhibitionArtworks: { where: { showOnPage: true } },
+        },
+      },
+    },
+  })
+  if (!detail) return null
+  const placedCount = await prisma.exhibitionArtwork.count({
+    where: { exhibitionId, wallId: { not: null } },
+  })
+  return {
+    ...row,
+    shortDescription: detail.shortDescription,
+    artworkCount: detail._count.exhibitionArtworks,
+    placedCount,
+    events: detail.stageEvents.map((e) => ({
+      kind: e.kind as StageEventKind,
+      byName: e.byName,
+      byRole: e.byRole,
+      at: e.createdAt.toISOString(),
+      note: e.note,
+    })),
   }
 }

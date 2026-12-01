@@ -16,12 +16,14 @@ import {
   actorFromSession,
   forbidden,
   getActor,
+  lockedExhibitionError,
   requirePermission,
   seesOwnerView,
   withoutPreviewToken,
 } from '@/lib/gallerists/actor'
 import { EDIT_COALESCE_MINUTES, changedFields, recordAudit } from '@/lib/gallerists/audit'
 import { can } from '@/lib/gallerists/permissions'
+import { recordPublishEvent } from '@/lib/gallerists/stageEvents'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 import { freezeExhibition } from '@/lib/exhibitionSnapshot'
@@ -270,6 +272,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         published: true,
         spacePublished: true,
         previewEnabled: true,
+        stage: true,
       },
     })
     if (!currentExhibition)
@@ -298,6 +301,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     if (roles.owner) {
       const { error } = await requireOwnership(currentExhibition.userId)
       if (error) return error
+      // docs/gallerists G2: the owner's edits wait while the exhibition is with the admin.
+      const locked = lockedExhibitionError(await getActor(), currentExhibition.stage)
+      if (locked) return locked
     }
 
     // Sanitize single-line text fields. `description` is rich-text
@@ -516,6 +522,16 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       }
     }
 
+    // docs/gallerists G2: a publish ends the round — the stage goes back to draft, so the live show
+    // is edited (and resubmitted) like any draft. An "Update exhibition" on a live show publishes too.
+    const publishes =
+      body.published === true || (body.hasPendingChanges === false && currentExhibition.published)
+    const endsRound = publishes && currentExhibition.stage !== 'draft'
+    if (endsRound) {
+      data.stage = 'draft'
+      data.stageChangedAt = new Date()
+    }
+
     // --- Draft/Publish logic ---
     if (body.published === true) {
       // Publishing or re-publishing: build snapshot from current state
@@ -617,6 +633,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     if (frozen && previousBakeId) await deleteReplacedBake(id, previousBakeId)
 
     await auditExhibitionUpdate(id, currentExhibition, body as Record<string, unknown>, roles.owner)
+    if (endsRound) await recordPublishEvent(id, await getActor())
 
     // Re-render the homepage, which lists current exhibitions.
     if (
@@ -642,7 +659,7 @@ export async function DELETE(_req: NextRequest, context: { params: Promise<{ id:
     // Fetch the exhibition to verify ownership and get the featuredImageUrl
     const exhibition = await prisma.exhibition.findUnique({
       where: { id },
-      select: { userId: true, featuredImageUrl: true, mainTitle: true },
+      select: { userId: true, featuredImageUrl: true, mainTitle: true, stage: true },
     })
 
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
@@ -655,6 +672,9 @@ export async function DELETE(_req: NextRequest, context: { params: Promise<{ id:
     if (!actor || !can(actor.role, 'exhibition.delete')) {
       return forbidden('Only The Art Room can delete an exhibition.')
     }
+    // Nor its artist while it is with the admin (G2).
+    const locked = lockedExhibitionError(actor, exhibition.stage)
+    if (locked) return locked
     if (exhibition?.featuredImageUrl) {
       try {
         await deleteFromR2(exhibition.featuredImageUrl)

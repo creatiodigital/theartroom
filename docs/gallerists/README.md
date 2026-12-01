@@ -265,6 +265,37 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   The exhibition page fields of `review-submit.dc.html` are edited in the studio as the artist (see Q-G1).
   "Open" on an artist card opens that artist's exhibitions in the gallerist pages (no artist detail board).
 
+**G2 · Exhibition status flow (2026-12-01).**
+- Schema (owner OK 2026-12-01): `ExhibitionStage` (`draft | submitted | in_production | ready`),
+  `Exhibition.stage` (default draft), `stageChangedAt`; `ExhibitionStageEvent` (kind, stage after, by, note).
+- **One stages module** `src/lib/gallerists/stages.ts`: the stages and their chips, `displayStage` ("Published"
+  = on the site and back at draft; not a stored stage), `LOCKED_STAGES`, the moves (`STAGE_MOVES`: from, to,
+  permission, note). Moves: `POST /api/exhibitions/[id]/stage { move, note }` (submit: gallerist for her
+  artist or admin; approve / send-back with a required note / ready / back-to-production: admin). An
+  artist without a gallerist can't submit; their flow is today's.
+- **Publishing ends the round:** `PUT /api/exhibitions/[id]` with `published: true` (or "Update exhibition"
+  on a live show) moves the stage back to draft and writes a `publish` event.
+- **Locks (server):** submitted, in production and ready are read-only for everyone but an admin, whoever they
+  view as: exhibition PUT (owner edits) and DELETE, sections, guides, images, placements, and the artwork
+  editor's exhibition picker answer 409 with one message (`lockedExhibitionError`).
+- **Gallerist:** stage chips and lines in her lists ("Sent back by … · 30 Nov", "Submitted 28 Nov · waiting
+  for review", "Waiting for production…", "Ready. The Art Room will publish it soon", "Published 12 Nov"), the
+  admin's note under a sent-back row and as a callout on Home, Exhibitions tabs (All / Drafts / With The Art
+  Room / Published) and "What the stages mean"; Edit + ⋮ (settings, Edit 3D space, Preview 3D room, Submit
+  for review…) on drafts, View on the rest. Status page `/gallerist/exhibitions/[id]`: Review (checks +
+  Submit for review with an optional message) or, locked, the trail and the notes; name, address, featured
+  image and short description read-only ("Exhibition settings" opens the studio as the artist).
+- **Admin:** Exhibitions list gets Gallerist and Stage columns, tabs (All / To review / In production /
+  Ready / Drafts), a gallerist filter, "Review and production" in ⋮, and a "to review" badge on the menu
+  item. `/admin/exhibitions/[id]`: Review (Approve for production / Send back to draft), Production checklist
+  (approved, 3D objects, bake, final check; Mark ready, Publish, Send back), Ready (Publish, Back to
+  production), the trail and the notes; Impersonate the gallerist.
+- **Studio:** a locked exhibition shows its stage on Home and a notice on its settings page.
+- Audit: submit, approve, send back (with the note), ready, back to production.
+- Tests: `e2e/gallerist-review.spec.ts` (API); fixtures shared in `e2e/gallerist-helpers.ts`.
+- Not yet: the 3D editor has no read-only mode for a locked exhibition (its saves get the 409); G3's locks
+  bring the read-only editor.
+
 ## Questions
 
 Open points; the conservative choice is built meanwhile.
@@ -283,5 +314,9 @@ Open points; the conservative choice is built meanwhile.
   you invite them from Users. Should adding an artist send them an invite straight away?
 - **Q-G6 "New · from …".** Built: shown for 7 days after an admin assigns the artist. Until she opens
   them instead?
+- **Q-G8 Ready locks too.** Decision 6 locks Submitted and In production. Built: Ready locks as well (the
+  production work is done; an edit would undo it). The admin can send it back. OK?
+- **Q-G9 Notes by email.** Built: no emails in the review flow (she sees notes on her pages; you see the
+  "to review" badge). Email the gallerist when you send back or approve?
 - **Q-G7 Originals' address for artists.** Built: no artwork reply carries an original's URL to anyone but
   an admin (artists included; nothing in the studio used it). The files stay on the public bucket until G5.

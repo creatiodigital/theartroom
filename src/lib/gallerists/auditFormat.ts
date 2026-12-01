@@ -1,4 +1,5 @@
 import { AUDIT_ACTIONS, AUDIT_GROUPS, type AuditGroup } from './auditCatalog'
+import { STAGE_CHIPS, isStage } from './stages'
 
 /**
  * How the audit log reads (audit-log.dc.html): pure, so the admin page and its CSV say the same.
@@ -109,7 +110,8 @@ export function detailsText(event: AuditEventLike): string {
   if (typeof details.switchedFrom === 'string') parts.push(`Was viewing as ${details.switchedFrom}`)
   if (details.managedBy === 'creator') parts.push('Managed by its creator')
   if (typeof details.from === 'string' && typeof details.to === 'string') {
-    parts.push(`${details.from} → ${details.to}`)
+    const name = (value: string) => (isStage(value) ? STAGE_CHIPS[value].label : value)
+    parts.push(`${name(details.from)} → ${name(details.to)}`)
   }
   if (typeof details.fileName === 'string') parts.push(details.fileName)
   if (typeof details.note === 'string' && details.note.trim()) {

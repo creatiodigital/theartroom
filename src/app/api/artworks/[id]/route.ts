@@ -19,6 +19,7 @@ import {
   actorFromSession,
   forbidden,
   getActor,
+  lockedExhibitionError,
   seesOwnerView,
   withoutOriginalLocation,
 } from '@/lib/gallerists/actor'
@@ -511,6 +512,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       const memberIds = new Set(rows.filter((r) => r.showOnPage).map((r) => r.exhibitionId))
       const rowByExhibition = new Map(rows.map((r) => [r.exhibitionId, r]))
 
+      const touchedExhibitions = new Set<string>()
       for (const exhibitionId of allowedIds) {
         const row = rowByExhibition.get(exhibitionId)
         if (memberIds.has(exhibitionId)) {
@@ -518,6 +520,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
           // write when it hasn't, so echoing the GET back is a true no-op.
           const next = sectionData(exhibitionId)
           if ('sectionId' in next && next.sectionId !== row?.sectionId) {
+            touchedExhibitions.add(exhibitionId)
             membershipOperations.push(
               prisma.exhibitionArtwork.update({
                 where: { exhibitionId_artworkId: { exhibitionId, artworkId: id } },
@@ -529,6 +532,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         }
         if (row) {
           // Hung but unchecked until now: keep the coordinates, add the page.
+          touchedExhibitions.add(exhibitionId)
           membershipOperations.push(
             prisma.exhibitionArtwork.update({
               where: { exhibitionId_artworkId: { exhibitionId, artworkId: id } },
@@ -537,6 +541,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
           )
         } else {
           // Brand new membership: on the page, not hung anywhere.
+          touchedExhibitions.add(exhibitionId)
           membershipOperations.push(
             prisma.exhibitionArtwork.create({
               data: { exhibitionId, artworkId: id, showOnPage: true, ...sectionData(exhibitionId) },
@@ -550,6 +555,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         if (row.wallId !== null) {
           // Still hanging in the room — keep the placement and the styling,
           // just take it off the page. This is the rare 3D-only state.
+          touchedExhibitions.add(row.exhibitionId)
           membershipOperations.push(
             prisma.exhibitionArtwork.update({
               where: {
@@ -560,6 +566,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
           )
         } else {
           // Neither on the page nor in the room: nothing left worth keeping.
+          touchedExhibitions.add(row.exhibitionId)
           membershipOperations.push(
             prisma.exhibitionArtwork.delete({
               where: {
@@ -568,6 +575,19 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
             }),
           )
         }
+      }
+
+      // docs/gallerists G2: an exhibition with the admin (submitted … ready) keeps its works as
+      // they are, whoever changes the artwork — but the admin. Nothing has been written yet.
+      if (touchedExhibitions.size > 0) {
+        const lockedTouched = await prisma.exhibition.findFirst({
+          where: { id: { in: [...touchedExhibitions] }, stage: { not: 'draft' } },
+          select: { stage: true },
+        })
+        const locked = lockedTouched
+          ? lockedExhibitionError(await getActor(), lockedTouched.stage)
+          : null
+        if (locked) return locked
       }
     }
 

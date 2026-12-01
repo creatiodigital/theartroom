@@ -90,6 +90,36 @@ enum GalleristStatus {
   deactivated
 }
 
+/// docs/gallerists G2. "Published" is not a stage: an exhibition is shown as Published when it is on
+/// the site and back at draft (publishing moves it back to draft; src/lib/gallerists/stages.ts).
+enum ExhibitionStage {
+  draft
+  submitted
+  in_production
+  ready
+}
+
+/// docs/gallerists G2: each move between stages, with its note. The status page's timeline and its
+/// "Note from …" / "Your message" cards read this. Deleted with its exhibition.
+model ExhibitionStageEvent {
+  id           String          @id @default(uuid())
+  exhibitionId String
+  exhibition   Exhibition      @relation(fields: [exhibitionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime        @default(now())
+  // "submit" | "approve" | "send-back" | "ready" | "back-to-production" | "publish"
+  kind         String
+  // The stage after it.
+  stage        ExhibitionStage
+  // The real person (no relation: the line outlives them).
+  byId         String?
+  byName       String
+  byRole       String
+  // Her message with a submit, or the admin's note.
+  note         String?
+
+  @@index([exhibitionId, createdAt])
+}
+
 /// docs/gallerists G1: who changed what, and as whom. Admin-only (Team › Audit log). No relations
 /// on purpose: the log outlives the records and the people it names (a deleted artwork, a
 /// deactivated gallerist), so it keeps their names as they were. Never updated, never deleted.
@@ -1017,6 +1047,12 @@ model Exhibition {
   sections           ExhibitionSection[]
   // Visitor feedback sent from this exhibition's 3D room (Feedback).
   feedback           Feedback[]
+
+  // docs/gallerists G2: where it is on its way to visitors, separate from `status` (current / past)
+  // and from `published` (on the site). The rules: src/lib/gallerists/stages.ts.
+  stage          ExhibitionStage        @default(draft)
+  stageChangedAt DateTime?
+  stageEvents    ExhibitionStageEvent[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

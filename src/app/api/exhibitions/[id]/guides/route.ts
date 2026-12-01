@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import { requireOwnership } from '@/lib/authUtils'
+import { requireUnlockedExhibition } from '@/lib/gallerists/actor'
 import prisma from '@/lib/prisma'
 
 /* ------------------------ GET ------------------------ */
@@ -39,6 +40,9 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
+    // docs/gallerists G2: not while the exhibition is with the admin (submitted … ready).
+    const locked = await requireUnlockedExhibition(id)
+    if (locked) return locked
 
     const body = await req.json()
     const { wallId, orientation, position } = body as {
@@ -83,6 +87,9 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
+    // docs/gallerists G2: not while the exhibition is with the admin (submitted … ready).
+    const locked = await requireUnlockedExhibition(id)
+    if (locked) return locked
 
     const body = await req.json()
     const { guideId, position } = body as { guideId: string; position: number }
@@ -116,6 +123,9 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
+    // docs/gallerists G2: not while the exhibition is with the admin (submitted … ready).
+    const locked = await requireUnlockedExhibition(id)
+    if (locked) return locked
 
     const body = await req.json()
     const { guideId } = body as { guideId: string }

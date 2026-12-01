@@ -34,7 +34,7 @@ export async function GET(_req: NextRequest, context: Context) {
 export async function POST(request: NextRequest, context: Context) {
   try {
     const { id } = await context.params
-    const { error } = await requireExhibitionOwner(id)
+    const { error } = await requireExhibitionOwner(id, { write: true })
     if (error) return error
 
     const body = (await request.json().catch(() => ({}))) as { title?: unknown }

@@ -37,6 +37,11 @@ export const AUDIT_ACTIONS = {
   'exhibition.publish-changes': { label: 'Published changes', group: 'review' },
   'exhibition.room': { label: '3D room shown or hidden', group: 'review' },
   'exhibition.preview-link': { label: 'Preview link changed', group: 'review' },
+  'exhibition.submit': { label: 'Submitted for review', group: 'review' },
+  'exhibition.approve': { label: 'Approved for production', group: 'review' },
+  'exhibition.send-back': { label: 'Sent back to draft', group: 'review' },
+  'exhibition.ready': { label: 'Marked ready', group: 'review' },
+  'exhibition.back-to-production': { label: 'Back to production', group: 'review' },
 } as const satisfies Record<string, { label: string; group: AuditGroup }>
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS

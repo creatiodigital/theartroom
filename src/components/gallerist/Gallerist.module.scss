@@ -151,3 +151,92 @@
   font-size: 13px;
   color: var(--color-text-secondary);
 }
+
+// ── Stages (G2) ──
+.stageLine {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+// A note under its row: the whole width, under image, text and actions.
+.rowNote {
+  grid-column: 1 / -1;
+
+  // Under the text, past the image (96px + the row's 16px gap), as drawn.
+  @include media-up(tablet) {
+    padding-left: 112px;
+  }
+}
+
+.note {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) 14px;
+  background: var(--admin-amber-bg);
+  border: 1px solid var(--admin-amber-border);
+  border-radius: var(--radius-md);
+}
+
+.noteAvatar {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--studio-avatar);
+  color: var(--color-black);
+  font-size: 11px;
+  font-weight: var(--font-semibold);
+}
+
+// The admin's notes: the dark avatar (gallerist-home.dc.html).
+.noteAvatarAdmin {
+  background: var(--color-dark-surface);
+  color: var(--color-white);
+}
+
+.noteBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.noteHead {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+
+  strong {
+    color: var(--color-black);
+  }
+}
+
+// The words as written: line breaks kept, long words wrap.
+.noteText {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}

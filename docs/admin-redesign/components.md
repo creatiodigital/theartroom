@@ -611,3 +611,8 @@ like the real Pause switch). Logic and dialogs unchanged.
 - `dashboard/shell/ImpersonationCard`: `line: string` (the second line; `useStudioImpersonation().line`).
 - **Built** · `admin/team/AuditLog` · `{ rows; filters; actors; total; page; pages; first }` (Team › Audit log).
 - Token: `--studio-switch-shadow`.
+- **G2** · `admin/ui/StageChip` · `{ stage: DisplayStage }` (lib/gallerists/stages `STAGE_CHIPS`).
+  `gallerist/StageNote` · `{ title; when; byName; byRole; note }`. `gallerist/StageMoveModal` · `{ exhibitionId; move;
+  title; message; noteLabel; noteHelp?; confirmLabel?; onClose }` + `postStageMove(id, move, note)`.
+  `gallerist/GalleristExhibitionStatus` · `{ detail; openSubmit }`. `admin/exhibitions/AdminExhibitionReview` ·
+  `{ review }`. `gallerist/ExhibitionList` gained `toolbar?`. Admin menu: `showsReviewBadge` (`useReviewBadge`).

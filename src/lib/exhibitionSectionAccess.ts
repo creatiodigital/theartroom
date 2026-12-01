@@ -1,25 +1,30 @@
 import { NextResponse } from 'next/server'
 
 import { requireOwnership } from '@/lib/authUtils'
+import { getActor, lockedExhibitionError } from '@/lib/gallerists/actor'
 import prisma from '@/lib/prisma'
 
 /**
  * The gate every section route goes through: the exhibition must exist and the
  * caller must be allowed to edit it — the same `requireOwnership` check the
- * exhibition PUT uses (owner, admin impersonating the owner, or superAdmin).
+ * exhibition PUT uses (owner, whoever views as the owner, or superAdmin). A
+ * change (`write`) is also refused while the exhibition's stage locks it
+ * (docs/gallerists G2).
  */
 export async function requireExhibitionOwner(
   exhibitionId: string,
+  { write = false }: { write?: boolean } = {},
 ): Promise<{ error: NextResponse | null }> {
   const exhibition = await prisma.exhibition.findUnique({
     where: { id: exhibitionId },
-    select: { userId: true },
+    select: { userId: true, stage: true },
   })
   if (!exhibition) {
     return { error: NextResponse.json({ error: 'Exhibition not found' }, { status: 404 }) }
   }
   const { error } = await requireOwnership(exhibition.userId)
-  return { error: error ?? null }
+  if (error) return { error }
+  return { error: write ? lockedExhibitionError(await getActor(), exhibition.stage) : null }
 }
 
 /** What every section route returns per section. Counts page members only. */

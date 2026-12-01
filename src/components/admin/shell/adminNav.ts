@@ -25,6 +25,8 @@ export type AdminNavItemDef = {
   icon: Icon
   /** Orders carries the attention badge (sum of the dashboard's five counts). */
   showsOrdersBadge?: boolean
+  /** Exhibitions carries the "to review" count (docs/gallerists G2). */
+  showsReviewBadge?: boolean
   /** A quieter item: 13 px with a smaller icon (the Developer group, api-reference.dc.html). */
   compact?: boolean
 }
@@ -62,7 +64,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     items: [
       // Users first (owner, 2026-11-26).
       { label: 'Users', href: '/admin/users', icon: Users },
-      { label: 'Exhibitions', href: '/admin/exhibitions', icon: Door },
+      { label: 'Exhibitions', href: '/admin/exhibitions', icon: Door, showsReviewBadge: true },
       { label: 'Print presentations', href: '/admin/print-presentations', icon: ImageSquare },
       { label: 'Content', href: '/admin/content', icon: Article },
       // F1 (feedback-list.md): every visitor feedback, each deletable. No badge.

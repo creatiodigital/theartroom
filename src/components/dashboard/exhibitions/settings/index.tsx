@@ -1,5 +1,6 @@
 'use client'
 
+import { useSession } from 'next-auth/react'
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { ArrowSquareOut, Cube, PencilSimple } from '@phosphor-icons/react'
@@ -11,6 +12,8 @@ import { AdminBreadcrumb } from '@/components/admin/ui/AdminBreadcrumb'
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { Callout } from '@/components/admin/ui/Callout'
+import { sessionRole } from '@/lib/gallerists/permissions'
+import { LOCKED_MESSAGE, STAGE_CHIPS, isLockedStage, type Stage } from '@/lib/gallerists/stages'
 import { PublishState } from '@/components/admin/ui/PublishState'
 import { SaveBar } from '@/components/admin/ui/SaveBar'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
@@ -47,6 +50,8 @@ type Exhibition = {
   // AR-182: the Languages card's starting state (it saves on its own).
   secondLanguage?: string | null
   secondLanguageVisible?: boolean
+  // docs/gallerists G2: submitted … ready = with the admin, read-only for everyone else.
+  stage?: string
 }
 
 interface ExhibitionSettingsPageProps {
@@ -62,6 +67,8 @@ const SHORT_DESCRIPTION_NEAR = 360
 
 export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageProps) => {
   const [exhibition, setExhibition] = useState<Exhibition | null>(null)
+  const { data: viewerSession } = useSession()
+  const isAdminViewer = sessionRole(viewerSession) === 'admin'
   const [mainTitle, setMainTitle] = useState('')
   const [description, setDescription] = useState('')
   const [shortDescription, setShortDescription] = useState('')
@@ -423,6 +430,13 @@ export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageP
           ) : undefined
         }
       />
+
+      {/* docs/gallerists G2: why saving is refused while it's with the admin (the API decides). */}
+      {exhibition.stage && isLockedStage(exhibition.stage) && !isAdminViewer && (
+        <Callout tone="info" title={`${STAGE_CHIPS[exhibition.stage as Stage].label}.`}>
+          {LOCKED_MESSAGE}
+        </Callout>
+      )}
 
       <StudioPanel
         title="Name and address"

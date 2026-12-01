@@ -1,18 +1,23 @@
 'use client'
 
 import Image from 'next/image'
-import { useState } from 'react'
-import { Cube, Plus } from '@phosphor-icons/react'
+import Link from 'next/link'
+import { useState, type ReactNode } from 'react'
+import { PencilSimple, Plus } from '@phosphor-icons/react'
 
 import { EmptyState } from '@/components/admin/ui/EmptyState'
-import { PublishState } from '@/components/admin/ui/PublishState'
 import { RowMenu } from '@/components/admin/ui/RowMenu'
+import { StageChip } from '@/components/admin/ui/StageChip'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
 import { isSafeImageSrc } from '@/lib/imageSafety'
 import type { GalleristExhibitionRow } from '@/lib/gallerists/overview'
+import { galleristStageLine, isSentBack, shortDay } from '@/lib/gallerists/stageLine'
+import { isLockedStage } from '@/lib/gallerists/stages'
 
 import { exhibitionLinks, openAs } from './openAs'
+import { StageNote } from './StageNote'
+import { GALLERIST_EXHIBITIONS } from './shell/galleristNav'
 
 import homeStyles from '@/components/dashboard/Home.module.scss'
 import styles from './Gallerist.module.scss'
@@ -21,9 +26,10 @@ const exhibitionsCount = (n: number) => (n === 1 ? '1 exhibition' : `${n} exhibi
 
 /**
  * Her artists' exhibitions (gallerist-home.dc.html, exhibitions-gallerist.dc.html), newest
- * change first. Every action opens the studio or the 3D room as the exhibition's artist: her
- * menu is exactly Exhibition settings, Edit 3D space, Preview 3D room (decision 3). No publish,
- * no preview link, no delete: those are the admin's.
+ * change first, each with its stage (G2). Every action opens the studio or the 3D room as the
+ * exhibition's artist: her menu is exactly Exhibition settings, Edit 3D space, Preview 3D room,
+ * Submit for review (decision 3). No publish, no preview link, no delete: those are the admin's.
+ * While it's with the admin (submitted … ready) there is only View.
  */
 export function ExhibitionList({
   exhibitions,
@@ -31,8 +37,11 @@ export function ExhibitionList({
   onNew,
   onError,
   emptyText,
+  toolbar,
 }: {
   exhibitions: GalleristExhibitionRow[]
+  /** Above the rows (the Exhibitions page's tabs). */
+  toolbar?: ReactNode
   title?: string
   /** "New exhibition", or none (no artist to make one for). */
   onNew?: () => void
@@ -40,6 +49,7 @@ export function ExhibitionList({
   emptyText: string
 }) {
   const [opening, setOpening] = useState<string | null>(null)
+  const needsChanges = exhibitions.filter(isSentBack).length
 
   const open = async (row: GalleristExhibitionRow, href: string) => {
     setOpening(row.id)
@@ -58,7 +68,11 @@ export function ExhibitionList({
             {title}
           </h2>
           {exhibitions.length > 0 && (
-            <span className={homeStyles.count}>{exhibitionsCount(exhibitions.length)}</span>
+            <span className={homeStyles.count}>
+              {exhibitionsCount(exhibitions.length)}
+              {needsChanges > 0 &&
+                ` · ${needsChanges} ${needsChanges === 1 ? 'needs' : 'need'} your changes`}
+            </span>
           )}
         </div>
         {onNew && (
@@ -69,6 +83,7 @@ export function ExhibitionList({
         )}
       </div>
 
+      {toolbar && <div className={homeStyles.panelBody}>{toolbar}</div>}
       {exhibitions.length === 0 ? (
         <EmptyState title="No exhibitions yet." text={emptyText} />
       ) : (
@@ -82,6 +97,9 @@ export function ExhibitionList({
             const artistName = row.artist.isSelf
               ? 'You'
               : `${row.artist.name} ${row.artist.lastName}`.trim()
+            const statusHref = `${GALLERIST_EXHIBITIONS}/${row.id}`
+            const locked = isLockedStage(row.stage)
+            const sentBack = isSentBack(row)
             return (
               <li key={row.id} className={homeStyles.row}>
                 <span className={homeStyles.image}>
@@ -97,54 +115,86 @@ export function ExhibitionList({
                   )}
                 </span>
                 <div className={homeStyles.text}>
-                  <span className={homeStyles.name}>{row.mainTitle}</span>
+                  <Link href={statusHref} prefetch={false} className={homeStyles.name}>
+                    {row.mainTitle}
+                  </Link>
                   <span className={styles.artistLine}>{artistName}</span>
                   <span className={homeStyles.meta}>
-                    <PublishState published={row.published} />
-                    {row.published && row.hasPendingChanges && (
+                    <StageChip stage={row.display} />
+                    <span className={styles.stageLine}>{galleristStageLine(row)}</span>
+                    {row.display === 'published' && row.hasPendingChanges && (
                       <StatusPill label="Pending changes" tone="amber" shape="tag" />
                     )}
                   </span>
                 </div>
                 <div className={homeStyles.actions}>
-                  <Button
-                    variant="bare"
-                    font="dashboard"
-                    className={homeStyles.edit3d}
-                    disabled={opening !== null}
-                    onClick={() => void open(row, links.edit3d)}
-                  >
-                    <Cube size={16} weight="light" aria-hidden />
-                    {opening === row.id ? 'Opening…' : 'Edit 3D space'}
-                  </Button>
-                  <RowMenu
-                    label={`Actions for ${row.mainTitle}`}
-                    width={230}
-                    disabled={opening !== null}
-                    groups={[
-                      {
-                        items: [
+                  {locked ? (
+                    <Link href={statusHref} prefetch={false} className={homeStyles.edit3d}>
+                      View
+                    </Link>
+                  ) : (
+                    <>
+                      <Button
+                        variant="bare"
+                        font="dashboard"
+                        className={homeStyles.edit3d}
+                        disabled={opening !== null}
+                        onClick={() => void open(row, links.settings)}
+                      >
+                        <PencilSimple size={16} weight="light" aria-hidden />
+                        {opening === row.id ? 'Opening…' : 'Edit'}
+                      </Button>
+                      <RowMenu
+                        label={`Actions for ${row.mainTitle}`}
+                        width={240}
+                        disabled={opening !== null}
+                        groups={[
                           {
-                            id: 'settings',
-                            label: 'Exhibition settings',
-                            onSelect: () => void open(row, links.settings),
+                            label: 'Exhibition',
+                            items: [
+                              {
+                                id: 'settings',
+                                label: 'Exhibition settings',
+                                onSelect: () => void open(row, links.settings),
+                              },
+                              {
+                                id: 'edit-3d',
+                                label: 'Edit 3D space',
+                                onSelect: () => void open(row, links.edit3d),
+                              },
+                              {
+                                id: 'preview',
+                                label: 'Preview 3D room',
+                                hint: 'Only you, the artist and The Art Room, signed in',
+                                onSelect: () => void open(row, links.preview),
+                              },
+                            ],
                           },
                           {
-                            id: 'edit-3d',
-                            label: 'Edit 3D space',
-                            onSelect: () => void open(row, links.edit3d),
+                            items: [
+                              {
+                                id: 'submit',
+                                label: 'Submit for review…',
+                                onSelect: () => window.location.assign(`${statusHref}?submit=1`),
+                              },
+                            ],
                           },
-                          {
-                            id: 'preview',
-                            label: 'Preview 3D room',
-                            hint: 'Only you, the artist and The Art Room, signed in',
-                            onSelect: () => void open(row, links.preview),
-                          },
-                        ],
-                      },
-                    ]}
-                  />
+                        ]}
+                      />
+                    </>
+                  )}
                 </div>
+                {sentBack && row.lastEvent?.note && (
+                  <div className={styles.rowNote}>
+                    <StageNote
+                      title={`Note from ${row.lastEvent.byName.split(' ')[0]}`}
+                      when={shortDay(row.lastEvent.at)}
+                      byName={row.lastEvent.byName}
+                      byRole={row.lastEvent.byRole}
+                      note={row.lastEvent.note}
+                    />
+                  </div>
+                )}
               </li>
             )
           })}

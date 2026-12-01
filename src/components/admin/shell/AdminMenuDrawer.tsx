@@ -7,6 +7,7 @@ import c from 'classnames'
 import { AdminNavItem } from './AdminNavItem'
 import { AdminUserCard } from './AdminUserCard'
 import { useAttentionCounts } from './AdminShellContext'
+import { useReviewBadge } from './useReviewBadge'
 import {
   ADMIN_DASHBOARD_ITEM,
   ADMIN_DEVELOPER_SECTION,
@@ -34,6 +35,7 @@ export function AdminMenuDrawer({ onClose }: AdminMenuDrawerProps) {
   const pathname = usePathname() ?? ''
   const { metrics } = useAttentionCounts()
   const badge = ordersBadge(metrics)
+  const reviewBadge = useReviewBadge()
   const { data: session } = useSession()
   const showsDeveloper = showsDeveloperSection(session?.user?.userType)
 
@@ -59,7 +61,7 @@ export function AdminMenuDrawer({ onClose }: AdminMenuDrawerProps) {
                 key={item.href}
                 item={item}
                 active={isNavItemActive(pathname, item.href)}
-                badge={item.showsOrdersBadge ? badge : null}
+                badge={item.showsOrdersBadge ? badge : item.showsReviewBadge ? reviewBadge : null}
                 size="drawer"
                 onNavigate={onClose}
               />
