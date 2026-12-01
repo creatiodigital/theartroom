@@ -1,0 +1,228 @@
+# Gallerists, production control & unique-piece sales
+
+Spec agreed with Eduardo on 2026-12-01. Target location in repo: `docs/gallerists/README.md`.
+
+The Art Room stays under one owner. Gallerists (trusted collaborators who bring their own artists) can curate and prepare exhibitions, but **the admin always has the last word**: publishing, production (3D optimization, light baking), high-res originals and printing stay admin-only.
+
+Build in this order: **G1 → G2 → G3 → G4 → G5 → G6**. Stop and ask before any database migration. Work on a new branch `feat/gallerists` from `develop`.
+
+**Status: approved by the owner 2026-12-01 as a first approach, ready to build G1–G6.** Expect it to change often as
+gallerists start using it: keep the rules easy to change (one permissions module, one list of stages, no copies of the
+same check in several places).
+
+## Designs
+
+In `designs/` (copies; the source of truth is the canvas
+https://claude.ai/code/artifact/1edb50de-af5e-4de6-9962-ed69272cd404). Same format as `docs/admin-redesign/designs/`:
+read the source as the visual spec, build with the existing React + SCSS components, don't copy markup. Start with
+`Main.dc.html` (stage flow, stage chip colours, index).
+
+| File | What it shows | Step |
+|---|---|---|
+| `gallerist-home.dc.html` | Gallerist home: own artist card ("You") + managed artists, exhibitions with stage chips and the admin note, role switch | G1, G2 |
+| `gallerist-home-empty.dc.html` | New gallerist with no managed artists yet | G1 |
+| `gallerist-impersonating.dc.html` | Gallerist viewing as one of her artists (existing impersonation card) | G1 |
+| `gallerist-home-phone.dc.html`, `exhibition-status-phone.dc.html` | Phone: home, one exhibition's status | G1, G2 |
+| `permissions.dc.html` | "What gallerists can do" page (gallerist menu foot) | G1 |
+| `audit-log.dc.html` | Admin › Team › Audit log | G1 |
+| `exhibitions-admin.dc.html`, `exhibitions-gallerist.dc.html` | Exhibitions lists with the Stage column / chips; gallerist ⋮ menu | G2 |
+| `review-submit.dc.html`, `review-submitted.dc.html` | Gallerist: Submit for review + confirm; locked read-only view | G2 |
+| `review-admin.dc.html` | Admin review panel: Approve for production / Send back to draft (note required) | G2 |
+| `production-gallerist.dc.html`, `production-admin.dc.html` | "Waiting for production" vs admin checklist + Publish | G2, G4 |
+| `lock-readonly.dc.html`, `lock-states.dc.html` | Lock banner, presence badge, Take over, after takeover, stale save, Active now | G3 |
+| `objects-optimization.dc.html` | Raw scans "Needs optimization", admin upload of the optimized GLB, 3D editor list | G4 |
+| `originals-artwork.dc.html`, `originals-states.dc.html`, `originals-upload-page.dc.html` | Original panel (no download for non-admins), admin download (logged), one-time upload link + its page | G5 |
+| `admin-gallerists.dc.html`, `admin-gallerist-detail.dc.html`, `admin-gallerist-dialogs.dc.html` | Admin › Team › Gallerists, detail with bulk move/remove, Add user with Managed by, Assign, Remove, Invite, Deactivate | G6 |
+
+## Owner's decisions from the design round (2026-12-01)
+
+These complete G1–G6. Where a board and this list disagree, this list wins; ask if unsure.
+
+1. **What a gallerist sees:** only herself (her own artist account, shown first and marked "You") and the artists with
+   `managed_by = her`. Nothing else: no other artist, gallerist, exhibition, sale or buyer. Enforced server-side.
+2. **No deleting artists, ever**, not even one she created. No delete control anywhere in her UI; the API refuses it.
+3. **No publishing to visitors, ever:** a gallerist can't publish or unpublish any exhibition (also not while
+   impersonating one of her artists, and not her own artist exhibitions through the gallerist role), and can't create
+   or share preview links for visitors. Her exhibition ⋮ menu is exactly: Exhibition settings, Edit 3D space, Preview
+   3D room (signed-in only), Submit for review. Only the admin publishes.
+4. **Admin adds artists and assigns them later:** Admin › Users › Add user gets a **Managed by** field (only for Type
+   Artist), default *The Art Room (you)*. Assign later from the gallerist page (**Assign artists…**, lists only
+   admin-managed artists) or the artist page (**Managed by** picker). The gallerist sees a new artist marked
+   "New · from Eduardo".
+5. **Admin removes an artist from a gallerist at any time:** from the artist row ⋮ (**Remove from Maria…**), the bulk
+   bar, or by setting Managed by back to *The Art Room (you)*. One confirm dialog (dark button, not red): access ends
+   now, her locks on that artist are released, exhibitions keep their stage, the gallerist gets an email, logged.
+6. **First-approach defaults for the open points** (change later if the owner says so):
+   - The review stage is a **new field**, separate from today's exhibition status (current / past / draft).
+   - Submitted and In production lock the exhibition for the gallerist **and** the artist; only the admin edits.
+   - The admin can publish from In production or Ready (he has the last word); "Mark ready" is optional.
+   - A gallerist can't delete exhibitions either (no item in her menu).
+   - The artist is not notified when assigned to or removed from a gallerist.
+   - Lock: heartbeat 15 s, expires after 10 min without one; "online" = a heartbeat in the last 2 min.
+   - Original download link: signed, 5 minutes, logged before it's issued. Upload link: one file, one use, 7 days;
+     a new link cancels the previous one.
+   - After a takeover, the gallerist's unsaved changes are kept in the browser (localStorage) on that device only.
+   - The admin's **Download raw scan** (3D objects) is logged like an original download.
+   - Admin menu: new **Team** section with Gallerists and Audit log.
+   - Invite gallerist offers to link an existing artist account with the same email.
+
+---
+
+## G1. Gallerist role & permissions
+
+New role: `gallerist`. A gallerist is usually also an artist, so a gallerist user keeps their own artist account and dashboard, plus a gallerist dashboard.
+
+### Ownership model
+- Artists **always belong to The Art Room**, never to a gallerist.
+- Each artist has a nullable `managed_by` (gallerist user id). `null` = managed by admin.
+- A gallerist only sees artists where `managed_by = self`, plus their own artist account. Nothing else: no other artists, exhibitions, sales, buyers or gallerists.
+- Scoping must be enforced **server-side** (queries + API guards), not just hidden in the UI.
+
+### Permission matrix
+
+| Action | Admin | Gallerist (own artists only) | Artist |
+|---|---|---|---|
+| Create artist | ✅ | ✅ (auto `managed_by = self`) | ❌ |
+| Update artist profile | ✅ | ✅ | own |
+| Delete artist | ✅ | ❌ | ❌ |
+| Create / edit artworks | ✅ | ✅ | own |
+| Create / edit exhibitions (curation, layout, texts) | ✅ | ✅ | own |
+| Submit exhibition for review | ✅ | ✅ | — |
+| **Publish / unpublish exhibition** | ✅ | ❌ | ❌ |
+| 3D scan optimization, light baking (G4) | ✅ | ❌ | ❌ |
+| Download high-res originals (G5) | ✅ (logged) | ❌ | ❌ |
+| Order prints | ✅ | ❌ | ❌ |
+| Impersonate | anyone, incl. gallerists | own artists only | ❌ |
+| Reassign artists between gallerists | ✅ | ❌ | ❌ |
+| Manage gallerists (create, deactivate) | ✅ | ❌ | ❌ |
+
+- Impersonation is one-way: a gallerist can never impersonate the admin, another gallerist, or an artist outside their list.
+- When the admin impersonates a gallerist, they see exactly what the gallerist sees, and can impersonate any artist that gallerist can.
+
+### Audit log
+Every create/update/delete, submit, publish, impersonation start/end, takeover, reassignment and original download is logged: who (real user + impersonated user if any), what, when. Admin-only view.
+
+## G2. Exhibition status flow
+
+`draft` → `submitted` → `in_production` → `ready` → `published` (and `unpublished`)
+
+- Gallerist works in `draft`, then clicks **Submit for review**.
+- Once `submitted`, the exhibition is **locked for gallerist edits**. Admin can either **send back to draft** (with a note) or move it to `in_production`.
+- `in_production`: admin-only stage for scan optimization and light baking (G4).
+- Only admin can move to `published`.
+- Gallerist sees the status of each exhibition and any admin notes.
+
+## G3. Editing locks, presence & takeover
+
+Goal: admin and gallerist never overwrite each other's changes, and admin always knows who's working.
+
+- Opening an artist, artwork or exhibition for editing **acquires a lock** on that record (record type + id, holder, acquired_at, last_heartbeat).
+- The client sends a **heartbeat every ~15 s** while the editor is open.
+- Others opening the record see **"<Name> is editing"** and get read-only mode.
+- Lock **expires automatically after 10 min without a heartbeat** (covers "forgot to log out" / closed laptop). Value configurable.
+- Admin sees **who is online** and which records they're editing (simple "active now" list in the admin dashboard).
+- Admin has a **Take over** button on any locked record: the lock transfers to admin, the other user's editor switches to read-only with a notice ("Eduardo took over editing"). Unsaved changes on their side are kept locally in a draft so nothing is silently lost, but are not saved to the record.
+- Gallerists cannot take over from admin.
+- Saves also check a record version (optimistic concurrency) as a safety net; a stale save is rejected with a clear message.
+
+## G4. Production stage (admin only)
+
+Technical finishing that needs Eduardo's own machine and scripts:
+- **3D scanned objects** (e.g. sculptures) uploaded by artists/gallerists are stored as raw uploads and flagged *needs optimization*. They are **not placed in the 3D room** until the admin runs the optimization scripts and uploads the optimized version.
+- **Light baking** in the browser is an admin-only action, available only in `in_production`.
+- Gallerists see these steps as status only ("Waiting for production").
+
+## G5. High-resolution originals
+
+Originals are used only for printing. Legal responsibility sits with The Art Room, so the admin must always hold the masters.
+
+- Originals upload **directly to a private Cloudflare R2 bucket** (presigned upload URLs). Storage only.
+- **Never served anywhere on the website**, never used to generate public assets. Public images, previews and the 3D textures come from separately generated lower-res derivatives.
+- Gallerists and artists can **upload** originals and see that one was received (filename, dimensions, size, date, a low-res thumbnail). They **can never download** them.
+- Preferred flow: the **artist uploads directly** (own login or a one-time upload link), so originals don't need to pass through the gallerist.
+- Only admin can generate a download link: short-lived, signed, and **logged** in the audit log.
+- Eduardo also keeps a local folder per artist (outside the app). R2 is the backup copy.
+
+## G6. Gallerist management & reassignment
+
+- Admin can create gallerists and **assign or reassign any artist** to a gallerist or back to admin, one at a time or in bulk.
+- **Deactivate gallerist** (one action, with confirmation):
+  1. Revoke access immediately and end all their sessions and impersonations.
+  2. Release all their locks.
+  3. Reassign all their managed artists to admin (`managed_by = null`).
+  4. Their exhibitions stay as they are (drafts remain drafts; nothing published is unpublished).
+  5. Nothing is deleted; history and audit log remain.
+- Their own artist account (if any) stays as a normal artist unless the admin also disables it.
+
+---
+
+## G7. Unique pieces: sales flow (next phase, after G1–G6)
+
+> **Not approved to build.** This changes `docs/unique-sales/README.md` (approved 2026-11-23), which says unique pieces sell by Inquire only, with no checkout. G7 is today's brainstorm for adding a reservation checkout under a price cap. Before building it, the owner must decide how it merges into the unique-sales spec. Don't change unique-sales code for G7 until then.
+
+### Checkout vs. inquiry
+- Each unique piece shows **Buy** or **Inquire** depending on price:
+  - Price ≤ `UNIQUE_CHECKOUT_MAX` (configurable, start at **€2,000**) → reservation checkout (below).
+  - Above it → **Inquire** button only; the sale is handled personally (identity check, bank transfer, shipping).
+  - Admin can force *Inquire only* on any piece regardless of price.
+- Reason: higher-value sales need buyer verification. EU/Spanish anti-money-laundering rules require identifying buyers of art from **€10,000**; confirm exact obligations with the gestor. The cap must always stay well below that.
+
+### Reservation checkout (authorize, don't charge)
+Artists may sell the same piece elsewhere, so availability must be confirmed before charging.
+
+1. Buyer clicks **Buy**. Copy: *"Unique work: we'll confirm availability and shipping within 48 hours. Your card is only charged once confirmed."*
+2. Stripe PaymentIntent with **manual capture** (authorization hold) for the artwork price. Note: card holds expire after about 7 days; check Stripe's current limit.
+3. Piece is marked **Reserved** on the site (not purchasable by others).
+4. Artist gets an immediate **"Is this still available?"** request (email with confirm / already sold).
+5. Admin requests a **white-glove shipping quote** for the exact route (artist location → buyer address).
+6. Outcomes:
+   - **Available + shipping known** → admin approves the final total. *Decision for Eduardo:* either (a) capture the artwork amount and send a separate payment link for shipping, or (b) cancel the hold and send one payment link for the full total. (b) is simpler for accounting but risks the buyer not paying the second step.
+   - **Already sold** → cancel the hold (nothing charged), apologize, and offer similar works by the same artist.
+   - **No answer within 48 h** → admin decides; hold is cancelled before it expires.
+7. On paid → piece marked **Sold**, removed from sale everywhere in the app.
+
+### Shipping coverage
+- Admin maintains a **list of countries the white-glove service covers**. Buyers outside it see **Inquire** instead of Buy.
+- Shipping is never included in the displayed price for unique pieces; it's quoted during confirmation.
+
+### Keeping availability fresh
+- Monthly **"still available?"** email to artists for each unique piece on sale; pieces not confirmed within N days are hidden automatically until reconfirmed.
+- Optional per piece: artist agrees to **exclusivity** while listed with a Buy button.
+
+---
+
+## Non-code: agreements (for Eduardo, not for the build)
+- **Gallerist agreement:** artists contract with The Art Room, not the gallerist; admin has final say on publishing and can reassign artists or end the collaboration at any time; originals are only sent through the platform and the gallerist must not keep, share or use copies; only The Art Room orders prints.
+- **Artist agreement:** originals are uploaded directly into the platform; The Art Room holds the masters and is the only party that produces official prints (signed certificate + edition number).
+- Not legal advice; have a lawyer/gestor review both.
+
+## Placeholders to fill
+- `[UNIQUE_CHECKOUT_MAX]` (proposed €2,000)
+- `[LOCK_TIMEOUT]` (proposed 10 min)
+- `[White-glove provider + covered countries]`
+- Decision on G7 step 6, option (a) or (b)
+
+---
+
+## Build notes for Claude Code
+
+- Branch `feat/gallerists` from `develop`. One step (G1…G6) per commit or PR, in order. **Stop and ask the owner
+  before every database migration** (G1 role + `managed_by` + audit log, G2 stage, G3 locks, G5 originals, G6 invites
+  will each need one): show the schema change first.
+- Permissions live in one place (a single module with the matrix above + the decisions list) and are checked in
+  queries and API routes, not only hidden in the UI. Tests per step: a gallerist can't read or change an artist she
+  doesn't manage (direct API calls), can't publish, can't create preview links, can't delete an artist, can't download
+  an original; scoping still holds while she impersonates.
+- Reuse the admin and artist-studio shells and components (`docs/admin-redesign/components.md`), Phosphor icons,
+  existing badge colours. Per step: type check, lint, unit tests of what you touched, a look in the browser at desktop
+  and 390 px. One full E2E run at the end.
+- Write a "Built" note per step below. Open points go in **Questions** below; pick the most conservative option
+  meanwhile. Don't touch G7 or `docs/unique-sales/`.
+
+## Built
+
+(none yet)
+
+## Questions
+
+(none yet)
