@@ -5,6 +5,8 @@ import bcrypt from 'bcryptjs'
 
 import { isSuperAdmin } from '@/lib/authUtils'
 import { requirePermission } from '@/lib/gallerists/actor'
+import { setManagedBy } from '@/lib/gallerists/management'
+import { can } from '@/lib/gallerists/permissions'
 import { recordAudit } from '@/lib/gallerists/audit'
 import prisma from '@/lib/prisma'
 import { generateProvisionalPassword, validatePassword } from '@/utils/password'
@@ -101,6 +103,24 @@ export async function POST(request: NextRequest) {
       details: byGallerist ? { managedBy: 'creator' } : undefined,
     })
 
+    // docs/gallerists G6: the admin's Add user › Managed by (an artist only; default The Art Room).
+    // The same move as Assign artists…, so it's logged and shows to her as "New".
+    let managedByError: string | null = null
+    if (
+      !byGallerist &&
+      artist.userType === 'artist' &&
+      typeof body.managedById === 'string' &&
+      body.managedById &&
+      can(actor.role, 'artist.reassign')
+    ) {
+      const assigned = await setManagedBy({
+        actor,
+        artistIds: [artist.id],
+        galleristId: body.managedById,
+      })
+      if (!assigned.ok) managedByError = assigned.error
+    }
+
     // Refresh the homepage's featured-artists strip.
     revalidatePath('/')
 
@@ -109,6 +129,8 @@ export async function POST(request: NextRequest) {
         ...artist,
         // The temporary password is the admin's to hand over (the invite), never the gallerist's.
         provisionalPassword: isProvisional && !byGallerist ? rawPassword : undefined,
+        // Created, but not given to that gallerist (the dialog says so).
+        managedByError,
       },
       { status: 201 },
     )

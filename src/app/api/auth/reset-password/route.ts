@@ -6,6 +6,7 @@ import { getClientIp } from '@/lib/getClientIp'
 import { rateLimit } from '@/lib/rateLimit'
 import { MAX_LENGTHS, tooLong } from '@/lib/validation'
 import { validatePassword } from '@/utils/password'
+import { activateInvitedGallerist } from '@/lib/gallerists/management'
 
 const RESET_TOKEN_PATTERN = /^[a-f0-9]{64}$/
 
@@ -95,6 +96,9 @@ export async function POST(request: NextRequest) {
         magicLinkExpiry: null,
       },
     })
+
+    // docs/gallerists G6: an invited gallerist accepts by setting her password through the link.
+    if (user.galleristStatus === 'invited') await activateInvitedGallerist(user.id)
 
     // Password reset successful
 

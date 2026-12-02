@@ -121,6 +121,14 @@
   white-space: nowrap;
 }
 
+// docs/gallerists G6: "Managed by Maria López" under the type.
+.managed {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  white-space: normal;
+}
+
 // ── Phone: each row becomes a card (same <tr>, so one copy in the DOM) ──
 // person + ⋮ / type · profile · featured.
 @media (max-width: #{bp(tablet) - 0.02px}) {

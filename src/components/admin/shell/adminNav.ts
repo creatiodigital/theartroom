@@ -13,6 +13,7 @@ import {
   ShoppingBag,
   SquaresFour,
   Users,
+  UsersThree,
   Wallet,
   type Icon,
 } from '@phosphor-icons/react'
@@ -72,9 +73,12 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     ],
   },
   {
-    // docs/gallerists (decision 6): gallerists and the audit log. Gallerists comes with G6.
+    // docs/gallerists (decision 6): gallerists (G6) and the audit log (G1).
     label: 'Team',
-    items: [{ label: 'Audit log', href: '/admin/audit-log', icon: ClockCounterClockwise }],
+    items: [
+      { label: 'Gallerists', href: '/admin/gallerists', icon: UsersThree },
+      { label: 'Audit log', href: '/admin/audit-log', icon: ClockCounterClockwise },
+    ],
   },
 ]
 

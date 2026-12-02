@@ -163,9 +163,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       try {
         const dbUser = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { userType: true, galleristStatus: true, mustChangePassword: true },
+          select: {
+            userType: true,
+            galleristStatus: true,
+            mustChangePassword: true,
+            sessionsRevokedAt: true,
+          },
         })
         if (!dbUser) return null
+        // docs/gallerists G6: a deactivated gallerist's sessions end (she signs in again as an artist).
+        if (dbUser.sessionsRevokedAt && loginAt < Math.floor(dbUser.sessionsRevokedAt.getTime() / 1000)) {
+          return null
+        }
         token.userType = dbUser.userType
         // The gallerist role too (docs/gallerists): a deactivation ends her powers on her next request.
         token.galleristStatus = dbUser.galleristStatus

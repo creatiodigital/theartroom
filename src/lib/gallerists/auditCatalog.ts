@@ -22,6 +22,14 @@ export const AUDIT_ACTIONS = {
 
   'lock.takeover': { label: 'Took over editing', group: 'locks' },
 
+  // G6: who manages an artist (from → to); a gallerist's invite, status and own first sign-in.
+  'artist.reassign': { label: 'Reassigned', group: 'reassignments' },
+  'gallerist.invite': { label: 'Invited as gallerist', group: 'gallerists' },
+  'gallerist.invite-cancel': { label: 'Invite canceled', group: 'gallerists' },
+  'gallerist.activate': { label: 'Accepted the invite', group: 'gallerists' },
+  'gallerist.deactivate': { label: 'Deactivated', group: 'gallerists' },
+  'gallerist.reactivate': { label: 'Reactivated', group: 'gallerists' },
+
   'artist.create': { label: 'Created', group: 'edits' },
   'artist.update': { label: 'Updated', group: 'edits' },
   'artist.delete': { label: 'Deleted', group: 'edits' },

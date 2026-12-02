@@ -399,6 +399,8 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
 - Deviations: the panel says "The Art Room optimizes large scans…" instead of "Eduardo optimizes…" (no
   names in the copy) and leaves out "You can already use it on the artwork page" (Q-G14). The board's "GLB
   up to 25 MB" reads today's limit, 30 MB.
+- Checked 2026-12-02 on dev with the schema applied: API tests 5/5; in the browser the Object editor (as
+  the gallerist and as the admin), the production checklist and the gallerist's production steps.
 
 **G5 · High-resolution originals, one upload (2026-12-02, decision 7).**
 - Schema (owner OK 2026-12-02): on Artwork, `originalKey` (the master in the private bucket),
@@ -440,6 +442,49 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
 - Deviations: copy says "only The Art Room" for "only Eduardo" and the site's contact address for
   "hello@theartroom.gallery" (no names or addresses in the code). Copy link after a reload (Q-G16) and
   the editor's upload progress (Q-G17) are not built.
+- Checked 2026-12-02 on dev with the schema applied: API tests 5/5; in the browser the Original received
+  card (gallerist and admin), the upload-link offer and the artist's upload page (desktop, phone, used).
+  Fixed then: the editor's read didn't carry the master's size, so the card left the MB out.
+
+**G6 · Gallerist management & reassignment (2026-12-02).**
+- Schema (owner OK 2026-12-02): `User.galleristStatusAt` (when the gallerist status last changed:
+  "Invite sent 29 Nov", "Deactivated 3 Nov"), `User.sessionsRevokedAt` (sessions that signed in before
+  it end at their next request). The `invited` / `deactivated` statuses were G1's.
+- **One management module** `src/lib/gallerists/management.ts`: `setManagedBy` (Assign artists…,
+  Move to, Remove from Maria, Managed by; one or many), `inviteGallerist` / resend / cancel,
+  `deactivateGallerist`, `reactivateGallerist`, `activateInvitedGallerist`. Admin only
+  (`gallerist.manage`, `artist.reassign`), every change in the audit log.
+- **Taking artists away** (remove or move): her access to them ends at once (her view as them is
+  re-checked on every request, G1), her editing locks on their records are released (G3; unsaved work
+  stays on her device), exhibitions keep their stage. The gallerist who loses them gets an email; on
+  a move the one who gets them too. Artists aren't notified.
+- **Deactivate** (type the name): role gone on her next request, every open session ends
+  (`sessionsRevokedAt`), all her locks released, her artists back to The Art Room (each logged as
+  Reassigned), exhibitions untouched, nothing deleted; her own account stays an artist's, so she can
+  sign in again as an artist. **Reactivate**: active again, with no artists.
+- **Invite** (`POST /api/admin/gallerists`): a new account (an unpublished artist account with no
+  password), or the existing account with that email when the admin links it (decision 6;
+  `GET /api/admin/gallerists/lookup`). An email with a set-password link (7 days, today's
+  reset-password page); setting the password makes her active ("Accepted the invite"). Optional
+  artists assigned right away. Resend invite (a new link), Cancel invite (back to a plain account,
+  artists back to you).
+- **Admin › Team › Gallerists** (`/admin/gallerists`): Active / Invited / Deactivated / All, "4 gallerists
+  · 1 online", Artists, Exhibitions in progress ("1 submitted · 1 in production"), Last active
+  ("Online now · Editing Salt and Silence · Open", "Invite sent 29 Nov · Resend invite",
+  "Deactivated 3 Nov"), ⋮ per status. **Detail** (`/admin/gallerists/[id]`): presence, email,
+  "Gallerist since", "Also an artist"; Artists with select → Move to / Remove from Maria / Clear,
+  Impersonate, ⋮ Move to another gallerist… / Remove from Maria…, Assign artists…; Exhibitions with
+  their stage; Recent activity with Full audit log; Deactivate (or Invite / Reactivate).
+- **Users:** Add user gets **Managed by** (Type Artist only; default The Art Room (you)); each artist
+  row gets **Managed by…** (the same confirm) and shows "Managed by Maria López"; gallerists show
+  "Artist · Gallerist".
+- Audit: `artist.reassign` (from → to), `gallerist.invite` (linked / sent again),
+  `gallerist.invite-cancel`, `gallerist.activate`, `gallerist.deactivate` (artists back),
+  `gallerist.reactivate`.
+- Tests: `e2e/gallerist-management.spec.ts` (API).
+- Deviations: the artist page's Managed by picker (design §7) is the Users row's **Managed by…**, as
+  there's no admin artist page; "Open artist" in the artist row ⋮ is left out for the same reason
+  (Impersonate is there). Pronouns on the boards ("her", "she") are names or "they" in the copy.
 
 ## Questions
 
@@ -485,6 +530,12 @@ Open points; the conservative choice is built meanwhile.
 - **Q-G17 Upload progress in the editor.** The editor uploads the image when you press Save, with the
   save bar's "Saving…" as before; the board's "112 of 182 MB · Keep this tab open" is built on the
   artist's upload page only. Add it to the editor too?
+- **Q-G18 A gallerist without an artist account.** Every gallerist is an account, and today's studio
+  needs it to be an artist's. Built: "She isn't an artist here" makes an unpublished artist account
+  that's only hers (nothing shows on the site until it's published). OK?
+- **Q-G19 Who gets an email.** Built: the gallerist who loses artists on a remove or a move, and the
+  one who gets them on a move. Deactivating sends nothing. Assigning from you (Assign artists…, Add user,
+  Managed by) sends nothing: she sees them marked New. Email on those too?
 - **Q-G7 Originals' address for artists.** Built: no artwork reply carries an original's URL to anyone but
   an admin (artists included; nothing in the studio used it). Since G5, new masters are in the private
   bucket; the ones from before stay on the public bucket until the move script.

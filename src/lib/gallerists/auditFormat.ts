@@ -108,6 +108,15 @@ export function detailsText(event: AuditEventLike): string {
   if (details.via === 'upload-link') parts.push('Through an upload link')
   if (details.via === 'order') parts.push('From an order')
   if (typeof details.sentTo === 'string') parts.push(`To ${details.sentTo}`)
+  if (details.linked === true) parts.push('Linked to the existing account')
+  if (details.resent === true) parts.push('Sent again')
+  if (typeof details.artists === 'number') {
+    parts.push(
+      details.artists === 0
+        ? 'No artists to give back'
+        : `${details.artists} ${details.artists === 1 ? 'artist' : 'artists'} back with The Art Room`,
+    )
+  }
   if (typeof details.enabled === 'boolean') parts.push(details.enabled ? 'Link on' : 'Link off')
   if (typeof details.shown === 'boolean') parts.push(details.shown ? 'Room shown' : 'Room hidden')
   if (typeof details.switchedFrom === 'string') parts.push(`Was viewing as ${details.switchedFrom}`)

@@ -60,6 +60,11 @@ model User {
   // studio, sales). null = not a gallerist. Every rule about it lives in src/lib/gallerists.
   galleristStatus GalleristStatus?
   galleristSince  DateTime?
+  // docs/gallerists G6: when galleristStatus last changed ("Invite sent 29 Nov", "Deactivated 3 Nov").
+  galleristStatusAt DateTime?
+  // docs/gallerists G6, Deactivate gallerist: sessions that signed in before this end at their next
+  // request (src/auth.ts).
+  sessionsRevokedAt DateTime?
 
   // The gallerist who manages this artist; null = The Art Room (the admin). Artists always belong
   // to The Art Room: this only decides which gallerist may see them and work on them.

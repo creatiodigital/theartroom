@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { EnvelopeSimple, Plus, Star } from '@phosphor-icons/react'
 
 import { AddArtistModal } from '@/components/admin/AddArtistModal'
+import { fetchAssignChoices } from '@/components/admin/gallerists/galleristsApi'
+import { ReassignModal, type ReassignTarget } from '@/components/admin/gallerists/ReassignModal'
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { Callout } from '@/components/admin/ui/Callout'
@@ -88,6 +90,20 @@ export const AdminUsers = () => {
   // from `actionError`, which belongs to the invite / delete dialogs, so one
   // error never shows twice. Cleared when the next row action starts.
   const [rowError, setRowError] = useState('')
+  // docs/gallerists G6: Managed by… (one artist) and the gallerists it can go to.
+  const [managing, setManaging] = useState<TUser | null>(null)
+  const [galleristTargets, setGalleristTargets] = useState<ReassignTarget[]>([])
+
+  const openManagedBy = useCallback(async (user: TUser) => {
+    const choices = await fetchAssignChoices()
+    setGalleristTargets(
+      (choices?.gallerists ?? []).map((g) => ({
+        id: g.id,
+        name: g.invited ? `${g.name} (invited)` : g.name,
+      })),
+    )
+    setManaging(user)
+  }, [])
 
   useEffect(() => {
     if (!actionSuccess) return
@@ -369,6 +385,19 @@ export const AdminUsers = () => {
                         },
                       })
                     }
+                    // docs/gallerists G6: who manages this artist (never a gallerist's own role).
+                    const isGallerist =
+                      user.galleristStatus === 'active' || user.galleristStatus === 'invited'
+                    if (user.userType === 'artist' && !isGallerist) {
+                      account.push({
+                        id: 'managed-by',
+                        label: 'Managed by…',
+                        onSelect: () => {
+                          setRowError('')
+                          void openManagedBy(user)
+                        },
+                      })
+                    }
                     // Q36 (owner): artist rows only, never yourself.
                     if (user.id !== session?.user?.id && user.userType === 'artist') {
                       account.push({
@@ -431,7 +460,16 @@ export const AdminUsers = () => {
                             </span>
                           </div>
                         </td>
-                        <td className={styles.cellType}>{typeLabel(user.userType)}</td>
+                        <td className={styles.cellType}>
+                          {typeLabel(user.userType)}
+                          {user.galleristStatus === 'active' && ' · Gallerist'}
+                          {user.galleristStatus === 'invited' && ' · Gallerist (invited)'}
+                          {user.managedBy && (
+                            <span className={styles.managed}>
+                              Managed by {user.managedBy.name} {user.managedBy.lastName}
+                            </span>
+                          )}
+                        </td>
                         <td className={styles.cellProfile}>
                           <PublishState published={!!user.published} />
                         </td>
@@ -497,6 +535,24 @@ export const AdminUsers = () => {
             setConfirmText('')
             setActionError('')
           }}
+        />
+      )}
+
+      {managing && (
+        <ReassignModal
+          artists={[{ id: managing.id, name: fullName(managing) }]}
+          from={
+            managing.managedBy
+              ? `${managing.managedBy.name} ${managing.managedBy.lastName}`.trim()
+              : null
+          }
+          targets={galleristTargets.filter((t) => t.id !== managing.managedBy?.id)}
+          onDone={(text) => {
+            setManaging(null)
+            setActionSuccess(text)
+            refetch()
+          }}
+          onClose={() => setManaging(null)}
         />
       )}
 

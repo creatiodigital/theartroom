@@ -647,3 +647,10 @@ like the real Pause switch). Logic and dialogs unchanged.
   `/original-upload/[token]` page; square corners). Helpers in `originals/originalsApi.ts`; pure facts in
   `lib/originals/originalInfo.ts`. `ArtworkEditForm` gained `original?`, `artistFirstName?`, `canSendUploadLink?`.
   `AdminOrderDetail` gained `original` (`assetUrl` now only for a work with no master).
+- **G6** · `admin/gallerists/AdminGallerists` · `{ rows; onlineCount }` (`/admin/gallerists`),
+  `admin/gallerists/AdminGalleristDetail` · `{ detail; others }` (`/admin/gallerists/[id]`); dialogs
+  `ReassignModal` · `{ artists; from; to?; targets?; onDone; onClose }` (remove / move / Managed by, dark button),
+  `AssignArtistsModal` · `{ gallerist; onDone; onClose }`, `InviteGalleristModal` · `{ onDone; onClose }`,
+  `DeactivateGalleristModal` · `{ gallerist; artistNames; onDone; onClose }` (type the name, red). Helpers in
+  `admin/gallerists/galleristsApi.ts`. `AddArtistModal` gained Managed by (admin, Type Artist). Users: "Managed by…"
+  row action, "Managed by Maria López" line. Admin menu: Team › Gallerists.

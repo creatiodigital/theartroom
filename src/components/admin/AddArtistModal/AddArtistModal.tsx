@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
+import { fetchAssignChoices } from '@/components/admin/gallerists/galleristsApi'
 import { AdminSelect } from '@/components/admin/ui/AdminSelect'
 import { ErrorText } from '@/components/ui/ErrorText'
 import { Input } from '@/components/ui/Input'
@@ -65,7 +66,10 @@ export const AddArtistModal = ({
     email: '',
     password: '',
     userType: 'artist',
+    // docs/gallerists G6: '' = The Art Room (you).
+    managedById: '',
   })
+  const [gallerists, setGallerists] = useState<{ id: string; name: string }[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [provisionalPassword, setProvisionalPassword] = useState('')
@@ -75,6 +79,19 @@ export const AddArtistModal = ({
     handleChange: validateField,
     fieldError,
   } = useFormValidation(addArtistValidators)
+
+  // Managed by's choices: the gallerists who can take artists (the admin's dialog only).
+  useEffect(() => {
+    if (forGallerist) return
+    void fetchAssignChoices().then((choices) =>
+      setGallerists(
+        (choices?.gallerists ?? []).map((g) => ({
+          id: g.id,
+          name: g.invited ? `${g.name} (invited)` : g.name,
+        })),
+      ),
+    )
+  }, [forGallerist])
 
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -131,7 +148,13 @@ export const AddArtistModal = ({
                 handler: formData.handler,
                 email: formData.email,
               }
-            : formData,
+            : {
+                ...formData,
+                managedById:
+                  formData.userType === 'artist' && formData.managedById
+                    ? formData.managedById
+                    : undefined,
+              },
         ),
       })
 
@@ -308,6 +331,30 @@ export const AddArtistModal = ({
                   </option>
                 ))}
               </AdminSelect>
+            </div>
+          )}
+
+          {/* docs/gallerists G6 (admin-gallerist-dialogs §1): artists only, default you. */}
+          {!forGallerist && formData.userType === 'artist' && gallerists.length > 0 && (
+            <div className={styles.field}>
+              <AdminSelect
+                id="managedBy"
+                label="Managed by"
+                size="form"
+                value={formData.managedById}
+                onChange={(val) => handleChange('managedById', val)}
+              >
+                <option value="">The Art Room (you)</option>
+                {gallerists.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </AdminSelect>
+              <p className={styles.help}>
+                Leave it with you, or hand the artist to a gallerist now. You can change it any
+                time from the gallerist’s page or Users.
+              </p>
             </div>
           )}
         </form>
