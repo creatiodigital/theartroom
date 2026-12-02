@@ -31,7 +31,7 @@ read the source as the visual spec, build with the existing React + SCSS compone
 | `production-gallerist.dc.html`, `production-admin.dc.html` | "Waiting for production" vs admin checklist + Publish | G2, G4 |
 | `lock-readonly.dc.html`, `lock-states.dc.html` | Lock banner, presence badge, Take over, after takeover, stale save, Active now | G3 |
 | `objects-optimization.dc.html` | Raw scans "Needs optimization", admin upload of the optimized GLB, 3D editor list | G4 |
-| `originals-artwork.dc.html`, `originals-states.dc.html`, `originals-upload-page.dc.html` | Original panel (no download for non-admins), admin download (logged), one-time upload link + its page | G5 |
+| `originals-artwork.dc.html`, `originals-states.dc.html`, `originals-upload-page.dc.html` | One upload (decision 7): the Artwork image panel with the Original received card (no download for non-admins), admin download and the order page's download (logged), one-time upload link + its page | G5 |
 | `admin-gallerists.dc.html`, `admin-gallerist-detail.dc.html`, `admin-gallerist-dialogs.dc.html` | Admin › Team › Gallerists, detail with bulk move/remove, Add user with Managed by, Assign, Remove, Invite, Deactivate | G6 |
 
 ## Owner's decisions from the design round (2026-12-01)
@@ -65,6 +65,19 @@ These complete G1–G6. Where a board and this list disagree, this list wins; as
    - The admin's **Download raw scan** (3D objects) is logged like an original download.
    - Admin menu: new **Team** section with Gallerists and Audit log.
    - Invite gallerist offers to link an existing artist account with the same email.
+7. **G5 is one upload, not two** (2026-12-02, Claude Code's recommendation, boards updated to match; the owner
+   can still ask for two uploads later). The artwork image stays a single upload of the master, as today: the server
+   makes the web image from it and print sizes come from its dimensions. What changes is only where the master lives
+   and who can get it:
+   - New masters go to the private bucket. Existing masters keep working where they are; a script to move them
+     comes later (until then their address is never sent to anyone but an admin, as already built).
+   - The artwork editor shows the **Original received** card to everyone (file name, px, size, who uploaded it,
+     date). Only the admin gets **Download original** (signed, 5 minutes, logged before it's issued).
+   - The order page's **Open original** becomes the same logged **Download original**.
+   - The one-time **upload link** lets an artist upload the image without logging in (no separate "original" upload).
+   - **Before G5 is released on an environment**, its private bucket needs the CORS rule (PUT from the site's
+     origins, as on the public bucket): without it every new image upload there fails. Owner's task in Cloudflare,
+     dev and prod.
 
 ---
 
@@ -387,6 +400,47 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   names in the copy) and leaves out "You can already use it on the artwork page" (Q-G14). The board's "GLB
   up to 25 MB" reads today's limit, 30 MB.
 
+**G5 · High-resolution originals, one upload (2026-12-02, decision 7).**
+- Schema (owner OK 2026-12-02): on Artwork, `originalKey` (the master in the private bucket),
+  `originalFileName`, `originalUploadedAt`, `originalUploadedByName`; `OriginalUploadLink` (artwork,
+  SHA-256 of the token, who made it, sent to, message, expires, used, canceled). `originalImageUrl`
+  stays for the masters from before G5.
+- **One upload, as before** (`src/lib/originals/masters.ts`, shared by the editor and the link):
+  the image goes by presigned PUT straight to the **private bucket**; the server reads it there, makes
+  the web image (public bucket) and takes the print sizes from its pixels. It replaces the master
+  before it (private or, from before G5, public). The key is left out of every query; the card's
+  name, date and uploader out of every public read. No reply carries a master's address or key.
+- **Original received** (`components/originals/OriginalPanel`), under the artwork image of image
+  works: thumbnail, file name, "9450 × 6750 px · 182.4 MB · uploaded by Lucía Ferrer, 30 Nov 2026".
+  The admin: **Download original** ("Logged. The link works for 5 minutes."). Anyone else: "Kept
+  private for printing. It can't be downloaded." and "One upload, kept private". Masters from before
+  G5 show the same card without a name or uploader.
+- **Download original** (`POST /api/artworks/[id]/original`): admin only (`original.download`),
+  written to the audit log before the link exists (strict), a signed 5-minute link that downloads
+  under the file name. Masters from before G5: the same, signed on the main bucket.
+- **Order page:** "Open original" became **Download original** (the same route, logged "From an
+  order"), with "Original: name · px · MB". A work with no master keeps today's link to its image.
+- **Upload link** (`original.upload-link`: admin, or a gallerist as one of her artists): "Better: let
+  Lucía upload it herself…" and **Send upload link to Lucía** while no master is in; the modal (Send
+  to, message, Or copy the link; "Works once, for one file, until 7 Dec. Sending a new link cancels
+  this one."); then "Upload link sent to Lucía on 30 Nov · works until 7 Dec" with Copy link and
+  Cancel link. Emailed (`lib/emails/originalUploadLink.ts`) when an address is given.
+- **The page it opens** (`/original-upload/[token]`, no login, not indexed): the artwork, the
+  message, one file straight to private storage with progress ("112 of 182 MB"), "Thank you, we have
+  it", and "This upload link doesn't work anymore" once used, canceled or expired. The link is taken
+  by exactly one upload (given back if storing fails); "uploaded by" is the artist; logged as the
+  artist "Through an upload link".
+- Removing the image, or the artwork, deletes the private master too (and a raw scan, G4).
+- Audit: `original.download` (file; "From an order"), `original.upload-link` (to whom),
+  `original.upload-link-cancel`; uploads stay `artwork.upload` with the file name.
+- Tests: `e2e/gallerist-originals.spec.ts` (API).
+- **Before release on an environment:** the private bucket's CORS rule (decision 7): without it every
+  new image upload there fails. The move script for the existing masters is a separate step after
+  G5, run only with the owner's OK.
+- Deviations: copy says "only The Art Room" for "only Eduardo" and the site's contact address for
+  "hello@theartroom.gallery" (no names or addresses in the code). Copy link after a reload (Q-G16) and
+  the editor's upload progress (Q-G17) are not built.
+
 ## Questions
 
 Open points; the conservative choice is built meanwhile.
@@ -425,5 +479,12 @@ Open points; the conservative choice is built meanwhile.
   never served to visitors (up to 500 MB, unchecked). Show it there?
 - **Q-G15 Baking an exhibition without a gallerist.** Built: unchanged, any stage (its exhibitions never
   leave draft). Only exhibitions whose artist has a gallerist wait for In production.
+- **Q-G16 Copy link later.** The token is kept only as a hash (the schema you approved), so "Copy link"
+  works while the page that made the link is open; after a reload the panel offers Cancel link (and a
+  new link). Keep the token readable so Copy always works?
+- **Q-G17 Upload progress in the editor.** The editor uploads the image when you press Save, with the
+  save bar's "Saving…" as before; the board's "112 of 182 MB · Keep this tab open" is built on the
+  artist's upload page only. Add it to the editor too?
 - **Q-G7 Originals' address for artists.** Built: no artwork reply carries an original's URL to anyone but
-  an admin (artists included; nothing in the studio used it). The files stay on the public bucket until G5.
+  an admin (artists included; nothing in the studio used it). Since G5, new masters are in the private
+  bucket; the ones from before stay on the public bucket until the move script.

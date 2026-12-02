@@ -105,6 +105,9 @@ export function detailsText(event: AuditEventLike): string {
     parts.push(details.what === 'image' ? 'Artwork image' : details.what)
   }
   if (details.via === 'batch') parts.push('Several at once')
+  if (details.via === 'upload-link') parts.push('Through an upload link')
+  if (details.via === 'order') parts.push('From an order')
+  if (typeof details.sentTo === 'string') parts.push(`To ${details.sentTo}`)
   if (typeof details.enabled === 'boolean') parts.push(details.enabled ? 'Link on' : 'Link off')
   if (typeof details.shown === 'boolean') parts.push(details.shown ? 'Room shown' : 'Room hidden')
   if (typeof details.switchedFrom === 'string') parts.push(`Was viewing as ${details.switchedFrom}`)

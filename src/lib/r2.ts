@@ -163,7 +163,7 @@ export async function deletePrivateR2Key(key: string): Promise<void> {
   await r2.send(new DeleteObjectCommand({ Bucket: PRIVATE_BUCKET, Key: key }))
 }
 
-// ── Raw 3D scans (docs/gallerists G4): the private bucket, by signed links only ──
+// ── Raw 3D scans and masters (docs/gallerists G4, G5): the private bucket, signed links only ──
 
 /**
  * A raw scan's key in the private bucket: `<env>/raw-models/<artworkId>/<uuid>.glb`. The UUID
@@ -171,6 +171,14 @@ export async function deletePrivateR2Key(key: string): Promise<void> {
  */
 export function buildRawModelKey(artworkId: string): string {
   return `${getEnvPrefix()}/raw-models/${artworkId}/${randomUUID()}.glb`
+}
+
+/**
+ * An artwork's master (docs/gallerists G5) in the private bucket:
+ * `<env>/originals/<artworkId>/<uuid>.<ext>`. Never served; the admin's download signs it.
+ */
+export function buildPrivateOriginalKey(artworkId: string, ext: string): string {
+  return `${getEnvPrefix()}/originals/${artworkId}/${randomUUID()}.${ext}`
 }
 
 /**
@@ -221,9 +229,11 @@ export async function getPresignedPrivateDownloadUrl(
   key: string,
   fileName: string,
   expiresIn = 300,
+  bucket: 'private' | 'public' = 'private',
 ): Promise<string> {
   const command = new GetObjectCommand({
-    Bucket: PRIVATE_BUCKET,
+    // 'public': a master from before G5, still on the main bucket until it's moved.
+    Bucket: bucket === 'private' ? PRIVATE_BUCKET : BUCKET,
     Key: key,
     ResponseContentDisposition: `attachment; filename="${fileName.replace(/["\\]/g, '')}"`,
   })
@@ -365,15 +375,6 @@ export async function getPresignedUploadUrl(
 export async function buildArtworkImageKey(userId: string, artworkId: string): Promise<string> {
   const handler = await getArtistHandler(userId)
   return `${getEnvPrefix()}/artists/${handler}/${artworkId}-${randomSuffix()}.webp`
-}
-
-export async function buildOriginalImageKey(
-  userId: string,
-  artworkId: string,
-  ext: string,
-): Promise<string> {
-  const handler = await getArtistHandler(userId)
-  return `artworks-original/${getEnvPrefix()}/${handler}/${artworkId}-${randomSuffix()}.${ext}`
 }
 
 export async function buildArtworkMediaKey(

@@ -38,6 +38,8 @@ import { ObjectSize, objectFormFields, type ObjectFormFields } from './ObjectFie
 import { ObjectMediaManager } from './ObjectMediaManager'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
 import { ObjectSpaceSection, type ObjectModelState } from '@/components/objects/ObjectSpaceSection'
+import { OriginalPanel } from '@/components/originals/OriginalPanel'
+import type { OriginalInfo } from '@/lib/originals/originalInfo'
 import { EditorPanel } from './EditorPanel'
 import { LockNote } from './LockNote'
 import { OptionChips } from './OptionChips'
@@ -370,6 +372,15 @@ type ArtworkEditFormProps = {
   objectModel?: ObjectModelState
   /** The model changed there (asked for, uploaded): saved already, by its own routes. */
   onObjectModelChange?: (next: ObjectModelState) => void
+  /**
+   * docs/gallerists G5: the image's master, for the Original received card (the studio page);
+   * null while none is in. Leave out where the card isn't shown.
+   */
+  original?: OriginalInfo | null
+  /** The artwork's artist, by first name ("Send upload link to Lucía"). */
+  artistFirstName?: string
+  /** An admin, or a gallerist viewing as the artist: the upload link. */
+  canSendUploadLink?: boolean
 }
 
 const ALLOWED_SOUND_TYPES = [
@@ -568,6 +579,9 @@ export const ArtworkEditForm = ({
   onRichTextReady,
   onVariantsDirtyChange,
   readOnly = false,
+  original,
+  artistFirstName,
+  canSendUploadLink = false,
   objectModel,
   onObjectModelChange,
 }: ArtworkEditFormProps) => {
@@ -1224,6 +1238,20 @@ export const ArtworkEditForm = ({
                   </>
                 }
               />
+
+              {/* docs/gallerists G5: the master this upload is, private; the artist's upload link. */}
+              {isImage && artworkId && original !== undefined && (
+                <OriginalPanel
+                  artworkId={artworkId}
+                  artworkTitle={formData.title.trim() || 'this artwork'}
+                  artistFirstName={artistFirstName || 'the artist'}
+                  original={original}
+                  thumbUrl={imageUrl ?? null}
+                  isAdmin={isAdmin}
+                  canSendLink={canSendUploadLink}
+                  disabled={readOnly}
+                />
+              )}
 
               {/* Per-artwork printing restrictions. Open editions only — limited
                   editions are constrained to their pre-defined variants. Stored in

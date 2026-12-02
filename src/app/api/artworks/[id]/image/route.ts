@@ -7,7 +7,7 @@ import { editLockError } from '@/lib/gallerists/editLocks'
 import { MAX_UPLOAD_SIZE } from '@/lib/imageConfig'
 import { processImage, isValidImageType } from '@/lib/imageProcessor'
 import prisma from '@/lib/prisma'
-import { uploadToR2, deleteFromR2, buildArtworkImageKey } from '@/lib/r2'
+import { uploadToR2, deleteFromR2, deletePrivateR2Key, buildArtworkImageKey } from '@/lib/r2'
 
 const MAX_FILE_SIZE = MAX_UPLOAD_SIZE
 
@@ -105,6 +105,8 @@ export async function DELETE(
 
     const artwork = await prisma.artwork.findUnique({
       where: { id },
+      // The private master's key (docs/gallerists G5) is left out of every query unless named.
+      omit: { originalKey: false },
     })
 
     if (!artwork) {
@@ -129,12 +131,19 @@ export async function DELETE(
       console.warn('Failed to delete web image:', error)
     }
 
-    // Delete original image from R2 if it exists
+    // Delete the master: on the public bucket (before G5) or the private one.
     if (artwork.originalImageUrl) {
       try {
         await deleteFromR2(artwork.originalImageUrl)
       } catch (error) {
         console.warn('Failed to delete original image:', error)
+      }
+    }
+    if (artwork.originalKey) {
+      try {
+        await deletePrivateR2Key(artwork.originalKey)
+      } catch (error) {
+        console.warn('Failed to delete the private master:', error)
       }
     }
 
@@ -144,6 +153,10 @@ export async function DELETE(
       data: {
         imageUrl: null,
         originalImageUrl: null,
+        originalKey: null,
+        originalFileName: null,
+        originalUploadedAt: null,
+        originalUploadedByName: null,
         originalWidth: null,
         originalHeight: null,
         originalDpi: null,

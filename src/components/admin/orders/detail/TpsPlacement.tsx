@@ -4,6 +4,7 @@ import c from 'classnames'
 
 import { CopyField } from '@/components/admin/ui/CopyField'
 import { Panel } from '@/components/admin/ui/Panel'
+import { DownloadOriginalButton } from '@/components/originals/DownloadOriginalButton'
 import { countryName } from '@/utils/countryName'
 
 import type { AdminOrderDetail as Detail } from '@/app/admin/orders/actions'
@@ -117,18 +118,35 @@ export function TpsPlacement({ order, addr, recipientCopy }: TpsPlacementProps) 
         />
       </div>
 
-      {order.assetUrl && (
+      {order.original ? (
+        // docs/gallerists G5: the same logged download as on the artwork (5-minute link).
         <div className={c(styles.tpsBlock, styles.assetRow)}>
           <span className={styles.assetLabel}>Print asset</span>
-          <a
-            href={order.assetUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.textLink}
-          >
-            Open original
-          </a>
+          {order.original.width && order.original.height && (
+            <span className={styles.assetFacts}>
+              Original: {order.original.fileName ? `${order.original.fileName} · ` : ''}
+              {order.original.width} × {order.original.height} px
+              {order.original.sizeBytes
+                ? ` · ${(order.original.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+                : ''}
+            </span>
+          )}
+          <DownloadOriginalButton artworkId={order.original.artworkId} from="order" hint={null} />
         </div>
+      ) : (
+        order.assetUrl && (
+          <div className={c(styles.tpsBlock, styles.assetRow)}>
+            <span className={styles.assetLabel}>Print asset</span>
+            <a
+              href={order.assetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.textLink}
+            >
+              Open original
+            </a>
+          </div>
+        )
       )}
     </Panel>
   )

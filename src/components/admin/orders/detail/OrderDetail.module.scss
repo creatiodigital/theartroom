@@ -654,6 +654,15 @@ textarea.input {
   color: var(--color-text-secondary);
 }
 
+// docs/gallerists G5: the master's name, size and pixels beside Download original.
+.assetFacts {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
 // ── Timeline ──
 .timeline {
   container-type: inline-size;

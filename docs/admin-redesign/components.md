@@ -639,3 +639,11 @@ like the real Pause switch). Logic and dialogs unchanged.
   `ObjectSpaceChip` gained `hasRawScan?` ("Needs optimization", amber, while no model is in the room).
   `ModelChecker`'s `UploadedModel` gained `modelUploadedByName`. `editview/BakePanel`: Bake closed with the reason
   while the stage doesn't allow it (`bakeClosed` from the editor's read).
+- **G5** · `originals/OriginalPanel` · `{ artworkId; artworkTitle; artistFirstName; original: OriginalInfo | null;
+  thumbUrl; isAdmin; canSendLink; disabled? }`: under the artwork image (image works): Original received, the
+  upload link's states, "One upload, kept private". `originals/DownloadOriginalButton` · `{ artworkId; from?: 'order';
+  hint? }` (also on the order page's TPS block). `originals/SendUploadLinkModal` · `{ artworkId; artworkTitle;
+  artistFirstName; held; onMade; onClose }` (AdminConfirmModal, wide). `originals/OriginalUploadPage` (the public
+  `/original-upload/[token]` page; square corners). Helpers in `originals/originalsApi.ts`; pure facts in
+  `lib/originals/originalInfo.ts`. `ArtworkEditForm` gained `original?`, `artistFirstName?`, `canSendUploadLink?`.
+  `AdminOrderDetail` gained `original` (`assetUrl` now only for a work with no master).

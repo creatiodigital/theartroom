@@ -1,17 +1,20 @@
 import type { Prisma } from '@/generated/prisma'
 
 /**
- * A raw 3D scan's details and who uploaded or optimized the model (docs/gallerists G4): the
- * Object editor's (the owner, whoever views as them, an admin), never a public read. The scan's
- * date stays public: the 3D editor's Objects list reads it from the public list ("Needs
- * optimization").
+ * What only the artwork editor reads (the owner, whoever views as them, an admin), never a public
+ * read: a raw 3D scan's details and who uploaded or optimized the model (docs/gallerists G4); the
+ * master's "Original received" card (G5). The scan's date stays public: the 3D editor's Objects
+ * list reads it from the public list ("Needs optimization").
  */
-export const SCAN_DETAIL_FIELDS = {
+export const EDITOR_ONLY_FIELDS = {
   rawModelFileName: true,
   rawModelSizeBytes: true,
   rawModelTriangles: true,
   rawModelUploadedByName: true,
   modelUploadedByName: true,
+  originalFileName: true,
+  originalUploadedAt: true,
+  originalUploadedByName: true,
 } as const satisfies Prisma.ArtworkSelect
 
 /**
@@ -27,7 +30,7 @@ export const PUBLIC_ARTWORK_OMIT = {
   originalSizeBytes: true,
   originalDpi: true,
   originalFormat: true,
-  ...SCAN_DETAIL_FIELDS,
+  ...EDITOR_ONLY_FIELDS,
 } satisfies Prisma.ArtworkOmit
 
 /**
@@ -43,7 +46,8 @@ export const PRIVATE_ARTWORK_OMIT = {
   suggestedPriceCents: true,
   lowestPriceCents: true,
   soldElsewherePriceCents: true,
-  // A raw 3D scan's place in the private bucket (docs/gallerists G4): only the admin's download
-  // route names it, to sign a 5-minute link.
+  // A raw 3D scan's and a master's place in the private bucket (docs/gallerists G4, G5): only the
+  // routes that store them and the admin's downloads name them, to sign a 5-minute link.
   rawModelKey: true,
+  originalKey: true,
 } satisfies Prisma.ArtworkOmit

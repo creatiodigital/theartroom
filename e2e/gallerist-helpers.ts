@@ -4,7 +4,7 @@ import type { APIRequestContext, Browser } from '@playwright/test'
 import bcrypt from 'bcryptjs'
 
 import prisma from '@/lib/prisma'
-import { deletePrivateR2Key } from '@/lib/r2'
+import { deleteFromR2, deletePrivateR2Key } from '@/lib/r2'
 
 import { signInThroughUi } from './auth-helpers'
 
@@ -12,7 +12,7 @@ import { signInThroughUi } from './auth-helpers'
  * Throwaway gallerist fixtures (docs/gallerists): a gallerist with a known password, one artist
  * she manages, one she doesn't, an exhibition and an artwork each — and a signed-in API context
  * as her. `teardownGalleristFixture` removes all of it, with everything it wrote in the audit log,
- * every editing lock on its records and the raw 3D scans it uploaded.
+ * every editing lock on its records, the files it put in the private bucket and its upload links.
  */
 
 export type GalleristFixture = {
@@ -137,14 +137,22 @@ export async function teardownGalleristFixture(fx: GalleristFixture | undefined)
         ],
       },
     })
-    // G4: the raw scans the run uploaded to the private bucket.
-    const scans = await prisma.artwork.findMany({
-      where: { userId: { in: userIds }, rawModelKey: { not: null } },
-      select: { rawModelKey: true },
+    // G4, G5: what the run uploaded to the private bucket (raw scans, masters), the web images
+    // made from those masters, and its upload links.
+    const stored = await prisma.artwork.findMany({
+      where: {
+        userId: { in: userIds },
+        OR: [{ rawModelKey: { not: null } }, { originalKey: { not: null } }],
+      },
+      select: { rawModelKey: true, originalKey: true, imageUrl: true },
     })
-    for (const { rawModelKey } of scans) {
-      if (rawModelKey) await deletePrivateR2Key(rawModelKey).catch(() => {})
+    for (const { rawModelKey, originalKey, imageUrl } of stored) {
+      for (const key of [rawModelKey, originalKey]) {
+        if (key) await deletePrivateR2Key(key).catch(() => {})
+      }
+      if (originalKey && imageUrl) await deleteFromR2(imageUrl).catch(() => {})
     }
+    await prisma.originalUploadLink.deleteMany({ where: { artworkId: { in: artworkIds } } })
     await prisma.exhibition.deleteMany({ where: { userId: { in: userIds } } })
     await prisma.artwork.deleteMany({ where: { userId: { in: userIds } } })
     // Managed artists first: they point at the gallerist.

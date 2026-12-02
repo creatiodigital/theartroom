@@ -254,7 +254,18 @@ export type AdminOrderDetail = AdminOrderRow & {
    *  derived from `printConfig` + the catalog. The admin pastes these
    *  into theprintspace's "Order Prints" form. */
   specs: SpecsSummary
-  /** R2 URL of the print-master image (original) the admin uploads to TPS. */
+  /**
+   * The print master the admin uploads to TPS (docs/gallerists G5): fetched with Download
+   * original, a logged 5-minute link (`POST /api/artworks/[id]/original`). Null = no master.
+   */
+  original: {
+    artworkId: string
+    fileName: string | null
+    width: number | null
+    height: number | null
+    sizeBytes: number | null
+  } | null
+  /** A work with no master: its web image, the only file there is to print from. */
   assetUrl: string | null
   /** Web-sized thumbnail for visual ID at the top of the detail page. */
   thumbnailUrl: string | null
@@ -1036,6 +1047,12 @@ export async function getOrderDetail(
           title: true,
           imageUrl: true,
           originalImageUrl: true,
+          // docs/gallerists G5: whether a master is in the private bucket (never sent).
+          originalKey: true,
+          originalFileName: true,
+          originalWidth: true,
+          originalHeight: true,
+          originalSizeBytes: true,
         },
       },
       artistUser: {
@@ -1230,7 +1247,17 @@ export async function getOrderDetail(
     isCart,
     items,
     specs,
-    assetUrl: r.artwork.originalImageUrl ?? r.artwork.imageUrl ?? null,
+    original:
+      r.artwork.originalKey || r.artwork.originalImageUrl
+        ? {
+            artworkId: r.artwork.id,
+            fileName: r.artwork.originalFileName,
+            width: r.artwork.originalWidth,
+            height: r.artwork.originalHeight,
+            sizeBytes: r.artwork.originalSizeBytes,
+          }
+        : null,
+    assetUrl: r.artwork.originalKey || r.artwork.originalImageUrl ? null : r.artwork.imageUrl,
     thumbnailUrl: r.artwork.imageUrl ?? r.artwork.originalImageUrl ?? null,
     edition,
     invoice: r.invoices.find((i) => i.type === 'invoice') ?? null,

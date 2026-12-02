@@ -47,7 +47,10 @@ export const AUDIT_ACTIONS = {
   'exhibition.ready': { label: 'Marked ready', group: 'review' },
   'exhibition.back-to-production': { label: 'Back to production', group: 'review' },
 
-  // "Logged like an original download" (owner's decisions): written before the link is issued.
+  // Written before the link is issued (G5); a raw scan's "like an original download" (G4).
+  'original.download': { label: 'Downloaded original', group: 'originals' },
+  'original.upload-link': { label: 'Upload link sent', group: 'originals' },
+  'original.upload-link-cancel': { label: 'Upload link canceled', group: 'originals' },
   'object.raw-download': { label: 'Downloaded a raw 3D scan', group: 'originals' },
 } as const satisfies Record<string, { label: string; group: AuditGroup }>
 

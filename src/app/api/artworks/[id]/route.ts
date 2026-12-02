@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { deleteFromR2 } from '@/lib/r2'
+import { deleteFromR2, deletePrivateR2Key } from '@/lib/r2'
 import { deleteArtworkPresentationFolder } from '@/lib/printPresentation/storage'
 
 import { isAdminOrAbove, requireOwnership } from '@/lib/authUtils'
 import { isArtworkKind } from '@/lib/artwork/artworkKinds'
 import { OBJECT_PRINT_OFF, objectWriteData, parseObjectFields } from '@/lib/artwork/objectArtwork'
 import { saleModeAfterPrintSwitch } from '@/lib/artwork/saleMode'
-import { PUBLIC_ARTWORK_OMIT, SCAN_DETAIL_FIELDS } from '@/lib/artworkFields'
+import { EDITOR_ONLY_FIELDS, PUBLIC_ARTWORK_OMIT } from '@/lib/artworkFields'
 import { floorArtworkIds, parseFloorLayout, withoutArtwork } from '@/lib/floor/floorLayout'
 import { saveLimitedVariants } from '@/lib/editions/saveLimitedVariants'
 import { parseIncomingVariants } from '@/lib/editions/parseIncomingVariants'
@@ -242,15 +242,22 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
           ]
         : []
 
-    // An Object's scan details (G4), left out of the public read above: the editor's own.
-    const scanDetails =
-      artwork.artworkType === 'object'
-        ? await prisma.artwork.findUnique({ where: { id }, select: SCAN_DETAIL_FIELDS })
-        : null
+    // The scan's and the master's details (G4, G5), left out of the public read above: the
+    // editor's own. The master's size, format and DPI too, for Original received and the print
+    // sizes (never its address: that stays the admin's download).
+    const editorDetails = await prisma.artwork.findUnique({
+      where: { id },
+      select: {
+        ...EDITOR_ONLY_FIELDS,
+        originalSizeBytes: true,
+        originalFormat: true,
+        originalDpi: true,
+      },
+    })
 
     return NextResponse.json({
       ...artwork,
-      ...scanDetails,
+      ...editorDetails,
       textRooms,
       exhibitionIds: memberOf.map((m) => m.exhibitionId),
       // The section each show places this work in (null = no section), so the
@@ -732,6 +739,9 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
         videoUrl: true,
         // An Object's 3D model (docs/objects O4).
         modelUrl: true,
+        // The private bucket's: a master since G5, a raw 3D scan (docs/gallerists G4, G5).
+        originalKey: true,
+        rawModelKey: true,
         // Its extra images and videos: the rows cascade with the artwork, their files don't.
         media: { select: { url: true } },
       },
@@ -843,6 +853,19 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     for (const { url } of artwork.media) await deleteFile(url, 'artwork media blob')
     // An Object's 3D model.
     await deleteFile(artwork.modelUrl, '3D model')
+    for (const [key, what] of [
+      [artwork.originalKey, 'private master'],
+      [artwork.rawModelKey, 'raw 3D scan'],
+    ] as const) {
+      if (!key) continue
+      try {
+        await deletePrivateR2Key(key)
+      } catch (error) {
+        console.warn(`Failed to delete ${what}:`, error)
+      }
+    }
+    // Its upload links (no relation: they would only ever answer "doesn't work anymore").
+    await prisma.originalUploadLink.deleteMany({ where: { artworkId: id } })
 
     await recordAudit(actor, {
       action: 'artwork.delete',

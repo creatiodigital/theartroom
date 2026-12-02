@@ -195,7 +195,12 @@ export const ArtworkEditModal = ({ artworkId }: ArtworkEditModalProps) => {
         const completeRes = await fetch('/api/upload/image', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'complete', artworkId, originalKey }),
+          body: JSON.stringify({
+            type: 'complete',
+            artworkId,
+            originalKey,
+            fileName: pendingFile.name,
+          }),
         })
         // `ok` first: a platform 504 body is text/plain, so parsing before
         // checking threw and buried the real cause in a generic catch.

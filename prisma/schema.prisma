@@ -152,6 +152,25 @@ model AuditEvent {
   @@index([recordType, recordId, createdAt])
 }
 
+/// A one-time link that lets an artist upload an artwork's image (its master) without signing in
+/// (docs/gallerists G5): one file, one use, 7 days; a new link cancels the previous one. Only a
+/// SHA-256 of the token is stored; the token itself is in the link alone.
+model OriginalUploadLink {
+  id            String    @id @default(uuid())
+  artworkId     String
+  tokenHash     String    @unique
+  createdById   String
+  createdByName String
+  sentTo        String?
+  message       String?
+  expiresAt     DateTime
+  usedAt        DateTime?
+  canceledAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([artworkId])
+}
+
 /// docs/gallerists G3: who is editing a record right now. One row per record; a lock whose
 /// heartbeat is older than 10 minutes counts as free (src/lib/gallerists/locks.ts). No relations:
 /// a lock on a deleted record simply expires.
@@ -284,6 +303,13 @@ model Artwork {
   originalDpi           Int? // Image DPI from EXIF metadata
   originalFormat        String? // Original file format (JPEG, PNG, etc.)
   originalSizeBytes     Int? // Original file size in bytes
+  // docs/gallerists G5 (decision 7): a master uploaded since G5 lives in the PRIVATE bucket under
+  // `originalKey` (left out of every query: only the admin's download signs it); `originalImageUrl`
+  // stays for the masters from before, until they're moved. The card shows the rest.
+  originalKey            String?
+  originalFileName       String?
+  originalUploadedAt     DateTime?
+  originalUploadedByName String?
   textContent           String? // Fixed text content for stencil/text artworks
   // AR-182: the second-language version of `textContent`, shown in the 3D room when the
   // exhibition's second language is on. Null/empty = same as English. `textContentSecondLang`

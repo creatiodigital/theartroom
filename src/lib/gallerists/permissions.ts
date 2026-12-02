@@ -58,6 +58,8 @@ export const PERMISSIONS = {
   'object.raw-upload': ['admin', 'gallerist', 'artist'],
   /** High-resolution originals: never anyone but the admin, and logged (G5). */
   'original.download': ['admin'],
+  /** A one-time link for the artist to upload the image themselves, without logging in (G5). */
+  'original.upload-link': ['admin', 'gallerist'],
   'print.order': ['admin'],
   impersonate: ['admin', 'gallerist'],
   'artist.reassign': ['admin'],

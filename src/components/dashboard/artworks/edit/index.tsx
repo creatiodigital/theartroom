@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { sessionSeesOwnerView } from '@/lib/gallerists/permissions'
+import { can, sessionRole, sessionSeesOwnerView } from '@/lib/gallerists/permissions'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 
@@ -160,7 +160,20 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     originalImageUrl: string | null
     format: string | null
     sizeBytes: number | null
-  }>({ width: null, height: null, originalImageUrl: null, format: null, sizeBytes: null })
+    /** docs/gallerists G5: the Original received card. */
+    fileName: string | null
+    uploadedAt: string | null
+    uploadedByName: string | null
+  }>({
+    width: null,
+    height: null,
+    originalImageUrl: null,
+    format: null,
+    sizeBytes: null,
+    fileName: null,
+    uploadedAt: null,
+    uploadedByName: null,
+  })
 
   // Sound state (sound uploads are immediate, not deferred)
   const [soundUrl, setSoundUrl] = useState<string | null>(null)
@@ -220,6 +233,9 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
         originalImageUrl: data.originalImageUrl ?? null,
         format: data.originalFormat ?? null,
         sizeBytes: data.originalSizeBytes ?? null,
+        fileName: data.originalFileName ?? null,
+        uploadedAt: data.originalUploadedAt ?? null,
+        uploadedByName: data.originalUploadedByName ?? null,
       })
       setSoundUrl(data.soundUrl || null)
       setVideoUrl(data.videoUrl || null)
@@ -495,6 +511,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
             type: 'complete',
             artworkId,
             originalKey,
+            fileName: pendingFile.name,
           }),
         })
 
@@ -517,6 +534,9 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           originalImageUrl: result.originalImageUrl ?? null,
           format: result.originalFormat ?? null,
           sizeBytes: result.originalSizeBytes ?? null,
+          fileName: result.originalFileName ?? null,
+          uploadedAt: result.originalUploadedAt ?? null,
+          uploadedByName: result.originalUploadedByName ?? null,
         })
         setPendingFile(null)
         if (previewUrl) {
@@ -534,6 +554,17 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           setError(data.error || 'Failed to remove image')
           return false
         }
+        // The master went with it (docs/gallerists G5): no Original received card.
+        setOriginalInfo((prev) => ({
+          ...prev,
+          width: null,
+          height: null,
+          originalImageUrl: null,
+          sizeBytes: null,
+          fileName: null,
+          uploadedAt: null,
+          uploadedByName: null,
+        }))
       }
 
       // Step 3: Update artwork metadata. Transform the euros-string the UI
@@ -972,6 +1003,24 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           originalImageUrl={originalInfo.originalImageUrl}
           originalFormat={originalInfo.format}
           originalSizeBytes={originalInfo.sizeBytes}
+          original={
+            originalInfo.width && originalInfo.height
+              ? {
+                  fileName: originalInfo.fileName,
+                  width: originalInfo.width,
+                  height: originalInfo.height,
+                  sizeBytes: originalInfo.sizeBytes,
+                  uploadedAt: originalInfo.uploadedAt,
+                  uploadedByName: originalInfo.uploadedByName,
+                }
+              : null
+          }
+          artistFirstName={artwork?.user?.name ?? undefined}
+          canSendUploadLink={
+            !!session &&
+            can(sessionRole(session) ?? 'artist', 'original.upload-link') &&
+            (isAdmin || !!session.impersonating)
+          }
           soundUrl={soundUrl}
           videoUrl={videoUrl}
           exhibitions={exhibitions}
