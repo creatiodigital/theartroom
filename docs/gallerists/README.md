@@ -438,7 +438,9 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
 - Tests: `e2e/gallerist-originals.spec.ts` (API).
 - **Before release on an environment:** the private bucket's CORS rule (decision 7): without it every
   new image upload there fails. The move script for the existing masters is a separate step after
-  G5, run only with the owner's OK.
+  G5, run only with the owner's OK: `scripts/move-originals-private.ts` (dry run by default; `--apply`
+  copies each master to the private bucket, checks its size and points the artwork at it, keeping the
+  public copy; `--delete-public` then deletes the public copies whose private copy matches). Not run.
 - Deviations: copy says "only The Art Room" for "only Eduardo" and the site's contact address for
   "hello@theartroom.gallery" (no names or addresses in the code). Copy link after a reload (Q-G16) and
   the editor's upload progress (Q-G17) are not built.

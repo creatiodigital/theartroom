@@ -2,6 +2,7 @@ import { randomUUID, randomBytes } from 'crypto'
 
 import {
   S3Client,
+  CopyObjectCommand,
   PutObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
@@ -196,6 +197,20 @@ export async function getPresignedPrivateUploadUrl(
     ContentType: contentType,
   })
   return getSignedUrl(r2, command, { expiresIn })
+}
+
+/**
+ * Copies a main-bucket object into the private bucket (docs/gallerists G5: moving a master from
+ * before G5; scripts/move-originals-private.ts). Server-side, nothing passes through here.
+ */
+export async function copyPublicToPrivate(sourceKey: string, destKey: string): Promise<void> {
+  await r2.send(
+    new CopyObjectCommand({
+      Bucket: PRIVATE_BUCKET,
+      Key: destKey,
+      CopySource: `${BUCKET}/${sourceKey.split('/').map(encodeURIComponent).join('/')}`,
+    }),
+  )
 }
 
 /** A private object's size in bytes, or null when it isn't there. */
