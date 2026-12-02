@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useState } from 'react'
 import { Check, Circle, Cube, Eye, PencilSimple } from '@phosphor-icons/react'
+import c from 'classnames'
 
 import { AdminBreadcrumb } from '@/components/admin/ui/AdminBreadcrumb'
 import { Callout } from '@/components/admin/ui/Callout'
@@ -14,6 +15,7 @@ import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
 import { isSafeImageSrc } from '@/lib/imageSafety'
 import type { GalleristExhibitionDetail } from '@/lib/gallerists/overview'
+import type { ProductionFacts } from '@/lib/gallerists/review'
 import { galleristStageLine, isSentBack, shortDay, stageTrail } from '@/lib/gallerists/stageLine'
 import { isLockedStage } from '@/lib/gallerists/stages'
 
@@ -26,6 +28,31 @@ import homeStyles from '@/components/dashboard/Home.module.scss'
 import styles from './GalleristExhibitionStatus.module.scss'
 
 const firstName = (full: string) => full.split(' ')[0] || full
+
+/**
+ * In production, the admin's finishing as status only (docs/gallerists G4, production-gallerist):
+ * the 3D objects, the light, the final check. Nothing for her to do.
+ */
+function productionChecks({ objects, bake }: ProductionFacts): { ok: boolean; text: string }[] {
+  const checks: { ok: boolean; text: string }[] = []
+  if (objects.total > 0) {
+    const done = objects.ready === objects.total
+    checks.push({
+      ok: done,
+      text: done
+        ? '3D objects optimized'
+        : objects.waiting.length > 0
+          ? `3D objects: ${objects.waiting.length} ${objects.waiting.length === 1 ? 'scan' : 'scans'} being optimized`
+          : `3D objects: ${objects.ready} of ${objects.total} in the 3D room`,
+    })
+  }
+  if (bake) {
+    const done = bake.baked && bake.reviewed
+    checks.push({ ok: done, text: done ? 'Light baked' : 'Light baking: in progress' })
+  }
+  checks.push({ ok: false, text: 'Final check' })
+  return checks
+}
 
 /** What the locked stages tell her (review-submitted, production-gallerist, exhibition-status-phone). */
 function lockedText(detail: GalleristExhibitionDetail) {
@@ -159,6 +186,23 @@ export function GalleristExhibitionStatus({
           </Callout>
           <Panel title="Status">
             <ProgressSteps label="Where this exhibition is" steps={stageTrail(detail)} />
+            {detail.stage === 'in_production' && (
+              <ul aria-label="Production" className={c(styles.checks, styles.production)}>
+                {productionChecks(detail.production).map((check) => (
+                  <li key={check.text} className={styles.check}>
+                    {check.ok ? (
+                      <Check size={16} weight="bold" aria-hidden className={styles.ok} />
+                    ) : (
+                      <Circle size={16} weight="light" aria-hidden className={styles.todo} />
+                    )}
+                    <span>
+                      {check.text}
+                      <span className="sr-only">{check.ok ? ', done' : ', not yet'}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
         </>
       ) : (

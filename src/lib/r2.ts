@@ -163,6 +163,73 @@ export async function deletePrivateR2Key(key: string): Promise<void> {
   await r2.send(new DeleteObjectCommand({ Bucket: PRIVATE_BUCKET, Key: key }))
 }
 
+// ── Raw 3D scans (docs/gallerists G4): the private bucket, by signed links only ──
+
+/**
+ * A raw scan's key in the private bucket: `<env>/raw-models/<artworkId>/<uuid>.glb`. The UUID
+ * keeps each upload apart (a replaced scan is deleted after the new one is stored).
+ */
+export function buildRawModelKey(artworkId: string): string {
+  return `${getEnvPrefix()}/raw-models/${artworkId}/${randomUUID()}.glb`
+}
+
+/**
+ * A presigned PUT into the PRIVATE bucket, for a file too large for a serverless body. The
+ * bucket needs a CORS rule allowing PUT from the site's origins (the public bucket has one).
+ */
+export async function getPresignedPrivateUploadUrl(
+  key: string,
+  contentType: string,
+  expiresIn = 3600,
+): Promise<string> {
+  const command = new PutObjectCommand({
+    Bucket: PRIVATE_BUCKET,
+    Key: key,
+    ContentType: contentType,
+  })
+  return getSignedUrl(r2, command, { expiresIn })
+}
+
+/** A private object's size in bytes, or null when it isn't there. */
+export async function getPrivateR2ObjectSize(key: string): Promise<number | null> {
+  try {
+    const res = await r2.send(new HeadObjectCommand({ Bucket: PRIVATE_BUCKET, Key: key }))
+    return typeof res.ContentLength === 'number' ? res.ContentLength : null
+  } catch {
+    return null
+  }
+}
+
+/** Bytes `start` to `end` (inclusive) of a private object: a header, without the whole file. */
+export async function getPrivateR2ObjectRange(
+  key: string,
+  start: number,
+  end: number,
+): Promise<Uint8Array> {
+  const res = await r2.send(
+    new GetObjectCommand({ Bucket: PRIVATE_BUCKET, Key: key, Range: `bytes=${start}-${end}` }),
+  )
+  if (!res.Body) throw new Error('R2 object not found')
+  return res.Body.transformToByteArray()
+}
+
+/**
+ * A signed GET of a private object that downloads under `fileName`. Short-lived: the caller logs
+ * the download before it hands the link out.
+ */
+export async function getPresignedPrivateDownloadUrl(
+  key: string,
+  fileName: string,
+  expiresIn = 300,
+): Promise<string> {
+  const command = new GetObjectCommand({
+    Bucket: PRIVATE_BUCKET,
+    Key: key,
+    ResponseContentDisposition: `attachment; filename="${fileName.replace(/["\\]/g, '')}"`,
+  })
+  return getSignedUrl(r2, command, { expiresIn })
+}
+
 // ── URL → key helpers ────────────────────────────────────────────────────────
 
 /**

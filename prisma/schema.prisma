@@ -374,6 +374,18 @@ model Artwork {
   modelBoundsCm  Json? // { h, w, d } read from the GLB on upload
   modelStatus    String    @default("none") // "none" | "ready"
   modelReadyAt   DateTime?
+  // "optimized by Eduardo, 27 Nov" on the optimized model (docs/gallerists G4).
+  modelUploadedByName String?
+  // A raw 3D scan an artist or gallerist uploaded (docs/gallerists G4). Kept in the private bucket
+  // until the admin uploads the optimized model; the room only ever shows modelUrl. "Needs
+  // optimization" = a raw scan and no optimized model newer than it. The key never leaves the
+  // server (left out of every query, src/lib/artworkFields.ts).
+  rawModelKey            String?
+  rawModelFileName       String?
+  rawModelSizeBytes      Int?
+  rawModelTriangles      Int? // counted from the file's glTF JSON on the server, for display
+  rawModelUploadedAt     DateTime?
+  rawModelUploadedByName String?
 
   // ── Selling (docs/unique-sales/README.md) ──
   // One way of selling per artwork (owner, 2026-11-25): "prints" (image works only: the print

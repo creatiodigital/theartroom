@@ -52,8 +52,10 @@ export const PERMISSIONS = {
   'exhibition.preview-link': ['admin'],
   /** Approve, send back, mark ready (G2). */
   'exhibition.review': ['admin'],
-  /** 3D scan optimization, light baking (G4). */
+  /** 3D scan optimization (the optimized model, a raw scan's download), light baking (G4). */
   production: ['admin'],
+  /** A raw 3D scan for an Object she or they may edit (G4): stored, never placed until optimized. */
+  'object.raw-upload': ['admin', 'gallerist', 'artist'],
   /** High-resolution originals: never anyone but the admin, and logged (G5). */
   'original.download': ['admin'],
   'print.order': ['admin'],

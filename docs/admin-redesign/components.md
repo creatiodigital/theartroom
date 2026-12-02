@@ -631,3 +631,11 @@ like the real Pause switch). Logic and dialogs unchanged.
 - `SaveBar`: `readOnlyMessage?: string` (shows it; Save and Discard gone, Cancel stays). `ImageUploader`:
   `disabled?`. `RichTextEditor`: `editable?` (default true). `SectionsEditor`: `readOnly?`. `ArtworkEditForm`:
   `readOnly?` (its rich text and uploader).
+- **G4** · `objects/ObjectSpaceSection` · `{ artworkId; isAdmin; model; onModelChange }`: `model` gained
+  `modelUploadedByName` and `rawScan: RawScanInfo | null` (`lib/objects/rawScan`). Shown to everyone who edits the
+  Object now: the raw scan's card (Needs optimization / Optimized), the artist's or gallerist's Upload 3D scan /
+  Replace scan, the admin's Download raw scan and Upload optimized version (the checker). Helpers in
+  `objects/ObjectSpaceSection/uploadRawScan.ts` (`rawScanProblem`, `uploadRawScan`, `downloadRawScan`).
+  `ObjectSpaceChip` gained `hasRawScan?` ("Needs optimization", amber, while no model is in the room).
+  `ModelChecker`'s `UploadedModel` gained `modelUploadedByName`. `editview/BakePanel`: Bake closed with the reason
+  while the stage doesn't allow it (`bakeClosed` from the editor's read).

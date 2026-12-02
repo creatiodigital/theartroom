@@ -345,6 +345,47 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   ("as soon as Eduardo is done", "Maria's editor…"). The 3D editor shows a card instead of disabled tools
   (Q-G10). The Who filter is by role, not by gallerist (Q-G11). The 3D editor's artwork window takes the
   server's refusal but no lock of its own (Q-G12).
+- Checked 2026-12-02 on dev with the schema applied: API tests G1–G3 20/20; in the browser (desktop and
+  phone) the banner, read-only, Take over, the draft panel, Start editing, Apply my draft, the 3D editor's
+  card, Active now and the badges.
+
+**G4 · Production stage (2026-12-02).**
+- Schema (owner OK 2026-12-02): on Artwork, the raw scan (`rawModelKey`, `rawModelFileName`,
+  `rawModelSizeBytes`, `rawModelTriangles`, `rawModelUploadedAt`, `rawModelUploadedByName`) and
+  `modelUploadedByName` ("optimized by Eduardo"). `modelStatus` is unchanged (`none | ready`): "Needs
+  optimization" = a raw scan and no optimized model newer than it (`src/lib/objects/rawScan.ts`).
+- **Raw scans:** the artist, or a gallerist as one of her artists, uploads a `.glb` up to 500 MB in the
+  Object editor's In the 3D space (`POST /api/artworks/[id]/raw-model`: request-upload → presigned PUT to
+  the **private bucket** → complete). The server reads the stored file's header and JSON itself (a binary
+  glTF 2.0 whose declared length is its size; triangles counted from its meshes) and refuses anything else
+  (422, file deleted). A new scan replaces the previous one. The key is left out of every query; the file
+  name and uploader are left out of every public read. Never placed in the room, never on a page.
+- **The admin:** the same panel shows the scan ("148.3 MB · 2.1 million triangles · uploaded by Maria López,
+  25 Nov", Needs optimization), **Download raw scan** (a signed 5-minute link, logged before it's issued,
+  admin only) and **Upload optimized version** (today's checker, GLB up to 30 MB). After it: "Optimized by
+  Eduardo · 27 Nov", the scan marked Optimized and kept.
+- **Lists:** "Needs optimization" chip in the studio's library and the editor's header; the 3D editor's
+  Objects list shows raw ones greyed with a lock, "Needs optimization · can't be placed yet" and the hint
+  "The Art Room optimizes this scan before it can be placed."
+- **Light baking:** admin only (as before), and for an exhibition whose artist has a gallerist (or is
+  one), only **In production**: the three bake routes refuse otherwise (409, code `stage`) and the 3D
+  editor's Bake panel closes Bake with the reason (Quick bake and View baked room stay). Every other
+  exhibition bakes as today (`src/lib/gallerists/production.ts`).
+- **Status pages:** the admin's Production checklist counts "1 of 2 in the 3D room · 1 raw scan to
+  optimize" and links each waiting scan to its Object's editor. The gallerist's status page, In
+  production, lists the steps as status only: "3D objects optimized" / "3D objects: 1 scan being
+  optimized", "Light baked" / "Light baking: in progress", "Final check".
+- Matrix: `object.raw-upload` (admin, gallerist, artist; on records they may edit). `production` (admin)
+  covers the optimized model, the raw download and baking.
+- Audit: `object.raw-upload` (file, size), `object.optimized`, `object.raw-download` (in the Originals
+  group, "logged like an original download").
+- Tests: `e2e/gallerist-production.spec.ts` (API).
+- **Needs a setting in Cloudflare:** the private bucket has no CORS rule, so a browser can't upload to it
+  yet (the API tests upload from Node, where CORS doesn't apply). Add the same rule as the public
+  bucket's, PUT from the site's origins, on dev and on prod.
+- Deviations: the panel says "The Art Room optimizes large scans…" instead of "Eduardo optimizes…" (no
+  names in the copy) and leaves out "You can already use it on the artwork page" (Q-G14). The board's "GLB
+  up to 25 MB" reads today's limit, 30 MB.
 
 ## Questions
 
@@ -379,5 +420,10 @@ Open points; the conservative choice is built meanwhile.
 - **Q-G13 An artist's own profile save.** `PUT /api/users/[id]` has been admin-only since before G1, so an
   artist saving their own profile in the studio is refused (unchanged here; admins and gallerists, viewing
   as the artist, can save it). Was that on purpose?
+- **Q-G14 A raw scan on the artwork page.** The board says "You can already use it on the artwork page".
+  Built: the artwork page keeps showing the Object's photos until the optimized model is in; a raw scan is
+  never served to visitors (up to 500 MB, unchecked). Show it there?
+- **Q-G15 Baking an exhibition without a gallerist.** Built: unchanged, any stage (its exhibitions never
+  leave draft). Only exhibitions whose artist has a gallerist wait for In production.
 - **Q-G7 Originals' address for artists.** Built: no artwork reply carries an original's URL to anyone but
   an admin (artists included; nothing in the studio used it). The files stay on the public bucket until G5.

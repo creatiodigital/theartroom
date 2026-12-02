@@ -29,6 +29,8 @@ export const AUDIT_ACTIONS = {
   'artwork.update': { label: 'Updated', group: 'edits' },
   'artwork.upload': { label: 'Uploaded', group: 'edits' },
   'artwork.delete': { label: 'Deleted', group: 'edits' },
+  'object.raw-upload': { label: 'Uploaded a raw 3D scan', group: 'edits' },
+  'object.optimized': { label: 'Uploaded the optimized 3D model', group: 'edits' },
   'exhibition.create': { label: 'Created', group: 'edits' },
   'exhibition.update': { label: 'Updated', group: 'edits' },
   'exhibition.layout': { label: 'Changed the 3D room', group: 'edits' },
@@ -44,6 +46,9 @@ export const AUDIT_ACTIONS = {
   'exhibition.send-back': { label: 'Sent back to draft', group: 'review' },
   'exhibition.ready': { label: 'Marked ready', group: 'review' },
   'exhibition.back-to-production': { label: 'Back to production', group: 'review' },
+
+  // "Logged like an original download" (owner's decisions): written before the link is issued.
+  'object.raw-download': { label: 'Downloaded a raw 3D scan', group: 'originals' },
 } as const satisfies Record<string, { label: string; group: AuditGroup }>
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS

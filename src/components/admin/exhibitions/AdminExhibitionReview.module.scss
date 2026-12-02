@@ -117,6 +117,13 @@
   }
 }
 
+// docs/gallerists G4: a raw scan waiting for optimization, to its Object's editor.
+.waitingObject {
+  font-size: var(--text-sm);
+  color: var(--color-black);
+  text-decoration: underline;
+}
+
 .ok {
   flex: 0 0 auto;
   color: var(--color-green-70);

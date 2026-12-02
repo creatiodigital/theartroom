@@ -123,6 +123,8 @@ type Artwork = {
   widthCm?: number | null
   depthCm?: number | null
   modelStatus?: string
+  /** docs/gallerists G4: a raw scan is stored ("Needs optimization" until a model is in). */
+  rawModelUploadedAt?: string | null
   objectMedia?: ObjectMediaCounts
 }
 
@@ -664,7 +666,12 @@ export const ArtworkLibraryPage = () => {
                           <StatusPill label="Selling prints" tone="green" shape="tag" dot />
                         )}
                         {mediaSummary && <span>{mediaSummary}</span>}
-                        {isObject && <ObjectSpaceChip modelStatus={artwork.modelStatus} />}
+                        {isObject && (
+                          <ObjectSpaceChip
+                            modelStatus={artwork.modelStatus}
+                            hasRawScan={!!artwork.rawModelUploadedAt}
+                          />
+                        )}
                         <EditingBadge holder={editing[artwork.id]} />
                       </span>
                       {/* Not drawn, kept (questions.md Q105): the library's only way

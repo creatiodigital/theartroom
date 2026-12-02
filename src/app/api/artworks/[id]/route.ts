@@ -7,7 +7,7 @@ import { isAdminOrAbove, requireOwnership } from '@/lib/authUtils'
 import { isArtworkKind } from '@/lib/artwork/artworkKinds'
 import { OBJECT_PRINT_OFF, objectWriteData, parseObjectFields } from '@/lib/artwork/objectArtwork'
 import { saleModeAfterPrintSwitch } from '@/lib/artwork/saleMode'
-import { PUBLIC_ARTWORK_OMIT } from '@/lib/artworkFields'
+import { PUBLIC_ARTWORK_OMIT, SCAN_DETAIL_FIELDS } from '@/lib/artworkFields'
 import { floorArtworkIds, parseFloorLayout, withoutArtwork } from '@/lib/floor/floorLayout'
 import { saveLimitedVariants } from '@/lib/editions/saveLimitedVariants'
 import { parseIncomingVariants } from '@/lib/editions/parseIncomingVariants'
@@ -242,8 +242,15 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
           ]
         : []
 
+    // An Object's scan details (G4), left out of the public read above: the editor's own.
+    const scanDetails =
+      artwork.artworkType === 'object'
+        ? await prisma.artwork.findUnique({ where: { id }, select: SCAN_DETAIL_FIELDS })
+        : null
+
     return NextResponse.json({
       ...artwork,
+      ...scanDetails,
       textRooms,
       exhibitionIds: memberOf.map((m) => m.exhibitionId),
       // The section each show places this work in (null = no section), so the

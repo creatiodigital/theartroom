@@ -947,7 +947,12 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
             {artwork && isSellingNow(artwork) && (
               <StatusPill tone="green" shape="tag" dot label="Selling prints" />
             )}
-            {artworkType === 'object' && <ObjectSpaceChip modelStatus={artwork?.modelStatus} />}
+            {artworkType === 'object' && (
+              <ObjectSpaceChip
+                modelStatus={artwork?.modelStatus}
+                hasRawScan={!!artwork?.rawModelUploadedAt}
+              />
+            )}
           </span>
         }
       />
@@ -1006,10 +1011,37 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
                   modelSizeBytes: artwork.modelSizeBytes ?? null,
                   modelBoundsCm: artwork.modelBoundsCm ?? null,
                   modelReadyAt: artwork.modelReadyAt ?? null,
+                  modelUploadedByName: artwork.modelUploadedByName ?? null,
+                  rawScan:
+                    artwork.rawModelUploadedAt && artwork.rawModelFileName
+                      ? {
+                          fileName: artwork.rawModelFileName,
+                          sizeBytes: artwork.rawModelSizeBytes ?? 0,
+                          triangles: artwork.rawModelTriangles ?? null,
+                          uploadedAt: artwork.rawModelUploadedAt,
+                          uploadedByName: artwork.rawModelUploadedByName ?? '',
+                        }
+                      : null,
                 }
               : undefined
           }
-          onObjectModelChange={(next) => setArtwork((prev) => (prev ? { ...prev, ...next } : prev))}
+          onObjectModelChange={({ rawScan, ...model }) =>
+            setArtwork((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    ...model,
+                    ...(rawScan && {
+                      rawModelFileName: rawScan.fileName,
+                      rawModelSizeBytes: rawScan.sizeBytes,
+                      rawModelTriangles: rawScan.triangles,
+                      rawModelUploadedAt: rawScan.uploadedAt,
+                      rawModelUploadedByName: rawScan.uploadedByName,
+                    }),
+                  }
+                : prev,
+            )
+          }
         />
       </ReadOnlyScope>
       {artwork && (

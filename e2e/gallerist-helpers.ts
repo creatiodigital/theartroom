@@ -4,14 +4,15 @@ import type { APIRequestContext, Browser } from '@playwright/test'
 import bcrypt from 'bcryptjs'
 
 import prisma from '@/lib/prisma'
+import { deletePrivateR2Key } from '@/lib/r2'
 
 import { signInThroughUi } from './auth-helpers'
 
 /**
  * Throwaway gallerist fixtures (docs/gallerists): a gallerist with a known password, one artist
  * she manages, one she doesn't, an exhibition and an artwork each — and a signed-in API context
- * as her. `teardownGalleristFixture` removes all of it, with everything it wrote in the audit log
- * and every editing lock on its records.
+ * as her. `teardownGalleristFixture` removes all of it, with everything it wrote in the audit log,
+ * every editing lock on its records and the raw 3D scans it uploaded.
  */
 
 export type GalleristFixture = {
@@ -136,6 +137,14 @@ export async function teardownGalleristFixture(fx: GalleristFixture | undefined)
         ],
       },
     })
+    // G4: the raw scans the run uploaded to the private bucket.
+    const scans = await prisma.artwork.findMany({
+      where: { userId: { in: userIds }, rawModelKey: { not: null } },
+      select: { rawModelKey: true },
+    })
+    for (const { rawModelKey } of scans) {
+      if (rawModelKey) await deletePrivateR2Key(rawModelKey).catch(() => {})
+    }
     await prisma.exhibition.deleteMany({ where: { userId: { in: userIds } } })
     await prisma.artwork.deleteMany({ where: { userId: { in: userIds } } })
     // Managed artists first: they point at the gallerist.

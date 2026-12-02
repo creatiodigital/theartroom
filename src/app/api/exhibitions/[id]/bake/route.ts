@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 
 import type { Prisma } from '@/generated/prisma'
 import { requireAdminOrAbove } from '@/lib/authUtils'
+import { bakeStageError } from '@/lib/gallerists/productionGate'
 import { isBakeRecord } from '@/lib/bake/bakeRecord'
 import type { BakeRecord } from '@/lib/bake/bakeRecord'
 import {
@@ -42,6 +43,9 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
 
     const exhibition = await prisma.exhibition.findUnique({ where: { id }, select: { bake: true } })
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
+    // docs/gallerists G4: in the review flow, the light is baked In production only.
+    const closed = await bakeStageError(id)
+    if (closed) return closed
 
     const urls = body.maps.map((m) => m.url)
     if (new Set(urls).size !== urls.length || urls.some((u) => !bakeFileOfUrl(id, body.id, u))) {

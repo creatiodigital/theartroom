@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 
 import type { Prisma } from '@/generated/prisma'
 import { requireAdminOrAbove } from '@/lib/authUtils'
+import { bakeStageError } from '@/lib/gallerists/productionGate'
 import { isBakeRecord } from '@/lib/bake/bakeRecord'
 import { loadBakeFingerprint } from '@/lib/bake/loadBakeFingerprint'
 import { captureError } from '@/lib/observability/captureError'
@@ -33,6 +34,9 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       select: { bake: true, published: true, spacePublished: true, publishedSnapshot: true },
     })
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
+    // docs/gallerists G4: in the review flow, the light is baked In production only.
+    const closed = await bakeStageError(id)
+    if (closed) return closed
 
     const bake: unknown = exhibition.bake
     if (!isBakeRecord(bake) || bake.id !== bakeId) {

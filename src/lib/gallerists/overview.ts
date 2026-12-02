@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma'
 
 import { NEW_ASSIGNMENT_DAYS, galleristArtistsWhere } from './permissions'
+import { PRODUCTION_SELECT, productionFactsOf, type ProductionFacts } from './review'
 import { displayStage, type DisplayStage, type Stage, type StageEventKind } from './stages'
 
 /**
@@ -194,6 +195,8 @@ export type GalleristExhibitionDetail = GalleristExhibitionRow & {
   placedCount: number
   /** Every move of every round, oldest first: the timeline and the notes. */
   events: StageEventSummary[]
+  /** In production: the 3D objects and the light, as status only (G4). */
+  production: ProductionFacts
 }
 
 /**
@@ -210,6 +213,7 @@ export async function loadGalleristExhibition(
   const detail = await prisma.exhibition.findUnique({
     where: { id: exhibitionId },
     select: {
+      ...PRODUCTION_SELECT,
       shortDescription: true,
       stageEvents: {
         orderBy: { createdAt: 'asc' },
@@ -238,5 +242,6 @@ export async function loadGalleristExhibition(
       at: e.createdAt.toISOString(),
       note: e.note,
     })),
+    production: productionFactsOf(detail),
   }
 }

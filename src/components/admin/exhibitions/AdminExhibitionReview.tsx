@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { Check, Circle, Cube, Eye, UserSwitch } from '@phosphor-icons/react'
 
 import { AdminBreadcrumb } from '@/components/admin/ui/AdminBreadcrumb'
@@ -16,6 +17,7 @@ import { Button } from '@/components/ui/Button'
 import { BAKE_GATE_MESSAGES, isBakeGateError } from '@/lib/bake/publishGate'
 import { adminStageLine, shortDay, stageTrail } from '@/lib/gallerists/stageLine'
 import type { ExhibitionReview } from '@/lib/gallerists/review'
+import { megabytes } from '@/lib/objects/rawScan'
 
 import styles from './AdminExhibitionReview.module.scss'
 
@@ -119,7 +121,13 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
       text:
         review.objects.total === 0
           ? 'No 3D objects'
-          : `${review.objects.ready} of ${review.objects.total} in the 3D room`,
+          : [
+              `${review.objects.ready} of ${review.objects.total} in the 3D room`,
+              review.objects.waiting.length > 0 &&
+                `${review.objects.waiting.length} raw ${review.objects.waiting.length === 1 ? 'scan' : 'scans'} to optimize`,
+            ]
+              .filter(Boolean)
+              .join(' · '),
     },
     {
       done: review.bake ? review.bake.baked && review.bake.reviewed : true,
@@ -261,6 +269,18 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
                   <span className={styles.checkText}>
                     <strong>{item.title}</strong>
                     {item.text && <span>{item.text}</span>}
+                    {item.title === 'Optimize 3D objects' &&
+                      review.objects.waiting.map((object) => (
+                        <Link
+                          key={object.id}
+                          href={`/dashboard/artworks/${object.id}/edit`}
+                          className={styles.waitingObject}
+                        >
+                          {object.title}
+                          {object.fileName &&
+                            ` · ${object.fileName}${object.sizeBytes ? `, ${megabytes(object.sizeBytes)}` : ''}`}
+                        </Link>
+                      ))}
                   </span>
                   {item.title === 'Bake lights' && review.bake && (
                     <Button

@@ -2,8 +2,84 @@ import { isBakedSpace } from '@/lib/bake/bakedSpaces'
 import { isBakeRecord } from '@/lib/bake/bakeRecord'
 import prisma from '@/lib/prisma'
 
+import { hasRoomModel, needsOptimization } from '@/lib/objects/rawScan'
+
 import type { StageEventSummary } from './overview'
 import { displayStage, type DisplayStage, type Stage, type StageEventKind } from './stages'
+
+/**
+ * The production facts (docs/gallerists G4) both status pages show: the exhibition's Objects, how
+ * many have their model in the room and which raw scans wait for optimization; the light.
+ */
+export type ProductionFacts = {
+  objects: {
+    total: number
+    ready: number
+    waiting: { id: string; title: string; fileName: string | null; sizeBytes: number | null }[]
+  }
+  /** null = not a baked space; else baked (and reviewed) or not. */
+  bake: { baked: boolean; reviewed: boolean } | null
+}
+
+/** What `productionFactsOf` reads, for an exhibition query's `select`. */
+export const PRODUCTION_SELECT = {
+  spaceId: true,
+  bake: true,
+  exhibitionArtworks: {
+    where: { artwork: { artworkType: 'object' } },
+    select: {
+      artwork: {
+        select: {
+          id: true,
+          title: true,
+          modelStatus: true,
+          modelUrl: true,
+          modelReadyAt: true,
+          rawModelUploadedAt: true,
+          rawModelFileName: true,
+          rawModelSizeBytes: true,
+        },
+      },
+    },
+  },
+} as const
+
+type ProductionRow = {
+  spaceId: string
+  bake: unknown
+  exhibitionArtworks: {
+    artwork: {
+      id: string
+      title: string | null
+      modelStatus: string
+      modelUrl: string | null
+      modelReadyAt: Date | null
+      rawModelUploadedAt: Date | null
+      rawModelFileName: string | null
+      rawModelSizeBytes: number | null
+    }
+  }[]
+}
+
+export function productionFactsOf(row: ProductionRow): ProductionFacts {
+  const objects = row.exhibitionArtworks.map((ea) => ea.artwork)
+  const bake = isBakeRecord(row.bake) ? row.bake : null
+  return {
+    objects: {
+      total: objects.length,
+      ready: objects.filter(hasRoomModel).length,
+      waiting: objects.filter(needsOptimization).map((a) => ({
+        id: a.id,
+        title: a.title || 'Object',
+        fileName: a.rawModelFileName,
+        sizeBytes: a.rawModelSizeBytes,
+      })),
+    },
+    bake: isBakedSpace(row.spaceId)
+      ? { baked: Boolean(bake), reviewed: Boolean(bake?.reviewedAt) }
+      : null,
+  }
+}
 
 /** Everything the admin's review page shows (review-admin, production-admin.dc.html). Server only. */
 export type ExhibitionReview = {
@@ -25,10 +101,8 @@ export type ExhibitionReview = {
   placedCount: number
   sectionCount: number
   hasIntro: boolean
-  /** null = not a baked space; else baked (and reviewed) or not. */
-  bake: { baked: boolean; reviewed: boolean } | null
-  /** 3D objects on its floor and how many have a model in the room (G4 adds raw scans). */
-  objects: { total: number; ready: number }
+  bake: ProductionFacts['bake']
+  objects: ProductionFacts['objects']
   events: StageEventSummary[]
   lastEvent: StageEventSummary | null
 }
@@ -40,7 +114,6 @@ export async function loadExhibitionReview(id: string): Promise<ExhibitionReview
       id: true,
       mainTitle: true,
       url: true,
-      spaceId: true,
       stage: true,
       stageChangedAt: true,
       published: true,
@@ -49,7 +122,6 @@ export async function loadExhibitionReview(id: string): Promise<ExhibitionReview
       updatedAt: true,
       description: true,
       shortDescription: true,
-      bake: true,
       user: {
         select: {
           id: true,
@@ -68,7 +140,7 @@ export async function loadExhibitionReview(id: string): Promise<ExhibitionReview
         select: {
           showOnPage: true,
           wallId: true,
-          artwork: { select: { artworkType: true, modelStatus: true } },
+          artwork: { select: { artworkType: true } },
         },
       },
       _count: { select: { sections: true } },
@@ -79,7 +151,6 @@ export async function loadExhibitionReview(id: string): Promise<ExhibitionReview
   const onPage = exhibition.exhibitionArtworks.filter((ea) => ea.showOnPage)
   const kinds: Record<string, number> = {}
   for (const ea of onPage) kinds[ea.artwork.artworkType] = (kinds[ea.artwork.artworkType] ?? 0) + 1
-  const objects = exhibition.exhibitionArtworks.filter((ea) => ea.artwork.artworkType === 'object')
   const events = exhibition.stageEvents.map((e) => ({
     kind: e.kind as StageEventKind,
     byName: e.byName,
@@ -87,7 +158,11 @@ export async function loadExhibitionReview(id: string): Promise<ExhibitionReview
     at: e.createdAt.toISOString(),
     note: e.note,
   }))
-  const bake = isBakeRecord(exhibition.bake) ? exhibition.bake : null
+  const production = await prisma.exhibition.findUniqueOrThrow({
+    where: { id },
+    select: PRODUCTION_SELECT,
+  })
+  const { objects, bake } = productionFactsOf(production)
 
   return {
     id: exhibition.id,
@@ -113,13 +188,8 @@ export async function loadExhibitionReview(id: string): Promise<ExhibitionReview
     placedCount: exhibition.exhibitionArtworks.filter((ea) => ea.wallId !== null).length,
     sectionCount: exhibition._count.sections,
     hasIntro: Boolean(exhibition.shortDescription?.trim() || exhibition.description?.trim()),
-    bake: isBakedSpace(exhibition.spaceId)
-      ? { baked: Boolean(bake), reviewed: Boolean(bake?.reviewedAt) }
-      : null,
-    objects: {
-      total: objects.length,
-      ready: objects.filter((ea) => ea.artwork.modelStatus === 'ready').length,
-    },
+    bake,
+    objects,
     events,
     lastEvent: events[events.length - 1] ?? null,
   }

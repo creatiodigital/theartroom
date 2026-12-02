@@ -8,6 +8,7 @@ import { isBakeRecord } from '@/lib/bake/bakeRecord'
 import { fingerprintRoom } from '@/lib/bake/loadBakeFingerprint'
 import { toPlacedRows } from '@/lib/exhibitionArtworkMapper'
 import { actorFromSession, seesOwnerView, withoutPreviewToken } from '@/lib/gallerists/actor'
+import { bakeClosedReason } from '@/lib/gallerists/production'
 import { captureError } from '@/lib/observability/captureError'
 import { getPrintPresentations } from '@/lib/printPresentation/getPrintPresentations'
 import prisma from '@/lib/prisma'
@@ -418,6 +419,8 @@ async function getEditModeResponse(url: string) {
           lastName: true,
           handler: true,
           biography: true,
+          managedById: true,
+          galleristStatus: true,
         },
       },
       exhibitionArtworks: {
@@ -461,9 +464,12 @@ async function getEditModeResponse(url: string) {
     .map((ea) => ea.artwork)
     .filter((artwork) => !artwork.hiddenFromExhibition)
 
+  // The owner's review-flow fields decide the bake gate below; they aren't sent.
+  const { managedById: _managedById, galleristStatus: _galleristStatus, ...owner } = exhibition.user
+
   return NextResponse.json({
     // Never the preview token for a gallerist, whoever she views as (decision 3).
-    ...withoutPreviewToken(actor, exhibition),
+    ...withoutPreviewToken(actor, { ...exhibition, user: owner }),
     floorArtworks: await loadFloorArtworks(exhibition.floorLayout, exhibition.userId),
     // `bake` is the draft here. The room's current light fingerprint (for the
     // stale check) is admin-only: bakes are made and reviewed by admins. Judged
@@ -472,6 +478,8 @@ async function getEditModeResponse(url: string) {
     // can never label this room with another room's fingerprint.
     ...(actor?.role === 'admin' && {
       bakeFingerprint: fingerprintRoom(exhibition, exhibition.exhibitionArtworks),
+      // docs/gallerists G4: why Bake is closed at this stage, or null (the bake routes refuse it too).
+      bakeClosed: bakeClosedReason(exhibition),
     }),
     exhibitionArtworks: placedExhibitionArtworks,
     artworks,

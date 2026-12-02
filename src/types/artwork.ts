@@ -33,6 +33,13 @@ export type TArtworkObjectFields = {
   modelBoundsCm?: TObjectBoundsCm | null
   modelStatus?: TObjectModelStatus
   modelReadyAt?: string | null
+  /** docs/gallerists G4: who optimized the model; the raw scan waiting for it (editor reads only). */
+  modelUploadedByName?: string | null
+  rawModelFileName?: string | null
+  rawModelSizeBytes?: number | null
+  rawModelTriangles?: number | null
+  rawModelUploadedAt?: string | null
+  rawModelUploadedByName?: string | null
 }
 
 export type TArtworkPosition = {

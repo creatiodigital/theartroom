@@ -119,6 +119,7 @@ export function detailsText(event: AuditEventLike): string {
     parts.push(`From ${details.from}${as}`)
   }
   if (typeof details.fileName === 'string') parts.push(details.fileName)
+  if (typeof details.size === 'string') parts.push(details.size)
   if (typeof details.note === 'string' && details.note.trim()) {
     const note = details.note.trim()
     parts.push(`“${note.length > 80 ? `${note.slice(0, 77)}…` : note}”`)
