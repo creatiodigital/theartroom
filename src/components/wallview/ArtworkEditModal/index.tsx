@@ -1,10 +1,12 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { sessionSeesOwnerView } from '@/lib/gallerists/permissions'
 import { useSession } from 'next-auth/react'
 import { useDispatch } from 'react-redux'
 
+import { AdminDialogProvider } from '@/components/admin/shell/AdminDialogContext'
+import { ReadOnlyScope, useGuardedEditor, type GuardedEditor } from '@/components/gallerist/locks'
 import { Button } from '@/components/ui/Button'
 import { ErrorText } from '@/components/ui/ErrorText'
 import { Icon } from '@/components/ui/Icon'
@@ -15,6 +17,12 @@ import {
   getInitialFormData,
   populateFormData,
 } from '@/components/shared/ArtworkEditForm'
+import {
+  NO_RICH_TEXT_LOADED,
+  artworkDraftFields,
+  withDraft,
+  type RichTextLoaded,
+} from '@/components/shared/ArtworkEditForm/draft'
 import type {
   Artwork,
   ArtworkFormData,
@@ -70,47 +78,79 @@ export const ArtworkEditModal = ({ artworkId }: ArtworkEditModalProps) => {
   // web-optimized image dimensions and wrongly reports the file as too small.
   const [imageDpi, setImageDpi] = useState<number | null>(null)
   const [originalInfo, setOriginalInfo] = useState<OriginalInfo>(EMPTY_ORIGINAL_INFO)
+  // docs/gallerists G3 (lock-states §7, Q-G12): the window is the full artwork form, so it edits
+  // like the studio's editor: the artwork's lock while open, read-only while someone else holds
+  // it, its saves carry the version. `baseline` / `richTextLoaded`: what loaded, for the draft. A
+  // reload (after a takeover, Start editing, Open latest version) remounts the form.
+  const guardRef = useRef<GuardedEditor | null>(null)
+  // The window scrolls as a whole; a refused save brings its notice (at the top) into view.
+  const overlayRef = useRef<HTMLDivElement | null>(null)
+  const [baseline, setBaseline] = useState<ArtworkFormData | null>(null)
+  const [richTextLoaded, setRichTextLoaded] = useState<RichTextLoaded>(NO_RICH_TEXT_LOADED)
+  const [loadCount, setLoadCount] = useState(0)
 
   // Fetch artwork
-  useEffect(() => {
-    const fetchArtwork = async () => {
-      try {
-        const response = await fetch(`/api/artworks/${artworkId}`)
-        if (!response.ok) {
-          setError('Artwork not found')
-          return
-        }
-        const data = await response.json()
-
-        // Verify ownership: the owner, whoever views as them, or an admin (lib/gallerists).
-        if (!sessionSeesOwnerView(session, data.userId)) {
-          dispatch(closeArtworkEditModal())
-          return
-        }
-
-        setArtwork(data)
-        setImageUrl(data.imageUrl)
-        setImageDpi(data.originalDpi ?? null)
-        setOriginalInfo({
-          width: data.originalWidth ?? null,
-          height: data.originalHeight ?? null,
-          originalImageUrl: data.originalImageUrl ?? null,
-          format: data.originalFormat ?? null,
-          sizeBytes: data.originalSizeBytes ?? null,
-        })
-        setSoundUrl(data.soundUrl || null)
-        setFormData(populateFormData(data))
-      } catch {
-        setError('Failed to load artwork')
-      } finally {
-        setLoading(false)
+  const fetchArtwork = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/artworks/${artworkId}`)
+      if (!response.ok) {
+        setError('Artwork not found')
+        return
       }
-    }
+      const data = await response.json()
 
-    if (session?.user?.id) {
-      fetchArtwork()
+      // Verify ownership: the owner, whoever views as them, or an admin (lib/gallerists).
+      if (!sessionSeesOwnerView(session, data.userId)) {
+        dispatch(closeArtworkEditModal())
+        return
+      }
+
+      setArtwork(data)
+      setImageUrl(data.imageUrl)
+      setImageDpi(data.originalDpi ?? null)
+      setOriginalInfo({
+        width: data.originalWidth ?? null,
+        height: data.originalHeight ?? null,
+        originalImageUrl: data.originalImageUrl ?? null,
+        format: data.originalFormat ?? null,
+        sizeBytes: data.originalSizeBytes ?? null,
+      })
+      setSoundUrl(data.soundUrl || null)
+      setFormData(populateFormData(data))
+      setBaseline(populateFormData(data))
+      setRichTextLoaded(NO_RICH_TEXT_LOADED)
+      setError('')
+      setLoadCount((count) => count + 1)
+    } catch {
+      setError('Failed to load artwork')
+    } finally {
+      setLoading(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as before: the session's id and role
   }, [artworkId, session?.user?.id, session?.user?.userType, dispatch])
+
+  useEffect(() => {
+    if (session?.user?.id) void fetchArtwork()
+  }, [session?.user?.id, fetchArtwork])
+
+  const handleRichTextReady = useCallback(
+    (field: 'technique' | 'description', html: string) =>
+      setRichTextLoaded((prev) => ({ ...prev, [field]: html })),
+    [],
+  )
+
+  const guard = useGuardedEditor({
+    recordType: 'artwork',
+    recordId: artwork?.id ?? null,
+    recordLabel: artwork?.title || 'this artwork',
+    reload: () => void fetchArtwork(),
+    draftFields: () => artworkDraftFields(formData, baseline, richTextLoaded),
+    applyDraft: (fields) => setFormData((prev) => withDraft(prev, fields)),
+    compact: true,
+  })
+  guardRef.current = guard
+  const lockStatus = guard.lock.state.status
+  const readOnlyNote = lockStatus === 'held' || lockStatus === 'free' ? 'Read-only' : undefined
 
   // Revoke the local preview blob on unmount / when it changes.
   useEffect(() => {
@@ -153,6 +193,7 @@ export const ArtworkEditModal = ({ artworkId }: ArtworkEditModalProps) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     e.stopPropagation()
+    if (guardRef.current?.saveBlocked) return
     setSaving(true)
     setError('')
 
@@ -257,7 +298,9 @@ export const ArtworkEditModal = ({ artworkId }: ArtworkEditModalProps) => {
         printPriceEuros.trim() === '' || !Number.isFinite(parsed) || parsed < 0
           ? null
           : Math.round(parsed * 100)
-      const payload = { ...rest, printPriceCents }
+      // G3 (Q-G12): the version this window loaded. A newer one is refused, and this save counts
+      // as a new version, so neither this window nor the studio's editor overwrites the other.
+      const payload = { ...rest, printPriceCents, editVersion: artwork?.editVersion }
 
       const response = await fetch(`/api/artworks/${artworkId}`, {
         method: 'PUT',
@@ -267,10 +310,13 @@ export const ArtworkEditModal = ({ artworkId }: ArtworkEditModalProps) => {
 
       if (!response.ok) {
         const data = await response.json()
-        setError(data.error || 'Failed to update artwork')
+        // Someone else's lock or a newer version: the notices at the top say it, so go there.
+        if (guardRef.current?.refused(data)) overlayRef.current?.scrollTo({ top: 0 })
+        else setError(data.error || 'Failed to update artwork')
         setSaving(false)
         return
       }
+      guardRef.current?.saved()
 
       // Update Redux state to reflect the saved changes
       // Map form field names to TArtwork property names
@@ -488,7 +534,7 @@ export const ArtworkEditModal = ({ artworkId }: ArtworkEditModalProps) => {
   }
 
   return (
-    <div className={styles.overlay} data-no-deselect="true">
+    <div ref={overlayRef} className={styles.overlay} data-no-deselect="true">
       <div className={styles.modal}>
         <header className={styles.header}>
           <Button
@@ -500,31 +546,43 @@ export const ArtworkEditModal = ({ artworkId }: ArtworkEditModalProps) => {
           />
         </header>
         <div className={styles.content}>
-          <ArtworkEditForm
-            formData={formData}
-            imageUrl={displayImageUrl}
-            imageDpi={imageDpi}
-            originalWidth={originalInfo.width}
-            originalHeight={originalInfo.height}
-            originalImageUrl={originalInfo.originalImageUrl}
-            originalFormat={originalInfo.format}
-            originalSizeBytes={originalInfo.sizeBytes}
-            soundUrl={soundUrl}
-            uploading={soundUploading}
-            loadingText="Uploading sound..."
-            saving={saving}
-            error={error}
-            onFormChange={handleChange}
-            textRooms={artwork?.textRooms}
-            onPrintOptionsChange={handlePrintOptionsChange}
-            onPrintRecommendationsChange={handlePrintRecommendationsChange}
-            onImageUpload={handleImageUpload}
-            onImageRemove={handleRemoveImage}
-            onSoundUpload={handleSoundUpload}
-            onSoundRemove={handleSoundRemove}
-            onSubmit={handleSubmit}
-            onCancel={handleClose}
-          />
+          {/* The 3D editor has no admin shell: Take over's confirm needs a dialog layer here, inside
+              the window (the overlay sits above the shell's). */}
+          <AdminDialogProvider>
+            {/* G3: who else is editing, Take over, the stale-save notice, the on-device draft. */}
+            {guard.notices}
+            <ReadOnlyScope readOnly={guard.readOnly}>
+              <ArtworkEditForm
+                key={loadCount}
+                readOnly={guard.readOnly}
+                readOnlyNote={readOnlyNote}
+                onRichTextReady={handleRichTextReady}
+                formData={formData}
+                imageUrl={displayImageUrl}
+                imageDpi={imageDpi}
+                originalWidth={originalInfo.width}
+                originalHeight={originalInfo.height}
+                originalImageUrl={originalInfo.originalImageUrl}
+                originalFormat={originalInfo.format}
+                originalSizeBytes={originalInfo.sizeBytes}
+                soundUrl={soundUrl}
+                uploading={soundUploading}
+                loadingText="Uploading sound..."
+                saving={saving}
+                error={error}
+                onFormChange={handleChange}
+                textRooms={artwork?.textRooms}
+                onPrintOptionsChange={handlePrintOptionsChange}
+                onPrintRecommendationsChange={handlePrintRecommendationsChange}
+                onImageUpload={handleImageUpload}
+                onImageRemove={handleRemoveImage}
+                onSoundUpload={handleSoundUpload}
+                onSoundRemove={handleSoundRemove}
+                onSubmit={handleSubmit}
+                onCancel={handleClose}
+              />
+            </ReadOnlyScope>
+          </AdminDialogProvider>
         </div>
       </div>
     </div>

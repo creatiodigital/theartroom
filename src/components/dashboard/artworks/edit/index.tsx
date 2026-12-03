@@ -11,12 +11,7 @@ import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { Callout } from '@/components/admin/ui/Callout'
 import { SaveBar } from '@/components/admin/ui/SaveBar'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
-import {
-  ReadOnlyScope,
-  useGuardedEditor,
-  type DraftField,
-  type GuardedEditor,
-} from '@/components/gallerist/locks'
+import { ReadOnlyScope, useGuardedEditor, type GuardedEditor } from '@/components/gallerist/locks'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
 import {
   ARTWORK_EDIT_FORM_ID,
@@ -24,6 +19,11 @@ import {
   getInitialFormData,
   populateFormData,
 } from '@/components/shared/ArtworkEditForm'
+import {
+  artworkDraftFields,
+  richTextChanged as richTextChangedFrom,
+  withDraft,
+} from '@/components/shared/ArtworkEditForm/draft'
 import type {
   Artwork,
   ArtworkFormData,
@@ -858,14 +858,9 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     [],
   )
 
-  // The save bar's state (display only). A rich-text field counts as changed only
-  // when it differs from both the loaded text and the editor's own form of it:
-  // the editor rewrites loaded HTML on mount (an empty field becomes <p></p>).
+  // The save bar's state (display only); rich text compared as in ArtworkEditForm/draft.
   const richTextChanged = (field: 'technique' | 'description') =>
-    baseline !== null &&
-    editorForm[field] !== null &&
-    formData[field] !== baseline[field] &&
-    formData[field] !== editorForm[field]
+    richTextChangedFrom(field, formData, baseline, editorForm)
   const dirty =
     baseline !== null &&
     (pendingFile !== null ||
@@ -881,40 +876,13 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
 
   // docs/gallerists G3: one person edits at a time (read-only for everyone else, Take over for an
   // admin); what isn't saved when that changes is kept on this device.
-  const DRAFT_LABELS: Partial<Record<keyof ArtworkFormData, string>> = {
-    title: 'Title',
-    author: 'Author',
-    year: 'Year',
-    technique: 'Technique',
-    dimensions: 'Dimensions',
-    description: 'Description',
-    textContent: 'Text',
-    textContentSecond: 'Text (second language)',
-  }
   const guard = useGuardedEditor({
     recordType: 'artwork',
     recordId: artwork?.id ?? null,
     recordLabel: artwork?.title || 'this artwork',
     reload: () => void fetchArtwork(),
-    draftFields: () => {
-      if (!baseline) return []
-      const fields: DraftField[] = []
-      for (const [key, label] of Object.entries(DRAFT_LABELS)) {
-        const field = key as keyof ArtworkFormData
-        const rich = field === 'technique' || field === 'description'
-        const changed = rich ? richTextChanged(field) : formData[field] !== baseline[field]
-        const value = formData[field]
-        if (changed && typeof value === 'string' && label) {
-          fields.push({ key, label, value, html: rich })
-        }
-      }
-      return fields
-    },
-    applyDraft: (fields) =>
-      setFormData((prev) => ({
-        ...prev,
-        ...Object.fromEntries(fields.map((field) => [field.key, field.value])),
-      })),
+    draftFields: () => artworkDraftFields(formData, baseline, editorForm),
+    applyDraft: (fields) => setFormData((prev) => withDraft(prev, fields)),
   })
   guardRef.current = guard
   const lockState = guard.lock.state

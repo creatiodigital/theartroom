@@ -353,14 +353,27 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   still stay read-only until that answer, but a Save pressed then now goes to the server, which refuses
   it over someone else's lock (`saveBlocked` in `useGuardedEditor`). Exhibition settings was fine: its
   Save is off until then.
+- **The 3D editor's artwork window (Q-G12, lock-states §7, 2026-12-03):** the same `useGuardedEditor` as
+  the studio's artwork editor. It takes the artwork's lock on open, keeps it with the same heartbeat and
+  lets go on close. Someone else's lock: the banner in the window's shorter wording ("Maria López is
+  editing this artwork. You're in read-only mode here." with Take over for an admin; "Eduardo is editing
+  this artwork. You can look; editing opens again when Eduardo is done." otherwise), the whole form
+  read-only (image, details, sound), and "Read-only" in place of Cancel, with Save off. Its
+  saves carry the version and count as a new one, like the full editor's. A stale one is refused with
+  the same notice, and the window scrolls up to it (Save is at the bottom). After a takeover the
+  unsaved text is kept as the on-device draft, as in the full editor; the draft logic is now shared by
+  both (`ArtworkEditForm/draft.ts`). The window has a dialog layer of its own (`AdminDialogProvider`),
+  since the 3D editor has no admin shell, for Take over's confirm.
 - Tests: `e2e/gallerist-locks.spec.ts` (API).
 - Deviations: "Eduardo's" pronouns on the boards ("as soon as he's done", "Her editor…") are names instead
   ("as soon as Eduardo is done", "Maria's editor…"). The 3D editor shows a card instead of disabled tools
-  (Q-G10). The Who filter is by role, not by gallerist (Q-G11). The 3D editor's artwork window takes the
-  server's refusal but no lock of its own (Q-G12).
+  (Q-G10). The Who filter is by role, not by gallerist (Q-G11). The artwork window has no Image / Details
+  / Sound tabs (lock-states §7): it is one scrolling form with those sections, all of it read-only.
 - Checked 2026-12-02 on dev with the schema applied: API tests G1–G3 20/20; in the browser (desktop and
   phone) the banner, read-only, Take over, the draft panel, Start editing, Apply my draft, the 3D editor's
-  card, Active now and the badges.
+  card, Active now and the badges. 2026-12-03, the artwork window in the 3D editor (desktop): read-only
+  for the admin and for the artist, Take over, a stale save refused (nothing written), a clean save from
+  version 1 to 2.
 
 **G4 · Production stage (2026-12-02).**
 - Schema (owner OK 2026-12-02): on Artwork, the raw scan (`rawModelKey`, `rawModelFileName`,
@@ -517,7 +530,8 @@ Open points; the conservative choice is built meanwhile.
   Artists / Admins. Per gallerist instead?
 - **Q-G12 The artwork window inside the 3D editor.** It saves the artwork without a lock or a version of its
   own; a save while someone else edits that artwork is refused by the server with the "is editing" message.
-  Give it the full banner and read-only mode too?
+  Give it the full banner and read-only mode too? **Answered 2026-12-03: yes, the version check and the
+  banner in the same step. Built (G3).**
 - **Q-G13 An artist's own profile save.** `PUT /api/users/[id]` has been admin-only since before G1, so an
   artist saving their own profile in the studio is refused (unchanged here; admins and gallerists, viewing
   as the artist, can save it). Was that on purpose?

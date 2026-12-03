@@ -28,6 +28,7 @@ const holderName = (holder: LockHolder, full: boolean) => {
  * and that this is read-only; the admin's Take over; "Eduardo took over editing" after a takeover;
  * "Maria has finished. Start editing" once it's free. Nothing while the lock is yours (the person
  * editing sees nothing extra) or still loading. The review-stage lock has its own notice (G2).
+ * `compact`: the 3D editor's artwork window (lock-states §7), the shorter wording of a narrow window.
  */
 export function LockBanner({
   lock,
@@ -35,6 +36,7 @@ export function LockBanner({
   recordLabel,
   hasDraft = false,
   onViewDraft,
+  compact = false,
 }: {
   lock: EditLock
   recordType: LockRecordType
@@ -42,6 +44,7 @@ export function LockBanner({
   /** There's an on-device draft of this record ("View my draft"). */
   hasDraft?: boolean
   onViewDraft?: () => void
+  compact?: boolean
 }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -82,7 +85,7 @@ export function LockBanner({
           icon={LockSimple}
           title={
             state.canTakeOver
-              ? `${holderName(holder, true)} is editing this ${noun}`
+              ? `${holderName(holder, true)} is editing this ${noun}${compact ? '.' : ''}`
               : `${holderName(holder, false)} is editing this ${noun}.`
           }
           action={
@@ -98,9 +101,13 @@ export function LockBanner({
             ) : undefined
           }
         >
-          {state.canTakeOver
-            ? `(since ${since}, active ${activeAgo(holder.activeAt)}). You’re in read-only mode so you don’t overwrite each other.`
-            : `You can look around. Editing opens again as soon as ${holder.firstName} is done.`}
+          {compact
+            ? state.canTakeOver
+              ? 'You’re in read-only mode here.'
+              : `You can look; editing opens again when ${holder.firstName} is done.`
+            : state.canTakeOver
+              ? `(since ${since}, active ${activeAgo(holder.activeAt)}). You’re in read-only mode so you don’t overwrite each other.`
+              : `You can look around. Editing opens again as soon as ${holder.firstName} is done.`}
         </Callout>
         {confirming && (
           <TakeOverModal

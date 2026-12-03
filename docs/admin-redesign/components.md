@@ -618,9 +618,10 @@ like the real Pause switch). Logic and dialogs unchanged.
   `{ review }`. `gallerist/ExhibitionList` gained `toolbar?`. Admin menu: `showsReviewBadge` (`useReviewBadge`).
 - **G3** · `gallerist/locks`: `useEditLock({ recordType; recordId; enabled?; onRegained?; onTakenOver? })` →
   `{ state; editable; takeOver(); startEditing() }`; `useGuardedEditor({ recordType; recordId; recordLabel; enabled?;
-  reload; draftFields(); applyDraft(fields) })` → `{ lock; readOnly; notices; refused(body); saved(); draft }` (what
-  the three form editors use); `LockBanner` · `{ lock; recordType; recordLabel; hasDraft?; onViewDraft? }` (amber
-  Callout); `TakeOverModal` · `{ holder; recordType; recordLabel; busy?; onConfirm; onCancel }` (AdminConfirmModal,
+  reload; draftFields(); applyDraft(fields); compact? })` → `{ lock; readOnly; saveBlocked; notices; refused(body);
+  saved(); draft }` (what the three form editors and the 3D editor's artwork window use; `saveBlocked`: someone else's
+  lock is known, so Save stops here; `compact`: the window's shorter banner); `LockBanner` · `{ lock; recordType;
+  recordLabel; hasDraft?; onViewDraft?; compact? }` (amber Callout); `TakeOverModal` · `{ holder; recordType; recordLabel; busy?; onConfirm; onCancel }` (AdminConfirmModal,
   dark button); `EditingBadge` · `{ holder?: LockHolder }` (amber StatusPill + PencilSimpleLine) with
   `useEditingBadges(type, ids)`; `ReadOnlyScope` · `{ readOnly; children }` (a `<fieldset disabled>` with
   `display: contents` that also swallows drops, drag starts and non-link clicks); `LocalDraftPanel` · `{ draft;
@@ -630,7 +631,9 @@ like the real Pause switch). Logic and dialogs unchanged.
   studio, gallerist and admin shells). `admin/dashboard/ActiveNowPanel` (no props; `GET /api/admin/active-now`).
 - `SaveBar`: `readOnlyMessage?: string` (shows it; Save and Discard gone, Cancel stays). `ImageUploader`:
   `disabled?`. `RichTextEditor`: `editable?` (default true). `SectionsEditor`: `readOnly?`. `ArtworkEditForm`:
-  `readOnly?` (its rich text and uploader).
+  `readOnly?` (its rich text and uploader), `readOnlyNote?: string` (the 3D window's footer: "Read-only" with a lock in
+  place of Cancel). `ArtworkEditForm/draft.ts`: `artworkDraftFields`, `richTextChanged`, `withDraft` (the unsaved text
+  and the on-device draft, shared by the studio's artwork editor and the 3D window).
 - **G4** · `objects/ObjectSpaceSection` · `{ artworkId; isAdmin; model; onModelChange }`: `model` gained
   `modelUploadedByName` and `rawScan: RawScanInfo | null` (`lib/objects/rawScan`). Shown to everyone who edits the
   Object now: the raw scan's card (Needs optimization / Optimized), the artist's or gallerist's Upload 3D scan /

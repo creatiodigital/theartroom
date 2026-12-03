@@ -368,6 +368,11 @@ type ArtworkEditFormProps = {
    * ReadOnlyScope (fields, buttons, drops); this turns off what that can't reach: the rich text.
    */
   readOnly?: boolean
+  /**
+   * The overlay's footer while someone else edits (lock-states §7): this note, with a lock, takes
+   * Cancel's place (the window closes with its ×); Save stays, off. Leave out while the lock loads.
+   */
+  readOnlyNote?: string
   /** Objects (docs/objects O4): the 3D model's state, for In the 3D space (the studio page). */
   objectModel?: ObjectModelState
   /** The model changed there (asked for, uploaded): saved already, by its own routes. */
@@ -579,6 +584,7 @@ export const ArtworkEditForm = ({
   onRichTextReady,
   onVariantsDirtyChange,
   readOnly = false,
+  readOnlyNote,
   original,
   artistFirstName,
   canSendUploadLink = false,
@@ -1765,15 +1771,22 @@ export const ArtworkEditForm = ({
                 view's overlay keeps its own row. */}
             {!isPage && (
               <div className={styles.actions}>
-                <Button
-                  variant="bare"
-                  font="dashboard"
-                  className={styles.cancel}
-                  onClick={onCancel}
-                  type="button"
-                >
-                  Cancel
-                </Button>
+                {readOnlyNote !== undefined ? (
+                  <span className={styles.readOnlyNote}>
+                    <LockSimple size={14} aria-hidden />
+                    {readOnlyNote}
+                  </span>
+                ) : (
+                  <Button
+                    variant="bare"
+                    font="dashboard"
+                    className={styles.cancel}
+                    onClick={onCancel}
+                    type="button"
+                  >
+                    Cancel
+                  </Button>
+                )}
                 <Button variant="bare" font="dashboard" className={styles.save} type="submit">
                   {saving ? 'Saving…' : 'Save changes'}
                 </Button>

@@ -32,6 +32,8 @@ type Options = {
   draftFields: () => DraftField[]
   /** Put a draft's fields back into the form. */
   applyDraft: (fields: DraftField[]) => void
+  /** The 3D editor's artwork window: the lock banner's shorter wording (lock-states §7). */
+  compact?: boolean
 }
 
 export type GuardedEditor = {
@@ -67,6 +69,7 @@ export function useGuardedEditor({
   reload,
   draftFields,
   applyDraft,
+  compact = false,
 }: Options): GuardedEditor {
   const { data: session } = useSession()
   const { draft, keep, discard } = useLocalDraft(session?.user?.id, recordType, recordId)
@@ -124,6 +127,7 @@ export function useGuardedEditor({
         recordLabel={recordLabel}
         hasDraft={!!draft}
         onViewDraft={() => setViewingDraft(true)}
+        compact={compact}
       />
       {stale && (
         <StaleSaveNotice

@@ -334,6 +334,17 @@
   }
 }
 
+// docs/gallerists G3 (lock-states §7): "Read-only" in Cancel's place while someone else edits.
+.readOnlyNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: auto;
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
 // ── Print sales ─────────────────────────────────────────────────
 
 // The low-resolution notice's three lines (inside the amber Callout).
