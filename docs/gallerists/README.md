@@ -554,9 +554,9 @@ Open points; the conservative choice is built meanwhile.
   "to review" badge). Email the gallerist when you send back or approve?
 - **Q-G10 The 3D editor while read-only.** The boards disable its tools. Built: the editor isn't opened at
   all; a card says who is editing, with View 3D room (look around) and Take over for you. Safer (nothing in
-  the editor can change anything) and much less code. OK?
+  the editor can change anything) and much less code. OK? **Answered 2026-12-03: keep as built.**
 - **Q-G11 Active now's filter.** The board's select reads "All gallerists". Built: Everyone / Gallerists /
-  Artists / Admins. Per gallerist instead?
+  Artists / Admins. Per gallerist instead? **Answered 2026-12-03: keep as built.**
 - **Q-G12 The artwork window inside the 3D editor.** It saves the artwork without a lock or a version of its
   own; a save while someone else edits that artwork is refused by the server with the "is editing" message.
   Give it the full banner and read-only mode too? **Answered 2026-12-03: yes, the version check and the
@@ -567,9 +567,9 @@ Open points; the conservative choice is built meanwhile.
   an artist saves their own studio profile with a gallerist's limits.**
 - **Q-G14 A raw scan on the artwork page.** The board says "You can already use it on the artwork page".
   Built: the artwork page keeps showing the Object's photos until the optimized model is in; a raw scan is
-  never served to visitors (up to 500 MB, unchecked). Show it there?
+  never served to visitors (up to 500 MB, unchecked). Show it there? **Answered 2026-12-03: keep as built.**
 - **Q-G15 Baking an exhibition without a gallerist.** Built: unchanged, any stage (its exhibitions never
-  leave draft). Only exhibitions whose artist has a gallerist wait for In production.
+  leave draft). Only exhibitions whose artist has a gallerist wait for In production. **Answered 2026-12-03: keep as built.**
 - **Q-G16 Copy link later.** The token is kept only as a hash (the schema you approved), so "Copy link"
   works while the page that made the link is open; after a reload the panel offers Cancel link (and a
   new link). Keep the token readable so Copy always works? **Answered 2026-12-03: keep the hash (a
@@ -581,7 +581,7 @@ Open points; the conservative choice is built meanwhile.
   after 30 seconds without bytes. Built (G5).**
 - **Q-G18 A gallerist without an artist account.** Every gallerist is an account, and today's studio
   needs it to be an artist's. Built: "She isn't an artist here" makes an unpublished artist account
-  that's only hers (nothing shows on the site until it's published). OK?
+  that's only hers (nothing shows on the site until it's published). OK? **Answered 2026-12-03: keep as built.**
 - **Q-G19 Who gets an email.** Built: the gallerist who loses artists on a remove or a move, and the
   one who gets them on a move. Deactivating sends nothing. Assigning from you (Assign artists…, Add user,
   Managed by) sends nothing: she sees them marked New. Email on those too? **Answered 2026-12-03: yes,
