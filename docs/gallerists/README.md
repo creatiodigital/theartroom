@@ -406,9 +406,10 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
 - Audit: `object.raw-upload` (file, size), `object.optimized`, `object.raw-download` (in the Originals
   group, "logged like an original download").
 - Tests: `e2e/gallerist-production.spec.ts` (API).
-- **Needs a setting in Cloudflare:** the private bucket has no CORS rule, so a browser can't upload to it
-  yet (the API tests upload from Node, where CORS doesn't apply). Add the same rule as the public
-  bucket's, PUT from the site's origins, on dev and on prod.
+- **Cloudflare setting, done 2026-12-03 by the owner:** the private bucket `theartroom-private` (one for every
+  environment, each under its own prefix) has a CORS rule: PUT with `content-type` from localhost:3001,
+  staging, theartroom.gallery and www, 24 h preflight cache; no GET. Checked: those four origins pass, any
+  other is refused. Production relies on its `R2_PRIVATE_BUCKET_NAME` being `theartroom-private` too.
 - Deviations: the panel says "The Art Room optimizes large scans…" instead of "Eduardo optimizes…" (no
   names in the copy) and leaves out "You can already use it on the artwork page" (Q-G14). The board's "GLB
   up to 25 MB" reads today's limit, 30 MB.
@@ -462,9 +463,8 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
 - Audit: `original.download` (file; "From an order"), `original.upload-link` (to whom),
   `original.upload-link-cancel`; uploads stay `artwork.upload` with the file name.
 - Tests: `e2e/gallerist-originals.spec.ts` (API).
-- **Before release on an environment:** the private bucket's CORS rule (decision 7): without it every
-  new image upload there fails. The move script for the existing masters is a separate step after
-  G5, run only with the owner's OK: `scripts/move-originals-private.ts` (dry run by default; `--apply`
+- **Before release on an environment:** the private bucket's CORS rule (decision 7), done 2026-12-03 (see
+  G4). The move script for the existing masters is a separate step after G5, run only with the owner's OK: `scripts/move-originals-private.ts` (dry run by default; `--apply`
   copies each master to the private bucket, checks its size and points the artwork at it, keeping the
   public copy; `--delete-public` then deletes the public copies whose private copy matches). Not run.
 - Deviations: copy says "only The Art Room" for "only Eduardo" and the site's contact address for
