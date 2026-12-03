@@ -24,7 +24,7 @@ import { SendUploadLinkModal } from './SendUploadLinkModal'
  *    admin only (logged), "Kept private for printing. It can't be downloaded." for anyone else.
  *  - The upload link for the artist (admin, or a gallerist as the artist): Send upload link to
  *    Lucía while nothing is in; then "Upload link sent to Lucía on 30 Nov · works until 7 Dec"
- *    with Copy link (while this page holds it) and Cancel link.
+ *    with Copy link (while this page holds it; after a reload New link, Q-G16) and Cancel link.
  *  - "One upload, kept private" for anyone but the admin.
  */
 export function OriginalPanel({
@@ -57,7 +57,9 @@ export function OriginalPanel({
   const load = useCallback(async () => setLink(await fetchUploadLink(artworkId)), [artworkId])
   // Again whenever a new original comes in: a link that was used is gone. Keyed on its values,
   // not the object (the editor makes a new one each render).
-  const originalStamp = original ? `${original.uploadedAt}:${original.width}x${original.height}` : ''
+  const originalStamp = original
+    ? `${original.uploadedAt}:${original.width}x${original.height}`
+    : ''
   useEffect(() => {
     if (canSendLink) void load()
   }, [canSendLink, load, originalStamp])
@@ -126,14 +128,28 @@ export function OriginalPanel({
               {link.sentTo ? `Upload link sent to ${artistFirstName}` : 'Upload link made'}
             </strong>{' '}
             on {dayMonth(link.createdAt)} · works until {dayMonth(link.expiresAt)}
+            {/* Q-G16: only a hash of the link is stored, so after a reload it can't be shown. */}
+            {!held && (
+              <span className={styles.linkNote}>
+                We don’t keep the link itself, for safety. A new link replaces this one.
+              </span>
+            )}
           </span>
-          {held && (
+          {held ? (
             <Button
               variant="secondary"
               font="dashboard"
               disabled={disabled}
               onClick={() => void copy()}
               label={copied ? 'Copied' : 'Copy link'}
+            />
+          ) : (
+            <Button
+              variant="secondary"
+              font="dashboard"
+              disabled={disabled}
+              onClick={() => setSending(true)}
+              label="New link"
             />
           )}
           <Button
@@ -167,8 +183,8 @@ export function OriginalPanel({
       {!isAdmin && (
         <Callout tone="plain" title="One upload, kept private">
           The file you upload is the original. We make the smaller image visitors see from it, and
-          the print sizes. The original itself stays private, for printing only: nobody can
-          download it here, only The Art Room.
+          the print sizes. The original itself stays private, for printing only: nobody can download
+          it here, only The Art Room.
         </Callout>
       )}
 

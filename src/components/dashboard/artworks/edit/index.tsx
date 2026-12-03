@@ -9,7 +9,7 @@ import { AdminBreadcrumb } from '@/components/admin/ui/AdminBreadcrumb'
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { Callout } from '@/components/admin/ui/Callout'
-import { SaveBar } from '@/components/admin/ui/SaveBar'
+import { SaveBar, type SaveBarUpload } from '@/components/admin/ui/SaveBar'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { ReadOnlyScope, useGuardedEditor, type GuardedEditor } from '@/components/gallerist/locks'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
@@ -32,6 +32,7 @@ import type {
 import type { LimitedVariantDraft } from '@/lib/editions/types'
 import type { PrintRecommendations, PrintRestrictions } from '@/lib/print-providers'
 import { describeUploadFailure } from '@/lib/upload/describeUploadFailure'
+import { UploadStopped, putWithProgress } from '@/lib/upload/putWithProgress'
 
 import styles from './ArtworkEditPage.module.scss'
 
@@ -198,6 +199,16 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   const guardRef = useRef<GuardedEditor | null>(null)
   const [loadCount, setLoadCount] = useState(0)
   const [failedSave, setFailedSave] = useState<{ key: string; withFile: boolean } | null>(null)
+  // docs/gallerists Q-G17: the image on its way while Save runs (the save bar's progress row),
+  // and how to stop it (Cancel upload, or Try again, which starts it over).
+  const [upload, setUpload] = useState<{
+    stage: 'sending' | 'stalled' | 'processing'
+    fileName: string
+    loaded: number
+    total: number
+    secondsLeft: number | null
+  } | null>(null)
+  const uploadStop = useRef<AbortController | null>(null)
 
   // Cleanup preview URL when component unmounts or file changes
   useEffect(() => {
@@ -460,45 +471,83 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   )
 
   // Persist the whole form (pending image + metadata + limited variants).
-  // Returns true on success. Used by both the Save button and the per-variant
-  // "Ready to Sell" flow (which saves before it publishes). Does not navigate
-  // or manage the busy spinner — callers own that.
-  const saveArtwork = async (): Promise<boolean> => {
+  // 'saved', 'failed' (the error says why) or 'canceled' (Cancel upload: the form
+  // stays as it is, unsaved, with no error). Used by both the Save button and the
+  // per-variant "Ready to Sell" flow (which saves before it publishes). Does not
+  // navigate or manage the busy spinner — callers own that.
+  const saveArtwork = async (): Promise<'saved' | 'failed' | 'canceled'> => {
     setError('')
 
     try {
       // Step 1: If there's a pending file, upload via presigned URL
       if (pendingFile) {
-        // 1a. Get presigned URL for the original
-        const requestRes = await fetch('/api/upload/image', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'request-upload',
-            artworkId,
-            contentType: pendingFile.type,
-            fileSize: pendingFile.size,
-          }),
-        })
+        const file = pendingFile
+        let originalKey: string
+        // 1a + 1b, from the start again after Try again (Q-G17): a fresh link to storage.
+        for (;;) {
+          // 1a. Get presigned URL for the original
+          const requestRes = await fetch('/api/upload/image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'request-upload',
+              artworkId,
+              contentType: file.type,
+              fileSize: file.size,
+            }),
+          })
 
-        if (!requestRes.ok) {
-          setError(await describeUploadFailure(requestRes, 'prepare'))
-          return false
+          if (!requestRes.ok) {
+            setError(await describeUploadFailure(requestRes, 'prepare'))
+            return 'failed'
+          }
+
+          const requested: { presignedUrl: string; originalKey: string } = await requestRes.json()
+
+          // 1b. Upload original directly to R2, with its progress in the save bar
+          // (docs/gallerists Q-G17): bytes, time left, stalled after 30 s with none.
+          const stop = new AbortController()
+          uploadStop.current = stop
+          const startedAt = Date.now()
+          let shownAt = 0
+          setUpload({
+            stage: 'sending',
+            fileName: file.name,
+            loaded: 0,
+            total: file.size,
+            secondsLeft: null,
+          })
+          try {
+            const uploadRes = await putWithProgress(requested.presignedUrl, file, {
+              contentType: file.type,
+              signal: stop.signal,
+              onProgress: (loaded, total) => {
+                const now = Date.now()
+                if (now - shownAt < 500 && loaded < total) return
+                shownAt = now
+                const elapsed = now - startedAt
+                const secondsLeft =
+                  loaded > 0 && elapsed > 2000 ? (total - loaded) / (loaded / elapsed) / 1000 : null
+                setUpload((prev) => prev && { ...prev, loaded, total, secondsLeft })
+              },
+              onStall: (stalled) =>
+                setUpload((prev) => prev && { ...prev, stage: stalled ? 'stalled' : 'sending' }),
+            })
+            if (!uploadRes.ok) {
+              setError(await describeUploadFailure(uploadRes, 'storage'))
+              return 'failed'
+            }
+            originalKey = requested.originalKey
+            break
+          } catch (stopped) {
+            if (!(stopped instanceof UploadStopped)) throw stopped
+            if (stopped.reason === 'retry') continue
+            return 'canceled'
+          } finally {
+            uploadStop.current = null
+          }
         }
-
-        const { presignedUrl, originalKey } = await requestRes.json()
-
-        // 1b. Upload original directly to R2
-        const uploadRes = await fetch(presignedUrl, {
-          method: 'PUT',
-          body: pendingFile,
-          headers: { 'Content-Type': pendingFile.type },
-        })
-
-        if (!uploadRes.ok) {
-          setError(await describeUploadFailure(uploadRes, 'storage'))
-          return false
-        }
+        setUpload((prev) => prev && { ...prev, stage: 'processing' })
 
         // 1c. Finalize — server rebuilds the public URL from the key it
         // already issued in step 1a, then generates the web-optimized
@@ -511,7 +560,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
             type: 'complete',
             artworkId,
             originalKey,
-            fileName: pendingFile.name,
+            fileName: file.name,
           }),
         })
 
@@ -520,8 +569,9 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
         // and replaced every useful detail with "Something went wrong".
         if (!completeRes.ok) {
           setError(await describeUploadFailure(completeRes, 'process'))
-          return false
+          return 'failed'
         }
+        setUpload(null)
 
         const result = await completeRes.json()
 
@@ -552,7 +602,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
         if (!deleteResponse.ok) {
           const data = await deleteResponse.json()
           setError(data.error || 'Failed to remove image')
-          return false
+          return 'failed'
         }
         // The master went with it (docs/gallerists G5): no Original received card.
         setOriginalInfo((prev) => ({
@@ -599,14 +649,16 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
         const data = await response.json()
         // G3: someone else's lock or a newer version; the notices at the top say it.
         if (!guardRef.current?.refused(data)) setError(data.error || 'Failed to update artwork')
-        return false
+        return 'failed'
       }
 
       guardRef.current?.saved()
-      return true
+      return 'saved'
     } catch {
       setError('Something went wrong')
-      return false
+      return 'failed'
+    } finally {
+      setUpload(null)
     }
   }
 
@@ -615,12 +667,12 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     if (guardRef.current?.saveBlocked) return
     setSaving(true)
     const sent = { key: comparableKey(formData), withFile: pendingFile !== null }
-    const ok = await saveArtwork()
-    if (ok) {
+    const outcome = await saveArtwork()
+    if (outcome === 'saved') {
       router.push(backLink)
     } else {
       setSaving(false)
-      setFailedSave(sent)
+      if (outcome === 'failed') setFailedSave(sent)
     }
   }
 
@@ -643,11 +695,11 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     setError('')
 
     const sent = { key: comparableKey(formData), withFile: pendingFile !== null }
-    const saved = await saveArtwork()
-    if (!saved) {
+    const outcome = await saveArtwork()
+    if (outcome !== 'saved') {
       setPublishing(false)
       setReadyVariantIndex(null)
-      setFailedSave(sent)
+      if (outcome === 'failed') setFailedSave(sent)
       return
     }
     setFailedSave(null)
@@ -893,6 +945,29 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
         ? 'Read-only until you start editing'
         : undefined
 
+  // Q-G17: the save bar's progress row while the image travels (originals-states §3).
+  const saveBarUpload: SaveBarUpload | undefined =
+    upload === null
+      ? undefined
+      : upload.stage === 'processing'
+        ? { stage: 'processing' }
+        : upload.stage === 'stalled'
+          ? {
+              stage: 'stalled',
+              loaded: upload.loaded,
+              total: upload.total,
+              onCancel: () => uploadStop.current?.abort('cancel'),
+              onRetry: () => uploadStop.current?.abort('retry'),
+            }
+          : {
+              stage: 'sending',
+              fileName: upload.fileName,
+              loaded: upload.loaded,
+              total: upload.total,
+              secondsLeft: upload.secondsLeft,
+              onCancel: () => uploadStop.current?.abort('cancel'),
+            }
+
   // With unsaved changes, reloading, closing the tab or typing a URL asks the
   // browser's own "Leave site?" (as the page editor, Q81). In-app links (the
   // menu, the breadcrumb, Cancel) are not caught.
@@ -1074,6 +1149,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
               : undefined
           }
           saving={saving}
+          upload={saveBarUpload}
           onCancel={() => router.push(backLink)}
         />
       )}

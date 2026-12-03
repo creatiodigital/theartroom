@@ -439,7 +439,20 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   Lucía upload it herself…" and **Send upload link to Lucía** while no master is in; the modal (Send
   to, message, Or copy the link; "Works once, for one file, until 7 Dec. Sending a new link cancels
   this one."); then "Upload link sent to Lucía on 30 Nov · works until 7 Dec" with Copy link and
-  Cancel link. Emailed (`lib/emails/originalUploadLink.ts`) when an address is given.
+  Cancel link. Emailed (`lib/emails/originalUploadLink.ts`) when an address is given. Later, or after a
+  reload (Q-G16, originals-states §5): only the link's hash is kept, so the panel says "We don't keep the
+  link itself, for safety. A new link replaces this one." with **New link** (the same dialog; the new
+  link cancels the old one at once) and Cancel link.
+- **Upload progress in the artwork editor** (Q-G17, originals-states §3, 2026-12-03): the image still
+  goes when you press Save; while it travels the save bar shows "Uploading tide-table-2-master.tif · 112
+  of 182 MB", a bar, "About 1 minute left. Keep this tab open." and Cancel upload. No bytes for 30
+  seconds: amber, "Upload isn't moving · 0 of 182 MB", "No progress for 30 seconds. Check your
+  connection, then try again. Nothing is saved yet.", Cancel upload and Try again (a fresh upload
+  address, the file from the start). Then "Making the visitors' image and print sizes…" (no bar), then
+  "All changes saved". Cancel upload leaves the form as it was, unsaved. Closing the tab meanwhile asks
+  "Leave page?" (the pending image is an unsaved change until it's in). The file goes through
+  `lib/upload/putWithProgress` (XMLHttpRequest: fetch can't report an upload's progress). The 3D
+  editor's artwork window uploads as before.
 - **The page it opens** (`/original-upload/[token]`, no login, not indexed): the artwork, the
   message, one file straight to private storage with progress ("112 of 182 MB"), "Thank you, we have
   it", and "This upload link doesn't work anymore" once used, canceled or expired. The link is taken
@@ -455,11 +468,13 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   copies each master to the private bucket, checks its size and points the artwork at it, keeping the
   public copy; `--delete-public` then deletes the public copies whose private copy matches). Not run.
 - Deviations: copy says "only The Art Room" for "only Eduardo" and the site's contact address for
-  "hello@theartroom.gallery" (no names or addresses in the code). Copy link after a reload (Q-G16) and
-  the editor's upload progress (Q-G17) are not built.
+  "hello@theartroom.gallery" (no names or addresses in the code).
 - Checked 2026-12-02 on dev with the schema applied: API tests 5/5; in the browser the Original received
   card (gallerist and admin), the upload-link offer and the artist's upload page (desktop, phone, used).
   Fixed then: the editor's read didn't carry the master's size, so the card left the MB out.
+  2026-12-03, in the browser (desktop and phone): the save bar while the image uploads, stalled after 30
+  seconds, Try again (a new upload), Cancel upload, the processing line; the link panel after a reload
+  with New link.
 
 **G6 · Gallerist management & reassignment (2026-12-02).**
 - Schema (owner OK 2026-12-02): `User.galleristStatusAt` (when the gallerist status last changed:
@@ -542,10 +557,13 @@ Open points; the conservative choice is built meanwhile.
   leave draft). Only exhibitions whose artist has a gallerist wait for In production.
 - **Q-G16 Copy link later.** The token is kept only as a hash (the schema you approved), so "Copy link"
   works while the page that made the link is open; after a reload the panel offers Cancel link (and a
-  new link). Keep the token readable so Copy always works?
+  new link). Keep the token readable so Copy always works? **Answered 2026-12-03: keep the hash (a
+  readable link in a backup or a dump would let anyone replace the image within its 7 days). After a
+  reload the panel says why and offers New link. Built (G5).**
 - **Q-G17 Upload progress in the editor.** The editor uploads the image when you press Save, with the
   save bar's "Saving…" as before; the board's "112 of 182 MB · Keep this tab open" is built on the
-  artist's upload page only. Add it to the editor too?
+  artist's upload page only. Add it to the editor too? **Answered 2026-12-03: yes, with a stalled state
+  after 30 seconds without bytes. Built (G5).**
 - **Q-G18 A gallerist without an artist account.** Every gallerist is an account, and today's studio
   needs it to be an artist's. Built: "She isn't an artist here" makes an unpublished artist account
   that's only hers (nothing shows on the site until it's published). OK?

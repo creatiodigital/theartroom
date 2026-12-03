@@ -90,6 +90,14 @@
   border-radius: var(--radius-md);
 }
 
+// Q-G16: after a reload the link itself is gone (only its hash is stored); "New link" replaces it.
+.linkNote {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
 .linkText,
 .offer > span {
   flex: 1 1 calc(var(--space-40) + var(--space-16));

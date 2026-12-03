@@ -650,6 +650,11 @@ like the real Pause switch). Logic and dialogs unchanged.
   `/original-upload/[token]` page; square corners). Helpers in `originals/originalsApi.ts`; pure facts in
   `lib/originals/originalInfo.ts`. `ArtworkEditForm` gained `original?`, `artistFirstName?`, `canSendUploadLink?`.
   `AdminOrderDetail` gained `original` (`assetUrl` now only for a work with no master).
+- `SaveBar`: `upload?: SaveBarUpload` (Q-G17): `{ stage: 'sending'; fileName; loaded; total; secondsLeft: number |
+  null; onCancel }` | `{ stage: 'stalled'; loaded; total; onCancel; onRetry }` (amber) | `{ stage: 'processing' }`.
+  While a file travels the bar is the progress row with Cancel upload (Discard and Cancel gone). `lib/upload/
+  putWithProgress(url, file, { contentType; signal?; onProgress?; stallMs?; onStall? })` → `Promise<Response>`
+  (XMLHttpRequest PUT; `UploadStopped` with the abort reason; `UPLOAD_STALL_MS` 30 s).
 - **G6** · `admin/gallerists/AdminGallerists` · `{ rows; onlineCount }` (`/admin/gallerists`),
   `admin/gallerists/AdminGalleristDetail` · `{ detail; others }` (`/admin/gallerists/[id]`); dialogs
   `ReassignModal` · `{ artists; from; to?; targets?; onDone; onClose }` (remove / move / Managed by, dark button),
