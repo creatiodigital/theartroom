@@ -422,6 +422,9 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   up to 25 MB" reads today's limit, 30 MB.
 - Checked 2026-12-02 on dev with the schema applied: API tests 5/5; in the browser the Object editor (as
   the gallerist and as the admin), the production checklist and the gallerist's production steps.
+  2026-12-03, with real storage: a .glb scan picked in the Object editor (the gallerist as her artist)
+  went from the browser at localhost:3001 to `theartroom-private` (the CORS rule let it through), same
+  size in the bucket, 1 triangle read by the server, Needs optimization shown; removed afterwards.
 
 **G5 · High-resolution originals, one upload (2026-12-02, decision 7).**
 - Schema (owner OK 2026-12-02): on Artwork, `originalKey` (the master in the private bucket),
@@ -481,7 +484,11 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   Fixed then: the editor's read didn't carry the master's size, so the card left the MB out.
   2026-12-03, in the browser (desktop and phone): the save bar while the image uploads, stalled after 30
   seconds, Try again (a new upload), Cancel upload, the processing line; the link panel after a reload
-  with New link.
+  with New link. Later that day, with real storage (nothing simulated): from the browser at
+  localhost:3001 to `theartroom-private`, a 12 MB master through the artwork editor's Save (the
+  gallerist as her artist) and one through the upload link page, signed out. Each arrived whole (the
+  same size in the bucket), and the web image and pixel size were made from it. All removed afterwards
+  (masters, web images, records, audit rows).
 
 **G6 · Gallerist management & reassignment (2026-12-02).**
 - Schema (owner OK 2026-12-02): `User.galleristStatusAt` (when the gallerist status last changed:
