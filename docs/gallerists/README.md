@@ -272,6 +272,13 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
 - Studio: the impersonation card says "You're signed in as Maria (gallerist). Changes save to Lucía's
   account." and Stop returns her to `/gallerist`; no Sales item and no artwork Delete for a gallerist;
   the studio message email names "their gallerist" instead of "an admin".
+- **An artist's own profile (Q-G13, 2026-12-03):** `artist.update` now includes an artist, for their own
+  account only, with a gallerist's limits (`PROFILE_TEXT_FIELDS`, formerly `GALLERIST_PROFILE_FIELDS`):
+  first and last name, handle and biography. A change to email, publishing, featuring or role is refused
+  ("Only The Art Room can change this. Write to us if it needs changing."); another artist's profile is
+  refused. Photo and signature were already theirs. Before, every artist's own profile save in the studio
+  was refused (admin-only since before G1), so this changes the live site for every artist. Checked on
+  dev: the API by field, and the studio form's Save as an artist.
 - Tests: `e2e/gallerist-permissions.spec.ts` (API only, throwaway fixtures).
 - Deviations: copy says "The Art Room" where the boards say "Eduardo" (no hardcoded names); "New · from
   …" uses the assigning admin's first name from the DB. No city line on artist cards (no such field).
@@ -549,7 +556,8 @@ Open points; the conservative choice is built meanwhile.
   banner in the same step. Built (G3).**
 - **Q-G13 An artist's own profile save.** `PUT /api/users/[id]` has been admin-only since before G1, so an
   artist saving their own profile in the studio is refused (unchanged here; admins and gallerists, viewing
-  as the artist, can save it). Was that on purpose?
+  as the artist, can save it). Was that on purpose? **Answered 2026-12-03: no, fix it. Built (G1 note):
+  an artist saves their own studio profile with a gallerist's limits.**
 - **Q-G14 A raw scan on the artwork page.** The board says "You can already use it on the artwork page".
   Built: the artwork page keeps showing the Object's photos until the optimized model is in; a raw scan is
   never served to visitors (up to 500 MB, unchecked). Show it there?

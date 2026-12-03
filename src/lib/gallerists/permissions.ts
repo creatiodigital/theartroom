@@ -37,8 +37,11 @@ export function roleOf(user: RoleSource): Role {
 export const PERMISSIONS = {
   /** Gallerist: the artist is created with `managedById = her`. */
   'artist.create': ['admin', 'gallerist'],
-  /** Profile text only for a gallerist (name, last name, handler, biography); see GALLERIST_PROFILE_FIELDS. */
-  'artist.update': ['admin', 'gallerist'],
+  /**
+   * A gallerist: her artists' profiles; an artist: their own (Q-G13). Both profile text only (name,
+   * last name, handler, biography); see PROFILE_TEXT_FIELDS. Everything else: the admin.
+   */
+  'artist.update': ['admin', 'gallerist', 'artist'],
   /** Never a gallerist, not even an artist she added (decision 2). */
   'artist.delete': ['admin'],
   /** Not a gallerist: her menu has no Delete (decision 6), and the API refuses it. */
@@ -77,8 +80,11 @@ export function can(role: Role, permission: Permission): boolean {
   return (PERMISSIONS[permission] as readonly Role[]).includes(role)
 }
 
-/** The profile fields a gallerist may change for one of her artists. Email, role, publishing: admin. */
-export const GALLERIST_PROFILE_FIELDS = ['name', 'lastName', 'handler', 'biography'] as const
+/**
+ * The profile fields a gallerist may change for one of her artists, and an artist for themselves
+ * (Q-G13). Email, role, publishing and featuring: the admin only.
+ */
+export const PROFILE_TEXT_FIELDS = ['name', 'lastName', 'handler', 'biography'] as const
 
 /** Who is acting: the real person, and the account they view as, if any. */
 export type ActorLike = {

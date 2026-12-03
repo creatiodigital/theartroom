@@ -13,7 +13,7 @@ import {
   staleError,
   takeEditVersion,
 } from '@/lib/gallerists/editLocks'
-import { GALLERIST_PROFILE_FIELDS, can, canWorkOnArtist } from '@/lib/gallerists/permissions'
+import { PROFILE_TEXT_FIELDS, can, canWorkOnArtist } from '@/lib/gallerists/permissions'
 import prisma from '@/lib/prisma'
 import { deleteFromR2 } from '@/lib/r2'
 import { recordSlugChange } from '@/lib/seo/slugRedirects'
@@ -90,8 +90,9 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
 /* ------------------------ PUT ------------------------ */
 export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    // Admins, and since docs/gallerists G1 a gallerist for herself and her artists: profile text
-    // only (GALLERIST_PROFILE_FIELDS). Email, role, publishing and featuring stay the admin's.
+    // Admins; since docs/gallerists G1 a gallerist for herself and her artists, and since Q-G13 an
+    // artist for themselves: those two profile text only (PROFILE_TEXT_FIELDS). Email, role,
+    // publishing and featuring stay the admin's.
     const { actor, session, error: authError } = await requirePermission('artist.update')
     if (authError) return authError
 
@@ -106,18 +107,22 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    if (actor.role === 'gallerist') {
-      const allowed: readonly string[] = GALLERIST_PROFILE_FIELDS
-      if (!canWorkOnArtist(actor, targetUser) || targetUser.userType !== 'artist') {
+    if (actor.role === 'gallerist' || actor.role === 'artist') {
+      const allowed: readonly string[] = PROFILE_TEXT_FIELDS
+      const theirs =
+        actor.role === 'gallerist' ? canWorkOnArtist(actor, targetUser) : targetUser.id === actor.id
+      if (!theirs || targetUser.userType !== 'artist') {
         return NextResponse.json({ error: 'Forbidden - Cannot modify this user' }, { status: 403 })
       }
-      // The profile form sends every field: only a change to one she may not touch is refused
+      // The profile form sends every field: only a change to one they may not touch is refused
       // (an unchanged email rides along).
       const current = targetUser as unknown as Record<string, unknown>
       const sameAsNow = (key: string, value: unknown) =>
         (value ?? '') === (current[key] ?? '') || value === current[key]
       if (
-        Object.entries(body).some(([key, value]) => !allowed.includes(key) && !sameAsNow(key, value))
+        Object.entries(body).some(
+          ([key, value]) => !allowed.includes(key) && !sameAsNow(key, value),
+        )
       ) {
         return NextResponse.json(
           { error: 'Only The Art Room can change this. Write to us if it needs changing.' },
@@ -209,19 +214,19 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         where: expectedVersion !== null ? { id, editVersion: expectedVersion } : { id },
         data,
         select: {
-        id: true,
-        name: true,
-        lastName: true,
-        email: true,
-        handler: true,
-        biography: true,
-        userType: true,
-        isFeatured: true,
-        published: true,
-        profileImageUrl: true,
-        signatureUrl: true,
-        editVersion: true,
-      },
+          id: true,
+          name: true,
+          lastName: true,
+          email: true,
+          handler: true,
+          biography: true,
+          userType: true,
+          isFeatured: true,
+          published: true,
+          profileImageUrl: true,
+          signatureUrl: true,
+          editVersion: true,
+        },
       })
     } catch (error) {
       if (expectedVersion !== null && isRecordNotFound(error)) return staleError()
