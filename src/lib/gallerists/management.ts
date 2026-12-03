@@ -68,9 +68,11 @@ async function releaseLocksOn(holderId: string, artistIds: string[]) {
 
 /**
  * Who manages these artists: a gallerist (active or invited) or `null` = The Art Room. One artist
- * or many (Assign artists…, Move to, Remove from Maria, Managed by). Artists already there are left
- * alone. Each change is logged ("Reassigned", from → to); the gallerist who loses artists gets an
- * email, and so does the one they move to from another gallerist. Artists aren't notified.
+ * or many (Assign artists…, Move to, Remove from Maria, Managed by, Add user's Managed by). Artists
+ * already there are left alone. Each change is logged ("Reassigned", from → to); the gallerist who
+ * loses artists gets an email, and so does the one who gets them, whether they come from The Art
+ * Room or from another gallerist (Q-G19: "Eduardo assigned you 2 artists: …"). Artists aren't
+ * notified. Deactivating a gallerist doesn't come through here and sends nothing.
  */
 export async function setManagedBy({
   actor,
@@ -110,7 +112,8 @@ export async function setManagedBy({
       })
     : null
   if (galleristId && !target) return fail(400, 'That gallerist can’t take artists.')
-  if (target && ids.includes(target.id)) return fail(400, 'A gallerist can’t manage their own account.')
+  if (target && ids.includes(target.id))
+    return fail(400, 'A gallerist can’t manage their own account.')
 
   const changed = artists.filter((a) => a.managedById !== (target?.id ?? null))
   if (changed.length === 0) return { ok: true, changed: 0 }
@@ -122,7 +125,10 @@ export async function setManagedBy({
   })
 
   // Per previous gallerist: her locks on them go, then one email for all she lost.
-  const losers = new Map<string, { person: NonNullable<(typeof changed)[number]['managedBy']>; names: string[] }>()
+  const losers = new Map<
+    string,
+    { person: NonNullable<(typeof changed)[number]['managedBy']>; names: string[] }
+  >()
   for (const artist of changed) {
     if (!artist.managedBy) continue
     const entry = losers.get(artist.managedBy.id) ?? { person: artist.managedBy, names: [] }
@@ -138,11 +144,15 @@ export async function setManagedBy({
       sendArtistsChangedEmail(to, { name: person.name, artistNames: names, change: 'removed' }),
     )
   }
-  // The gallerist they move to, when they come from another gallerist (Move to).
-  const fromGallerists = changed.filter((a) => a.managedBy).map(fullName)
-  if (target && fromGallerists.length > 0) {
+  // The gallerist who gets them, from The Art Room or from another gallerist (Q-G19).
+  if (target) {
     await notify(target.email, (to) =>
-      sendArtistsChangedEmail(to, { name: target.name, artistNames: fromGallerists, change: 'added' }),
+      sendArtistsChangedEmail(to, {
+        name: target.name,
+        artistNames: changed.map(fullName),
+        change: 'added',
+        by: actor.name,
+      }),
     )
   }
 
@@ -239,7 +249,10 @@ export async function reactivateGallerist({
 }
 
 /** A fresh set-password link on the account, and the invite email with it. */
-async function sendInvite(user: { id: string; name: string; email: string | null }, origin: string) {
+async function sendInvite(
+  user: { id: string; name: string; email: string | null },
+  origin: string,
+) {
   const token = randomBytes(32).toString('hex')
   await prisma.user.update({
     where: { id: user.id },
@@ -269,7 +282,8 @@ async function freeHandler(name: string, lastName: string): Promise<string> {
       .replace(/--+/g, '-') || 'gallerist'
   for (let n = 0; n < 50; n++) {
     const handler = n === 0 ? base : `${base}-${n + 1}`
-    if (!(await prisma.user.findUnique({ where: { handler }, select: { id: true } }))) return handler
+    if (!(await prisma.user.findUnique({ where: { handler }, select: { id: true } })))
+      return handler
   }
   return `${base}-${randomBytes(3).toString('hex')}`
 }

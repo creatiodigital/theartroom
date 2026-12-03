@@ -495,6 +495,13 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   re-checked on every request, G1), her editing locks on their records are released (G3; unsaved work
   stays on her device), exhibitions keep their stage. The gallerist who loses them gets an email; on
   a move the one who gets them too. Artists aren't notified.
+- **Assigning (Q-G19, 2026-12-03):** the gallerist who gets artists is emailed whenever the admin gives
+  them to her, from The Art Room (Assign artists…, Add user with Managed by, the Managed by picker) or
+  from another gallerist (Move to): "Eduardo assigned you 2 artists: Lucía Ferrer, Tomás Rivera. You'll
+  find them on your dashboard, marked New." The admin's first name comes from the session (The Art
+  Room if there is none); the move email reads the same now. Deactivating still sends nothing (it
+  doesn't go through `setManagedBy`). Checked: the email rendered for one and two artists, without a
+  name, and with markup in the names (escaped).
 - **Deactivate** (type the name): role gone on her next request, every open session ends
   (`sessionsRevokedAt`), all her locks released, her artists back to The Art Room (each logged as
   Reassigned), exhibitions untouched, nothing deleted; her own account stays an artist's, so she can
@@ -577,7 +584,8 @@ Open points; the conservative choice is built meanwhile.
   that's only hers (nothing shows on the site until it's published). OK?
 - **Q-G19 Who gets an email.** Built: the gallerist who loses artists on a remove or a move, and the
   one who gets them on a move. Deactivating sends nothing. Assigning from you (Assign artists…, Add user,
-  Managed by) sends nothing: she sees them marked New. Email on those too?
+  Managed by) sends nothing: she sees them marked New. Email on those too? **Answered 2026-12-03: yes,
+  reusing the move email ("Eduardo assigned you 2 artists: …"); none on deactivation. Built (G6 note).**
 - **Q-G7 Originals' address for artists.** Built: no artwork reply carries an original's URL to anyone but
   an admin (artists included; nothing in the studio used it). Since G5, new masters are in the private
   bucket; the ones from before stay on the public bucket until the move script.

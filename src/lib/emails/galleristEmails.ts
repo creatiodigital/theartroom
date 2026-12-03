@@ -75,16 +75,21 @@ export const sendGalleristInviteEmail = (
 
 /**
  * docs/gallerists G6 (admin-gallerist-dialogs §3, §6): "Maria gets a short email" when artists are
- * removed from her or moved to another gallerist; the gallerist they move to gets one too. The
- * artists themselves aren't notified (decision 6). Pure renderer.
+ * removed from her or moved to another gallerist; the gallerist who gets artists gets one too, also
+ * when the admin assigns them from The Art Room (Q-G19). The artists themselves aren't notified
+ * (decision 6). Pure renderer.
  */
 export function renderArtistsChangedEmail(args: {
   name: string
   artistNames: string[]
   change: 'removed' | 'added'
+  /** 'added': the first name of the admin who assigned them ("Eduardo assigned you 2 artists: …"). */
+  by?: string
 }): { subject: string; html: string } {
   const names = escapeHtml(nameList(args.artistNames))
   const several = args.artistNames.length > 1
+  const count = args.artistNames.length
+  const assignedBy = escapeHtml(args.by?.trim() || 'The Art Room')
   const body =
     args.change === 'removed'
       ? emailHeading(several ? 'Artists moved from your list' : 'An artist moved from your list') +
@@ -96,7 +101,7 @@ export function renderArtistsChangedEmail(args: {
       : emailHeading(several ? 'New artists for you' : 'A new artist for you') +
         emailParagraph(`Hi ${escapeHtml(args.name)},`) +
         emailParagraph(
-          `${names} ${several ? 'are' : 'is'} now among your artists at The Art Room. You’ll find them on your dashboard, marked New.`,
+          `${assignedBy} assigned you ${several ? `${count} artists` : 'an artist'}: ${escapeHtml(args.artistNames.join(', '))}. You’ll find them on your dashboard, marked New.`,
         )
   const subject =
     args.change === 'removed'
