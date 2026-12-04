@@ -303,3 +303,37 @@ says otherwise. Add a "Built" note per step below; open points go in
   not in theirs; the page: only their own artworks, no buyer, sale price or artist earnings in the HTML, refused to a
   non-gallerist; months, To be paid, refund line and CSV). Run at GC6. Checked in the browser: desktop, phone and
   Home, with a paid month, an open month and a refund after payment.
+
+**GC4 · Payouts › Gallerists (2026-12-04, `feat/gallerist-cut`).**
+- **Payouts** has the **Artists / Gallerists** switch (`PayoutsSwitch`; Gallerists is `?view=gallerists`, loaded
+  on the server for an admin with `gallerist.cuts`, otherwise not found). Artists is the page as it was; both views
+  share the new sub "Every payout released to an artist or a gallerist, …".
+- **Statements** (`loadStatements`, `src/lib/galleristCut/statements.ts`) come from the same ledger as the
+  gallerist's Sales page (GC5), so the two never disagree: one per gallerist, closed month (a month closes on the
+  1st) and currency; Prints (cut rows), Cuts (cuts minus refunds taken back), status **To pay** / **Paid {day}** with
+  "SEPA · ref …". Two states the board doesn't draw: **Nothing to pay** (a month of 0 % cuts, €0.00) and **Refunds
+  above cuts** · "Not payable yet" (a negative month, Q-GC4): neither has Mark paid.
+- **The view:** amber callout "{n} {Month} statements are ready to pay: Maria López €104.70, …" (the month named
+  only when they're all one month), Year (+ All years), Gallerist, All / To pay (n) / Paid, "n statements", rows
+  Month · Gallerist (initials, name, email) · Prints · Cuts · Status · **Statement** · **Mark paid…**, Total in
+  {year} (per currency), Export CSV (Month, Gallerist, Email, Prints, Cuts, Currency, Status, Paid on, Method,
+  Reference, Invoice number). Empty: "No gallerist statements yet."
+- **Statement** is a dialog, not a page or PDF: the month's lines with the gallerist's columns (Delivered, Artwork,
+  Artist, Edition, Cut, Earned; a refund taken back in red), the total, how and when it was paid and who recorded
+  it, and **Download CSV** (the gallerist's CSV columns).
+- **Mark paid…** (dialog as drawn; "their commission", never "her"): Amount to pay, Method (SEPA transfer, Wise,
+  PayPal, Other), Paid on (a native date field: `Input` now allows `type="date"`; today by default), Reference and
+  the gallerist's invoice number (optional, 100 characters), the VAT line and the email line; checked on submit
+  only. `POST /api/admin/gallerist-statements` (`markStatementPaid`, admin only, `gallerist.cuts`): refuses a month
+  not over, a statement that changed since the dialog opened (the amount the admin saw), a total of €0.00 or less,
+  and a second record (unique month and lines); writes the statement with exactly its lines (`cut`, and `refund`
+  with the negative amount), the day at noon UTC, who recorded it; one audit line (**Marked a statement paid**,
+  Gallerist cuts: "February 2024 statement · €22.00 · SEPA transfer · Ref … · Invoice …"); one email to the
+  gallerist ("We paid your November statement: €104.70.", a link to their Sales page; skipped in e2e). Moves no
+  money. The success bar says whether the email went out.
+- Then the order page reads "· paid 4 Dec" (GC3) and the gallerist's month reads "Paid 4 Dec" (GC5), from the same
+  statement lines.
+- Tests: `e2e/gallerist-cut-statements.spec.ts` (a gallerist, and the admin viewing as one, can't open the view or
+  mark paid; each refusal; the record, its lines and audit; once only; a refund after payment on the next statement;
+  refunds above cuts not payable; the dialog's checks). Run at GC6. Checked in the browser: the view, the Statement
+  dialog, Mark paid with a wrong day, a real Mark paid, the Artists view with the switch.

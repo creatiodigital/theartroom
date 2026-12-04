@@ -23,6 +23,7 @@ import { formatEuro } from '@/lib/print-providers/format'
 
 import { listArtistPayouts, type AdminPayoutRow } from '@/app/admin/orders/actions'
 
+import { PAYOUTS_SUB, PayoutsSwitch } from './PayoutsSwitch'
 import styles from './Payouts.module.scss'
 
 const formatDate = (iso: string) =>
@@ -164,7 +165,7 @@ export const AdminPayouts = () => {
       <AdminPageHeader
         eyebrow="Sales"
         title="Payouts"
-        description="Every payout released to an artist, for tax records and accounting. Newest first."
+        description={PAYOUTS_SUB}
         actions={
           <Button
             variant="bare"
@@ -178,6 +179,10 @@ export const AdminPayouts = () => {
           </Button>
         }
       />
+
+      <div>
+        <PayoutsSwitch value="artists" />
+      </div>
 
       {waiting > 0 && (
         <Callout

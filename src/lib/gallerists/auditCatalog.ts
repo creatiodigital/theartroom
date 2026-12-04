@@ -34,6 +34,8 @@ export const AUDIT_ACTIONS = {
 
   // docs/gallerist-cut: an artist's cut of the gallery commission (from → to, the gallerist).
   'artist.cut': { label: 'Changed the cut', group: 'cuts' },
+  // GC4: a gallerist's monthly statement recorded as paid (month, amount, method, reference).
+  'gallerist.statement-paid': { label: 'Marked a statement paid', group: 'cuts' },
 
   'artist.create': { label: 'Created', group: 'edits' },
   'artist.update': { label: 'Updated', group: 'edits' },

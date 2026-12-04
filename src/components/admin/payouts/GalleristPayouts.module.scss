@@ -1,0 +1,95 @@
+@use '@/styles/mixins' as *;
+
+// Payouts › Gallerists (docs/gallerist-cut/designs/admin-gallerist-payouts.dc.html). The table,
+// filters, Export button and amounts are Payouts.module.scss's; this file adds the gallerist cell,
+// the row's buttons, and the Statement and Mark paid dialogs' pieces.
+
+.month {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+  white-space: nowrap;
+}
+
+.gallerist {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+// The row's primary button at the Export button's height: 44px under 900px, 36px above.
+.actions .markPaid {
+  min-height: 44px;
+  white-space: nowrap;
+
+  @include media-up(tablet) {
+    min-height: 36px;
+  }
+}
+
+.negative {
+  color: var(--color-red-70);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// ── Statement dialog ──
+
+.statement {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.statementSub {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+@include media-up(tablet) {
+  .lines {
+    min-width: 640px;
+  }
+}
+
+// ── Mark paid ──
+
+.amountBox {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-paper);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+
+  strong {
+    font-size: var(--text-md);
+    color: var(--color-black);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.help {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}

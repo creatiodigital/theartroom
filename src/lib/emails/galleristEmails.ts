@@ -124,3 +124,44 @@ export const sendArtistsChangedEmail = (
   const { subject, html } = renderArtistsChangedEmail(args)
   return send(to, subject, html)
 }
+
+/**
+ * docs/gallerist-cut GC4, Mark paid (decision 16): the one email a gallerist gets about their cuts,
+ * when the admin records a month's statement paid. "We paid your November statement: €104.70."
+ * Pure renderer.
+ */
+export function renderStatementPaidEmail(args: {
+  name: string
+  /** "November" */
+  month: string
+  /** "€104.70" */
+  amount: string
+  /** Their Sales page; null leaves the button out. */
+  salesUrl: string | null
+}): { subject: string; html: string } {
+  const month = escapeHtml(args.month)
+  const body =
+    emailHeading(`We paid your ${month} statement`) +
+    emailParagraph(`Hi ${escapeHtml(args.name)},`) +
+    emailParagraph(
+      `We paid your ${month} statement: <strong>${escapeHtml(args.amount)}</strong>.`,
+    ) +
+    emailParagraph(
+      `It’s your cut of the gallery commission on the prints of your artists whose orders were Done in ${month}. Every sale is on your Sales page.`,
+    ) +
+    (args.salesUrl ? emailButton('See your sales', escapeHtml(args.salesUrl)) : '') +
+    muted('Questions? Just reply to this email.')
+  const subject = `We paid your ${args.month} statement: ${args.amount}`
+  return {
+    subject,
+    html: renderEmailLayout({ preheader: subject, bodyHtml: body }),
+  }
+}
+
+export const sendStatementPaidEmail = (
+  to: string,
+  args: Parameters<typeof renderStatementPaidEmail>[0],
+) => {
+  const { subject, html } = renderStatementPaidEmail(args)
+  return send(to, subject, html)
+}
