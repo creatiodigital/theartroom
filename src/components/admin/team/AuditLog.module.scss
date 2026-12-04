@@ -44,7 +44,8 @@
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  // The selects carry a label above, the search doesn't: line the boxes up along the bottom.
+  align-items: flex-end;
   gap: 10px;
 
   @include media-up(tablet) {
