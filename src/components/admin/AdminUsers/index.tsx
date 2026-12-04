@@ -3,10 +3,10 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { EnvelopeSimple, Plus, Star } from '@phosphor-icons/react'
+import { EnvelopeSimple, Plus, Star, UsersThree } from '@phosphor-icons/react'
 
 import { AddArtistModal } from '@/components/admin/AddArtistModal'
-import { fetchAssignChoices } from '@/components/admin/gallerists/galleristsApi'
+import { fetchAssignChoices, makeGallerist } from '@/components/admin/gallerists/galleristsApi'
 import { ReassignModal, type ReassignTarget } from '@/components/admin/gallerists/ReassignModal'
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
@@ -51,7 +51,7 @@ const typeLabel = (userType: string | undefined) =>
     curator: 'Curator',
   })[userType ?? ''] || userType
 
-const fullName = (user: TUser) => `${user.name} ${user.lastName}`.trim()
+const fullName = (user: Pick<TUser, 'name' | 'lastName'>) => `${user.name} ${user.lastName}`.trim()
 
 const usersCount = (n: number) => `${n} ${n === 1 ? 'user' : 'users'}`
 
@@ -93,6 +93,26 @@ export const AdminUsers = () => {
   // docs/gallerists G6: Managed by… (one artist) and the gallerists it can go to.
   const [managing, setManaging] = useState<TUser | null>(null)
   const [galleristTargets, setGalleristTargets] = useState<ReassignTarget[]>([])
+  // Make gallerist… (owner, 2026-12-04): an artist already in the gallery gets the role now.
+  const [makingGallerist, setMakingGallerist] = useState<TUser | null>(null)
+  const [makingBusy, setMakingBusy] = useState(false)
+
+  const confirmMakeGallerist = useCallback(async () => {
+    if (!makingGallerist) return
+    setMakingBusy(true)
+    setActionError('')
+    const failed = await makeGallerist(makingGallerist.id)
+    setMakingBusy(false)
+    if (failed) {
+      setActionError(failed)
+      return
+    }
+    setActionSuccess(
+      `${fullName(makingGallerist)} is now a gallerist. Assign them artists from Gallerists.`,
+    )
+    setMakingGallerist(null)
+    refetch()
+  }, [makingGallerist, refetch])
 
   const openManagedBy = useCallback(async (user: TUser) => {
     const choices = await fetchAssignChoices()
@@ -399,6 +419,18 @@ export const AdminUsers = () => {
                         },
                       })
                     }
+                    // An artist already in the gallery becomes a gallerist: no invite.
+                    if (user.userType === 'artist' && !user.galleristStatus) {
+                      account.push({
+                        id: 'make-gallerist',
+                        label: 'Make gallerist…',
+                        onSelect: () => {
+                          setRowError('')
+                          setActionError('')
+                          setMakingGallerist(user)
+                        },
+                      })
+                    }
                     // Q36 (owner): artist rows only, never yourself.
                     if (user.id !== session?.user?.id && user.userType === 'artist') {
                       account.push({
@@ -554,6 +586,36 @@ export const AdminUsers = () => {
             refetch()
           }}
           onClose={() => setManaging(null)}
+        />
+      )}
+
+      {makingGallerist && (
+        <AdminConfirmModal
+          icon={UsersThree}
+          title={`Make ${fullName(makingGallerist)} a gallerist?`}
+          message={
+            <>
+              <p>
+                They keep their login and their studio, and get the gallerist pages too. There they
+                only see the artists you assign to them and the ones they add. No invite, no email.
+              </p>
+              {makingGallerist.managedBy && (
+                <p>
+                  {fullName(makingGallerist.managedBy)} manages them now: they come back to The Art
+                  Room first.
+                </p>
+              )}
+            </>
+          }
+          warning={actionError || undefined}
+          confirmLabel="Make gallerist"
+          busyLabel="Saving…"
+          busy={makingBusy}
+          onConfirm={() => void confirmMakeGallerist()}
+          onCancel={() => {
+            setMakingGallerist(null)
+            setActionError('')
+          }}
         />
       )}
 

@@ -2,6 +2,7 @@ import { expect, request as playwrightRequest, test, type APIRequestContext } fr
 
 import prisma from '@/lib/prisma'
 
+import { getAdminCredentials } from './auth-helpers'
 import {
   adminApi,
   setupGalleristFixture,
@@ -158,6 +159,74 @@ test('invite an existing artist: only by linking the account with that email', a
       })
     ).status(),
   ).toBe(400)
+})
+
+test('make gallerist: an artist already in the gallery becomes one at once, no invite', async () => {
+  const artist = await prisma.user.create({
+    data: {
+      name: 'E2E',
+      lastName: `Made ${fx.tag}`,
+      handler: `e2e-made-${fx.tag}`,
+      email: `e2e-made-${fx.tag}@example.com`,
+      biography: '',
+      userType: 'artist',
+      // Managed by the fixture's gallerist: a gallerist is never managed by another.
+      managedById: fx.galleristId,
+      managedSince: new Date(),
+    },
+    select: { id: true },
+  })
+  fx.createdArtistIds.push(artist.id)
+
+  // Not a gallerist's to do.
+  expect(
+    (
+      await gallerist.post(`/api/admin/gallerists/${artist.id}`, { data: { action: 'make' } })
+    ).status(),
+  ).toBe(403)
+
+  const made = await admin.post(`/api/admin/gallerists/${artist.id}`, {
+    data: { action: 'make', artistIds: [fx.outsideId] },
+  })
+  expect(made.status()).toBe(200)
+  const row = await prisma.user.findUniqueOrThrow({
+    where: { id: artist.id },
+    select: {
+      galleristStatus: true,
+      galleristSince: true,
+      managedById: true,
+      magicLinkToken: true,
+    },
+  })
+  expect(row.galleristStatus).toBe('active')
+  expect(row.galleristSince).not.toBeNull()
+  // Back to The Art Room first; no invite link was made.
+  expect(row.managedById).toBeNull()
+  expect(row.magicLinkToken).toBeNull()
+  // The artist assigned with it is theirs.
+  expect(
+    (
+      await prisma.user.findUniqueOrThrow({
+        where: { id: fx.outsideId },
+        select: { managedById: true },
+      })
+    ).managedById,
+  ).toBe(artist.id)
+  const logged = await prisma.auditEvent.findFirst({
+    where: { action: 'gallerist.make', recordId: artist.id },
+  })
+  expect(logged?.actorRole).toBe('admin')
+
+  // Once only; never an admin.
+  expect((await act(artist.id, 'make')).status()).toBe(409)
+  const adminRow = await prisma.user.findUniqueOrThrow({
+    where: { email: getAdminCredentials().email },
+    select: { id: true },
+  })
+  expect((await act(adminRow.id, 'make')).status()).toBe(400)
+
+  // The outside artist back to The Art Room, as the later tests expect.
+  expect((await managedBy(admin, [fx.outsideId], null)).status()).toBe(200)
 })
 
 test('moving an artist away ends her access to them at once and releases her locks', async () => {

@@ -29,6 +29,14 @@ export type GalleristAction = 'deactivate' | 'reactivate' | 'resend-invite' | 'c
 export const galleristAction = (id: string, action: GalleristAction) =>
   post(`/api/admin/gallerists/${id}`, { action }, 'That didn’t work. Please try again.')
 
+/** An account already in the gallery becomes a gallerist now: no invite, no email. */
+export const makeGallerist = (userId: string, artistIds: string[] = []) =>
+  post(
+    `/api/admin/gallerists/${userId}`,
+    { action: 'make', artistIds },
+    'They couldn’t be made a gallerist. Please try again.',
+  )
+
 export const inviteGallerist = (body: {
   name: string
   lastName: string

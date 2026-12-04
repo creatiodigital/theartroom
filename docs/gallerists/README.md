@@ -534,6 +534,14 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   reset-password page); setting the password makes her active ("Accepted the invite"). Optional
   artists assigned right away. Resend invite (a new link), Cancel invite (back to a plain account,
   artists back to you).
+- **Make gallerist (owner, 2026-12-04: "I don't need to send an invite if the artist is already in the
+  gallery"):** an account already in the gallery becomes a gallerist at once: the same login, no
+  invite, no email, nothing to accept (`makeGallerist`, `POST /api/admin/gallerists/[id]
+  { action: 'make', artistIds? }`, logged "Made a gallerist"). Two ways in: Admin › Users ⋮ **Make
+  gallerist…** (artists who aren't gallerists), and Invite gallerist, which turns into "Make a
+  gallerist" when the email it finds already has an account (instead of linking + inviting). An artist
+  a gallerist manages comes back to The Art Room first; invited / deactivated / admins are refused with
+  what to do instead. Linking + inviting stays in the API, unused by the dialog.
 - **Admin › Team › Gallerists** (`/admin/gallerists`): Active / Invited / Deactivated / All, "4 gallerists
   · 1 online", Artists, Exhibitions in progress ("1 submitted · 1 in production"), Last active
   ("Online now · Editing Salt and Silence · Open", "Invite sent 29 Nov · Resend invite",

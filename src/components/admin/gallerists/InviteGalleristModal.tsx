@@ -12,6 +12,7 @@ import {
   fetchAssignChoices,
   inviteGallerist,
   lookupAccount,
+  makeGallerist,
   type FoundAccount,
 } from './galleristsApi'
 import styles from './Gallerists.module.scss'
@@ -19,9 +20,11 @@ import styles from './Gallerists.module.scss'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
- * Invite a gallerist (docs/gallerists G6, admin-gallerist-dialogs §4): name and email; when an
- * account already has that email it's linked (decision 6: the same login gets the gallerist role);
- * optionally artists to assign right away. She gets an email with a link to set her password.
+ * Invite a gallerist (docs/gallerists G6, admin-gallerist-dialogs §4): name and email; optionally
+ * artists to assign right away. Someone new gets an email with a link to set their password. When
+ * an account already has that email (an artist already in the gallery), there's no invite: the
+ * dialog turns into Make gallerist, and that account is a gallerist at once, with the same login
+ * and no email (owner, 2026-12-04).
  */
 export function InviteGalleristModal({
   onDone,
@@ -56,11 +59,22 @@ export function InviteGalleristModal({
       found.galleristStatus === 'active' ||
       found.galleristStatus === 'invited' ||
       found.galleristStatus === 'deactivated')
+  // Already in the gallery: made a gallerist now, never invited.
+  const existing = found && !blocked ? found : null
 
   const confirm = async () => {
-    if (!EMAIL_RE.test(email.trim())) {
+    const value = email.trim()
+    if (!EMAIL_RE.test(value)) {
       setError('Enter a valid email address.')
       return
+    }
+    // Confirmed before the email field's lookup came back: look now, and show what will happen.
+    if (!found) {
+      const account = await lookupAccount(value)
+      if (account) {
+        setFound(account)
+        return
+      }
     }
     if (!found && (!name.trim() || !lastName.trim())) {
       setError('Enter the first and last name.')
@@ -68,6 +82,19 @@ export function InviteGalleristModal({
     }
     setBusy(true)
     setError('')
+    if (existing) {
+      const failed = await makeGallerist(
+        existing.id,
+        picked.map((a) => a.id),
+      )
+      if (failed) {
+        setBusy(false)
+        setError(failed)
+        return
+      }
+      onDone(`${existing.name} ${existing.lastName} is now a gallerist.`)
+      return
+    }
     const failed = await inviteGallerist({
       name: name.trim(),
       lastName: lastName.trim(),
@@ -90,12 +117,14 @@ export function InviteGalleristModal({
     <AdminConfirmModal
       icon={null}
       size="wide"
-      title="Invite a gallerist"
+      title={existing ? 'Make a gallerist' : 'Invite a gallerist'}
       message={
         <div className={styles.dialog}>
           <p>
-            They get an email with a link to set their password. As a gallerist they only see the
-            artists you assign to them and the ones they add.
+            {existing
+              ? 'They’re already in the gallery: they become a gallerist now, with the same login. No invite, no email.'
+              : 'They get an email with a link to set their password.'}{' '}
+            As a gallerist they only see the artists you assign to them and the ones they add.
           </p>
           <div className={styles.pair}>
             <div className={page.field}>
@@ -150,7 +179,7 @@ export function InviteGalleristModal({
                     : found.galleristStatus
                       ? `${found.name} ${found.lastName} is already a gallerist.`
                       : 'This email belongs to an admin.'
-                  : `${found.name} ${found.lastName} · ${found.email} (found by email). The invite links this account: the same login, now with the gallerist role.`}
+                  : `${found.name} ${found.lastName} · ${found.email} (found by email). This account becomes a gallerist: the same login, nothing to accept.`}
               </p>
             </div>
           )}
@@ -198,8 +227,8 @@ export function InviteGalleristModal({
         </div>
       }
       warning={error || undefined}
-      confirmLabel="Send invite"
-      busyLabel="Sending…"
+      confirmLabel={existing ? 'Make gallerist' : 'Send invite'}
+      busyLabel={existing ? 'Saving…' : 'Sending…'}
       busy={busy}
       confirmDisabled={!!blocked}
       onConfirm={() => void confirm()}

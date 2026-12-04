@@ -25,6 +25,7 @@ export const AUDIT_ACTIONS = {
   // G6: who manages an artist (from → to); a gallerist's invite, status and own first sign-in.
   'artist.reassign': { label: 'Reassigned', group: 'reassignments' },
   'gallerist.invite': { label: 'Invited as gallerist', group: 'gallerists' },
+  'gallerist.make': { label: 'Made a gallerist', group: 'gallerists' },
   'gallerist.invite-cancel': { label: 'Invite canceled', group: 'gallerists' },
   'gallerist.activate': { label: 'Accepted the invite', group: 'gallerists' },
   'gallerist.deactivate': { label: 'Deactivated', group: 'gallerists' },
