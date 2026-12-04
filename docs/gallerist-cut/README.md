@@ -1,0 +1,177 @@
+# Gallerist cut: a share of the gallery commission for the gallerist
+
+Owner's request, 2026-12-04. Planned with Design Claude. **Status: approved by the owner 2026-12-04 ("looks good"),
+including Design Claude's defaults 8–17, ready to build GC1–GC6.** Builds on `docs/gallerists/` (G1–G6, built on
+`feat/gallerists`, not yet merged into `develop`): work on a new branch `feat/gallerist-cut` from `feat/gallerists`.
+
+Designs in `designs/` (copies; the source of truth is the canvas
+https://claude.ai/code/artifact/30dcefc7-413a-4add-bd27-8dad91a78bb5):
+
+| File | What it shows | Step |
+|---|---|---|
+| `Main.dc.html` | Overview: the money on one print, the rules, the board index | — |
+| `admin-cuts.dc.html` | **THE PANEL.** Admin › Team › Gallerists: every gallerist with the artists they manage and each artist's cut, in one table; inline edit with the money example; totals for the year | GC2 |
+| `admin-cut-states.dc.html` | Change-a-cut confirmation (before / after in euros), row menu, cut history, field states, the note in the Assign / Move / Managed-by dialogs, the gallerist detail page's Artists section, empty panel | GC2 |
+| `admin-order-money.dc.html` | Order detail Money panel: **My cut / Gallerist cut** under Gallery cut; the states of that line; one Analytics card | GC3 |
+| `admin-gallerist-payouts.dc.html` | Admin › Payouts › **Gallerists** tab: monthly statements, To pay / Paid, Mark paid dialog | GC4 |
+| `gallerist-sales.dc.html`, `gallerist-sales-phone.dc.html` | Gallerist › **Sales**, desktop and phone, modeled on `/dashboard/sales` | GC5 |
+| `gallerist-home-sales.dc.html` | Gallerist home Sales card, empty card and empty page, a refund after payment | GC5 |
+
+Sample data on the boards (names, titles, amounts, rates) is made up. The rates on the boards (30% open, 35% limited)
+stand for whatever Sales › Pricing holds: read them from `SiteSettings`, never write them in code.
+Read the boards' source for layout and copy; don't copy their markup or script. The gallerist area keeps its radii.
+
+## Why (owner)
+
+"The gallerist will have a cut of the gallery's cut. This will be variable. I will need to automate this." The owner
+wants more artists and artists' representatives on the platform, so he doesn't have to handle so much himself. A
+gallerist who brings and looks after an artist earns part of what the gallery earns on that artist's prints.
+
+## The owner's decisions
+
+From the request (2026-12-04):
+1. The gallerist's cut is a **percentage of the gallery's commission**. The buyer's price and the artist's earnings
+   don't change.
+2. **One percentage per artist** the gallerist manages, set by the admin. No single percentage per gallerist.
+3. **The panel:** Admin › Gallerists shows **all gallerists at once**, each with the artists they manage and each
+   artist's percentage, in one table, and the percentage is edited there. (Owner: "a clear panel for me: a table of
+   gallerists, the artists they manage, and the cuts per artist.") The gallerist's detail page shows the same rows.
+4. The admin sees **My cut / Gallerist cut** on every sale of a gallerist's artist.
+5. The gallerist gets a **Sales** section like the artist's Print sales page: every print of their artists sold
+   through the shop's checkout.
+6. **Only completed sales, exactly like the artist's Print sales**: a sale appears, and its cut counts, only when the
+   order is **Done** (the print delivered and the artist paid). No pending rows, no statuses. (Owner, 2026-12-04.)
+7. **Prints only.** Unique pieces stay out until the owner decides.
+
+Design Claude's defaults, 2026-12-04, approved with the designs the same day (the owner skipped the questions; each
+is the recommended option):
+8. **Base:** the cut is a % of the line's stored `galleryCents` (the gross commission, before Stripe fees). One % per
+   artist covers open and limited editions (the commission itself differs by edition type; the cut % doesn't).
+9. **Fixed at payment:** when the buyer pays, each line stores its gallerist, the % and the cut amount. Changing a %
+   or moving the artist never changes a sale already paid. The gallerist who managed the artist then keeps that cut,
+   even after a move or a deactivation.
+10. **A % change applies to new sales only**, with a history ("20% since 4 Dec · was 15%").
+11. **A newly assigned artist has no cut until the admin sets one.** The panel flags it ("No cut set", amber);
+    sales in the meantime carry no cut. 0% set on purpose is a normal value, not flagged.
+12. **Paid by hand, monthly:** cuts earned (orders Done) in a month form that gallerist's **statement**; the admin
+    pays it by his usual transfer early the next month and records it with **Mark paid** (method, date, reference,
+    the gallerist's invoice number). No Stripe Connect for gallerists for now (no payout setup board).
+13. **Refunds:** before the order is Done, the cut is cancelled with the sale. After the gallerist was paid, it's
+    taken off their next statement (a negative row).
+14. **The gallerist sees** per sale: delivered date, artwork, artist, edition (number and variant for limited), the %
+    and their cut. **Never** the buyer, the sale price or the artist's earnings.
+15. **Artists see nothing new.** They aren't told their gallerist's %.
+16. **Emails:** one, when a statement is marked paid ("We paid your November statement: €104.70."). None per sale.
+17. **Invoicing / VAT:** not designed. The gallerist may have to invoice the gallery for their commission; the Mark
+    paid dialog only keeps their invoice number. **The owner checks the tax side with his accountant.**
+
+## Rules (for the build)
+
+1. **Never a constant for a rate.** The commission rates come from `SiteSettings.galleryCommissionPct` /
+   `galleryCommissionLimitedPct` (Sales › Pricing); the cut % from the artist's current cut; a sold line's money from
+   what it stored at payment. The panel's euro example reads the live rates.
+2. **No double counting.** A gallerist's own artworks are artist sales (My artist studio › Sales), never cuts. Artists
+   managed by the admin (no gallerist) have no cut.
+3. **Same "which rows" as `/dashboard/sales`** (docs/artist-sales S1): line's `paidOutAt` set, `transferStatus` not
+   `reversed`, order not refunded; legacy single-print orders the same way. Then: the line has a stored gallerist cut
+   for this gallerist.
+4. **Never the buyer**: select explicitly, as in `listArtistSales`.
+5. **Server-side**: a gallerist reads only their own cuts; the panel, statements and Mark paid are admin-only
+   (`requirePermission`), and every cut change and Mark paid goes to the audit log.
+6. Amounts in cents, per currency; never add currencies together.
+7. Copy names the gallerist or says "they", never "she" or "he". American spelling.
+
+## GC1 · Data (DATABASE CHANGE: owner approves the schema first)
+
+- The current cut per managed artist: e.g. on `User` (`galleristCutPct` nullable = no cut set, plus when and by whom)
+  **and** a history table (`GalleristCutChange`: artist, gallerist, old %, new %, at, by) for "since … · was …".
+- On `PrintOrderItem` (and the legacy `PrintOrder` path): `galleristUserId`, `galleristCutPct`, `galleristCents`,
+  written **at payment** (where `artistCents` / `galleryCents` are written today), from the artist's `managedById` and
+  current cut. No cut set or no gallerist: nulls.
+- Statements: `GalleristStatement` (gallerist, month, currency, total cents, status, paid at, method, reference,
+  invoice number, by) and a link from each counted line (or a statement-line table), including negative refund lines.
+- Backfill: none. Sales paid before GC1 have no cut (say so on the panel's first year if needed).
+
+## GC2 · The panel (Admin › Team › Gallerists)
+
+As `admin-cuts.dc.html` and `admin-cut-states.dc.html`. Replaces today's list table; the gallerist detail page keeps
+its sections and its Artists section gains the Cut column.
+- Header: eyebrow Team, **Gallerists**, sub *Who manages which artists, and each artist's cut of the gallery
+  commission.*, Export CSV, Invite gallerist.
+- Four cards for the chosen year: Commission on gallerists' artists, Gallerists got, You kept, Artists without a cut
+  (amber when > 0, names them).
+- The rates line: the live commission rates and a link to Sales › Pricing.
+- Toolbar: search (gallerists and artists), All / Without a cut (n), gallerist status (Active / Invited /
+  Deactivated / All), Year, Collapse all.
+- **One table**, grouped by gallerist: the group row (collapse, avatar with online dot, name, artist count, "n without
+  a cut", today's status line: online / last active / exhibitions in progress, the year's totals, ⋮ with today's
+  gallerist menu). Under it one row per artist: name, **cut** (a button "20% ✎"; "No cut set" + **Set cut** when
+  never set), "since … · was …", Prints, Commission, Gallerist got, You kept, ⋮ (Edit cut, Cut history, Open artist,
+  Move…, Remove…). Invited gallerists without artists: one row with **Assign artists…**. Deactivated: collapsed,
+  past totals only. A totals row at the bottom. Under the table: how many artists the admin manages directly.
+- **Editing:** the cut turns into a % field with Save / Cancel; under the row a blue box with the live example on an
+  artist price of €200, open and limited ("the gallery earns €60 (30%). Maria gets €15 (25%), you keep €45"), "Was
+  20%. Applies to prints paid from now on…". Save opens the confirm dialog (before / after table). 0–100, one decimal.
+- Year totals use the lines' stored cuts and the orders' Done date.
+
+## GC3 · My cut / Gallerist cut on a sale
+
+As `admin-order-money.dc.html`. Order detail Money panel: under **Gallery cut**, two indented lines **My cut** and
+**Gallerist cut · {name}, {%}** with its state ("Earned when the order is Done" / "Earned {date} · on {name}'s {month}
+statement" / "· paid {date}" / cancelled / taken back). Only when the line has a cut. Cart orders: the same lines in
+each item's payout block. Analytics: one card "Gallery commission, this year · You kept … · gallerists …".
+
+## GC4 · Payouts › Gallerists (statements)
+
+As `admin-gallerist-payouts.dc.html`. Payouts gets an **Artists / Gallerists** switch (Artists = today's page). The
+Gallerists view: amber callout when statements are ready to pay, filters Year / Gallerist / status, rows Month ·
+Gallerist · Prints · Cuts · Status (To pay / Paid {date} + method and reference) · **Statement** (a page or PDF/CSV of
+the month's lines, the same columns the gallerist sees) · **Mark paid…** (dialog: amount, method, paid on, reference,
+the gallerist's invoice number; records only, no money moves; emails the gallerist). Totals row. A statement closes
+on the 1st for the month before.
+
+## GC5 · Gallerist › Sales
+
+As `gallerist-sales*.dc.html` and `gallerist-home-sales.dc.html`, modeled on `/dashboard/sales`.
+- Menu: **Sales** (Phosphor Receipt) after Exhibitions. Home: a Sales card (last delivery date, this year's total,
+  "n prints in {year}", See your sales →; before the first sale, the line only).
+- Page: title **Sales**, sub *Every print of your artists bought in our shop, with your cut of the gallery commission.
+  Each sale appears here once the order is Done: the print delivered and the artist paid, 14 days later. We pay you
+  each month for the month before. Unique pieces are not included.* Year select, Download CSV.
+- Cards: Prints sold in {year}, You earned in {year}, To be paid (the open month).
+- Artist filter. Rows by month (header "{n} prints · {amount}" and **Paid {date}** or "so far · to be paid in early
+  {next month}"): Delivered · Artwork (thumbnail, title, Print) · Artist · Edition (as artist-sales) · Your cut (%) ·
+  You earned. A refund after payment is a negative row. Totals row.
+- Footnote: only completed sales; buyers anonymous; no sale prices or artists' earnings. Link to My artist studio ›
+  Sales for their own artworks.
+- Empty: *No prints sold yet* / *When an order for one of your artists is Done (the print delivered and the artist
+  paid), it appears here with your cut.* Phone: cards as drawn, 44 px targets.
+- CSV: Delivered, Artwork, Artist, Edition type, Variant, Number, Edition size, Cut %, Earned, Currency, Statement
+  month, Paid on. No buyer columns.
+- Update `docs/gallerists` / the permissions page copy: a gallerist now sees **their own cuts** (still no sales,
+  buyers or artist earnings).
+
+## GC6 · Checks
+
+Unit tests of the cut maths (rounding to the cent, 0%, no cut set, limited vs open), of "which rows" and of refunds
+before/after a statement; API tests that a gallerist can't read another gallerist's cuts, the panel or statements,
+and that changing a % or moving an artist leaves paid lines untouched. E2E at the end.
+
+## Build order
+
+GC1 (schema, ask first) → GC2 → GC3 → GC5 → GC4 → GC6. Q-GC2 and Q-GC3 are built as proposed unless the owner
+says otherwise. Add a "Built" note per step below; open points go in
+**Questions**.
+
+## Questions (for the owner)
+
+- **Q-GC1** Invoicing / VAT on the gallerists' commission (decision 17): the owner checks with his accountant. Build
+  only what decision 17 says meanwhile.
+- **Q-GC2** Cart orders with several artists: the order becomes Done only when every artist is paid. The cut follows
+  each line (its own artist's payout), like the artist's Sales page. OK?
+- **Q-GC3** Rounding: the cut rounds to the cent per line (half up), and "You keep" is the rest, so the two always add
+  up to the line's commission. OK?
+
+## Built
+
+(none yet)
