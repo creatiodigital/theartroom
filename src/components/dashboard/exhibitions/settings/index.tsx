@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useSession } from 'next-auth/react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { ArrowSquareOut, Cube, PencilSimple } from '@phosphor-icons/react'
 import c from 'classnames'
@@ -11,8 +12,16 @@ import { AdminBreadcrumb } from '@/components/admin/ui/AdminBreadcrumb'
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { Callout } from '@/components/admin/ui/Callout'
+import { sessionRole } from '@/lib/gallerists/permissions'
+import { LOCKED_MESSAGE, STAGE_CHIPS, isLockedStage, type Stage } from '@/lib/gallerists/stages'
 import { PublishState } from '@/components/admin/ui/PublishState'
 import { SaveBar } from '@/components/admin/ui/SaveBar'
+import {
+  ReadOnlyScope,
+  useGuardedEditor,
+  type DraftField,
+  type GuardedEditor,
+} from '@/components/gallerist/locks'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
 import { ErrorText } from '@/components/ui/ErrorText'
@@ -47,6 +56,10 @@ type Exhibition = {
   // AR-182: the Languages card's starting state (it saves on its own).
   secondLanguage?: string | null
   secondLanguageVisible?: boolean
+  // docs/gallerists G2: submitted … ready = with the admin, read-only for everyone else.
+  stage?: string
+  // G3: the version the text and name saves send back (the stale-save check).
+  editVersion?: number
 }
 
 interface ExhibitionSettingsPageProps {
@@ -62,6 +75,8 @@ const SHORT_DESCRIPTION_NEAR = 360
 
 export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageProps) => {
   const [exhibition, setExhibition] = useState<Exhibition | null>(null)
+  const { data: viewerSession } = useSession()
+  const isAdminViewer = sessionRole(viewerSession) === 'admin'
   const [mainTitle, setMainTitle] = useState('')
   const [description, setDescription] = useState('')
   const [shortDescription, setShortDescription] = useState('')
@@ -96,37 +111,46 @@ export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageP
   // An accepted name or text save on a published exhibition leaves it with
   // pending changes (the PUT's own rule): the header's badge follows.
   const [savedEdits, setSavedEdits] = useState(false)
+  // A reload remounts the rich text editor, so it starts from the loaded text (G3).
+  const [descriptionKey, setDescriptionKey] = useState(0)
+  // The lock, the draft and the version check (G3); the save handlers above reach it here.
+  const guardRef = useRef<GuardedEditor | null>(null)
 
-  // Fetch exhibition data
-  useEffect(() => {
-    const fetchExhibition = async () => {
-      try {
-        const response = await fetch(`/api/exhibitions/${exhibitionId}`)
-        if (!response.ok) {
-          setError('Exhibition not found')
-          return
-        }
-        const data = await response.json()
-        setExhibition(data)
-        setMainTitle(data.mainTitle || '')
-        setCustomUrl(data.url || '')
-        setDescription(data.description || '')
-        setShortDescription(data.shortDescription || '')
-        setBaseline({
-          shortDescription: data.shortDescription || '',
-          description: data.description || '',
-        })
-      } catch {
-        setError('Failed to load exhibition')
-      } finally {
-        setLoading(false)
+  // Fetch exhibition data. Again after a takeover, Start editing or Open latest version (G3):
+  // the record may have changed meanwhile, so the form starts from what's saved now.
+  const fetchExhibition = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/exhibitions/${exhibitionId}`)
+      if (!response.ok) {
+        setError('Exhibition not found')
+        return
       }
-    }
-
-    if (exhibitionId) {
-      fetchExhibition()
+      const data = await response.json()
+      setExhibition(data)
+      setMainTitle(data.mainTitle || '')
+      setCustomUrl(data.url || '')
+      setDescription(data.description || '')
+      setShortDescription(data.shortDescription || '')
+      setBaseline({
+        shortDescription: data.shortDescription || '',
+        description: data.description || '',
+      })
+      setEditingName(false)
+      setFailedKey(null)
+      setError('')
+      // The rich text editor reports its own form of the new text again.
+      setEditorDescription(null)
+      setDescriptionKey((key) => key + 1)
+    } catch {
+      setError('Failed to load exhibition')
+    } finally {
+      setLoading(false)
     }
   }, [exhibitionId])
+
+  useEffect(() => {
+    if (exhibitionId) void fetchExhibition()
+  }, [exhibitionId, fetchExhibition])
 
   const handleSaveName = useCallback(async () => {
     if (!exhibition || !mainTitle.trim()) return
@@ -161,11 +185,17 @@ export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageP
       const response = await fetch(`/api/exhibitions/${exhibition.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mainTitle, url: customUrl.trim() || undefined }),
+        body: JSON.stringify({
+          mainTitle,
+          url: customUrl.trim() || undefined,
+          editVersion: exhibition.editVersion,
+        }),
       })
 
       if (!response.ok) {
         const data = await response.json()
+        // G3: someone else's lock or a newer version; the notices at the top say it.
+        if (guardRef.current?.refused(data)) return
         if (response.status === 409) {
           setUrlError(data.error || 'An exhibition with this name already exists.')
         } else {
@@ -174,9 +204,20 @@ export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageP
         return
       }
 
-      // Update local exhibition state with new name/url
+      // Update local exhibition state with new name/url, and the version the save moved to.
+      const saved = await response.json().catch(() => null)
       const finalUrl = customUrl.trim() ? slugify(customUrl) : slugify(mainTitle)
-      setExhibition((prev) => (prev ? { ...prev, mainTitle, url: finalUrl } : prev))
+      setExhibition((prev) =>
+        prev
+          ? {
+              ...prev,
+              mainTitle,
+              url: finalUrl,
+              editVersion: saved?.editVersion ?? prev.editVersion,
+            }
+          : prev,
+      )
+      guardRef.current?.saved()
       setCustomUrl(finalUrl)
       setEditingName(false)
       setSaveSuccess(true)
@@ -208,16 +249,26 @@ export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageP
       const response = await fetch(`/api/exhibitions/${exhibition.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ description, shortDescription }),
+        body: JSON.stringify({
+          description,
+          shortDescription,
+          editVersion: exhibition.editVersion,
+        }),
       })
 
       if (!response.ok) {
         setFailedKey(textsKey(shortDescription, description))
         const data = await response.json()
-        setError(data.error || 'Failed to save')
+        // G3: someone else's lock or a newer version; the notices at the top say it.
+        if (!guardRef.current?.refused(data)) setError(data.error || 'Failed to save')
         return
       }
 
+      const saved = await response.json().catch(() => null)
+      setExhibition((prev) =>
+        prev ? { ...prev, editVersion: saved?.editVersion ?? prev.editVersion } : prev,
+      )
+      guardRef.current?.saved()
       setSaveSuccess(true)
       setBaseline({ shortDescription, description })
       setFailedKey(null)
@@ -310,6 +361,42 @@ export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageP
     !!exhibition &&
     (mainTitle !== exhibition.mainTitle || customUrl !== exhibition.url)
 
+  // docs/gallerists G3: one person edits at a time (read-only for everyone else, Take over for an
+  // admin), and what isn't saved when that changes is kept on this device.
+  const guard = useGuardedEditor({
+    recordType: 'exhibition',
+    recordId: exhibition?.id ?? null,
+    recordLabel: exhibition?.mainTitle ?? 'this exhibition',
+    reload: () => void fetchExhibition(),
+    draftFields: () => {
+      const fields: DraftField[] = []
+      if (nameUnsaved) fields.push({ key: 'mainTitle', label: 'Exhibition name', value: mainTitle })
+      if (baseline && shortDescription !== baseline.shortDescription) {
+        fields.push({
+          key: 'shortDescription',
+          label: 'Short description',
+          value: shortDescription,
+        })
+      }
+      if (descriptionChanged) {
+        fields.push({ key: 'description', label: 'Description', value: description, html: true })
+      }
+      return fields
+    },
+    applyDraft: (fields) => {
+      for (const field of fields) {
+        if (field.key === 'mainTitle') {
+          setMainTitle(field.value)
+          setEditingName(true)
+        }
+        if (field.key === 'shortDescription') setShortDescription(field.value.slice(0, 400))
+        if (field.key === 'description') setDescription(field.value)
+      }
+    },
+  })
+  guardRef.current = guard
+  const readOnly = guard.readOnly
+
   // Discard (asked first) puts back the last loaded or saved texts, with no
   // request. The name, the image and the sections are left as they are.
   const confirmDiscard = () => {
@@ -374,6 +461,16 @@ export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageP
   // The record's handler (the session's can be stale after a profile URL change).
   const handler = exhibition.user?.handler
   const published = !!exhibition.published
+  // G3: what the save bar says while the page is read-only.
+  const lockState = guard.lock.state
+  const readOnlyMessage =
+    lockState.status === 'held'
+      ? `Read-only while ${lockState.holder.firstName} is editing`
+      : lockState.status === 'stage'
+        ? 'Read-only while it’s with The Art Room'
+        : lockState.status === 'free'
+          ? 'Read-only until you start editing'
+          : undefined
   const shortLength = shortDescription.length
 
   return (
@@ -424,205 +521,224 @@ export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageP
         }
       />
 
-      <StudioPanel
-        title="Name and address"
-        description="The name of your exhibition. This also determines the URL slug."
-        className={styles.namePanel}
-      >
-        <div className={page.field}>
-          <label htmlFor="exhibition-name" className={page.label}>
-            Exhibition name
-          </label>
-          <div className={styles.nameRow}>
-            <Input
-              id="exhibition-name"
-              type="text"
-              size="bare"
-              className={styles.nameField}
-              inputClassName={page.input}
-              value={mainTitle}
-              onChange={(e) => setMainTitle(e.target.value)}
-              placeholder="Exhibition name"
-              readOnly={!editingName}
-              invalid={!!urlError}
-              aria-label="Exhibition name"
-            />
-            {!editingName && (
-              <Button
-                variant="bare"
-                font="dashboard"
-                className={c(page.outline, styles.editName)}
-                onClick={() => setEditingName(true)}
-              >
-                <PencilSimple size={16} weight="light" aria-hidden />
-                Edit name
-              </Button>
-            )}
-          </div>
-        </div>
-
-        <div className={page.field}>
-          <label htmlFor="exhibition-url" className={page.label}>
-            Exhibition URL
-          </label>
-          <div className={page.prefixBox}>
-            <span id="exhibition-url-prefix" className={page.prefix}>
-              …/{exhibition.user?.handler || 'artist'}/
-            </span>
-            <Input
-              id="exhibition-url"
-              type="text"
-              size="bare"
-              className={page.prefixField}
-              inputClassName={page.prefixInput}
-              value={customUrl}
-              onChange={(e) =>
-                setCustomUrl(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))
-              }
-              placeholder={slugify(mainTitle)}
-              readOnly={!editingName}
-              invalid={!!urlError}
-              aria-describedby={
-                editingName ? 'exhibition-url-prefix exhibition-url-help' : 'exhibition-url-prefix'
-              }
-            />
-          </div>
-          {urlError && <ErrorText className={page.fieldError}>{urlError}</ErrorText>}
-          {nameError && <ErrorText className={page.fieldError}>{nameError}</ErrorText>}
-          {editingName && (
-            <p id="exhibition-url-help" className={page.help}>
-              Leave empty to auto-generate from title. Only lowercase letters, numbers, and dashes.
-            </p>
-          )}
-        </div>
-
-        {editingName && (
-          <div className={styles.nameActions}>
-            <Button
-              variant="bare"
-              font="dashboard"
-              className={page.primary}
-              onClick={handleSaveName}
-              disabled={savingName || !mainTitle.trim()}
-            >
-              {savingName ? 'Saving…' : 'Save name'}
-            </Button>
-            <Button
-              variant="bare"
-              font="dashboard"
-              className={page.outline}
-              onClick={handleCancelEditName}
-              disabled={savingName}
-            >
-              Cancel
-            </Button>
-          </div>
-        )}
-      </StudioPanel>
-
-      <StudioPanel
-        title="Featured image"
-        description="The main image for your exhibition. This will be displayed on exhibition listings and as a cover."
-      >
-        <ImageUploader
-          tone="admin"
-          imageUrl={exhibition.featuredImageUrl}
-          onUpload={handleImageUpload}
-          onRemove={() => setConfirmingRemoveImage(true)}
-          uploading={uploading}
-          error={imageError || undefined}
-          aspectRatio="16 / 9"
-          note={
-            <>
-              <span>Recommended: JPG, PNG, or WebP. Max 1MB.</span>
-              <span>Saved as soon as it uploads or is removed.</span>
-            </>
-          }
-        />
-      </StudioPanel>
-
-      <StudioPanel
-        id="exhibition-short"
-        title="Short description"
-        aside={
-          <span
-            aria-live="polite"
-            className={c(
-              styles.counter,
-              shortLength >= SHORT_DESCRIPTION_NEAR && styles.counterNear,
-            )}
-          >
-            {shortLength} / 400
-            <span className="sr-only"> characters</span>
-          </span>
-        }
-      >
-        <textarea
-          value={shortDescription}
-          onChange={(e) => {
-            if (e.target.value.length <= 400) setShortDescription(e.target.value)
-          }}
-          placeholder="Write a short description…"
-          className={page.textarea}
-          rows={3}
-          maxLength={400}
-          aria-labelledby="exhibition-short-title"
-          aria-describedby="exhibition-short-help"
-        />
-        <p id="exhibition-short-help" className={page.help}>
-          A brief summary shown on exhibition listings. Max 400 characters.
-        </p>
-      </StudioPanel>
-
-      {/* AR-182: saves on its own, at once (as the name, the image and the sections). */}
-      <LanguagesPanel
-        exhibitionId={exhibition.id}
-        initial={{
-          secondLanguage: exhibition.secondLanguage ?? null,
-          secondLanguageVisible: exhibition.secondLanguageVisible ?? false,
-        }}
-      />
-
-      <SectionsEditor exhibitionId={exhibition.id} />
-
-      <StudioPanel
-        id="exhibition-description"
-        title="Description"
-        description="Tell visitors about this exhibition. Supports rich text formatting."
-      >
-        <RichTextEditor
-          tone="admin"
-          labelledBy="exhibition-description-title"
-          describedBy="exhibition-description-description exhibition-description-help"
-          content={description}
-          onChange={setDescription}
-          onReady={onDescriptionReady}
-          placeholder="Write a description for your exhibition…"
-        />
-        <p id="exhibition-description-help" className={page.help}>
-          A compelling description helps attract visitors to your exhibition.
-        </p>
-      </StudioPanel>
-
-      {error && (
-        <Callout tone="red" role="alert">
-          {error}
+      {/* docs/gallerists G2: why saving is refused while it's with the admin (the API decides). */}
+      {exhibition.stage && isLockedStage(exhibition.stage) && !isAdminViewer && (
+        <Callout tone="info" title={`${STAGE_CHIPS[exhibition.stage as Stage].label}.`}>
+          {LOCKED_MESSAGE}
         </Callout>
       )}
 
-      <SaveBar
-        dirty={dirty}
-        saving={saving}
-        saved={saveSuccess}
-        failed={failed}
-        cleanMessage={editingName ? "The new name isn't saved yet: use Save name." : undefined}
-        // Today's Save was disabled while saving; the bar's never is, so a second
-        // press does nothing until the first save is answered.
-        onSave={() => {
-          if (!saving) void handleSave()
-        }}
-        onDiscard={() => setConfirmingDiscard(true)}
-      />
+      {/* G3: who else is editing, Take over, the stale-save notice, the on-device draft. */}
+      {guard.notices}
+
+      <ReadOnlyScope readOnly={readOnly}>
+        <StudioPanel
+          title="Name and address"
+          description="The name of your exhibition. This also determines the URL slug."
+          className={styles.namePanel}
+        >
+          <div className={page.field}>
+            <label htmlFor="exhibition-name" className={page.label}>
+              Exhibition name
+            </label>
+            <div className={styles.nameRow}>
+              <Input
+                id="exhibition-name"
+                type="text"
+                size="bare"
+                className={styles.nameField}
+                inputClassName={page.input}
+                value={mainTitle}
+                onChange={(e) => setMainTitle(e.target.value)}
+                placeholder="Exhibition name"
+                readOnly={!editingName}
+                invalid={!!urlError}
+                aria-label="Exhibition name"
+              />
+              {!editingName && (
+                <Button
+                  variant="bare"
+                  font="dashboard"
+                  className={c(page.outline, styles.editName)}
+                  onClick={() => setEditingName(true)}
+                >
+                  <PencilSimple size={16} weight="light" aria-hidden />
+                  Edit name
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className={page.field}>
+            <label htmlFor="exhibition-url" className={page.label}>
+              Exhibition URL
+            </label>
+            <div className={page.prefixBox}>
+              <span id="exhibition-url-prefix" className={page.prefix}>
+                …/{exhibition.user?.handler || 'artist'}/
+              </span>
+              <Input
+                id="exhibition-url"
+                type="text"
+                size="bare"
+                className={page.prefixField}
+                inputClassName={page.prefixInput}
+                value={customUrl}
+                onChange={(e) =>
+                  setCustomUrl(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))
+                }
+                placeholder={slugify(mainTitle)}
+                readOnly={!editingName}
+                invalid={!!urlError}
+                aria-describedby={
+                  editingName
+                    ? 'exhibition-url-prefix exhibition-url-help'
+                    : 'exhibition-url-prefix'
+                }
+              />
+            </div>
+            {urlError && <ErrorText className={page.fieldError}>{urlError}</ErrorText>}
+            {nameError && <ErrorText className={page.fieldError}>{nameError}</ErrorText>}
+            {editingName && (
+              <p id="exhibition-url-help" className={page.help}>
+                Leave empty to auto-generate from title. Only lowercase letters, numbers, and
+                dashes.
+              </p>
+            )}
+          </div>
+
+          {editingName && (
+            <div className={styles.nameActions}>
+              <Button
+                variant="bare"
+                font="dashboard"
+                className={page.primary}
+                onClick={handleSaveName}
+                disabled={savingName || !mainTitle.trim()}
+              >
+                {savingName ? 'Saving…' : 'Save name'}
+              </Button>
+              <Button
+                variant="bare"
+                font="dashboard"
+                className={page.outline}
+                onClick={handleCancelEditName}
+                disabled={savingName}
+              >
+                Cancel
+              </Button>
+            </div>
+          )}
+        </StudioPanel>
+
+        <StudioPanel
+          title="Featured image"
+          description="The main image for your exhibition. This will be displayed on exhibition listings and as a cover."
+        >
+          <ImageUploader
+            tone="admin"
+            disabled={readOnly}
+            imageUrl={exhibition.featuredImageUrl}
+            onUpload={handleImageUpload}
+            onRemove={() => setConfirmingRemoveImage(true)}
+            uploading={uploading}
+            error={imageError || undefined}
+            aspectRatio="16 / 9"
+            note={
+              <>
+                <span>Recommended: JPG, PNG, or WebP. Max 1MB.</span>
+                <span>Saved as soon as it uploads or is removed.</span>
+              </>
+            }
+          />
+        </StudioPanel>
+
+        <StudioPanel
+          id="exhibition-short"
+          title="Short description"
+          aside={
+            <span
+              aria-live="polite"
+              className={c(
+                styles.counter,
+                shortLength >= SHORT_DESCRIPTION_NEAR && styles.counterNear,
+              )}
+            >
+              {shortLength} / 400
+              <span className="sr-only"> characters</span>
+            </span>
+          }
+        >
+          <textarea
+            value={shortDescription}
+            onChange={(e) => {
+              if (e.target.value.length <= 400) setShortDescription(e.target.value)
+            }}
+            placeholder="Write a short description…"
+            className={page.textarea}
+            rows={3}
+            maxLength={400}
+            aria-labelledby="exhibition-short-title"
+            aria-describedby="exhibition-short-help"
+          />
+          <p id="exhibition-short-help" className={page.help}>
+            A brief summary shown on exhibition listings. Max 400 characters.
+          </p>
+        </StudioPanel>
+
+        {/* AR-182: saves on its own, at once (as the name, the image and the sections). */}
+        <LanguagesPanel
+          exhibitionId={exhibition.id}
+          initial={{
+            secondLanguage: exhibition.secondLanguage ?? null,
+            secondLanguageVisible: exhibition.secondLanguageVisible ?? false,
+          }}
+        />
+
+        <SectionsEditor exhibitionId={exhibition.id} readOnly={readOnly} />
+
+        <StudioPanel
+          id="exhibition-description"
+          title="Description"
+          description="Tell visitors about this exhibition. Supports rich text formatting."
+        >
+          <RichTextEditor
+            key={descriptionKey}
+            editable={!readOnly}
+            tone="admin"
+            labelledBy="exhibition-description-title"
+            describedBy="exhibition-description-description exhibition-description-help"
+            content={description}
+            onChange={setDescription}
+            onReady={onDescriptionReady}
+            placeholder="Write a description for your exhibition…"
+          />
+          <p id="exhibition-description-help" className={page.help}>
+            A compelling description helps attract visitors to your exhibition.
+          </p>
+        </StudioPanel>
+
+        {error && (
+          <Callout tone="red" role="alert">
+            {error}
+          </Callout>
+        )}
+
+        <SaveBar
+          dirty={dirty}
+          saving={saving}
+          saved={saveSuccess}
+          failed={failed}
+          readOnlyMessage={readOnlyMessage}
+          cleanMessage={editingName ? "The new name isn't saved yet: use Save name." : undefined}
+          // Today's Save was disabled while saving; the bar's never is, so a second
+          // press does nothing until the first save is answered.
+          onSave={() => {
+            if (!saving) void handleSave()
+          }}
+          onDiscard={() => setConfirmingDiscard(true)}
+        />
+      </ReadOnlyScope>
 
       {confirmingRemoveImage && (
         <AdminConfirmModal

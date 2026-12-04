@@ -25,6 +25,11 @@ export type { ImageMeta }
 type ImageUploaderProps = {
   imageUrl?: string | null
   /**
+   * Read-only (docs/gallerists G3: someone else is editing the record): no file is taken, by
+   * click, keyboard or drop. Its buttons are off through the page's <fieldset disabled>.
+   */
+  disabled?: boolean
+  /**
    * Called once a file is selected and validated. The second arg is an
    * optional preview blob URL — supplied for formats the browser can't
    * render directly (TIFF). When present, the parent should use it for
@@ -256,6 +261,7 @@ export const ImageUploader = ({
   adminLayout = 'row',
   dropPrompt = 'Drop an image here',
   overlay,
+  disabled = false,
 }: ImageUploaderProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null)
   // questions.md Q128 (c): its own id, so two uploaders on one page (the profile) never share one.
@@ -378,11 +384,14 @@ export const ImageUploader = ({
     [prepareAndUpload],
   )
 
-  const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(true)
-  }, [])
+  const handleDragOver = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!disabled) setIsDragging(true)
+    },
+    [disabled],
+  )
 
   const handleDragLeave = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault()
@@ -395,6 +404,7 @@ export const ImageUploader = ({
       e.preventDefault()
       e.stopPropagation()
       setIsDragging(false)
+      if (disabled) return
 
       const file = e.dataTransfer.files?.[0]
       if (!file) return
@@ -407,12 +417,12 @@ export const ImageUploader = ({
         await prepareAndUpload(file)
       }
     },
-    [prepareAndUpload],
+    [prepareAndUpload, disabled],
   )
 
   const handleClick = useCallback(() => {
-    fileInputRef.current?.click()
-  }, [])
+    if (!disabled) fileInputRef.current?.click()
+  }, [disabled])
 
   const handleRemove = useCallback(
     async (e: React.MouseEvent) => {

@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import { auth } from '@/auth'
+import { actorFromSession, seesOwnerView } from '@/lib/gallerists/actor'
 import { getArtworkMedia } from '@/lib/artwork/artworkMedia'
 import { getMoreByArtist } from '@/lib/queries/getMoreByArtist'
-import { isAdminOrAbove } from '@/lib/authUtils'
 import { buildArtworkCommerce, COMMERCE_SELECT } from '@/lib/editions/artworkCommerce'
 import { getArtworkSizes } from '@/lib/editions/artworkSizes'
 import { LIVE_VARIANT_WHERE } from '@/lib/editions/printable'
@@ -59,9 +59,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ sl
     // admins still need this modal — an admin reviews a new artist's show in
     // the 3D room before publishing the artist.
     if (!artwork.user.published) {
-      const session = await auth()
-      const privileged =
-        isAdminOrAbove(session?.user?.userType) || session?.user?.id === artwork.user.id
+      const privileged = seesOwnerView(actorFromSession(await auth()), artwork.user.id)
       if (!privileged) {
         return NextResponse.json({ error: 'Artwork not found' }, { status: 404 })
       }

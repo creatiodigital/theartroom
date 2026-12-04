@@ -1,0 +1,65 @@
+/**
+ * The audit log's one list of actions (docs/gallerists G1): every writer (./audit), the page's
+ * labels and its Action filter groups read it. Pure, so client code may import it.
+ */
+
+/** The page's Action filter, in its order. */
+export const AUDIT_GROUPS = {
+  impersonation: 'Impersonation',
+  locks: 'Takeovers and locks',
+  reassignments: 'Reassignments',
+  review: 'Review and publishing',
+  originals: 'Originals',
+  edits: 'Edits',
+  gallerists: 'Gallerist management',
+} as const
+
+export type AuditGroup = keyof typeof AUDIT_GROUPS
+
+export const AUDIT_ACTIONS = {
+  'impersonation.start': { label: 'Impersonation started', group: 'impersonation' },
+  'impersonation.end': { label: 'Impersonation ended', group: 'impersonation' },
+
+  'lock.takeover': { label: 'Took over editing', group: 'locks' },
+
+  // G6: who manages an artist (from → to); a gallerist's invite, status and own first sign-in.
+  'artist.reassign': { label: 'Reassigned', group: 'reassignments' },
+  'gallerist.invite': { label: 'Invited as gallerist', group: 'gallerists' },
+  'gallerist.invite-cancel': { label: 'Invite canceled', group: 'gallerists' },
+  'gallerist.activate': { label: 'Accepted the invite', group: 'gallerists' },
+  'gallerist.deactivate': { label: 'Deactivated', group: 'gallerists' },
+  'gallerist.reactivate': { label: 'Reactivated', group: 'gallerists' },
+
+  'artist.create': { label: 'Created', group: 'edits' },
+  'artist.update': { label: 'Updated', group: 'edits' },
+  'artist.delete': { label: 'Deleted', group: 'edits' },
+  'artwork.create': { label: 'Created', group: 'edits' },
+  'artwork.update': { label: 'Updated', group: 'edits' },
+  'artwork.upload': { label: 'Uploaded', group: 'edits' },
+  'artwork.delete': { label: 'Deleted', group: 'edits' },
+  'object.raw-upload': { label: 'Uploaded a raw 3D scan', group: 'edits' },
+  'object.optimized': { label: 'Uploaded the optimized 3D model', group: 'edits' },
+  'exhibition.create': { label: 'Created', group: 'edits' },
+  'exhibition.update': { label: 'Updated', group: 'edits' },
+  'exhibition.layout': { label: 'Changed the 3D room', group: 'edits' },
+  'exhibition.delete': { label: 'Deleted', group: 'edits' },
+
+  'exhibition.publish': { label: 'Published', group: 'review' },
+  'exhibition.unpublish': { label: 'Unpublished', group: 'review' },
+  'exhibition.publish-changes': { label: 'Published changes', group: 'review' },
+  'exhibition.room': { label: '3D room shown or hidden', group: 'review' },
+  'exhibition.preview-link': { label: 'Preview link changed', group: 'review' },
+  'exhibition.submit': { label: 'Submitted for review', group: 'review' },
+  'exhibition.approve': { label: 'Approved for production', group: 'review' },
+  'exhibition.send-back': { label: 'Sent back to draft', group: 'review' },
+  'exhibition.ready': { label: 'Marked ready', group: 'review' },
+  'exhibition.back-to-production': { label: 'Back to production', group: 'review' },
+
+  // Written before the link is issued (G5); a raw scan's "like an original download" (G4).
+  'original.download': { label: 'Downloaded original', group: 'originals' },
+  'original.upload-link': { label: 'Upload link sent', group: 'originals' },
+  'original.upload-link-cancel': { label: 'Upload link canceled', group: 'originals' },
+  'object.raw-download': { label: 'Downloaded a raw 3D scan', group: 'originals' },
+} as const satisfies Record<string, { label: string; group: AuditGroup }>
+
+export type AuditAction = keyof typeof AUDIT_ACTIONS

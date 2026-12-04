@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { can, sessionRole, sessionSeesOwnerView } from '@/lib/gallerists/permissions'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 
@@ -8,8 +9,9 @@ import { AdminBreadcrumb } from '@/components/admin/ui/AdminBreadcrumb'
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { Callout } from '@/components/admin/ui/Callout'
-import { SaveBar } from '@/components/admin/ui/SaveBar'
+import { SaveBar, type SaveBarUpload } from '@/components/admin/ui/SaveBar'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
+import { ReadOnlyScope, useGuardedEditor, type GuardedEditor } from '@/components/gallerist/locks'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
 import {
   ARTWORK_EDIT_FORM_ID,
@@ -17,6 +19,11 @@ import {
   getInitialFormData,
   populateFormData,
 } from '@/components/shared/ArtworkEditForm'
+import {
+  artworkDraftFields,
+  richTextChanged as richTextChangedFrom,
+  withDraft,
+} from '@/components/shared/ArtworkEditForm/draft'
 import type {
   Artwork,
   ArtworkFormData,
@@ -25,6 +32,7 @@ import type {
 import type { LimitedVariantDraft } from '@/lib/editions/types'
 import type { PrintRecommendations, PrintRestrictions } from '@/lib/print-providers'
 import { describeUploadFailure } from '@/lib/upload/describeUploadFailure'
+import { UploadStopped, putWithProgress } from '@/lib/upload/putWithProgress'
 
 import styles from './ArtworkEditPage.module.scss'
 
@@ -153,7 +161,20 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     originalImageUrl: string | null
     format: string | null
     sizeBytes: number | null
-  }>({ width: null, height: null, originalImageUrl: null, format: null, sizeBytes: null })
+    /** docs/gallerists G5: the Original received card. */
+    fileName: string | null
+    uploadedAt: string | null
+    uploadedByName: string | null
+  }>({
+    width: null,
+    height: null,
+    originalImageUrl: null,
+    format: null,
+    sizeBytes: null,
+    fileName: null,
+    uploadedAt: null,
+    uploadedByName: null,
+  })
 
   // Sound state (sound uploads are immediate, not deferred)
   const [soundUrl, setSoundUrl] = useState<string | null>(null)
@@ -173,7 +194,21 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     description: string | null
   }>({ technique: null, description: null })
   const [variantsDirty, setVariantsDirty] = useState(0)
+  // docs/gallerists G3: the lock, the draft and the version check; the save reaches it here. A
+  // reload (after a takeover, Start editing, Open latest version) remounts the form.
+  const guardRef = useRef<GuardedEditor | null>(null)
+  const [loadCount, setLoadCount] = useState(0)
   const [failedSave, setFailedSave] = useState<{ key: string; withFile: boolean } | null>(null)
+  // docs/gallerists Q-G17: the image on its way while Save runs (the save bar's progress row),
+  // and how to stop it (Cancel upload, or Try again, which starts it over).
+  const [upload, setUpload] = useState<{
+    stage: 'sending' | 'stalled' | 'processing'
+    fileName: string
+    loaded: number
+    total: number
+    secondsLeft: number | null
+  } | null>(null)
+  const uploadStop = useRef<AbortController | null>(null)
 
   // Cleanup preview URL when component unmounts or file changes
   useEffect(() => {
@@ -185,71 +220,75 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   }, [previewUrl])
 
   // Fetch artwork
-  useEffect(() => {
-    const fetchArtwork = async () => {
-      try {
-        const response = await fetch(`/api/artworks/${artworkId}`)
-        if (!response.ok) {
-          setError('Artwork not found')
-          return
-        }
-        const data = await response.json()
-
-        // Verify ownership (allow admin and superAdmin to edit any artwork)
-        const userType = session?.user?.userType
-        const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-        if (data.userId !== session?.user?.id && !isAdminOrAbove) {
-          router.push(backLink)
-          return
-        }
-
-        setArtwork(data)
-        setOriginalImageUrl(data.imageUrl)
-        setImageDpi(data.originalDpi ?? null)
-        setOriginalInfo({
-          width: data.originalWidth ?? null,
-          height: data.originalHeight ?? null,
-          originalImageUrl: data.originalImageUrl ?? null,
-          format: data.originalFormat ?? null,
-          sizeBytes: data.originalSizeBytes ?? null,
-        })
-        setSoundUrl(data.soundUrl || null)
-        setVideoUrl(data.videoUrl || null)
-        setFormData(populateFormData(data))
-        setBaseline(populateFormData(data))
-
-        // The artwork's OWN artist's exhibitions, not necessarily the viewer's
-        // — an admin editing someone else's work must see that artist's shows.
-        if (data.userId) {
-          try {
-            const exhibitionsRes = await fetch(`/api/exhibitions?userId=${data.userId}`)
-            if (exhibitionsRes.ok) {
-              const exhibitionsData: ExhibitionOption[] = await exhibitionsRes.json()
-              setExhibitions(
-                exhibitionsData.map((ex) => ({
-                  id: ex.id,
-                  mainTitle: ex.mainTitle,
-                  published: ex.published,
-                  sections: ex.sections ?? [],
-                })),
-              )
-            }
-          } catch {
-            // Non-fatal: the picker just renders empty. The artwork itself
-            // still loaded, so the artist can still save everything else.
-          }
-        }
-      } catch {
-        setError('Failed to load artwork')
-      } finally {
-        setLoading(false)
+  const fetchArtwork = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/artworks/${artworkId}`)
+      if (!response.ok) {
+        setError('Artwork not found')
+        return
       }
-    }
+      const data = await response.json()
 
-    if (session?.user?.id) {
-      fetchArtwork()
+      // Verify ownership: the owner, whoever views as them, or an admin (lib/gallerists).
+      if (!sessionSeesOwnerView(session, data.userId)) {
+        router.push(backLink)
+        return
+      }
+
+      setArtwork(data)
+      setOriginalImageUrl(data.imageUrl)
+      setImageDpi(data.originalDpi ?? null)
+      setOriginalInfo({
+        width: data.originalWidth ?? null,
+        height: data.originalHeight ?? null,
+        originalImageUrl: data.originalImageUrl ?? null,
+        format: data.originalFormat ?? null,
+        sizeBytes: data.originalSizeBytes ?? null,
+        fileName: data.originalFileName ?? null,
+        uploadedAt: data.originalUploadedAt ?? null,
+        uploadedByName: data.originalUploadedByName ?? null,
+      })
+      setSoundUrl(data.soundUrl || null)
+      setVideoUrl(data.videoUrl || null)
+      setFormData(populateFormData(data))
+      setBaseline(populateFormData(data))
+      setEditorForm({ technique: null, description: null })
+      setFailedSave(null)
+      setError('')
+      setLoadCount((count) => count + 1)
+
+      // The artwork's OWN artist's exhibitions, not necessarily the viewer's
+      // — an admin editing someone else's work must see that artist's shows.
+      if (data.userId) {
+        try {
+          const exhibitionsRes = await fetch(`/api/exhibitions?userId=${data.userId}`)
+          if (exhibitionsRes.ok) {
+            const exhibitionsData: ExhibitionOption[] = await exhibitionsRes.json()
+            setExhibitions(
+              exhibitionsData.map((ex) => ({
+                id: ex.id,
+                mainTitle: ex.mainTitle,
+                published: ex.published,
+                sections: ex.sections ?? [],
+              })),
+            )
+          }
+        } catch {
+          // Non-fatal: the picker just renders empty. The artwork itself
+          // still loaded, so the artist can still save everything else.
+        }
+      }
+    } catch {
+      setError('Failed to load artwork')
+    } finally {
+      setLoading(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as before: the session's id and role
   }, [artworkId, session?.user?.id, session?.user?.userType, router, backLink])
+
+  useEffect(() => {
+    if (session?.user?.id) void fetchArtwork()
+  }, [session?.user?.id, fetchArtwork])
 
   const handleChange = (field: string, value: ArtworkFormValue) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -432,45 +471,83 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   )
 
   // Persist the whole form (pending image + metadata + limited variants).
-  // Returns true on success. Used by both the Save button and the per-variant
-  // "Ready to Sell" flow (which saves before it publishes). Does not navigate
-  // or manage the busy spinner — callers own that.
-  const saveArtwork = async (): Promise<boolean> => {
+  // 'saved', 'failed' (the error says why) or 'canceled' (Cancel upload: the form
+  // stays as it is, unsaved, with no error). Used by both the Save button and the
+  // per-variant "Ready to Sell" flow (which saves before it publishes). Does not
+  // navigate or manage the busy spinner — callers own that.
+  const saveArtwork = async (): Promise<'saved' | 'failed' | 'canceled'> => {
     setError('')
 
     try {
       // Step 1: If there's a pending file, upload via presigned URL
       if (pendingFile) {
-        // 1a. Get presigned URL for the original
-        const requestRes = await fetch('/api/upload/image', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'request-upload',
-            artworkId,
-            contentType: pendingFile.type,
-            fileSize: pendingFile.size,
-          }),
-        })
+        const file = pendingFile
+        let originalKey: string
+        // 1a + 1b, from the start again after Try again (Q-G17): a fresh link to storage.
+        for (;;) {
+          // 1a. Get presigned URL for the original
+          const requestRes = await fetch('/api/upload/image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'request-upload',
+              artworkId,
+              contentType: file.type,
+              fileSize: file.size,
+            }),
+          })
 
-        if (!requestRes.ok) {
-          setError(await describeUploadFailure(requestRes, 'prepare'))
-          return false
+          if (!requestRes.ok) {
+            setError(await describeUploadFailure(requestRes, 'prepare'))
+            return 'failed'
+          }
+
+          const requested: { presignedUrl: string; originalKey: string } = await requestRes.json()
+
+          // 1b. Upload original directly to R2, with its progress in the save bar
+          // (docs/gallerists Q-G17): bytes, time left, stalled after 30 s with none.
+          const stop = new AbortController()
+          uploadStop.current = stop
+          const startedAt = Date.now()
+          let shownAt = 0
+          setUpload({
+            stage: 'sending',
+            fileName: file.name,
+            loaded: 0,
+            total: file.size,
+            secondsLeft: null,
+          })
+          try {
+            const uploadRes = await putWithProgress(requested.presignedUrl, file, {
+              contentType: file.type,
+              signal: stop.signal,
+              onProgress: (loaded, total) => {
+                const now = Date.now()
+                if (now - shownAt < 500 && loaded < total) return
+                shownAt = now
+                const elapsed = now - startedAt
+                const secondsLeft =
+                  loaded > 0 && elapsed > 2000 ? (total - loaded) / (loaded / elapsed) / 1000 : null
+                setUpload((prev) => prev && { ...prev, loaded, total, secondsLeft })
+              },
+              onStall: (stalled) =>
+                setUpload((prev) => prev && { ...prev, stage: stalled ? 'stalled' : 'sending' }),
+            })
+            if (!uploadRes.ok) {
+              setError(await describeUploadFailure(uploadRes, 'storage'))
+              return 'failed'
+            }
+            originalKey = requested.originalKey
+            break
+          } catch (stopped) {
+            if (!(stopped instanceof UploadStopped)) throw stopped
+            if (stopped.reason === 'retry') continue
+            return 'canceled'
+          } finally {
+            uploadStop.current = null
+          }
         }
-
-        const { presignedUrl, originalKey } = await requestRes.json()
-
-        // 1b. Upload original directly to R2
-        const uploadRes = await fetch(presignedUrl, {
-          method: 'PUT',
-          body: pendingFile,
-          headers: { 'Content-Type': pendingFile.type },
-        })
-
-        if (!uploadRes.ok) {
-          setError(await describeUploadFailure(uploadRes, 'storage'))
-          return false
-        }
+        setUpload((prev) => prev && { ...prev, stage: 'processing' })
 
         // 1c. Finalize — server rebuilds the public URL from the key it
         // already issued in step 1a, then generates the web-optimized
@@ -483,6 +560,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
             type: 'complete',
             artworkId,
             originalKey,
+            fileName: file.name,
           }),
         })
 
@@ -491,8 +569,9 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
         // and replaced every useful detail with "Something went wrong".
         if (!completeRes.ok) {
           setError(await describeUploadFailure(completeRes, 'process'))
-          return false
+          return 'failed'
         }
+        setUpload(null)
 
         const result = await completeRes.json()
 
@@ -505,6 +584,9 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           originalImageUrl: result.originalImageUrl ?? null,
           format: result.originalFormat ?? null,
           sizeBytes: result.originalSizeBytes ?? null,
+          fileName: result.originalFileName ?? null,
+          uploadedAt: result.originalUploadedAt ?? null,
+          uploadedByName: result.originalUploadedByName ?? null,
         })
         setPendingFile(null)
         if (previewUrl) {
@@ -520,8 +602,19 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
         if (!deleteResponse.ok) {
           const data = await deleteResponse.json()
           setError(data.error || 'Failed to remove image')
-          return false
+          return 'failed'
         }
+        // The master went with it (docs/gallerists G5): no Original received card.
+        setOriginalInfo((prev) => ({
+          ...prev,
+          width: null,
+          height: null,
+          originalImageUrl: null,
+          sizeBytes: null,
+          fileName: null,
+          uploadedAt: null,
+          uploadedByName: null,
+        }))
       }
 
       // Step 3: Update artwork metadata. Transform the euros-string the UI
@@ -538,7 +631,13 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
       const exhibitionSections = Object.fromEntries(
         rest.exhibitionIds.map((id) => [id, rest.exhibitionSections[id] ?? null]),
       )
-      const payload = { ...rest, exhibitionSections, printPriceCents }
+      const payload = {
+        ...rest,
+        exhibitionSections,
+        printPriceCents,
+        // G3: the version this form loaded; refused if someone saved since.
+        editVersion: artwork?.editVersion,
+      }
 
       const response = await fetch(`/api/artworks/${artworkId}`, {
         method: 'PUT',
@@ -548,27 +647,32 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
 
       if (!response.ok) {
         const data = await response.json()
-        setError(data.error || 'Failed to update artwork')
-        return false
+        // G3: someone else's lock or a newer version; the notices at the top say it.
+        if (!guardRef.current?.refused(data)) setError(data.error || 'Failed to update artwork')
+        return 'failed'
       }
 
-      return true
+      guardRef.current?.saved()
+      return 'saved'
     } catch {
       setError('Something went wrong')
-      return false
+      return 'failed'
+    } finally {
+      setUpload(null)
     }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (guardRef.current?.saveBlocked) return
     setSaving(true)
     const sent = { key: comparableKey(formData), withFile: pendingFile !== null }
-    const ok = await saveArtwork()
-    if (ok) {
+    const outcome = await saveArtwork()
+    if (outcome === 'saved') {
       router.push(backLink)
     } else {
       setSaving(false)
-      setFailedSave(sent)
+      if (outcome === 'failed') setFailedSave(sent)
     }
   }
 
@@ -591,11 +695,11 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     setError('')
 
     const sent = { key: comparableKey(formData), withFile: pendingFile !== null }
-    const saved = await saveArtwork()
-    if (!saved) {
+    const outcome = await saveArtwork()
+    if (outcome !== 'saved') {
       setPublishing(false)
       setReadyVariantIndex(null)
-      setFailedSave(sent)
+      if (outcome === 'failed') setFailedSave(sent)
       return
     }
     setFailedSave(null)
@@ -806,14 +910,9 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     [],
   )
 
-  // The save bar's state (display only). A rich-text field counts as changed only
-  // when it differs from both the loaded text and the editor's own form of it:
-  // the editor rewrites loaded HTML on mount (an empty field becomes <p></p>).
+  // The save bar's state (display only); rich text compared as in ArtworkEditForm/draft.
   const richTextChanged = (field: 'technique' | 'description') =>
-    baseline !== null &&
-    editorForm[field] !== null &&
-    formData[field] !== baseline[field] &&
-    formData[field] !== editorForm[field]
+    richTextChangedFrom(field, formData, baseline, editorForm)
   const dirty =
     baseline !== null &&
     (pendingFile !== null ||
@@ -826,6 +925,48 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   // saveArtwork clears the pending file only once its upload has completed, so a
   // refused save that started with one and no longer has it stored the image only.
   const halfSaved = failed && failedSave.withFile && pendingFile === null
+
+  // docs/gallerists G3: one person edits at a time (read-only for everyone else, Take over for an
+  // admin); what isn't saved when that changes is kept on this device.
+  const guard = useGuardedEditor({
+    recordType: 'artwork',
+    recordId: artwork?.id ?? null,
+    recordLabel: artwork?.title || 'this artwork',
+    reload: () => void fetchArtwork(),
+    draftFields: () => artworkDraftFields(formData, baseline, editorForm),
+    applyDraft: (fields) => setFormData((prev) => withDraft(prev, fields)),
+  })
+  guardRef.current = guard
+  const lockState = guard.lock.state
+  const readOnlyMessage =
+    lockState.status === 'held'
+      ? `Read-only while ${lockState.holder.firstName} is editing`
+      : lockState.status === 'free'
+        ? 'Read-only until you start editing'
+        : undefined
+
+  // Q-G17: the save bar's progress row while the image travels (originals-states §3).
+  const saveBarUpload: SaveBarUpload | undefined =
+    upload === null
+      ? undefined
+      : upload.stage === 'processing'
+        ? { stage: 'processing' }
+        : upload.stage === 'stalled'
+          ? {
+              stage: 'stalled',
+              loaded: upload.loaded,
+              total: upload.total,
+              onCancel: () => uploadStop.current?.abort('cancel'),
+              onRetry: () => uploadStop.current?.abort('retry'),
+            }
+          : {
+              stage: 'sending',
+              fileName: upload.fileName,
+              loaded: upload.loaded,
+              total: upload.total,
+              secondsLeft: upload.secondsLeft,
+              onCancel: () => uploadStop.current?.abort('cancel'),
+            }
 
   // With unsaved changes, reloading, closing the tab or typing a URL asks the
   // browser's own "Leave site?" (as the page editor, Q81). In-app links (the
@@ -880,69 +1021,126 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
             {artwork && isSellingNow(artwork) && (
               <StatusPill tone="green" shape="tag" dot label="Selling prints" />
             )}
-            {artworkType === 'object' && <ObjectSpaceChip modelStatus={artwork?.modelStatus} />}
+            {artworkType === 'object' && (
+              <ObjectSpaceChip
+                modelStatus={artwork?.modelStatus}
+                hasRawScan={!!artwork?.rawModelUploadedAt}
+              />
+            )}
           </span>
         }
       />
-      <ArtworkEditForm
-        variant="page"
-        formData={formData}
-        artworkId={artworkId}
-        imageUrl={displayImageUrl}
-        imageDpi={imageDpi}
-        originalWidth={originalInfo.width}
-        originalHeight={originalInfo.height}
-        originalImageUrl={originalInfo.originalImageUrl}
-        originalFormat={originalInfo.format}
-        originalSizeBytes={originalInfo.sizeBytes}
-        soundUrl={soundUrl}
-        videoUrl={videoUrl}
-        exhibitions={exhibitions}
-        textRooms={artwork?.textRooms}
-        uploading={soundUploading || videoUploading}
-        loadingText={videoUploading ? 'Uploading video…' : 'Uploading sound…'}
-        saving={saving}
-        error={error}
-        onFormChange={handleChange}
-        onPrintOptionsChange={handlePrintOptionsChange}
-        onPrintRecommendationsChange={handlePrintRecommendationsChange}
-        onEditionTypeChange={handleEditionTypeChange}
-        onVariantsChange={handleVariantsChange}
-        isAdmin={isAdmin}
-        isSuperAdmin={isSuperAdmin}
-        onReadyToSell={handleReadyToSell}
-        onUnblock={handleUnblock}
-        onUnblockVariant={handleUnblockVariant}
-        onReadyToSellVariant={handleReadyToSellVariant}
-        onDeleteVariant={handleDeleteVariant}
-        onSaveVariant={handleSaveVariant}
-        onImageUpload={handleImageUpload}
-        onImageRemove={handleRemoveImage}
-        onSoundUpload={handleSoundUpload}
-        onSoundRemove={handleSoundRemove}
-        onVideoUpload={handleVideoUpload}
-        onVideoRemove={handleVideoRemove}
-        onSubmit={handleSubmit}
-        onCancel={() => router.push(backLink)}
-        onRichTextReady={handleRichTextReady}
-        onVariantsDirtyChange={setVariantsDirty}
-        objectModel={
-          artwork?.artworkType === 'object'
-            ? {
-                modelStatus: artwork.modelStatus ?? 'none',
-                modelUrl: artwork.modelUrl ?? null,
-                modelSizeBytes: artwork.modelSizeBytes ?? null,
-                modelBoundsCm: artwork.modelBoundsCm ?? null,
-                modelReadyAt: artwork.modelReadyAt ?? null,
-              }
-            : undefined
-        }
-        onObjectModelChange={(next) => setArtwork((prev) => (prev ? { ...prev, ...next } : prev))}
-      />
+      {/* G3: who else is editing, Take over, the stale-save notice, the on-device draft. */}
+      {guard.notices}
+      <ReadOnlyScope readOnly={guard.readOnly}>
+        <ArtworkEditForm
+          key={loadCount}
+          readOnly={guard.readOnly}
+          variant="page"
+          formData={formData}
+          artworkId={artworkId}
+          imageUrl={displayImageUrl}
+          imageDpi={imageDpi}
+          originalWidth={originalInfo.width}
+          originalHeight={originalInfo.height}
+          originalImageUrl={originalInfo.originalImageUrl}
+          originalFormat={originalInfo.format}
+          originalSizeBytes={originalInfo.sizeBytes}
+          original={
+            originalInfo.width && originalInfo.height
+              ? {
+                  fileName: originalInfo.fileName,
+                  width: originalInfo.width,
+                  height: originalInfo.height,
+                  sizeBytes: originalInfo.sizeBytes,
+                  uploadedAt: originalInfo.uploadedAt,
+                  uploadedByName: originalInfo.uploadedByName,
+                }
+              : null
+          }
+          artistFirstName={artwork?.user?.name ?? undefined}
+          canSendUploadLink={
+            !!session &&
+            can(sessionRole(session) ?? 'artist', 'original.upload-link') &&
+            (isAdmin || !!session.impersonating)
+          }
+          soundUrl={soundUrl}
+          videoUrl={videoUrl}
+          exhibitions={exhibitions}
+          textRooms={artwork?.textRooms}
+          uploading={soundUploading || videoUploading}
+          loadingText={videoUploading ? 'Uploading video…' : 'Uploading sound…'}
+          saving={saving}
+          error={error}
+          onFormChange={handleChange}
+          onPrintOptionsChange={handlePrintOptionsChange}
+          onPrintRecommendationsChange={handlePrintRecommendationsChange}
+          onEditionTypeChange={handleEditionTypeChange}
+          onVariantsChange={handleVariantsChange}
+          isAdmin={isAdmin}
+          isSuperAdmin={isSuperAdmin}
+          onReadyToSell={handleReadyToSell}
+          onUnblock={handleUnblock}
+          onUnblockVariant={handleUnblockVariant}
+          onReadyToSellVariant={handleReadyToSellVariant}
+          onDeleteVariant={handleDeleteVariant}
+          onSaveVariant={handleSaveVariant}
+          onImageUpload={handleImageUpload}
+          onImageRemove={handleRemoveImage}
+          onSoundUpload={handleSoundUpload}
+          onSoundRemove={handleSoundRemove}
+          onVideoUpload={handleVideoUpload}
+          onVideoRemove={handleVideoRemove}
+          onSubmit={handleSubmit}
+          onCancel={() => router.push(backLink)}
+          onRichTextReady={handleRichTextReady}
+          onVariantsDirtyChange={setVariantsDirty}
+          objectModel={
+            artwork?.artworkType === 'object'
+              ? {
+                  modelStatus: artwork.modelStatus ?? 'none',
+                  modelUrl: artwork.modelUrl ?? null,
+                  modelSizeBytes: artwork.modelSizeBytes ?? null,
+                  modelBoundsCm: artwork.modelBoundsCm ?? null,
+                  modelReadyAt: artwork.modelReadyAt ?? null,
+                  modelUploadedByName: artwork.modelUploadedByName ?? null,
+                  rawScan:
+                    artwork.rawModelUploadedAt && artwork.rawModelFileName
+                      ? {
+                          fileName: artwork.rawModelFileName,
+                          sizeBytes: artwork.rawModelSizeBytes ?? 0,
+                          triangles: artwork.rawModelTriangles ?? null,
+                          uploadedAt: artwork.rawModelUploadedAt,
+                          uploadedByName: artwork.rawModelUploadedByName ?? '',
+                        }
+                      : null,
+                }
+              : undefined
+          }
+          onObjectModelChange={({ rawScan, ...model }) =>
+            setArtwork((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    ...model,
+                    ...(rawScan && {
+                      rawModelFileName: rawScan.fileName,
+                      rawModelSizeBytes: rawScan.sizeBytes,
+                      rawModelTriangles: rawScan.triangles,
+                      rawModelUploadedAt: rawScan.uploadedAt,
+                      rawModelUploadedByName: rawScan.uploadedByName,
+                    }),
+                  }
+                : prev,
+            )
+          }
+        />
+      </ReadOnlyScope>
       {artwork && (
         <SaveBar
           form={ARTWORK_EDIT_FORM_ID}
           width="list"
+          readOnlyMessage={readOnlyMessage}
           dirty={dirty}
           failed={failed}
           failedMessage={
@@ -951,6 +1149,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
               : undefined
           }
           saving={saving}
+          upload={saveBarUpload}
           onCancel={() => router.push(backLink)}
         />
       )}

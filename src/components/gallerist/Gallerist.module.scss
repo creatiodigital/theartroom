@@ -1,0 +1,242 @@
+@use '@/styles/mixins' as *;
+
+// The gallerist's pages (docs/gallerists G1). Everything else comes from the studio's Home
+// (components/dashboard/Home.module.scss), so the two read as one.
+
+// ── "My artists" (gallerist-home.dc.html) ──
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sectionTitles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  color: var(--color-black);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--studio-avatar);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.cardWho {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cardName {
+  font-size: 15px;
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+  overflow-wrap: anywhere;
+}
+
+.cardMeta {
+  font-size: 13px;
+  color: var(--studio-foot-text);
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+// The line under the artists: who she sees.
+.scopeNote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+// ── Exhibition rows ──
+.artistLine {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+// ── The empty home (gallerist-home-empty.dc.html) ──
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+}
+
+.stepTitle {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}
+
+.stepText {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+// ── Stages (G2) ──
+.stageLine {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+// A note under its row: the whole width, under image, text and actions.
+.rowNote {
+  grid-column: 1 / -1;
+
+  // Under the text, past the image (96px + the row's 16px gap), as drawn.
+  @include media-up(tablet) {
+    padding-left: 112px;
+  }
+}
+
+.note {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) 14px;
+  background: var(--admin-amber-bg);
+  border: 1px solid var(--admin-amber-border);
+  border-radius: var(--radius-md);
+}
+
+.noteAvatar {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--studio-avatar);
+  color: var(--color-black);
+  font-size: 11px;
+  font-weight: var(--font-semibold);
+}
+
+// The admin's notes: the dark avatar (gallerist-home.dc.html).
+.noteAvatarAdmin {
+  background: var(--color-dark-surface);
+  color: var(--color-white);
+}
+
+.noteBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.noteHead {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+
+  strong {
+    color: var(--color-black);
+  }
+}
+
+// The words as written: line breaks kept, long words wrap.
+.noteText {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}

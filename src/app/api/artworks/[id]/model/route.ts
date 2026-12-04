@@ -3,9 +3,12 @@ import type { NextRequest } from 'next/server'
 
 import { auth } from '@/auth'
 import { isAdminOrAbove } from '@/lib/authUtils'
+import { getActor } from '@/lib/gallerists/actor'
+import { recordAudit } from '@/lib/gallerists/audit'
 import { captureError } from '@/lib/observability/captureError'
 import { boundsToCm, checkGlb, GLB_MAX_BYTES, glbPasses } from '@/lib/objects/glb'
 import { gatherServerGlbFacts } from '@/lib/objects/glbFacts.server'
+import { megabytes } from '@/lib/objects/rawScan'
 import prisma from '@/lib/prisma'
 import {
   buildArtworkModelKey,
@@ -58,6 +61,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       select: {
         id: true,
         userId: true,
+        title: true,
         artworkType: true,
         modelUrl: true,
       },
@@ -115,6 +119,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
       const url = `${process.env.R2_PUBLIC_URL}/${key}`
       const bounds = boundsToCm(facts.bounds)
+      // "optimized by Eduardo, 27 Nov" (docs/gallerists G4): the person's first name, as the
+      // studio shows it to the artist.
+      const actor = await getActor()
       const updated = await prisma.artwork.update({
         where: { id: artwork.id },
         data: {
@@ -123,6 +130,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
           modelBoundsCm: bounds ?? undefined,
           modelStatus: 'ready',
           modelReadyAt: new Date(),
+          modelUploadedByName: actor?.name || null,
         },
         select: {
           modelUrl: true,
@@ -130,7 +138,13 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
           modelBoundsCm: true,
           modelStatus: true,
           modelReadyAt: true,
+          modelUploadedByName: true,
         },
+      })
+      await recordAudit(actor, {
+        action: 'object.optimized',
+        record: { type: 'artwork', id: artwork.id, label: artwork.title },
+        details: { size: megabytes(size) },
       })
 
       // The model it replaces: the row points at the new one, so the old file is now an orphan.

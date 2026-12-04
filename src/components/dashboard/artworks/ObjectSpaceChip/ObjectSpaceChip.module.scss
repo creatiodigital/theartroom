@@ -24,3 +24,13 @@
 .ready .dot {
   background: var(--studio-3d-ready-dot);
 }
+
+// docs/gallerists G4: a raw scan waiting for the admin's optimization.
+.raw {
+  background: var(--color-badge-warning-bg);
+  color: var(--color-yellow-70);
+}
+
+.raw .dot {
+  background: var(--color-amber-50);
+}

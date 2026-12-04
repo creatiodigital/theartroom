@@ -15,7 +15,13 @@ import type { RootState } from '@/redux/store'
 
 import styles from './BakePanel.module.scss'
 
-type Loaded = { bake: BakeRecord | null; fingerprint?: string; artistSlug?: string }
+type Loaded = {
+  bake: BakeRecord | null
+  fingerprint?: string
+  artistSlug?: string
+  /** docs/gallerists G4: why Bake is closed at the exhibition's stage, or null. */
+  closed: string | null
+}
 
 type StatusBox = { tone: 'plain' | 'red' | 'amber' | 'green'; title: string; line?: string }
 
@@ -56,6 +62,7 @@ const BakePanel = () => {
         bake: isBakeRecord(data.bake) ? data.bake : null,
         fingerprint: typeof data.bakeFingerprint === 'string' ? data.bakeFingerprint : undefined,
         artistSlug: typeof data.user?.handler === 'string' ? data.user.handler : undefined,
+        closed: typeof data.bakeClosed === 'string' ? data.bakeClosed : null,
       })
       setFailed(false)
     } catch {
@@ -116,12 +123,16 @@ const BakePanel = () => {
             {box.line && <span>{box.line}</span>}
           </span>
         </div>
-        <p className={styles.review}>Review the result before publishing.</p>
+        {loaded?.closed ? (
+          <InfoLine>{loaded.closed}</InfoLine>
+        ) : (
+          <p className={styles.review}>Review the result before publishing.</p>
+        )}
         <Button
           variant="bare"
           font="dashboard"
           className={styles.bake}
-          disabled={!ready}
+          disabled={!ready || !!loaded?.closed}
           onClick={() => open('bake')}
         >
           Bake

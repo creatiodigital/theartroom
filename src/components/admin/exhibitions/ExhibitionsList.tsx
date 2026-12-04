@@ -9,6 +9,7 @@ import c from 'classnames'
 
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
+import { AdminSelect } from '@/components/admin/ui/AdminSelect'
 import { Callout } from '@/components/admin/ui/Callout'
 import { DataTable } from '@/components/admin/ui/DataTable'
 import { EmptyState } from '@/components/admin/ui/EmptyState'
@@ -16,6 +17,9 @@ import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
 import { ListPanel } from '@/components/admin/ui/ListPanel'
 import { PublishState } from '@/components/admin/ui/PublishState'
 import { RowMenu, type RowMenuGroup, type RowMenuItem } from '@/components/admin/ui/RowMenu'
+import { SegmentedControl } from '@/components/admin/ui/SegmentedControl'
+import { StageChip } from '@/components/admin/ui/StageChip'
+import { EditingBadge, useEditingBadges } from '@/components/gallerist/locks'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { spaceConfigs, type SpaceKey } from '@/components/scene/constants'
 import { Button } from '@/components/ui/Button'
@@ -23,6 +27,14 @@ import { Input } from '@/components/ui/Input'
 import { isBakedSpace } from '@/lib/bake/bakedSpaces'
 import { BAKE_GATE_MESSAGES, isBakeGateError } from '@/lib/bake/publishGate'
 import type { BakeGateError } from '@/lib/bake/publishGate'
+import type { StageEventSummary } from '@/lib/gallerists/overview'
+import { adminStageLine } from '@/lib/gallerists/stageLine'
+import {
+  displayStage,
+  type DisplayStage,
+  type Stage,
+  type StageEventKind,
+} from '@/lib/gallerists/stages'
 
 import styles from './Exhibitions.module.scss'
 
@@ -47,7 +59,39 @@ type Exhibition = {
     lastName: string
     handler: string
     published?: boolean
+    /** docs/gallerists: the artist's gallerist, null = managed by the admin. */
+    managedBy?: { id: string; name: string; lastName: string } | null
   }
+  // docs/gallerists G2.
+  stage: Stage
+  stageChangedAt: string | null
+  publishedAt: string | null
+  updatedAt: string
+  stageEvents?: {
+    kind: string
+    byName: string
+    byRole: string
+    createdAt: string
+    note: string | null
+  }[]
+}
+
+/** The list's stage tabs (exhibitions-admin.dc.html). */
+type StageTab = 'all' | 'submitted' | 'in_production' | 'ready' | 'draft'
+
+const tabOf = (stage: DisplayStage): StageTab => (stage === 'published' ? 'all' : stage)
+
+const lastEventOf = (exhibition: Exhibition): StageEventSummary | null => {
+  const event = exhibition.stageEvents?.[0]
+  return event
+    ? {
+        kind: event.kind as StageEventKind,
+        byName: event.byName,
+        byRole: event.byRole,
+        at: event.createdAt,
+        note: event.note,
+      }
+    : null
 }
 
 /** Status (exhibitions.md): the stored value with its first letter capitalized. */
@@ -303,6 +347,34 @@ export const ExhibitionsList = () => {
 
   // ── Render-only derivations ──
   const listed = exhibitions.length > 0
+  const [tab, setTab] = useState<StageTab>('all')
+  const [gallerist, setGallerist] = useState('')
+  const gallerists = [
+    ...new Map(
+      exhibitions
+        .map((e) => e.user.managedBy)
+        .filter((g): g is NonNullable<typeof g> => !!g)
+        .map((g) => [g.id, `${g.name} ${g.lastName}`.trim()]),
+    ),
+  ].sort((a, b) => a[1].localeCompare(b[1]))
+  // docs/gallerists G3: "Maria is editing" on an exhibition someone has open.
+  const editing = useEditingBadges(
+    'exhibition',
+    exhibitions.map((e) => e.id),
+  )
+  const byGallerist = exhibitions.filter((e) =>
+    !gallerist
+      ? true
+      : gallerist === 'none'
+        ? !e.user.managedBy
+        : e.user.managedBy?.id === gallerist,
+  )
+  const stageCount = (t: StageTab) =>
+    byGallerist.filter((e) => tabOf(displayStage(e)) === t && displayStage(e) !== 'published')
+      .length
+  const shown = byGallerist.filter(
+    (e) => tab === 'all' || (displayStage(e) === tab && displayStage(e) !== 'published'),
+  )
 
   return (
     <div className={styles.page}>
@@ -326,7 +398,42 @@ export const ExhibitionsList = () => {
 
       <ListPanel
         label="Exhibitions"
-        count={listed ? exhibitionsCount(exhibitions.length) : undefined}
+        toolbar={
+          listed ? (
+            <div className={styles.filters}>
+              <SegmentedControl
+                label="Stage"
+                value={tab}
+                onChange={setTab}
+                options={[
+                  { id: 'all', label: 'All' },
+                  { id: 'submitted', label: `To review (${stageCount('submitted')})` },
+                  { id: 'in_production', label: 'In production' },
+                  { id: 'ready', label: 'Ready' },
+                  { id: 'draft', label: 'Drafts' },
+                ]}
+              />
+              {gallerists.length > 0 && (
+                <AdminSelect
+                  label="Gallerist"
+                  hideLabel
+                  value={gallerist}
+                  onChange={setGallerist}
+                  minWidth={170}
+                >
+                  <option value="">All gallerists</option>
+                  <option value="none">The Art Room (you)</option>
+                  {gallerists.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </AdminSelect>
+              )}
+            </div>
+          ) : undefined
+        }
+        count={listed ? exhibitionsCount(shown.length) : undefined}
       >
         {loading ? (
           <p className={styles.loading}>Loading exhibitions…</p>
@@ -337,6 +444,8 @@ export const ExhibitionsList = () => {
             <thead>
               <tr>
                 <th scope="col">Exhibition</th>
+                <th scope="col">Gallerist</th>
+                <th scope="col">Stage</th>
                 <th scope="col">Status</th>
                 <th scope="col">On the site</th>
                 <th scope="col">Preview link</th>
@@ -347,7 +456,7 @@ export const ExhibitionsList = () => {
               </tr>
             </thead>
             <tbody>
-              {exhibitions.map((exhibition) => {
+              {shown.map((exhibition) => {
                 const baked = isBakedSpace(exhibition.spaceId)
                 const editorHref = `/exhibitions/${exhibition.user.handler}/${exhibition.url}/edit`
                 const artist = `${exhibition.user.name} ${exhibition.user.lastName}`.trim()
@@ -481,6 +590,13 @@ export const ExhibitionsList = () => {
                   })
                 }
 
+                const reviewHref = `/admin/exhibitions/${exhibition.id}`
+                exhibitionItems.unshift({
+                  id: 'review',
+                  label: 'Review and production',
+                  onSelect: () => router.push(reviewHref),
+                })
+                const stage = displayStage(exhibition)
                 const groups: RowMenuGroup[] = [
                   { label: 'Exhibition', items: exhibitionItems },
                   { label: '3D room', items: roomItems },
@@ -516,6 +632,29 @@ export const ExhibitionsList = () => {
                         </Link>
                         <span className={styles.meta}>
                           {artist} · {space}
+                        </span>
+                      </td>
+                      <td className={styles.cellGallerist}>
+                        {exhibition.user.managedBy
+                          ? `${exhibition.user.managedBy.name} ${exhibition.user.managedBy.lastName}`.trim()
+                          : 'You'}
+                      </td>
+                      <td className={styles.cellStage}>
+                        <span className={styles.stage}>
+                          <StageChip stage={stage} />
+                          <span className={styles.stageLine}>
+                            {adminStageLine({
+                              ...exhibition,
+                              display: stage,
+                              lastEvent: lastEventOf(exhibition),
+                            })}
+                          </span>
+                          <EditingBadge holder={editing[exhibition.id]} />
+                          {stage === 'submitted' && (
+                            <Link href={reviewHref} className={styles.reviewLink}>
+                              Review
+                            </Link>
+                          )}
                         </span>
                       </td>
                       <td className={styles.cellStatus}>
@@ -577,7 +716,7 @@ export const ExhibitionsList = () => {
                       and with the way to fix it — not squeezed into the actions column. */}
                     {refusal && (
                       <tr className={styles.refusalRow}>
-                        <td colSpan={6}>
+                        <td colSpan={8}>
                           <Callout
                             tone="amber"
                             role="alert"

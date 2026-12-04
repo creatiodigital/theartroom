@@ -3,6 +3,8 @@ import type { NextRequest } from 'next/server'
 import sharp from 'sharp'
 
 import { requireOwnership } from '@/lib/authUtils'
+import { getActor } from '@/lib/gallerists/actor'
+import { editLockError } from '@/lib/gallerists/editLocks'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 import { buildSignatureImageKey, deleteFromR2, uploadToR2 } from '@/lib/r2'
@@ -24,6 +26,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { id } = await params
     const { error: authError } = await requireOwnership(id)
     if (authError) return authError
+    // docs/gallerists G3: not while someone else is editing this profile.
+    const editing = await editLockError(await getActor(), 'artist', id)
+    if (editing) return editing
 
     const user = await prisma.user.findUnique({ where: { id } })
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
@@ -110,6 +115,9 @@ export async function DELETE(
     const { id } = await params
     const { error: authError } = await requireOwnership(id)
     if (authError) return authError
+    // docs/gallerists G3: not while someone else is editing this profile.
+    const editing = await editLockError(await getActor(), 'artist', id)
+    if (editing) return editing
 
     const user = await prisma.user.findUnique({ where: { id } })
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })

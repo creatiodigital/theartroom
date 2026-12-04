@@ -261,6 +261,57 @@ type GltfJson = {
   buffers?: { uri?: string }[]
   images?: { uri?: string; mimeType?: string }[]
   extensionsUsed?: string[]
+  accessors?: { count?: number }[]
+  meshes?: { primitives?: { mode?: number; indices?: number; attributes?: { POSITION?: number } }[] }[]
+}
+
+const GLB_MAGIC = 0x46546c67 // "glTF"
+const GLB_JSON_CHUNK = 0x4e4f534a // "JSON"
+/** The header plus the first chunk's own header. */
+export const GLB_HEADER_BYTES = 20
+
+/**
+ * A binary glTF 2.0's first 20 bytes: the length the file declares and its JSON chunk's length.
+ * Null when they aren't a .glb (magic "glTF", version 2, a JSON first chunk). Enough to judge a
+ * large file without reading it all (a raw scan, docs/gallerists G4).
+ */
+export function readGlbHeader(bytes: Uint8Array): { length: number; jsonLength: number } | null {
+  if (bytes.byteLength < GLB_HEADER_BYTES) return null
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (view.getUint32(0, true) !== GLB_MAGIC || view.getUint32(4, true) !== 2) return null
+  if (view.getUint32(16, true) !== GLB_JSON_CHUNK) return null
+  return { length: view.getUint32(8, true), jsonLength: view.getUint32(12, true) }
+}
+
+/** The JSON chunk's text, parsed; null when it isn't JSON. */
+export function parseGlbJson(chunk: Uint8Array): GltfJson | null {
+  try {
+    const json = JSON.parse(new TextDecoder().decode(chunk)) as unknown
+    return json && typeof json === 'object' ? (json as GltfJson) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Triangles in the file's meshes, from its JSON alone (no geometry read): per primitive, the
+ * index (or position) count; triangle lists, strips and fans; points and lines count none. A mesh
+ * used by several nodes counts once. Null when the file has no meshes.
+ */
+export function glbTriangleCount(json: GltfJson): number | null {
+  if (!json.meshes?.length) return null
+  const accessors = json.accessors ?? []
+  let total = 0
+  for (const mesh of json.meshes) {
+    for (const primitive of mesh.primitives ?? []) {
+      const accessorIndex = primitive.indices ?? primitive.attributes?.POSITION
+      const count = accessorIndex === undefined ? 0 : (accessors[accessorIndex]?.count ?? 0)
+      const mode = primitive.mode ?? 4
+      if (mode === 4) total += Math.floor(count / 3)
+      else if (mode === 5 || mode === 6) total += Math.max(0, count - 2)
+    }
+  }
+  return total
 }
 
 /**
@@ -268,19 +319,10 @@ type GltfJson = {
  * declared length, a JSON first chunk). Null when the bytes are not a .glb.
  */
 export function readGlbJson(bytes: Uint8Array): GltfJson | null {
-  if (bytes.byteLength < 20) return null
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const MAGIC = 0x46546c67 // "glTF"
-  const JSON_CHUNK = 0x4e4f534a // "JSON"
-  if (view.getUint32(0, true) !== MAGIC || view.getUint32(4, true) !== 2) return null
-  if (view.getUint32(8, true) !== bytes.byteLength) return null
-  const chunkLength = view.getUint32(12, true)
-  if (view.getUint32(16, true) !== JSON_CHUNK || 20 + chunkLength > bytes.byteLength) return null
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + chunkLength))) as GltfJson
-  } catch {
-    return null
-  }
+  const header = readGlbHeader(bytes)
+  if (!header || header.length !== bytes.byteLength) return null
+  if (GLB_HEADER_BYTES + header.jsonLength > bytes.byteLength) return null
+  return parseGlbJson(bytes.subarray(GLB_HEADER_BYTES, GLB_HEADER_BYTES + header.jsonLength))
 }
 
 /** Buffers and images that load from outside the file (data: URIs count too: not "embedded"). */

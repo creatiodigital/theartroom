@@ -43,10 +43,12 @@ import { SearchField } from '@/components/admin/ui/SearchField'
 import { SegmentedControl } from '@/components/admin/ui/SegmentedControl'
 import { SORTABLE_KEYBOARD_HINT, SortableList } from '@/components/admin/ui/SortableList'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
+import { EditingBadge, useEditingBadges } from '@/components/gallerist/locks'
 import { Button } from '@/components/ui/Button'
 import { AddArtworkModal } from '@/components/dashboard/AddArtworkModal'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
+import { sessionRole } from '@/lib/gallerists/permissions'
 
 import styles from './artworks.module.scss'
 
@@ -121,6 +123,8 @@ type Artwork = {
   widthCm?: number | null
   depthCm?: number | null
   modelStatus?: string
+  /** docs/gallerists G4: a raw scan is stored ("Needs optimization" until a model is in). */
+  rawModelUploadedAt?: string | null
   objectMedia?: ObjectMediaCounts
 }
 
@@ -293,11 +297,18 @@ function ArtworkThumb({ artwork, title, isPlaying, onTogglePlay }: ArtworkThumbP
 }
 
 export const ArtworkLibraryPage = () => {
-  const { effectiveUser } = useEffectiveUser()
+  const { effectiveUser, realUser } = useEffectiveUser()
+  // docs/gallerists: a gallerist never deletes an artwork (the API refuses it too).
+  const canDelete = sessionRole({ user: realUser }) !== 'gallerist'
   const router = useRouter()
 
   const [artworks, setArtworks] = useState<Artwork[]>([])
   const [loading, setLoading] = useState(true)
+  // docs/gallerists G3: "Maria is editing" on a work someone else has open.
+  const editing = useEditingBadges(
+    'artwork',
+    artworks.map((a) => a.id),
+  )
   const [showAddModal, setShowAddModal] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -655,7 +666,13 @@ export const ArtworkLibraryPage = () => {
                           <StatusPill label="Selling prints" tone="green" shape="tag" dot />
                         )}
                         {mediaSummary && <span>{mediaSummary}</span>}
-                        {isObject && <ObjectSpaceChip modelStatus={artwork.modelStatus} />}
+                        {isObject && (
+                          <ObjectSpaceChip
+                            modelStatus={artwork.modelStatus}
+                            hasRawScan={!!artwork.rawModelUploadedAt}
+                          />
+                        )}
+                        <EditingBadge holder={editing[artwork.id]} />
                       </span>
                       {/* Not drawn, kept (questions.md Q105): the library's only way
                         to take a work out of an exhibition. */}
@@ -698,15 +715,17 @@ export const ArtworkLibraryPage = () => {
                         <PencilSimple size={16} weight="light" aria-hidden />
                         Edit
                       </Button>
-                      <Button
-                        variant="bare"
-                        font="dashboard"
-                        className={styles.trash}
-                        aria-label={`Delete ${title}`}
-                        onClick={() => handleDeleteClick(artwork.id, artwork.title || 'Artwork')}
-                      >
-                        <Trash size={16} weight="light" aria-hidden />
-                      </Button>
+                      {canDelete && (
+                        <Button
+                          variant="bare"
+                          font="dashboard"
+                          className={styles.trash}
+                          aria-label={`Delete ${title}`}
+                          onClick={() => handleDeleteClick(artwork.id, artwork.title || 'Artwork')}
+                        >
+                          <Trash size={16} weight="light" aria-hidden />
+                        </Button>
+                      )}
                     </>
                   ),
                 }

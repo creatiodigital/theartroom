@@ -39,6 +39,7 @@ import {
   CountriesPanel,
   TrafficChannelsPanel,
 } from './AnalyticsPanels'
+import { ActiveNowPanel } from './ActiveNowPanel'
 import { DevCleanupPanel } from './DevCleanupPanel'
 import { PhoneStorefrontRow } from './PhoneStorefrontRow'
 import { useDashboardAnalytics } from './useDashboardAnalytics'
@@ -292,6 +293,9 @@ export const DashboardAdmin = () => {
           </Callout>
         )}
       </section>
+
+      {/* docs/gallerists G3: who is online and what they're editing. */}
+      <ActiveNowPanel />
 
       <div className={styles.row}>
         <Panel

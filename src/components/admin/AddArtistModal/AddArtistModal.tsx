@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
+import { fetchAssignChoices } from '@/components/admin/gallerists/galleristsApi'
 import { AdminSelect } from '@/components/admin/ui/AdminSelect'
 import { ErrorText } from '@/components/ui/ErrorText'
 import { Input } from '@/components/ui/Input'
@@ -40,13 +41,20 @@ type AddArtistModalProps = {
   onClose: () => void
   onSuccess: () => void
   isSuperAdmin?: boolean
+  /**
+   * `gallerist` (docs/gallerists G1): her Add artist. An artist only, managed by her, no password
+   * (the admin invites the artist): no Password or Type row, and a line on what it means.
+   */
+  variant?: 'admin' | 'gallerist'
 }
 
 export const AddArtistModal = ({
   onClose,
   onSuccess,
   isSuperAdmin = false,
+  variant = 'admin',
 }: AddArtistModalProps) => {
+  const forGallerist = variant === 'gallerist'
   // Add admin option only for superAdmin users
   const userTypeOptions = isSuperAdmin
     ? [...baseUserTypeOptions, { value: 'admin', label: 'Admin' }]
@@ -58,7 +66,10 @@ export const AddArtistModal = ({
     email: '',
     password: '',
     userType: 'artist',
+    // docs/gallerists G6: '' = The Art Room (you).
+    managedById: '',
   })
+  const [gallerists, setGallerists] = useState<{ id: string; name: string }[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [provisionalPassword, setProvisionalPassword] = useState('')
@@ -68,6 +79,19 @@ export const AddArtistModal = ({
     handleChange: validateField,
     fieldError,
   } = useFormValidation(addArtistValidators)
+
+  // Managed by's choices: the gallerists who can take artists (the admin's dialog only).
+  useEffect(() => {
+    if (forGallerist) return
+    void fetchAssignChoices().then((choices) =>
+      setGallerists(
+        (choices?.gallerists ?? []).map((g) => ({
+          id: g.id,
+          name: g.invited ? `${g.name} (invited)` : g.name,
+        })),
+      ),
+    )
+  }, [forGallerist])
 
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -115,7 +139,23 @@ export const AddArtistModal = ({
       const response = await fetch('/api/artists', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        // A gallerist sends no password or type: the server makes an artist, hers (G1).
+        body: JSON.stringify(
+          forGallerist
+            ? {
+                name: formData.name,
+                lastName: formData.lastName,
+                handler: formData.handler,
+                email: formData.email,
+              }
+            : {
+                ...formData,
+                managedById:
+                  formData.userType === 'artist' && formData.managedById
+                    ? formData.managedById
+                    : undefined,
+              },
+        ),
       })
 
       const data = await response.json()
@@ -170,7 +210,7 @@ export const AddArtistModal = ({
     <AdminConfirmModal
       size="wide"
       icon={null}
-      title="Add user"
+      title={forGallerist ? 'Add artist' : 'Add user'}
       message={
         <form
           id={FORM_ID}
@@ -179,6 +219,12 @@ export const AddArtistModal = ({
           autoComplete="off"
           noValidate
         >
+          {forGallerist && (
+            <p className={styles.note}>
+              They join The Art Room, with you as their gallerist. Once added, only The Art Room can
+              delete an artist. The Art Room sends them their login.
+            </p>
+          )}
           <div className={styles.pair}>
             <div className={styles.field}>
               <label className={styles.label} htmlFor="name">
@@ -252,44 +298,70 @@ export const AddArtistModal = ({
             </div>
           </div>
 
-          <div className={styles.pair}>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="password">
-                Password <span className={styles.hint}>(optional — auto-generated if empty)</span>
-              </label>
-              <Input
-                id="password"
-                type="password"
-                size="bare"
-                inputClassName={`${styles.input} ${styles.passwordInput}`}
-                value={formData.password}
-                onChange={(e) => handleChange('password', e.target.value)}
-                autoComplete="new-password"
-                showPasswordToggle
-                invalid={!!fieldError('password')}
-              />
-              <ErrorText className={styles.error}>{fieldError('password')}</ErrorText>
-            </div>
+          {!forGallerist && (
+            <div className={styles.pair}>
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="password">
+                  Password <span className={styles.hint}>(optional — auto-generated if empty)</span>
+                </label>
+                <Input
+                  id="password"
+                  type="password"
+                  size="bare"
+                  inputClassName={`${styles.input} ${styles.passwordInput}`}
+                  value={formData.password}
+                  onChange={(e) => handleChange('password', e.target.value)}
+                  autoComplete="new-password"
+                  showPasswordToggle
+                  invalid={!!fieldError('password')}
+                />
+                <ErrorText className={styles.error}>{fieldError('password')}</ErrorText>
+              </div>
 
-            <AdminSelect
-              id="userType"
-              label="Type"
-              size="form"
-              value={formData.userType}
-              onChange={(val) => handleChange('userType', val)}
-            >
-              {userTypeOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </AdminSelect>
-          </div>
+              <AdminSelect
+                id="userType"
+                label="Type"
+                size="form"
+                value={formData.userType}
+                onChange={(val) => handleChange('userType', val)}
+              >
+                {userTypeOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </AdminSelect>
+            </div>
+          )}
+
+          {/* docs/gallerists G6 (admin-gallerist-dialogs §1): artists only, default you. */}
+          {!forGallerist && formData.userType === 'artist' && gallerists.length > 0 && (
+            <div className={styles.field}>
+              <AdminSelect
+                id="managedBy"
+                label="Managed by"
+                size="form"
+                value={formData.managedById}
+                onChange={(val) => handleChange('managedById', val)}
+              >
+                <option value="">The Art Room (you)</option>
+                {gallerists.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </AdminSelect>
+              <p className={styles.help}>
+                Leave it with you, or hand the artist to a gallerist now. You can change it any
+                time from the gallerist’s page or Users.
+              </p>
+            </div>
+          )}
         </form>
       }
       warning={error || undefined}
-      confirmLabel="Create user"
-      busyLabel="Creating…"
+      confirmLabel={forGallerist ? 'Add artist' : 'Create user'}
+      busyLabel={forGallerist ? 'Adding…' : 'Creating…'}
       busy={loading}
       form={FORM_ID}
       onCancel={onClose}

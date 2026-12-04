@@ -594,3 +594,71 @@ like the real Pause switch). Logic and dialogs unchanged.
   room), `pedestalGeometry`. `exhibitions/view/FloorObjectModal` (an Object's page over the room).
 - `Scene`: `fill?: boolean` (fills its container: the Floor view's live 3D).
 
+
+### Gallerists (docs/gallerists, G1)
+- **Built** · `gallerist/shell/GalleristLayout` · `{ value: GalleristShellValue; children }`: the studio's light
+  `ShellFrame` with the gallerist menu; `value = { gallerist: { id, name, lastName, profileImageUrl, isArtist };
+  adminView }` from `app/gallerist/layout.tsx` (`getGalleristView`). Ends her own impersonation when shown (as
+  `AdminLayout`), never an admin's. Pieces: `GalleristSidebar`, `GalleristTopBar`, `GalleristMenuDrawer`,
+  `GalleristMenuBody { layout; onNavigate? }`, `galleristNav.ts`.
+- **Built** · `gallerist/shell/RoleSwitch` · `{ current: 'gallerist' | 'studio'; onNavigate? }`: "Gallerist | My artist
+  studio", in her menu and at the top of her own studio menu (`StudioMenuBody`).
+- **Built** · `gallerist/ArtistCards` · `{ artists; onError }`, `gallerist/ExhibitionList` · `{ exhibitions; title?;
+  onNew?; onError; emptyText }`, `gallerist/NewExhibitionModal` · `{ artists; onClose }`, `gallerist/GalleristPages`
+  (`GalleristHome`, `GalleristArtists`, `GalleristExhibitions`), `gallerist/PermissionsGuide`. Styles: the studio
+  Home's (`dashboard/Home.module.scss`) + `Gallerist.module.scss`.
+- `admin/AddArtistModal`: `variant?: 'admin' | 'gallerist'` (gallerist: "Add artist", no Password / Type row).
+- `dashboard/shell/ImpersonationCard`: `line: string` (the second line; `useStudioImpersonation().line`).
+- **Built** · `admin/team/AuditLog` · `{ rows; filters; actors; total; page; pages; first }` (Team › Audit log).
+- Token: `--studio-switch-shadow`.
+- **G2** · `admin/ui/StageChip` · `{ stage: DisplayStage }` (lib/gallerists/stages `STAGE_CHIPS`).
+  `gallerist/StageNote` · `{ title; when; byName; byRole; note }`. `gallerist/StageMoveModal` · `{ exhibitionId; move;
+  title; message; noteLabel; noteHelp?; confirmLabel?; onClose }` + `postStageMove(id, move, note)`.
+  `gallerist/GalleristExhibitionStatus` · `{ detail; openSubmit }`. `admin/exhibitions/AdminExhibitionReview` ·
+  `{ review }`. `gallerist/ExhibitionList` gained `toolbar?`. Admin menu: `showsReviewBadge` (`useReviewBadge`).
+- **G3** · `gallerist/locks`: `useEditLock({ recordType; recordId; enabled?; onRegained?; onTakenOver? })` →
+  `{ state; editable; takeOver(); startEditing() }`; `useGuardedEditor({ recordType; recordId; recordLabel; enabled?;
+  reload; draftFields(); applyDraft(fields); compact? })` → `{ lock; readOnly; saveBlocked; notices; refused(body);
+  saved(); draft }` (what the three form editors and the 3D editor's artwork window use; `saveBlocked`: someone else's
+  lock is known, so Save stops here; `compact`: the window's shorter banner); `LockBanner` · `{ lock; recordType;
+  recordLabel; hasDraft?; onViewDraft?; compact? }` (amber Callout); `TakeOverModal` · `{ holder; recordType; recordLabel; busy?; onConfirm; onCancel }` (AdminConfirmModal,
+  dark button); `EditingBadge` · `{ holder?: LockHolder }` (amber StatusPill + PencilSimpleLine) with
+  `useEditingBadges(type, ids)`; `ReadOnlyScope` · `{ readOnly; children }` (a `<fieldset disabled>` with
+  `display: contents` that also swallows drops, drag starts and non-link clicks); `LocalDraftPanel` · `{ draft;
+  recordNoun; onDiscard; onClose }` (Modal admin, × only); `ApplyDraftNotice` · `{ draft; onApply; onView;
+  onDiscard }`; `StaleSaveNotice` · `{ onOpenLatest; onKeepDraft }`; `EditorLockCover` · `{ lock; exhibitionLabel;
+  viewHref; backHref }` (the 3D editor while read-only; brings its own AdminDialogProvider); `usePresence()` (the
+  studio, gallerist and admin shells). `admin/dashboard/ActiveNowPanel` (no props; `GET /api/admin/active-now`).
+- `SaveBar`: `readOnlyMessage?: string` (shows it; Save and Discard gone, Cancel stays). `ImageUploader`:
+  `disabled?`. `RichTextEditor`: `editable?` (default true). `SectionsEditor`: `readOnly?`. `ArtworkEditForm`:
+  `readOnly?` (its rich text and uploader), `readOnlyNote?: string` (the 3D window's footer: "Read-only" with a lock in
+  place of Cancel). `ArtworkEditForm/draft.ts`: `artworkDraftFields`, `richTextChanged`, `withDraft` (the unsaved text
+  and the on-device draft, shared by the studio's artwork editor and the 3D window).
+- **G4** · `objects/ObjectSpaceSection` · `{ artworkId; isAdmin; model; onModelChange }`: `model` gained
+  `modelUploadedByName` and `rawScan: RawScanInfo | null` (`lib/objects/rawScan`). Shown to everyone who edits the
+  Object now: the raw scan's card (Needs optimization / Optimized), the artist's or gallerist's Upload 3D scan /
+  Replace scan, the admin's Download raw scan and Upload optimized version (the checker). Helpers in
+  `objects/ObjectSpaceSection/uploadRawScan.ts` (`rawScanProblem`, `uploadRawScan`, `downloadRawScan`).
+  `ObjectSpaceChip` gained `hasRawScan?` ("Needs optimization", amber, while no model is in the room).
+  `ModelChecker`'s `UploadedModel` gained `modelUploadedByName`. `editview/BakePanel`: Bake closed with the reason
+  while the stage doesn't allow it (`bakeClosed` from the editor's read).
+- **G5** · `originals/OriginalPanel` · `{ artworkId; artworkTitle; artistFirstName; original: OriginalInfo | null;
+  thumbUrl; isAdmin; canSendLink; disabled? }`: under the artwork image (image works): Original received, the
+  upload link's states, "One upload, kept private". `originals/DownloadOriginalButton` · `{ artworkId; from?: 'order';
+  hint? }` (also on the order page's TPS block). `originals/SendUploadLinkModal` · `{ artworkId; artworkTitle;
+  artistFirstName; held; onMade; onClose }` (AdminConfirmModal, wide). `originals/OriginalUploadPage` (the public
+  `/original-upload/[token]` page; square corners). Helpers in `originals/originalsApi.ts`; pure facts in
+  `lib/originals/originalInfo.ts`. `ArtworkEditForm` gained `original?`, `artistFirstName?`, `canSendUploadLink?`.
+  `AdminOrderDetail` gained `original` (`assetUrl` now only for a work with no master).
+- `SaveBar`: `upload?: SaveBarUpload` (Q-G17): `{ stage: 'sending'; fileName; loaded; total; secondsLeft: number |
+  null; onCancel }` | `{ stage: 'stalled'; loaded; total; onCancel; onRetry }` (amber) | `{ stage: 'processing' }`.
+  While a file travels the bar is the progress row with Cancel upload (Discard and Cancel gone). `lib/upload/
+  putWithProgress(url, file, { contentType; signal?; onProgress?; stallMs?; onStall? })` → `Promise<Response>`
+  (XMLHttpRequest PUT; `UploadStopped` with the abort reason; `UPLOAD_STALL_MS` 30 s).
+- **G6** · `admin/gallerists/AdminGallerists` · `{ rows; onlineCount }` (`/admin/gallerists`),
+  `admin/gallerists/AdminGalleristDetail` · `{ detail; others }` (`/admin/gallerists/[id]`); dialogs
+  `ReassignModal` · `{ artists; from; to?; targets?; onDone; onClose }` (remove / move / Managed by, dark button),
+  `AssignArtistsModal` · `{ gallerist; onDone; onClose }`, `InviteGalleristModal` · `{ onDone; onClose }`,
+  `DeactivateGalleristModal` · `{ gallerist; artistNames; onDone; onClose }` (type the name, red). Helpers in
+  `admin/gallerists/galleristsApi.ts`. `AddArtistModal` gained Managed by (admin, Type Artist). Users: "Managed by…"
+  row action, "Managed by Maria López" line. Admin menu: Team › Gallerists.

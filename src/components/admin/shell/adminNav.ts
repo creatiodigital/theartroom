@@ -2,6 +2,7 @@ import {
   Article,
   ChartLine,
   ChatCircle,
+  ClockCounterClockwise,
   Code,
   Door,
   Gift,
@@ -12,6 +13,7 @@ import {
   ShoppingBag,
   SquaresFour,
   Users,
+  UsersThree,
   Wallet,
   type Icon,
 } from '@phosphor-icons/react'
@@ -24,12 +26,14 @@ export type AdminNavItemDef = {
   icon: Icon
   /** Orders carries the attention badge (sum of the dashboard's five counts). */
   showsOrdersBadge?: boolean
+  /** Exhibitions carries the "to review" count (docs/gallerists G2). */
+  showsReviewBadge?: boolean
   /** A quieter item: 13 px with a smaller icon (the Developer group, api-reference.dc.html). */
   compact?: boolean
 }
 
 export type AdminNavSection = {
-  label: 'Sales' | 'Gallery' | 'Developer'
+  label: 'Sales' | 'Gallery' | 'Team' | 'Developer'
   items: AdminNavItemDef[]
 }
 
@@ -61,11 +65,19 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     items: [
       // Users first (owner, 2026-11-26).
       { label: 'Users', href: '/admin/users', icon: Users },
-      { label: 'Exhibitions', href: '/admin/exhibitions', icon: Door },
+      { label: 'Exhibitions', href: '/admin/exhibitions', icon: Door, showsReviewBadge: true },
       { label: 'Print presentations', href: '/admin/print-presentations', icon: ImageSquare },
       { label: 'Content', href: '/admin/content', icon: Article },
       // F1 (feedback-list.md): every visitor feedback, each deletable. No badge.
       { label: 'Feedback', href: '/admin/feedback', icon: ChatCircle },
+    ],
+  },
+  {
+    // docs/gallerists (decision 6): gallerists (G6) and the audit log (G1).
+    label: 'Team',
+    items: [
+      { label: 'Gallerists', href: '/admin/gallerists', icon: UsersThree },
+      { label: 'Audit log', href: '/admin/audit-log', icon: ClockCounterClockwise },
     ],
   },
 ]

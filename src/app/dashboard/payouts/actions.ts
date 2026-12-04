@@ -4,6 +4,8 @@ import { headers } from 'next/headers'
 import { unstable_cache } from 'next/cache'
 
 import { getEffectiveUserId } from '@/lib/authUtils'
+import { getActor } from '@/lib/gallerists/actor'
+import { canManagePayouts } from '@/lib/gallerists/permissions'
 import prisma from '@/lib/prisma'
 import { stripe } from '@/lib/stripe/client'
 
@@ -127,6 +129,11 @@ export async function getPayoutsStatus(): Promise<
 export async function createOnboardingLink(
   country?: string,
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  // A gallerist viewing as the artist may look, never act on their Stripe account (docs/gallerists).
+  const actor = await getActor()
+  if (!actor || !canManagePayouts(actor)) {
+    return { ok: false, error: 'Only the artist can change their payouts.' }
+  }
   const { userId, error } = await getEffectiveUserId()
   if (error) return { ok: false, error: 'Not signed in.' }
 
@@ -195,6 +202,11 @@ export async function createOnboardingLink(
 export async function disconnectAccount(): Promise<
   { ok: true; pendingOrders: number } | { ok: false; error: string }
 > {
+  // A gallerist viewing as the artist may look, never act on their Stripe account (docs/gallerists).
+  const actor = await getActor()
+  if (!actor || !canManagePayouts(actor)) {
+    return { ok: false, error: 'Only the artist can change their payouts.' }
+  }
   const { userId, error } = await getEffectiveUserId()
   if (error) return { ok: false, error: 'Not signed in.' }
 
@@ -243,6 +255,11 @@ export async function disconnectAccount(): Promise<
 export async function createDashboardLink(): Promise<
   { ok: true; url: string } | { ok: false; error: string }
 > {
+  // A gallerist viewing as the artist may look, never act on their Stripe account (docs/gallerists).
+  const actor = await getActor()
+  if (!actor || !canManagePayouts(actor)) {
+    return { ok: false, error: 'Only the artist can change their payouts.' }
+  }
   const { userId, error } = await getEffectiveUserId()
   if (error) return { ok: false, error: 'Not signed in.' }
 

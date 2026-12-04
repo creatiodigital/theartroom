@@ -34,14 +34,12 @@ import type { LimitedVariantDraft } from '@/lib/editions/types'
 import { resolveArtworkAuthor } from '@/utils/artistDisplayName'
 import { LimitedVariantsEditor } from './LimitedVariantsEditor'
 import { ArtworkMediaManager } from './ArtworkMediaManager'
-import {
-  ObjectSize,
-  objectFormFields,
-  type ObjectFormFields,
-} from './ObjectFields'
+import { ObjectSize, objectFormFields, type ObjectFormFields } from './ObjectFields'
 import { ObjectMediaManager } from './ObjectMediaManager'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
 import { ObjectSpaceSection, type ObjectModelState } from '@/components/objects/ObjectSpaceSection'
+import { OriginalPanel } from '@/components/originals/OriginalPanel'
+import type { OriginalInfo } from '@/lib/originals/originalInfo'
 import { EditorPanel } from './EditorPanel'
 import { LockNote } from './LockNote'
 import { OptionChips } from './OptionChips'
@@ -86,6 +84,8 @@ export const stripHtml = (html: string): string => {
 export type Artwork = {
   id: string
   userId: string
+  /** docs/gallerists G3: the version an editor sends back with its save (the stale-save check). */
+  editVersion?: number
   /**
    * The artwork's own artist, used to prefill the Author field. Optional
    * because `ArtworkEditModal` populates from a payload that does not carry it;
@@ -151,6 +151,13 @@ export type Artwork = {
   modelSizeBytes?: number | null
   modelBoundsCm?: { h: number; w: number; d: number } | null
   modelReadyAt?: string | null
+  /** docs/gallerists G4: who optimized the model; the raw scan (the editor's own read). */
+  modelUploadedByName?: string | null
+  rawModelFileName?: string | null
+  rawModelSizeBytes?: number | null
+  rawModelTriangles?: number | null
+  rawModelUploadedAt?: string | null
+  rawModelUploadedByName?: string | null
   heightCm?: number | null
   widthCm?: number | null
   depthCm?: number | null
@@ -356,10 +363,29 @@ type ArtworkEditFormProps = {
   onRichTextReady?: (field: 'technique' | 'description', html: string) => void
   /** Display only: the variants editor's unsaved count, for the page's save bar. */
   onVariantsDirtyChange?: (count: number) => void
+  /**
+   * docs/gallerists G3: someone else is editing this artwork. The page wraps the form in its
+   * ReadOnlyScope (fields, buttons, drops); this turns off what that can't reach: the rich text.
+   */
+  readOnly?: boolean
+  /**
+   * The overlay's footer while someone else edits (lock-states §7): this note, with a lock, takes
+   * Cancel's place (the window closes with its ×); Save stays, off. Leave out while the lock loads.
+   */
+  readOnlyNote?: string
   /** Objects (docs/objects O4): the 3D model's state, for In the 3D space (the studio page). */
   objectModel?: ObjectModelState
   /** The model changed there (asked for, uploaded): saved already, by its own routes. */
   onObjectModelChange?: (next: ObjectModelState) => void
+  /**
+   * docs/gallerists G5: the image's master, for the Original received card (the studio page);
+   * null while none is in. Leave out where the card isn't shown.
+   */
+  original?: OriginalInfo | null
+  /** The artwork's artist, by first name ("Send upload link to Lucía"). */
+  artistFirstName?: string
+  /** An admin, or a gallerist viewing as the artist: the upload link. */
+  canSendUploadLink?: boolean
 }
 
 const ALLOWED_SOUND_TYPES = [
@@ -557,6 +583,11 @@ export const ArtworkEditForm = ({
   variant = 'overlay',
   onRichTextReady,
   onVariantsDirtyChange,
+  readOnly = false,
+  readOnlyNote,
+  original,
+  artistFirstName,
+  canSendUploadLink = false,
   objectModel,
   onObjectModelChange,
 }: ArtworkEditFormProps) => {
@@ -752,13 +783,9 @@ export const ArtworkEditForm = ({
   const showSupplementary = isAdmin && !!artworkId && !isObject
   // In the 3D space (docs/objects O4): right after the cover, where the .glb goes (owner,
   // 2026-11-25: "the most important part"); its actions save on their own, outside the form.
-  // The gallery team always (it uploads the .glb); the artist once the model is in (owner,
-  // 2026-11-25: no "Not in the 3D space yet" box, so nothing to show before).
-  const showSpace =
-    isObject &&
-    !!artworkId &&
-    !!objectModel &&
-    (isAdmin || (objectModel.modelStatus === 'ready' && !!objectModel.modelUrl))
+  // Everyone who edits the Object since docs/gallerists G4: the artist (or a gallerist as them)
+  // uploads the raw scan here, the gallery team the optimized model.
+  const showSpace = isObject && !!artworkId && !!objectModel
   const isPage = variant === 'page'
   // An Object's cover is the same upload as an image's, titled Cover photo (owner, 2026-11-25:
   // "it's a cover image, same as the rest").
@@ -1109,6 +1136,7 @@ export const ArtworkEditForm = ({
               <ImageUploader
                 tone="admin"
                 align="start"
+                disabled={readOnly}
                 imageUrl={imageUrl}
                 onUpload={onImageUpload}
                 onRemove={onImageRemove}
@@ -1217,6 +1245,20 @@ export const ArtworkEditForm = ({
                 }
               />
 
+              {/* docs/gallerists G5: the master this upload is, private; the artist's upload link. */}
+              {isImage && artworkId && original !== undefined && (
+                <OriginalPanel
+                  artworkId={artworkId}
+                  artworkTitle={formData.title.trim() || 'this artwork'}
+                  artistFirstName={artistFirstName || 'the artist'}
+                  original={original}
+                  thumbUrl={imageUrl ?? null}
+                  isAdmin={isAdmin}
+                  canSendLink={canSendUploadLink}
+                  disabled={readOnly}
+                />
+              )}
+
               {/* Per-artwork printing restrictions. Open editions only — limited
                   editions are constrained to their pre-defined variants. Stored in
                   canonical PrintRestrictions shape (`{ allowed: { dimId: ids[] } }`). */}
@@ -1320,7 +1362,13 @@ export const ArtworkEditForm = ({
               section={ARTWORK_SECTION.space}
               className={styles.spacePanel}
               description="An extra from The Art Room: visitors can walk around your piece in the 3D exhibition. Your artwork page and exhibition pages show it fully without it."
-              aside={<ObjectSpaceChip modelStatus={objectModel.modelStatus} short />}
+              aside={
+                <ObjectSpaceChip
+                  modelStatus={objectModel.modelStatus}
+                  hasRawScan={!!objectModel.rawScan}
+                  short
+                />
+              }
             >
               <ObjectSpaceSection
                 artworkId={artworkId}
@@ -1549,6 +1597,7 @@ export const ArtworkEditForm = ({
                   </span>
                   <RichTextEditor
                     tone="admin"
+                    editable={!readOnly}
                     labelledBy="technique-label"
                     content={formData.technique}
                     onChange={(content) => onFormChange('technique', content)}
@@ -1603,6 +1652,7 @@ export const ArtworkEditForm = ({
               <EditorPanel section={ARTWORK_SECTION.description}>
                 <RichTextEditor
                   tone="admin"
+                  editable={!readOnly}
                   labelledBy={panelTitleId(ARTWORK_SECTION.description)}
                   content={formData.description}
                   onChange={(content) => onFormChange('description', content)}
@@ -1721,15 +1771,22 @@ export const ArtworkEditForm = ({
                 view's overlay keeps its own row. */}
             {!isPage && (
               <div className={styles.actions}>
-                <Button
-                  variant="bare"
-                  font="dashboard"
-                  className={styles.cancel}
-                  onClick={onCancel}
-                  type="button"
-                >
-                  Cancel
-                </Button>
+                {readOnlyNote !== undefined ? (
+                  <span className={styles.readOnlyNote}>
+                    <LockSimple size={14} aria-hidden />
+                    {readOnlyNote}
+                  </span>
+                ) : (
+                  <Button
+                    variant="bare"
+                    font="dashboard"
+                    className={styles.cancel}
+                    onClick={onCancel}
+                    type="button"
+                  >
+                    Cancel
+                  </Button>
+                )}
                 <Button variant="bare" font="dashboard" className={styles.save} type="submit">
                   {saving ? 'Saving…' : 'Save changes'}
                 </Button>

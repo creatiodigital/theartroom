@@ -1,6 +1,23 @@
 import type { Prisma } from '@/generated/prisma'
 
 /**
+ * What only the artwork editor reads (the owner, whoever views as them, an admin), never a public
+ * read: a raw 3D scan's details and who uploaded or optimized the model (docs/gallerists G4); the
+ * master's "Original received" card (G5). The scan's date stays public: the 3D editor's Objects
+ * list reads it from the public list ("Needs optimization").
+ */
+export const EDITOR_ONLY_FIELDS = {
+  rawModelFileName: true,
+  rawModelSizeBytes: true,
+  rawModelTriangles: true,
+  rawModelUploadedByName: true,
+  modelUploadedByName: true,
+  originalFileName: true,
+  originalUploadedAt: true,
+  originalUploadedByName: true,
+} as const satisfies Prisma.ArtworkSelect
+
+/**
  * Master-original fields that must NEVER appear on a public artwork read.
  * `originalImageUrl` points at the 60MB+ print master on the public R2 bucket
  * (key secrecy is its only protection); the sibling metadata columns are print
@@ -13,6 +30,7 @@ export const PUBLIC_ARTWORK_OMIT = {
   originalSizeBytes: true,
   originalDpi: true,
   originalFormat: true,
+  ...EDITOR_ONLY_FIELDS,
 } satisfies Prisma.ArtworkOmit
 
 /**
@@ -28,4 +46,8 @@ export const PRIVATE_ARTWORK_OMIT = {
   suggestedPriceCents: true,
   lowestPriceCents: true,
   soldElsewherePriceCents: true,
+  // A raw 3D scan's and a master's place in the private bucket (docs/gallerists G4, G5): only the
+  // routes that store them and the admin's downloads name them, to sign a 5-minute link.
+  rawModelKey: true,
+  originalKey: true,
 } satisfies Prisma.ArtworkOmit

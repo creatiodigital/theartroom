@@ -43,6 +43,9 @@ export async function GET(request: NextRequest) {
         profileImageUrl: true,
         isFeatured: true,
         published: true,
+        // docs/gallerists G6: the Users list's "Gallerist" and "Managed by".
+        galleristStatus: true,
+        managedBy: { select: { id: true, name: true, lastName: true } },
       },
     })
 

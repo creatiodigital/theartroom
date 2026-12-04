@@ -44,13 +44,17 @@ function SectionRow({
   section,
   onRename,
   onDelete,
+  readOnly,
 }: {
   section: Section
   onRename: (id: string, title: string) => Promise<string | null>
   onDelete: (section: Section) => void
+  /** docs/gallerists G3: someone else is editing (the buttons are off by the page's fieldset). */
+  readOnly: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: section.id,
+    disabled: readOnly,
   })
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(section.title)
@@ -168,7 +172,14 @@ function SectionRow({
  * pending state for the page's main Save button to forget — so a section exists
  * the moment it is created and the artwork form can offer it right away.
  */
-export const SectionsEditor = ({ exhibitionId }: { exhibitionId: string }) => {
+export const SectionsEditor = ({
+  exhibitionId,
+  readOnly = false,
+}: {
+  exhibitionId: string
+  /** docs/gallerists G3: drag to reorder is off too while the page is read-only. */
+  readOnly?: boolean
+}) => {
   const base = `/api/exhibitions/${exhibitionId}/sections`
   const [sections, setSections] = useState<Section[]>([])
   const [newTitle, setNewTitle] = useState('')
@@ -315,6 +326,7 @@ export const SectionsEditor = ({ exhibitionId }: { exhibitionId: string }) => {
                   section={section}
                   onRename={handleRename}
                   onDelete={setPendingDelete}
+                  readOnly={readOnly}
                 />
               ))}
             </ul>

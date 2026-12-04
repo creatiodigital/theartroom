@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import { ArrowSquareOut } from '@phosphor-icons/react'
 import c from 'classnames'
@@ -10,6 +10,12 @@ import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { Callout } from '@/components/admin/ui/Callout'
 import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
 import { SaveBar } from '@/components/admin/ui/SaveBar'
+import {
+  ReadOnlyScope,
+  useGuardedEditor,
+  type DraftField,
+  type GuardedEditor,
+} from '@/components/gallerist/locks'
 import { ErrorText } from '@/components/ui/ErrorText'
 import { ImageUploader } from '@/components/ui/ImageUploader'
 import { Input } from '@/components/ui/Input'
@@ -31,6 +37,8 @@ type User = {
   email: string | null
   profileImageUrl: string | null
   signatureUrl: string | null
+  /** docs/gallerists G3: sent back with the save (the stale-save check). */
+  editVersion?: number
 }
 
 /** What the form sends; also its last loaded or saved values (the save bar's baseline). */
@@ -90,39 +98,45 @@ export const DashboardProfilePage = () => {
   // questions.md Q128 (d): Remove takes effect at once, so it asks first.
   const [confirmingRemove, setConfirmingRemove] = useState<'image' | 'signature' | null>(null)
 
+  // docs/gallerists G3: the lock, the draft and the version check; the save reaches it here. A
+  // reload (after a takeover, Start editing, Open latest version) remounts the biography editor.
+  const guardRef = useRef<GuardedEditor | null>(null)
+  const [loadCount, setLoadCount] = useState(0)
+
   // Fetch user data
-  useEffect(() => {
-    const fetchUser = async () => {
-      if (!effectiveUser?.id) return
+  const fetchUser = useCallback(async () => {
+    if (!effectiveUser?.id) return
 
-      try {
-        const response = await fetch(`/api/users/${effectiveUser.id}`)
-        if (!response.ok) {
-          setError('Failed to load profile')
-          return
-        }
-        const data = await response.json()
-        setUser(data)
-        const loaded = {
-          name: data.name || '',
-          lastName: data.lastName || '',
-          handler: data.handler || '',
-          biography: data.biography || '',
-          email: data.email || '',
-        }
-        setFormData(loaded)
-        setBaseline(loaded)
-      } catch {
+    try {
+      const response = await fetch(`/api/users/${effectiveUser.id}`)
+      if (!response.ok) {
         setError('Failed to load profile')
-      } finally {
-        setLoading(false)
+        return
       }
-    }
-
-    if (effectiveUser?.id) {
-      fetchUser()
+      const data = await response.json()
+      setUser(data)
+      const loaded = {
+        name: data.name || '',
+        lastName: data.lastName || '',
+        handler: data.handler || '',
+        biography: data.biography || '',
+        email: data.email || '',
+      }
+      setFormData(loaded)
+      setBaseline(loaded)
+      setEditorBio(null)
+      setFailedKey(null)
+      setLoadCount((count) => count + 1)
+    } catch {
+      setError('Failed to load profile')
+    } finally {
+      setLoading(false)
     }
   }, [effectiveUser?.id])
+
+  useEffect(() => {
+    if (effectiveUser?.id) void fetchUser()
+  }, [effectiveUser?.id, fetchUser])
 
   const {
     validateAll,
@@ -143,7 +157,7 @@ export const DashboardProfilePage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!effectiveUser?.id) return
+    if (!effectiveUser?.id || guardRef.current?.saveBlocked) return
 
     const valid = validateAll({
       name: formData.name,
@@ -161,16 +175,23 @@ export const DashboardProfilePage = () => {
       const response = await fetch(`/api/users/${effectiveUser.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, editVersion: user?.editVersion }),
       })
 
       if (!response.ok) {
         setFailedKey(JSON.stringify(formData))
         const data = await response.json()
-        setError(data.error || 'Failed to update profile')
+        // G3: someone else's lock or a newer version; the notices at the top say it.
+        if (!guardRef.current?.refused(data)) setError(data.error || 'Failed to update profile')
         setSaving(false)
         return
       }
+
+      const saved = await response.json().catch(() => null)
+      setUser((prev) =>
+        prev ? { ...prev, editVersion: saved?.editVersion ?? prev.editVersion } : prev,
+      )
+      guardRef.current?.saved()
 
       setSuccess('Profile updated successfully!')
       setBaseline(formData)
@@ -320,6 +341,51 @@ export const DashboardProfilePage = () => {
       bioChanged)
   const failed = failedKey !== null && failedKey === JSON.stringify(formData)
 
+  // docs/gallerists G3: one person edits a profile at a time (read-only for everyone else, Take
+  // over for an admin); what isn't saved when that changes is kept on this device.
+  const PROFILE_LABELS: Record<keyof ProfileForm, string> = {
+    name: 'First name',
+    lastName: 'Last name',
+    handler: 'Profile URL',
+    email: 'Email',
+    biography: 'Biography',
+  }
+  const guard = useGuardedEditor({
+    recordType: 'artist',
+    recordId: user?.id ?? null,
+    recordLabel: user ? `${user.name} ${user.lastName}`.trim() : 'this profile',
+    reload: () => void fetchUser(),
+    draftFields: () => {
+      if (!baseline) return []
+      const fields: DraftField[] = []
+      for (const key of Object.keys(PROFILE_LABELS) as (keyof ProfileForm)[]) {
+        const changed = key === 'biography' ? bioChanged : formData[key] !== baseline[key]
+        if (changed) {
+          fields.push({
+            key,
+            label: PROFILE_LABELS[key],
+            value: formData[key],
+            html: key === 'biography',
+          })
+        }
+      }
+      return fields
+    },
+    applyDraft: (fields) =>
+      setFormData((prev) => ({
+        ...prev,
+        ...Object.fromEntries(fields.map((field) => [field.key, field.value])),
+      })),
+  })
+  guardRef.current = guard
+  const lockState = guard.lock.state
+  const readOnlyMessage =
+    lockState.status === 'held'
+      ? `Read-only while ${lockState.holder.firstName} is editing`
+      : lockState.status === 'free'
+        ? 'Read-only until you start editing'
+        : undefined
+
   // Discard (asked first) puts back the last loaded or saved form, with no
   // request; the restored fields lose any validation red. The picture and the
   // signature save on their own and are left as they are.
@@ -398,176 +464,186 @@ export const DashboardProfilePage = () => {
     <div className={c(page.page, page.withSaveBar)}>
       {header}
 
-      <StudioPanel
-        title="Profile picture"
-        description="Upload a photo to personalize your artist profile. This will be displayed on your public page."
-      >
-        <ImageUploader
-          tone="admin"
-          adminPreview="avatar"
-          imageUrl={user.profileImageUrl}
-          onUpload={handleImageUpload}
-          onRemove={() => setConfirmingRemove('image')}
-          uploading={uploading}
-          error={profileImageError}
-          note="Recommended: JPG, PNG, or WebP. Max 1MB."
-        />
-      </StudioPanel>
+      {/* G3: who else is editing, Take over, the stale-save notice, the on-device draft. */}
+      {guard.notices}
 
-      <StudioPanel
-        title="Artist signature"
-        description={
-          <>
-            Upload a scan or photo of your handwritten signature. The print lab prints it on the
-            Certificate of Authenticity of your <strong>limited editions</strong> (never on the print
-            itself). It reassures the buyer the piece is genuine, and keeps your work traceable back
-            to you.
-          </>
-        }
-      >
-        <ImageUploader
-          tone="admin"
-          adminPreview="signature"
-          aspectRatio="3 / 1"
-          objectFit="contain"
-          imageUrl={user.signatureUrl}
-          onUpload={handleSignatureUpload}
-          onRemove={() => setConfirmingRemove('signature')}
-          uploading={uploadingSignature}
-          error={signatureError}
-          note="Transparent PNG only. Minimum 600 × 200 pixels. Keep the background fully transparent: your signature should float over the certificate, not sit in a white box."
-        />
-      </StudioPanel>
-
-      <form id={PROFILE_FORM_ID} onSubmit={handleSubmit} noValidate className={styles.form}>
-        <StudioPanel title="About you" className={styles.about}>
-          <div className={styles.nameGroup}>
-            <div className={styles.names}>
-              <div className={page.field}>
-                <label htmlFor="name" className={page.label}>
-                  First name
-                </label>
-                <Input
-                  id="name"
-                  type="text"
-                  size="bare"
-                  inputClassName={page.input}
-                  value={formData.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  invalid={!!fieldError('name')}
-                  required
-                  aria-describedby="profile-name-help"
-                />
-                <ErrorText className={page.fieldError}>{fieldError('name')}</ErrorText>
-              </div>
-              <div className={page.field}>
-                <label htmlFor="lastName" className={page.label}>
-                  Last name
-                </label>
-                <Input
-                  id="lastName"
-                  type="text"
-                  size="bare"
-                  inputClassName={page.input}
-                  value={formData.lastName}
-                  onChange={(e) => handleChange('lastName', e.target.value)}
-                  invalid={!!fieldError('lastName')}
-                  required
-                  aria-describedby="profile-name-help"
-                />
-                <ErrorText className={page.fieldError}>{fieldError('lastName')}</ErrorText>
-              </div>
-            </div>
-            <p id="profile-name-help" className={page.help}>
-              Your name as it will appear on your public artist profile.
-            </p>
-          </div>
-
-          <div className={page.field}>
-            <label htmlFor="handler" className={page.label}>
-              Profile URL
-            </label>
-            <div className={page.prefixBox}>
-              <span id="profile-url-prefix" className={page.prefix}>
-                theartroom.gallery/artists/
-              </span>
-              <Input
-                id="handler"
-                type="text"
-                size="bare"
-                className={page.prefixField}
-                inputClassName={page.prefixInput}
-                value={formData.handler}
-                onChange={(e) => handleChange('handler', e.target.value)}
-                placeholder="your-handle"
-                invalid={!!fieldError('handler')}
-                required
-                aria-describedby="profile-url-prefix profile-url-help"
-              />
-            </div>
-            <ErrorText className={page.fieldError}>{fieldError('handler')}</ErrorText>
-            <p id="profile-url-help" className={page.help}>
-              Lowercase letters, numbers and hyphens only.
-            </p>
-          </div>
-
-          <div className={page.field}>
-            <label htmlFor="email" className={page.label}>
-              Email address
-            </label>
-            <Input
-              id="email"
-              type="email"
-              size="bare"
-              inputClassName={page.input}
-              value={formData.email}
-              onChange={(e) => handleChange('email', e.target.value)}
-              placeholder="email@example.com"
-              invalid={!!fieldError('email')}
-              required
-              aria-describedby="profile-email-help"
-            />
-            <ErrorText className={page.fieldError}>{fieldError('email')}</ErrorText>
-            <p id="profile-email-help" className={page.help}>
-              Your contact email. This may be displayed on your public profile. Required so the
-              gallery can reach you about your work.
-            </p>
-          </div>
+      <ReadOnlyScope readOnly={guard.readOnly}>
+        <StudioPanel
+          title="Profile picture"
+          description="Upload a photo to personalize your artist profile. This will be displayed on your public page."
+        >
+          <ImageUploader
+            tone="admin"
+            disabled={guard.readOnly}
+            adminPreview="avatar"
+            imageUrl={user.profileImageUrl}
+            onUpload={handleImageUpload}
+            onRemove={() => setConfirmingRemove('image')}
+            uploading={uploading}
+            error={profileImageError}
+            note="Recommended: JPG, PNG, or WebP. Max 1MB."
+          />
         </StudioPanel>
 
         <StudioPanel
-          id="profile-biography"
-          title="Biography"
-          description="Tell visitors about yourself, your artistic journey, and your work. Supports rich text formatting."
+          title="Artist signature"
+          description={
+            <>
+              Upload a scan or photo of your handwritten signature. The print lab prints it on the
+              Certificate of Authenticity of your <strong>limited editions</strong> (never on the
+              print itself). It reassures the buyer the piece is genuine, and keeps your work
+              traceable back to you.
+            </>
+          }
         >
-          <RichTextEditor
+          <ImageUploader
             tone="admin"
-            labelledBy="profile-biography-title"
-            describedBy="profile-biography-description profile-biography-help"
-            content={formData.biography}
-            onChange={(content) => handleChange('biography', content)}
-            onReady={onBioReady}
-            placeholder="Tell visitors about yourself…"
+            disabled={guard.readOnly}
+            adminPreview="signature"
+            aspectRatio="3 / 1"
+            objectFit="contain"
+            imageUrl={user.signatureUrl}
+            onUpload={handleSignatureUpload}
+            onRemove={() => setConfirmingRemove('signature')}
+            uploading={uploadingSignature}
+            error={signatureError}
+            note="Transparent PNG only. Minimum 600 × 200 pixels. Keep the background fully transparent: your signature should float over the certificate, not sit in a white box."
           />
-          <p id="profile-biography-help" className={page.help}>
-            A well-written biography helps visitors connect with your work.
-          </p>
         </StudioPanel>
 
-        {error && (
-          <Callout tone="red" role="alert">
-            {error}
-          </Callout>
-        )}
-        {success && (
-          <FeedbackBar tone="success" onDismiss={() => setSuccess('')}>
-            {success}
-          </FeedbackBar>
-        )}
-      </form>
+        <form id={PROFILE_FORM_ID} onSubmit={handleSubmit} noValidate className={styles.form}>
+          <StudioPanel title="About you" className={styles.about}>
+            <div className={styles.nameGroup}>
+              <div className={styles.names}>
+                <div className={page.field}>
+                  <label htmlFor="name" className={page.label}>
+                    First name
+                  </label>
+                  <Input
+                    id="name"
+                    type="text"
+                    size="bare"
+                    inputClassName={page.input}
+                    value={formData.name}
+                    onChange={(e) => handleChange('name', e.target.value)}
+                    invalid={!!fieldError('name')}
+                    required
+                    aria-describedby="profile-name-help"
+                  />
+                  <ErrorText className={page.fieldError}>{fieldError('name')}</ErrorText>
+                </div>
+                <div className={page.field}>
+                  <label htmlFor="lastName" className={page.label}>
+                    Last name
+                  </label>
+                  <Input
+                    id="lastName"
+                    type="text"
+                    size="bare"
+                    inputClassName={page.input}
+                    value={formData.lastName}
+                    onChange={(e) => handleChange('lastName', e.target.value)}
+                    invalid={!!fieldError('lastName')}
+                    required
+                    aria-describedby="profile-name-help"
+                  />
+                  <ErrorText className={page.fieldError}>{fieldError('lastName')}</ErrorText>
+                </div>
+              </div>
+              <p id="profile-name-help" className={page.help}>
+                Your name as it will appear on your public artist profile.
+              </p>
+            </div>
+
+            <div className={page.field}>
+              <label htmlFor="handler" className={page.label}>
+                Profile URL
+              </label>
+              <div className={page.prefixBox}>
+                <span id="profile-url-prefix" className={page.prefix}>
+                  theartroom.gallery/artists/
+                </span>
+                <Input
+                  id="handler"
+                  type="text"
+                  size="bare"
+                  className={page.prefixField}
+                  inputClassName={page.prefixInput}
+                  value={formData.handler}
+                  onChange={(e) => handleChange('handler', e.target.value)}
+                  placeholder="your-handle"
+                  invalid={!!fieldError('handler')}
+                  required
+                  aria-describedby="profile-url-prefix profile-url-help"
+                />
+              </div>
+              <ErrorText className={page.fieldError}>{fieldError('handler')}</ErrorText>
+              <p id="profile-url-help" className={page.help}>
+                Lowercase letters, numbers and hyphens only.
+              </p>
+            </div>
+
+            <div className={page.field}>
+              <label htmlFor="email" className={page.label}>
+                Email address
+              </label>
+              <Input
+                id="email"
+                type="email"
+                size="bare"
+                inputClassName={page.input}
+                value={formData.email}
+                onChange={(e) => handleChange('email', e.target.value)}
+                placeholder="email@example.com"
+                invalid={!!fieldError('email')}
+                required
+                aria-describedby="profile-email-help"
+              />
+              <ErrorText className={page.fieldError}>{fieldError('email')}</ErrorText>
+              <p id="profile-email-help" className={page.help}>
+                Your contact email. This may be displayed on your public profile. Required so the
+                gallery can reach you about your work.
+              </p>
+            </div>
+          </StudioPanel>
+
+          <StudioPanel
+            id="profile-biography"
+            title="Biography"
+            description="Tell visitors about yourself, your artistic journey, and your work. Supports rich text formatting."
+          >
+            <RichTextEditor
+              key={loadCount}
+              editable={!guard.readOnly}
+              tone="admin"
+              labelledBy="profile-biography-title"
+              describedBy="profile-biography-description profile-biography-help"
+              content={formData.biography}
+              onChange={(content) => handleChange('biography', content)}
+              onReady={onBioReady}
+              placeholder="Tell visitors about yourself…"
+            />
+            <p id="profile-biography-help" className={page.help}>
+              A well-written biography helps visitors connect with your work.
+            </p>
+          </StudioPanel>
+
+          {error && (
+            <Callout tone="red" role="alert">
+              {error}
+            </Callout>
+          )}
+          {success && (
+            <FeedbackBar tone="success" onDismiss={() => setSuccess('')}>
+              {success}
+            </FeedbackBar>
+          )}
+        </form>
+      </ReadOnlyScope>
 
       <SaveBar
         form={PROFILE_FORM_ID}
+        readOnlyMessage={readOnlyMessage}
         dirty={dirty}
         saving={saving}
         saved={success !== ''}

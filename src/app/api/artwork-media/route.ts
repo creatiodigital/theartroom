@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import { auth } from '@/auth'
+import { actorFromSession, seesOwnerView } from '@/lib/gallerists/actor'
 import { getArtworkMedia, mediaLimitsFor } from '@/lib/artwork/artworkMedia'
 import { isObjectMediaRole } from '@/lib/artwork/objectArtwork'
 import { isValidImageType } from '@/lib/imageProcessor'
@@ -73,9 +74,10 @@ async function requireMediaAccess(artworkId: string) {
     select: { userId: true, artworkType: true },
   })
   if (!artwork) return { error: 'Artwork not found', status: 404 as const }
-  const t = session.user.userType
-  const isAdmin = t === 'admin' || t === 'superAdmin'
-  const ownObject = artwork.userId === session.user.id && artwork.artworkType === 'object'
+  // The owner (or whoever views as them, lib/gallerists/actor) for their own Object; an admin for any.
+  const actor = actorFromSession(session)
+  const isAdmin = actor?.role === 'admin'
+  const ownObject = seesOwnerView(actor, artwork.userId) && artwork.artworkType === 'object'
   if (!isAdmin && !ownObject) return { error: 'Not authorized', status: 403 as const }
   return { userId: session.user.id, artwork }
 }

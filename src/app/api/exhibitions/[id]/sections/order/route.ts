@@ -15,7 +15,7 @@ type Context = { params: Promise<{ id: string }> }
 export async function PUT(request: NextRequest, context: Context) {
   try {
     const { id } = await context.params
-    const { error } = await requireExhibitionOwner(id)
+    const { error } = await requireExhibitionOwner(id, { write: true })
     if (error) return error
 
     const body = (await request.json().catch(() => ({}))) as { sectionIds?: unknown }

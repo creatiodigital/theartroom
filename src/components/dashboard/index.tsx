@@ -16,6 +16,8 @@ import { EmptyState } from '@/components/admin/ui/EmptyState'
 import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
 import { PublishState } from '@/components/admin/ui/PublishState'
 import { RowMenu } from '@/components/admin/ui/RowMenu'
+import { StageChip } from '@/components/admin/ui/StageChip'
+import { EditingBadge, useEditingBadges } from '@/components/gallerist/locks'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
 import { ExhibitionModal } from '@/components/ui/ExhibitionModal'
@@ -23,6 +25,8 @@ import { Modal } from '@/components/ui/Modal'
 
 import { getMySales } from '@/app/dashboard/sales/actions'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
+import { sessionRole } from '@/lib/gallerists/permissions'
+import { displayStage, isLockedStage } from '@/lib/gallerists/stages'
 import type { ArtistSaleRow } from '@/lib/artistSales/listArtistSales'
 import {
   formatLongDay,
@@ -54,7 +58,11 @@ import dashboardStyles from './DashboardLayout/DashboardLayout.module.scss'
 import styles from './Home.module.scss'
 
 /** A row of the exhibitions list: every GET /api/exhibitions row carries its featured image. */
-type HomeExhibition = TExhibition & { featuredImageUrl?: string | null }
+type HomeExhibition = TExhibition & {
+  featuredImageUrl?: string | null
+  /** docs/gallerists G2: submitted … ready = with the admin. */
+  stage?: string
+}
 
 type Shortcut = {
   href: string
@@ -170,6 +178,11 @@ export const DashboardPage = () => {
   // Owner-guarded read: the store is global and outlives a user switch, so this
   // returns nothing rather than the previous user's exhibitions.
   const exhibitions = useSelector((state: RootState) => selectExhibitionsForUser(state, userId))
+  // docs/gallerists G3: "Maria is editing" on an exhibition someone else has open.
+  const editing = useEditingBadges(
+    'exhibition',
+    exhibitions.map((e) => e.id),
+  )
   const [deleteExhibition] = useDeleteExhibitionMutation()
 
   const [isModalShown, setIsModalShown] = useState(false)
@@ -234,6 +247,15 @@ export const DashboardPage = () => {
   const handleNewExhibition = useCallback(() => {
     setIsModalShown(true)
   }, [])
+
+  // The gallerist's "New exhibition" (docs/gallerists G1) lands here as the chosen artist with
+  // ?new=exhibition: open the same dialog once, and drop the flag so a reload doesn't reopen it.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('new') !== 'exhibition') return
+    setIsModalShown(true)
+    router.replace('/dashboard')
+  }, [router])
 
   const handleCreateExhibition = useCallback(
     async (mainTitle: string, customUrl: string) => {
@@ -305,6 +327,7 @@ export const DashboardPage = () => {
   const userType = session?.user?.userType
   const isAdminOrSuperAdmin = userType === 'admin' || userType === 'superAdmin'
   const showBackToAdmin = isAdminOrSuperAdmin && !isImpersonating
+  const hideSales = isImpersonating && sessionRole(session) === 'gallerist'
 
   // ── Render-only ──
   const panelTitleId = useId()
@@ -336,11 +359,15 @@ export const DashboardPage = () => {
       )}
 
       <ul className={styles.tiles}>
-        {[ARTWORKS, salesShortcut(salesRows, new Date().getFullYear()), PROFILE, PAYOUTS].map(
-          (shortcut) => (
-            <ShortcutCard key={shortcut.href} shortcut={shortcut} />
-          ),
-        )}
+        {[
+          ARTWORKS,
+          // No Sales for a gallerist viewing as one of her artists (docs/gallerists; the API refuses it).
+          ...(hideSales ? [] : [salesShortcut(salesRows, new Date().getFullYear())]),
+          PROFILE,
+          PAYOUTS,
+        ].map((shortcut) => (
+          <ShortcutCard key={shortcut.href} shortcut={shortcut} />
+        ))}
       </ul>
 
       <section aria-labelledby={panelTitleId} className={styles.panel}>
@@ -411,7 +438,15 @@ export const DashboardPage = () => {
                     </Link>
                     <span className={styles.meta}>
                       <span className={styles.space}>{space}</span>
+                      {/* With the admin (G2): the stage says why it can't be changed now. */}
+                      {ex.stage && isLockedStage(ex.stage) && (
+                        <StageChip
+                          stage={displayStage({ stage: ex.stage, published: ex.published })}
+                        />
+                      )}
                       <PublishState published={ex.published} />
+                      {/* G3: someone else (the gallerist, The Art Room) has it open. */}
+                      <EditingBadge holder={editing[ex.id]} />
                       {ex.published && ex.hasPendingChanges ? (
                         <StatusPill label="Pending changes" tone="amber" shape="tag" />
                       ) : ex.published ? (

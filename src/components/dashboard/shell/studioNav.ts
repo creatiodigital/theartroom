@@ -3,6 +3,7 @@ import { Bank, House, Images, Key, Question, Receipt, User } from '@phosphor-ico
 import { isNavItemActive, type AdminNavItemDef } from '@/components/admin/shell/adminNav'
 
 export const STUDIO_HOME = '/dashboard'
+export const STUDIO_SALES = '/dashboard/sales'
 
 /**
  * Studio routes that render without the frame: the login page (the same exact
@@ -19,7 +20,7 @@ export const STUDIO_NAV_ITEMS: AdminNavItemDef[] = [
   { label: 'Home', href: STUDIO_HOME, icon: House },
   { label: 'Artworks', href: '/dashboard/artworks', icon: Images },
   { label: 'Profile', href: '/dashboard/profile', icon: User },
-  { label: 'Sales', href: '/dashboard/sales', icon: Receipt },
+  { label: 'Sales', href: STUDIO_SALES, icon: Receipt },
   { label: 'Payouts', href: '/dashboard/payouts', icon: Bank },
 ]
 

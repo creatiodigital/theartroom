@@ -4,6 +4,8 @@ import type { NextRequest } from 'next/server'
 import { isArtworkKind } from '@/lib/artwork/artworkKinds'
 import { objectWriteData, parseObjectFields } from '@/lib/artwork/objectArtwork'
 import { getEffectiveUserId } from '@/lib/authUtils'
+import { getActor, withoutOriginalLocation } from '@/lib/gallerists/actor'
+import { EDIT_COALESCE_MINUTES, recordAudit } from '@/lib/gallerists/audit'
 import prisma from '@/lib/prisma'
 import { secondTextFields } from '@/lib/roomLanguage'
 import { generateUniqueSlug } from '@/lib/slugify'
@@ -146,7 +148,25 @@ export async function POST(request: NextRequest) {
       }),
     )
 
-    return NextResponse.json({ count: results.length, artworks: results }, { status: 201 })
+    const actor = await getActor()
+    for (const artwork of results) {
+      await recordAudit(
+        actor,
+        {
+          action: 'artwork.update',
+          record: { type: 'artwork', id: artwork.id, label: artwork.title },
+          details: { via: 'batch' },
+        },
+        { coalesceMinutes: EDIT_COALESCE_MINUTES },
+      )
+    }
+    return NextResponse.json(
+      {
+        count: results.length,
+        artworks: results.map((artwork) => withoutOriginalLocation(actor, artwork)),
+      },
+      { status: 201 },
+    )
   } catch (error) {
     console.error('[POST /api/artworks/batch] error:', error)
     return NextResponse.json({ error: 'Failed to create artworks' }, { status: 500 })

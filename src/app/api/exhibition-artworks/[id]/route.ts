@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import { requireOwnership } from '@/lib/authUtils'
+import { requireUnlockedExhibition } from '@/lib/gallerists/editLocks'
 import prisma from '@/lib/prisma'
 
 export const dynamic = 'force-dynamic'
@@ -35,6 +36,9 @@ export async function DELETE(
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
+    // docs/gallerists G2: not while the exhibition is with the admin (submitted … ready).
+    const locked = await requireUnlockedExhibition(existing.exhibitionId)
+    if (locked) return locked
 
     // Delete the relationship (not the artwork itself)
     await prisma.exhibitionArtwork.delete({
