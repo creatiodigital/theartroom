@@ -295,8 +295,9 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   her (403). Admin › Users › Impersonate lands a gallerist on `/gallerist`.
 - Tests: `e2e/gallerist-permissions.spec.ts` (API only, throwaway fixtures); the admin viewing as a
   gallerist: `e2e/gallerist-admin-view.spec.ts` (API + one browser walk).
-- Deviations: copy says "The Art Room" where the boards say "Eduardo" (no hardcoded names); "New · from
-  …" uses the assigning admin's first name from the DB. No city line on artist cards (no such field).
+- Deviations: copy says "The Art Room" where the boards say "Eduardo" (no hardcoded names). No
+  "New · from …" tag on the gallerist's artist cards (removed by the owner, 2026-12-04; only the admin's
+  page of that gallerist still tags a recent assignment "New"). No city line on artist cards (no such field).
   The exhibition page fields of `review-submit.dc.html` are edited in the studio as the artist (see Q-G1).
   "Open" on an artist card opens that artist's exhibitions in the gallerist pages (no artist detail board).
 
@@ -520,7 +521,7 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
 - **Assigning (Q-G19, 2026-12-03):** the gallerist who gets artists is emailed whenever the admin gives
   them to her, from The Art Room (Assign artists…, Add user with Managed by, the Managed by picker) or
   from another gallerist (Move to): "Eduardo assigned you 2 artists: Lucía Ferrer, Tomás Rivera. You'll
-  find them on your dashboard, marked New." The admin's first name comes from the session (The Art
+  find them on your dashboard." The admin's first name comes from the session (The Art
   Room if there is none); the move email reads the same now. Deactivating still sends nothing (it
   doesn't go through `setManagedBy`). Checked: the email rendered for one and two artists, without a
   name, and with markup in the names (escaped).
@@ -577,7 +578,8 @@ Open points; the conservative choice is built meanwhile.
 - **Q-G5 Logins for artists she adds.** Built: she never sees a password; the artist gets no login until
   you invite them from Users. Should adding an artist send them an invite straight away?
 - **Q-G6 "New · from …".** Built: shown for 7 days after an admin assigns the artist. Until she opens
-  them instead?
+  them instead? **Answered 2026-12-04: remove it from the gallerist's artist cards (done; the assign email
+  no longer says "marked New").**
 - **Q-G8 Ready locks too.** Decision 6 locks Submitted and In production. Built: Ready locks as well (the
   production work is done; an edit would undo it). The admin can send it back. OK?
 - **Q-G9 Notes by email.** Built: no emails in the review flow (she sees notes on her pages; you see the

@@ -71,8 +71,8 @@ model User {
   managedById         String?
   managedBy           User?     @relation("ManagedArtists", fields: [managedById], references: [id], onDelete: SetNull)
   managedArtists      User[]    @relation("ManagedArtists")
-  // When managedById last changed, and who changed it: an admin's assignment shows to the
-  // gallerist as "New · from Eduardo" for a few days; an artist she added herself never does.
+  // When managedById last changed, and who changed it: an admin's assignment shows as "New" on
+  // the admin's page of that gallerist for a few days; an artist she added herself never does.
   managedSince        DateTime?
   managedAssignedById String?
 

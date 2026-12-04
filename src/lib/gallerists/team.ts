@@ -127,7 +127,7 @@ export type GalleristDetail = GalleristRow & {
     name: string
     artworks: number
     exhibitions: number
-    /** Assigned by the admin in the last days (what she sees as "New · from …"). */
+    /** Assigned by the admin in the last NEW_ASSIGNMENT_DAYS: the "New" tag here. */
     isNew: boolean
   }[]
   exhibitions: {

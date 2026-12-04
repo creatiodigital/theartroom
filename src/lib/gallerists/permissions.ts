@@ -170,7 +170,7 @@ export const canManagePayouts = (actor: ActorLike) => actor.role === 'admin' || 
  */
 export const canSeeSales = (actor: ActorLike) => actor.role !== 'gallerist' || actor.as === null
 
-/** How many days an admin's assignment shows as "New · from …" on the gallerist's home. */
+/** How many days an admin's assignment shows as "New" on Admin › Gallerists › the gallerist. */
 export const NEW_ASSIGNMENT_DAYS = 7
 
 /** The browser's session, as far as these rules read it. */

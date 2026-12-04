@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
         password: hashedPassword,
         mustChangePassword: isProvisional,
         userType: userType || 'artist',
-        // A gallerist's artist is hers from the start (decision 1); never "New · from …".
+        // A gallerist's artist is hers from the start (decision 1); never "New" on her admin page.
         ...(byGallerist && {
           managedById: actor.id,
           managedSince: new Date(),

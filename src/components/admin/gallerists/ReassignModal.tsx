@@ -126,7 +126,7 @@ export function ReassignModal({
                   ? 'Both gallerists get an email.'
                   : fromFirst
                     ? `${fromFirst} gets a short email.`
-                    : `${toGallerist?.name} sees them on the dashboard right away, marked New.`}{' '}
+                    : `${toGallerist?.name} sees them on the dashboard right away.`}{' '}
                 {one ? `${names[0]} isn’t notified.` : 'The artists aren’t notified.'}
               </li>
               <li>Recorded in the audit log.</li>

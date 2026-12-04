@@ -101,7 +101,7 @@ export function renderArtistsChangedEmail(args: {
       : emailHeading(several ? 'New artists for you' : 'A new artist for you') +
         emailParagraph(`Hi ${escapeHtml(args.name)},`) +
         emailParagraph(
-          `${assignedBy} assigned you ${several ? `${count} artists` : 'an artist'}: ${escapeHtml(args.artistNames.join(', '))}. You’ll find them on your dashboard, marked New.`,
+          `${assignedBy} assigned you ${several ? `${count} artists` : 'an artist'}: ${escapeHtml(args.artistNames.join(', '))}. You’ll find them on your dashboard.`,
         )
   const subject =
     args.change === 'removed'

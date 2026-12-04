@@ -71,9 +71,6 @@ export function ArtistCards({
               <span className={styles.cardWho}>
                 <span className={styles.cardName}>{fullName}</span>
                 {artist.isSelf && <StatusPill label="You" tone="dark" shape="tag" />}
-                {artist.newFrom && (
-                  <StatusPill label={`New · from ${artist.newFrom}`} tone="info" shape="tag" />
-                )}
                 <EditingBadge holder={editing[artist.id]} />
               </span>
             </div>
