@@ -157,6 +157,10 @@ test('the ledger: Done month, paid stays paid, refunds after payment, a paid mon
     cents: -800,
     statement: null,
   })
+  // Not Done yet, or refunded before payment: nothing.
+  for (const line of [open, refundedBefore]) {
+    expect(ledger.some((e) => e.line.itemId === line.itemId)).toBe(false)
+  }
   // Newest month first.
   expect(ledger[0].month).toBe(5)
 

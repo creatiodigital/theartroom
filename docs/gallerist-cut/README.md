@@ -308,7 +308,7 @@ says otherwise. Add a "Built" note per step below; open points go in
 - **Payouts** has the **Artists / Gallerists** switch (`PayoutsSwitch`; Gallerists is `?view=gallerists`, loaded
   on the server for an admin with `gallerist.cuts`, otherwise not found). Artists is the page as it was; both views
   share the new sub "Every payout released to an artist or a gallerist, …".
-- **Statements** (`loadStatements`, `src/lib/galleristCut/statements.ts`) come from the same ledger as the
+- **Statements** (`loadStatements`, `src/lib/galleristCut/statementList.ts`) come from the same ledger as the
   gallerist's Sales page (GC5), so the two never disagree: one per gallerist, closed month (a month closes on the
   1st) and currency; Prints (cut rows), Cuts (cuts minus refunds taken back), status **To pay** / **Paid {day}** with
   "SEPA · ref …". Two states the board doesn't draw: **Nothing to pay** (a month of 0 % cuts, €0.00) and **Refunds
@@ -337,3 +337,19 @@ says otherwise. Add a "Built" note per step below; open points go in
   mark paid; each refusal; the record, its lines and audit; once only; a refund after payment on the next statement;
   refunds above cuts not payable; the dialog's checks). Run at GC6. Checked in the browser: the view, the Statement
   dialog, Mark paid with a wrong day, a real Mark paid, the Artists view with the switch.
+
+**GC6 · Checks (2026-12-04, `feat/gallerist-cut`).**
+- Specs, all green on the dev database (port 3001, emails skipped), 51/51: `gallerist-cut-math` (rounding to the
+  cent, 0 %, no cut set, open vs limited), `gallerist-cut-payment` (what each line stores at payment; a new % or a
+  move leaves paid lines untouched), `gallerist-cut-panel` (only the admin changes a cut; the panel counts the
+  stored cuts of Done orders only), `gallerist-cut-state` (the order page's states), `gallerist-cut-sales` (the
+  ledger's which rows, refunds before and after a statement, a paid month taking nothing new; the gallerist's page
+  holds only their own cuts and no buyer, sale price or artist earnings), `gallerist-cut-statements` (a gallerist,
+  and the admin viewing as one, can't open the statements or mark one paid; Mark paid's refusals, lines, audit,
+  once only; a refund on the next statement), plus `gallerist-management`, `gallerist-admin-view`,
+  `gallerist-permissions`, `artist-sales` and `studio-shell` for the pages this branch touched.
+- `tsc` (src, and the e2e specs with a temporary config: no new errors) and ESLint on `src`, `e2e` and `prisma`:
+  clean.
+- Fix from the run: the statements list moved to `statementList.ts`, so the spec can load it without Mark paid's
+  session code (Playwright can't load next-auth).
+- Not run: the full suite.

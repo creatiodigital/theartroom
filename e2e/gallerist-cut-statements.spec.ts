@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
-import { loadStatements } from '@/lib/galleristCut/statements'
+import { loadStatements } from '@/lib/galleristCut/statementList'
 import { checkMarkPaid, readyToPay, statementsToCsv } from '@/lib/galleristCut/statementsView'
 import prisma from '@/lib/prisma'
 

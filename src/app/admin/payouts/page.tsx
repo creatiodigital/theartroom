@@ -6,7 +6,7 @@ import { GalleristPayouts } from '@/components/admin/payouts/GalleristPayouts'
 import { getActor } from '@/lib/gallerists/actor'
 import { can } from '@/lib/gallerists/permissions'
 import { madridToday } from '@/lib/galleristCut/salesView'
-import { loadStatements } from '@/lib/galleristCut/statements'
+import { loadStatements } from '@/lib/galleristCut/statementList'
 import { madridDate } from '@/lib/galleristCut/statementsView'
 
 export const metadata: Metadata = {
