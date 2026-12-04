@@ -238,3 +238,23 @@ says otherwise. Add a "Built" note per step below; open points go in
   counts only Done lines by their stored cut and Done year, excludes reversed payouts and refunded orders, and keeps
   a moved artist's cuts with their gallerist). Run with the rest at the end (GC6). Checked in the browser: panel,
   editing, invalid, confirm, history, a real save, the detail page, the Assign dialog.
+
+**GC3 · My cut / Gallerist cut on a sale (2026-12-04, `feat/gallerist-cut`).**
+- **Order detail** (`getOrderDetail` now reads each line's stored cut, its gallerist and its statement lines):
+  the Money panel shows, indented under Gallery cut, **My cut** and **Gallerist cut · {name}, {%}** with where it
+  stands under it; cart orders list one gallerist line per cut line (and one My cut, the commission minus the cuts).
+  Each item's money block gets **My cut** and **Gallerist cut, {%}** with the gallerist's name and the state. Only
+  when a line has a cut; otherwise nothing changes ("Gallery cut is all yours").
+- **States** (`orderCut`, `src/lib/galleristCut/cutState.ts`, pure): "Earned when the order is Done"; "Earned 18
+  Nov · on Maria’s November statement" (the Done month in Europe/Madrid, with the year when it isn't this one);
+  "… · paid 5 Dec" once a statement paid it (GC4); refunded before it was paid: €0.00, "Cancelled with the refund";
+  after: "Taken back on Maria’s next statement" until the refund line is recorded, then "Taken back on Maria’s
+  December statement". A reversed artist payout counts as a refund here.
+- **Analytics:** one card above GA4's, from the orders: **Gallery commission, this year** ("You kept … ·
+  gallerists …"), on the same rows as the panel (prints whose order was Done this year, by the payout's date in
+  Europe/Madrid; per currency) (`loadCommissionYear`). Shown even when GA4 is unavailable.
+- Not drawn and not built: the board's sub-lines under Artist cut ("Tomás Rivera · paid 18 Nov") and Gallery cut
+  ("Commission 30% on the artist's price"): the order doesn't store the rate it was priced with, and the cents are
+  rounded up to the euro, so a % read back from them could be wrong. Ask if wanted.
+- Tests: `e2e/gallerist-cut-state.spec.ts` (each state's text and amounts, the Madrid month boundary, no lines
+  without a cut). Run at GC6. Checked in the browser: an order with a Done cut (both blocks) and Analytics.

@@ -862,6 +862,34 @@ textarea.input {
   }
 }
 
+// docs/gallerist-cut GC3 (admin-order-money §1): My cut / Gallerist cut, indented under
+// Gallery cut, with where the cut stands under it.
+.moneySub {
+  padding-left: var(--space-4);
+
+  dt {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.moneyNote {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  text-align: left;
+}
+
+.lineMoney .cutLabel {
+  padding-left: var(--space-3);
+}
+
+.lineMoney dd .moneyNote {
+  max-width: calc(var(--space-40) + var(--space-10));
+  margin-left: auto;
+  text-align: right;
+}
+
 // ── Invoice ──
 .docRow {
   display: flex;

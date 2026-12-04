@@ -10,6 +10,8 @@ import {
   type AnalyticsSplit,
 } from '@/lib/analytics/reportShape'
 import { isAdminOrAbove } from '@/lib/authUtils'
+import { loadCommissionYear } from '@/lib/galleristCut/commissionYear'
+import { madridYearMonth } from '@/lib/galleristCut/panelView'
 
 import { getAnalyticsPageData } from './report'
 
@@ -43,6 +45,9 @@ export default async function AdminAnalyticsPage({ searchParams }: AdminAnalytic
     ? (params.split as AnalyticsSplit)
     : 'device'
 
-  const result = await getAnalyticsPageData(range, split)
-  return <AdminAnalytics result={result} range={range} split={split} />
+  const [result, commission] = await Promise.all([
+    getAnalyticsPageData(range, split),
+    loadCommissionYear(madridYearMonth(new Date()).year),
+  ])
+  return <AdminAnalytics result={result} range={range} split={split} commission={commission} />
 }
