@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import bcrypt from 'bcryptjs'
 
 import { isSuperAdmin } from '@/lib/authUtils'
+import { cutResetRows } from '@/lib/galleristCut/cutHistory'
 import { requirePermission } from '@/lib/gallerists/actor'
 import { setManagedBy } from '@/lib/gallerists/management'
 import { can } from '@/lib/gallerists/permissions'
@@ -96,6 +97,23 @@ export async function POST(request: NextRequest) {
         userType: true,
       },
     })
+
+    // docs/gallerist-cut: an artist the gallerist adds is theirs from now on, with no cut set.
+    if (byGallerist) {
+      const gallerist = await prisma.user.findUnique({
+        where: { id: actor.id },
+        select: { id: true, name: true, lastName: true },
+      })
+      const now = new Date()
+      await prisma.galleristCutChange.createMany({
+        data: cutResetRows(
+          [{ id: artist.id, galleristCutPct: null }],
+          gallerist,
+          actor.person,
+          now,
+        ),
+      })
+    }
 
     await recordAudit(actor, {
       action: 'artist.create',

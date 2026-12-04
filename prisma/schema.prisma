@@ -76,6 +76,16 @@ model User {
   managedSince        DateTime?
   managedAssignedById String?
 
+  // docs/gallerist-cut GC1. This artist's cut for the gallerist who manages them: a percentage of
+  // the gallery commission on their prints, 0–100 with one decimal. null = no cut set (decision
+  // 11): never set since the artist was last assigned; every change of managedById resets it to
+  // null. Read when a buyer pays and stored on the sold line (PrintOrderItem.gallerist*), so a
+  // change applies to new sales only. Who changed it last and when, for the panel; the full story
+  // is in GalleristCutChange.
+  galleristCutPct         Float?
+  galleristCutChangedAt   DateTime?
+  galleristCutChangedById String?
+
   // docs/gallerists G3. The last heartbeat of any signed-in page: "Active now" (the last 2 minutes)
   // and "Last active". `editVersion` goes up with each profile form save (the stale-save check);
   // not `updatedAt`, which background writes change too.
@@ -87,8 +97,15 @@ model User {
   presets         ArtworkPreset[]
   accounts        Account[]
   sessions        Session[]
-  printOrders     PrintOrder[]
-  printOrderItems PrintOrderItem[]
+  printOrders     PrintOrder[]     @relation("OrderArtist")
+  printOrderItems PrintOrderItem[] @relation("OrderItemArtist")
+
+  // docs/gallerist-cut GC1: as the artist, the history of their cut; as a gallerist, the sold
+  // lines that carry their cut and their paid statements.
+  galleristCutChanges GalleristCutChange[]
+  galleristCutItems   PrintOrderItem[]     @relation("OrderItemGallerist")
+  galleristCutOrders  PrintOrder[]         @relation("OrderGallerist")
+  galleristStatements GalleristStatement[]
 
   @@index([managedById])
 }
@@ -155,6 +172,78 @@ model AuditEvent {
   @@index([createdAt])
   @@index([actorId, createdAt])
   @@index([recordType, recordId, createdAt])
+}
+
+/// docs/gallerist-cut GC1: every change of an artist's cut, and every assignment, move or removal
+/// that resets it (the panel's "since 4 Dec · was 15%" and Cut history). Append-only. The gallerist
+/// and the person are kept by id and name, without relations, so the history outlives their accounts
+/// (like AuditEvent).
+model GalleristCutChange {
+  id            String   @id @default(uuid())
+  artistId      String
+  artist        User     @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  at            DateTime @default(now())
+  // The gallerist managing the artist from then on; null = The Art Room (no cut).
+  galleristId   String?
+  galleristName String?
+  // The cut before and after; null = no cut set.
+  oldPct        Float?
+  newPct        Float?
+  // The real, signed-in person who made the change.
+  byId          String?
+  byName        String
+
+  @@index([artistId, at])
+}
+
+/// docs/gallerist-cut GC1/GC4: a gallerist's monthly statement, written when the admin records it
+/// paid with Mark paid (decision 12: paid by hand; recording never moves money). Before that, a
+/// month's statement is worked out from the sold lines. Its lines say exactly which cuts it paid,
+/// and which refunds it took back. Never deleted.
+model GalleristStatement {
+  id             String                   @id @default(uuid())
+  galleristId    String
+  gallerist      User                     @relation(fields: [galleristId], references: [id], onDelete: Restrict)
+  // The month whose Done cuts it pays, in Europe/Madrid (like the invoices).
+  year           Int
+  month          Int
+  currency       String                   @default("eur")
+  // The sum of its lines, refund lines (negative) included.
+  totalCents     Int
+  // From the Mark paid dialog: the day it was paid, how, the transfer reference, and the
+  // gallerist's own invoice number if they sent one (decision 17; invoicing itself isn't built).
+  paidAt         DateTime
+  method         String
+  reference      String?
+  invoiceNumber  String?
+  // Who recorded it, and when.
+  recordedAt     DateTime                 @default(now())
+  recordedById   String?
+  recordedByName String
+  lines          GalleristStatementLine[]
+
+  @@unique([galleristId, year, month, currency])
+  @@index([year, month])
+}
+
+/// One line of a paid statement: a sold line's cut, or a refund taking a paid cut back (decision 13).
+/// Exactly one of orderItemId (a cart line) or orderId (a legacy single-print order). A cut is paid
+/// once and taken back once at most (the unique pairs).
+model GalleristStatementLine {
+  id          String             @id @default(uuid())
+  statementId String
+  statement   GalleristStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  orderItemId String?
+  orderItem   PrintOrderItem?    @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  orderId     String?
+  order       PrintOrder?        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  // "cut" (the line's galleristCents) | "refund" (minus it: the sale was refunded after the cut was paid)
+  kind        String
+  cents       Int
+
+  @@unique([orderItemId, kind])
+  @@unique([orderId, kind])
+  @@index([statementId])
 }
 
 /// A one-time link that lets an artist upload an artwork's image (its master) without signing in
@@ -769,7 +858,7 @@ model PrintOrder {
   artworkId    String
   artwork      Artwork @relation(fields: [artworkId], references: [id], onDelete: Restrict)
   artistUserId String
-  artistUser   User    @relation(fields: [artistUserId], references: [id], onDelete: Restrict)
+  artistUser   User    @relation("OrderArtist", fields: [artistUserId], references: [id], onDelete: Restrict)
 
   buyerEmail      String
   buyerName       String
@@ -832,6 +921,14 @@ model PrintOrder {
   transferStatus String?
   paidOutAt      DateTime?
 
+  // docs/gallerist-cut GC1: the gallerist's cut on a legacy single-print order (no items), stored
+  // when the buyer pays, like PrintOrderItem.gallerist* (see there). Cart orders keep their cuts on
+  // their items only; these stay null on them.
+  galleristUserId String?
+  galleristUser   User?   @relation("OrderGallerist", fields: [galleristUserId], references: [id], onDelete: Restrict)
+  galleristCutPct Float?
+  galleristCents  Int?
+
   // Limited-edition fulfillment: timestamp set when the admin has
   // manually mirrored this order's edition number(s) as "sold" in TPS's
   // Manage Edition modal. Our `EditionNumber` ledger is authoritative;
@@ -850,8 +947,11 @@ model PrintOrder {
   events   PrintOrderEvent[]
   invoices Invoice[]
 
+  galleristStatementLines GalleristStatementLine[]
+
   @@index([artistUserId])
   @@index([paymentStatus, fulfillmentStatus, transferStatus])
+  @@index([galleristUserId])
 }
 
 model PrintOrderItem {
@@ -862,7 +962,7 @@ model PrintOrderItem {
   artworkId    String
   artwork      Artwork @relation(fields: [artworkId], references: [id], onDelete: Restrict)
   artistUserId String
-  artistUser   User    @relation(fields: [artistUserId], references: [id], onDelete: Restrict)
+  artistUser   User    @relation("OrderItemArtist", fields: [artistUserId], references: [id], onDelete: Restrict)
 
   printConfig Json // WizardConfig snapshot for this item
   quantity    Int  @default(1)
@@ -881,14 +981,26 @@ model PrintOrderItem {
 
   certificateUrl String? // one COA per item
 
+  // docs/gallerist-cut GC1: the gallerist's cut on this line, stored when the buyer pays
+  // (createPrintOrderFromCart) and never recomputed (decision 9): the gallerist then managing the
+  // artist, the artist's cut % then, and galleryCents × % rounded half up to the cent (Q-GC3; "you
+  // keep" is galleryCents minus it). All three null = no cut: the artist had no gallerist or no
+  // cut set. 0 % set on purpose stores 0. Restrict: a gallerist with cuts on sales can't be deleted.
+  galleristUserId String?
+  galleristUser   User?   @relation("OrderItemGallerist", fields: [galleristUserId], references: [id], onDelete: Restrict)
+  galleristCutPct Float?
+  galleristCents  Int?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  editionNumbers EditionNumber[]
+  editionNumbers          EditionNumber[]
+  galleristStatementLines GalleristStatementLine[]
 
   @@index([orderId])
   @@index([artistUserId])
   @@index([transferStatus])
+  @@index([galleristUserId])
 }
 
 // Server-side staging row for a multi-item cart checkout (AR-129). Stripe

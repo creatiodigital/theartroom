@@ -114,6 +114,32 @@ export async function teardownGalleristFixture(fx: GalleristFixture | undefined)
   if (!fx) return
   const userIds = [fx.galleristId, fx.managedId, fx.outsideId, ...fx.createdArtistIds]
   try {
+    // docs/gallerist-cut: orders on its artists or carrying its cuts, with any statements first
+    // (they hold on to the orders and the gallerist).
+    const orderIds = (
+      await prisma.printOrder.findMany({
+        where: {
+          OR: [
+            { artistUserId: { in: userIds } },
+            { galleristUserId: { in: userIds } },
+            { items: { some: { artistUserId: { in: userIds } } } },
+            { items: { some: { galleristUserId: { in: userIds } } } },
+          ],
+        },
+        select: { id: true },
+      })
+    ).map((o) => o.id)
+    await prisma.galleristStatementLine.deleteMany({
+      where: {
+        OR: [
+          { statement: { galleristId: { in: userIds } } },
+          { orderId: { in: orderIds } },
+          { orderItem: { orderId: { in: orderIds } } },
+        ],
+      },
+    })
+    await prisma.galleristStatement.deleteMany({ where: { galleristId: { in: userIds } } })
+    await prisma.printOrder.deleteMany({ where: { id: { in: orderIds } } })
     const exhibitionIds = (
       await prisma.exhibition.findMany({ where: { userId: { in: userIds } }, select: { id: true } })
     ).map((e) => e.id)

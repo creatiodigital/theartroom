@@ -174,4 +174,26 @@ says otherwise. Add a "Built" note per step below; open points go in
 
 ## Built
 
-(none yet)
+**GC1 · Data (2026-12-04, `feat/gallerist-cut`).**
+- Schema (owner OK and applied on dev 2026-12-04): `User.galleristCutPct` (Float, null = no cut set) +
+  `galleristCutChangedAt` / `galleristCutChangedById`; on `PrintOrderItem` and `PrintOrder` (legacy single print only)
+  `galleristUserId` (FK, Restrict), `galleristCutPct`, `galleristCents`; new `GalleristCutChange` (artist, gallerist
+  id + name, old %, new %, at, by), `GalleristStatement` (gallerist, year, month (Europe/Madrid), currency, total,
+  paid at, method, reference, invoice number, recorded by; one per gallerist, month and currency, written by Mark
+  paid) and `GalleristStatementLine` (a cut or a refund, on a cart line or a legacy order; each paid once and taken
+  back once at most). The orders' existing relations to User got names (Prisma only; no DB change). No backfill.
+- **Stored when the buyer pays:** `createPrintOrderFromCart` (in the transaction that writes the lines) and
+  `createPrintOrderFromPaymentIntent` read the artist's gallerist and cut at that moment (`cutsAtPayment`) and store
+  them on each line; never recomputed. No cut: an artist The Art Room manages, a manager who isn't an active or
+  invited gallerist, a gallerist's own artwork, no cut set. 0 % stores 0.
+- **Maths** (`src/lib/galleristCut/cutMath.ts`, pure, client-safe): `galleristCutCents` = commission × %, half up
+  to the cent, worked in tenths of a percent (Q-GC3); `youKeepCents` is the rest; `parseCutPct` (0–100, one
+  decimal, "12,5" too); `cutFor` (which lines get one); `formatCutPct`.
+- **Reset on a move** (decision 11): assigning, moving or removing an artist (`setManagedBy`: Assign artists…,
+  Move to, Remove from, Managed by…, Add user's Managed by, Cancel invite) and Deactivate gallerist set their cut to
+  "no cut set" and write a `GalleristCutChange`; the audit log's Reassigned line says "Cut 20% → no cut set" when
+  there was one. An artist a gallerist adds gets a history row too (theirs, no cut set).
+- Tests: `e2e/gallerist-cut-math.spec.ts` (rounding, 0 %, limits, which lines), `e2e/gallerist-cut-payment.spec.ts`
+  (orders built as the webhook builds them, no Stripe: what each line stores; a new % or a move leaves paid lines
+  untouched; the reset and its history and audit), and `gallerist-management.spec.ts` again: 12/12. Helpers:
+  `e2e/gallerist-cut-helpers.ts`; the gallerist fixture's teardown now removes its orders and statements first.

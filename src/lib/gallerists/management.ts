@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
 import { sendArtistsChangedEmail, sendGalleristInviteEmail } from '@/lib/emails/galleristEmails'
+import { cutChangeText, cutResetData, cutResetRows } from '@/lib/galleristCut/cutHistory'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 
@@ -95,6 +96,7 @@ export async function setManagedBy({
       userType: true,
       galleristStatus: true,
       managedById: true,
+      galleristCutPct: true,
       managedBy: { select: { id: true, name: true, lastName: true, email: true } },
     },
   })
@@ -118,11 +120,23 @@ export async function setManagedBy({
   const changed = artists.filter((a) => a.managedById !== (target?.id ?? null))
   if (changed.length === 0) return { ok: true, changed: 0 }
 
+  // Their cut starts at "no cut set" with the new gallerist, or with none (docs/gallerist-cut
+  // decision 11); sales already paid keep the cut they stored.
   const now = new Date()
-  await prisma.user.updateMany({
-    where: { id: { in: changed.map((a) => a.id) } },
-    data: { managedById: target?.id ?? null, managedSince: now, managedAssignedById: actor.id },
-  })
+  await prisma.$transaction([
+    prisma.user.updateMany({
+      where: { id: { in: changed.map((a) => a.id) } },
+      data: {
+        managedById: target?.id ?? null,
+        managedSince: now,
+        managedAssignedById: actor.id,
+        ...cutResetData(now, actor.person),
+      },
+    }),
+    prisma.galleristCutChange.createMany({
+      data: cutResetRows(changed, target, actor.person, now),
+    }),
+  ])
 
   // Per previous gallerist: her locks on them go, then one email for all she lost.
   const losers = new Map<
@@ -163,6 +177,9 @@ export async function setManagedBy({
       details: {
         from: artist.managedBy ? fullName(artist.managedBy) : THE_ART_ROOM,
         to: target ? fullName(target) : THE_ART_ROOM,
+        ...(artist.galleristCutPct !== null && {
+          cut: cutChangeText(artist.galleristCutPct, null),
+        }),
       },
     })
   }
@@ -188,7 +205,7 @@ export async function deactivateGallerist({
       id: true,
       name: true,
       lastName: true,
-      managedArtists: { select: { id: true, name: true, lastName: true } },
+      managedArtists: { select: { id: true, name: true, lastName: true, galleristCutPct: true } },
     },
   })
   if (!gallerist) return fail(409, 'Only an active gallerist can be deactivated.')
@@ -203,7 +220,16 @@ export async function deactivateGallerist({
     }),
     prisma.user.updateMany({
       where: { managedById: gallerist.id },
-      data: { managedById: null, managedSince: now, managedAssignedById: actor.id },
+      data: {
+        managedById: null,
+        managedSince: now,
+        managedAssignedById: actor.id,
+        ...cutResetData(now, actor.person),
+      },
+    }),
+    // Back with The Art Room: no cut (docs/gallerist-cut). Cuts on sales already paid stay theirs.
+    prisma.galleristCutChange.createMany({
+      data: cutResetRows(gallerist.managedArtists, null, actor.person, now),
     }),
     // Every lock she holds, on any record.
     prisma.editLock.deleteMany({ where: { holderId: gallerist.id } }),
@@ -218,7 +244,13 @@ export async function deactivateGallerist({
     await recordAudit(actor, {
       action: 'artist.reassign',
       record: { type: 'artist', id: artist.id, label: fullName(artist) },
-      details: { from: fullName(gallerist), to: THE_ART_ROOM },
+      details: {
+        from: fullName(gallerist),
+        to: THE_ART_ROOM,
+        ...(artist.galleristCutPct !== null && {
+          cut: cutChangeText(artist.galleristCutPct, null),
+        }),
+      },
     })
   }
   return { ok: true, artists: gallerist.managedArtists.map(fullName) }
