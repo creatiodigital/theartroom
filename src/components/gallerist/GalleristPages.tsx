@@ -22,9 +22,6 @@ import { GALLERIST_EXHIBITIONS, GALLERIST_PERMISSIONS } from './shell/galleristN
 import homeStyles from '@/components/dashboard/Home.module.scss'
 import styles from './Gallerist.module.scss'
 
-const SCOPE_NOTE =
-  'Only you and the artists The Art Room assigned to you or you added. Other artists aren’t visible to you.'
-
 type PageProps = {
   overview: GalleristOverview
   /** Her first name, for the greeting. */
@@ -129,7 +126,6 @@ function ArtistsSection({
         <AddArtistButton onClick={addArtist} />
       </div>
       <ArtistCards artists={overview.artists} onError={setError} />
-      <p className={styles.scopeNote}>{SCOPE_NOTE}</p>
     </section>
   )
 }
