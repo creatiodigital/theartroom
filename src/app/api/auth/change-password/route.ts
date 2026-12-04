@@ -13,6 +13,16 @@ export async function POST(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+    // An admin viewing as a gallerist is the gallerist everywhere (docs/gallerists), but a password
+    // is only ever changed by its owner: `session.user` is the gallerist's then, so refuse.
+    if (session.admin) {
+      return NextResponse.json(
+        {
+          error: `You’re viewing as ${session.admin.galleristName}. Only they can change their password.`,
+        },
+        { status: 403 },
+      )
+    }
 
     const body = await request.json()
     const { newPassword, currentPassword } = body

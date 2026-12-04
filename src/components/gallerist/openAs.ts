@@ -1,7 +1,8 @@
 /**
  * Open a studio page as one of her artists (docs/gallerists G1): start viewing as them (the
- * server decides whether she may), or, for her own account, stop viewing as anyone, then load the
- * page fresh so the whole app reads the new session. Resolves false when the server refused.
+ * server decides whether she may), or, for her own account, stop viewing as an artist (an admin
+ * viewing as her stays her), then load the page fresh so the whole app reads the new session.
+ * Resolves false when the server refused.
  */
 export async function openAs(artistId: string | null, href: string): Promise<boolean> {
   const res = artistId
@@ -10,7 +11,7 @@ export async function openAs(artistId: string | null, href: string): Promise<boo
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: artistId }),
       })
-    : await fetch('/api/admin/impersonation', { method: 'DELETE' })
+    : await fetch('/api/admin/impersonation?only=artist', { method: 'DELETE' })
   if (!res.ok) return false
   window.location.assign(href)
   return true

@@ -66,7 +66,10 @@ export default auth((request) => {
     if (!session?.user) {
       return NextResponse.redirect(new URL('/', nextUrl.origin))
     }
-    if (!ADMIN_ROLES.includes(session.user.userType as (typeof ADMIN_ROLES)[number])) {
+    // The real person: an admin viewing as a gallerist is her everywhere else (session.admin),
+    // and the admin pages end that view (AdminLayout).
+    const userType = session.admin?.userType ?? session.user.userType
+    if (!ADMIN_ROLES.includes(userType as (typeof ADMIN_ROLES)[number])) {
       return NextResponse.redirect(new URL('/dashboard', nextUrl.origin))
     }
   }

@@ -13,6 +13,6 @@ export const dynamic = 'force-dynamic'
 export async function POST() {
   const actor = await getActor()
   if (!actor) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  await touchPresence(actor.id)
+  await touchPresence(actor.person.id)
   return new NextResponse(null, { status: 204 })
 }

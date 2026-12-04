@@ -3,17 +3,20 @@ import prisma from '@/lib/prisma'
 import type { Actor } from './actor'
 import type { Stage, StageEventKind } from './stages'
 
-/** The real person's full name and role at the time, for a stage event's "by" line. */
+/**
+ * The real person's full name and role at the time, for a stage event's "by" line (an admin
+ * viewing as a gallerist: the admin).
+ */
 async function byLine(actor: Actor | null) {
   if (!actor) return { byId: null, byName: 'System', byRole: 'system' }
   const person = await prisma.user.findUnique({
-    where: { id: actor.id },
+    where: { id: actor.person.id },
     select: { name: true, lastName: true },
   })
   return {
-    byId: actor.id,
-    byName: person ? `${person.name} ${person.lastName}`.trim() : actor.name,
-    byRole: actor.role,
+    byId: actor.person.id,
+    byName: person ? `${person.name} ${person.lastName}`.trim() : actor.person.name,
+    byRole: actor.person.role,
   }
 }
 

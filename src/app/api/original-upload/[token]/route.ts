@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-import type { Actor } from '@/lib/gallerists/actor'
+import { selfActor } from '@/lib/gallerists/actor'
 import { recordAudit } from '@/lib/gallerists/audit'
 import { roleOf } from '@/lib/gallerists/permissions'
 import { captureError } from '@/lib/observability/captureError'
@@ -86,14 +86,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{ to
     }
 
     // Logged as the artist, who used the link.
-    const asArtist: Actor = {
+    const asArtist = selfActor({
       id: artist.id,
       userType: artist.userType,
       role: roleOf(artist),
       name: artist.name,
-      as: null,
-      asName: null,
-    }
+    })
     await recordAudit(asArtist, {
       action: 'artwork.upload',
       record: { type: 'artwork', id: link.artworkId, label: artwork.title },

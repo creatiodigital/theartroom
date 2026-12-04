@@ -197,12 +197,32 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       // Impersonation comes from its own cookie, re-checked against the real
       // user on every read — never from the token (see lib/impersonation).
       if (session.user) {
-        const impersonating = await readImpersonation(
-          session.user.id,
-          session.user.userType,
-          session.user.galleristStatus,
-        )
-        if (impersonating) session.impersonating = impersonating
+        const view = await readImpersonation(session.user)
+        // An admin viewing as a gallerist IS her for the rest of the app (docs/gallerists: "sees
+        // exactly what the gallerist sees"): every check reads `session.user`. The admin moves to
+        // `session.admin`, for what must name the real person (audit log, edit locks, Active now).
+        if (view.gallerist) {
+          const gallerist = view.gallerist
+          session.admin = {
+            id: session.user.id,
+            name: session.user.name ?? '',
+            email: session.user.email ?? null,
+            userType: session.user.userType ?? 'admin',
+            galleristName: `${gallerist.name} ${gallerist.lastName}`.trim(),
+          }
+          Object.assign(session.user, {
+            id: gallerist.id,
+            name: gallerist.name,
+            email: gallerist.email ?? '',
+            image: null,
+            handler: gallerist.handler,
+            userType: gallerist.userType,
+            galleristStatus: gallerist.galleristStatus,
+            // The admin's own login, not hers: nothing about her password applies to them.
+            mustChangePassword: false,
+          })
+        }
+        if (view.impersonating) session.impersonating = view.impersonating
       }
 
       return session

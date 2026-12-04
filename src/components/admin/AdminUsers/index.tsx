@@ -180,7 +180,8 @@ export const AdminUsers = () => {
         // A full load, not a client push: becoming another user must start the
         // whole page over (session, store, caches), and this admin page must
         // never re-render as "impersonating" — admin pages end impersonations.
-        window.location.assign('/dashboard')
+        // A gallerist's home is her gallerist pages (docs/gallerists).
+        window.location.assign(user.galleristStatus === 'active' ? '/gallerist' : '/dashboard')
       }
     },
     [startImpersonation],

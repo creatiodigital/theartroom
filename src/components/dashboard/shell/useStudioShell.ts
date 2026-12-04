@@ -18,29 +18,50 @@ export type StudioImpersonation = {
   stop: () => Promise<void>
 }
 
+/** The impersonation card's line while an admin views as a gallerist, on her pages and in her studio. */
+export const ADMIN_AS_GALLERIST_LINE =
+  'You’re signed in as an admin. You see what this gallerist sees.'
+
 /**
  * Set while an admin impersonates, else null. The condition and the Stop
  * handler are the old DashboardLayout's, verbatim. Its condition also had
  * `!isAdminArea`, which is always true under /dashboard. The studio never ends
  * an impersonation on its own: only Stop does (and AdminLayout, on an admin page).
+ *
+ * docs/gallerists: a gallerist viewing as one of her artists; and an admin
+ * viewing as a gallerist (the session is then hers), in her own studio or, as
+ * her, in one of her artists'. Stop takes one step back: from her artist to her
+ * pages, from her own studio to the admin.
  */
 export function useStudioImpersonation(): StudioImpersonation | null {
-  const { effectiveUser, isImpersonating, realUser, stopImpersonation } = useEffectiveUser()
+  const { effectiveUser, isImpersonating, realUser, admin, stopImpersonation } = useEffectiveUser()
   const router = useRouter()
   // A gallerist viewing as one of her artists (docs/gallerists G1) goes back to her own home.
   const gallerist = sessionRole({ user: realUser }) === 'gallerist'
 
   const stop = useCallback(async () => {
-    await stopImpersonation()
+    // A gallerist's Stop ends her artist only: an admin viewing as her stays her.
+    await stopImpersonation({ onlyArtist: gallerist })
     router.push(gallerist ? '/gallerist' : '/admin/dashboard')
   }, [stopImpersonation, router, gallerist])
 
+  const leave = useCallback(async () => {
+    await stopImpersonation()
+    router.push('/admin/dashboard')
+  }, [stopImpersonation, router])
+
+  if (!isImpersonating && admin) {
+    return { name: admin.galleristName, line: ADMIN_AS_GALLERIST_LINE, stop: leave }
+  }
   if (!(isImpersonating && effectiveUser)) return null
   const name = effectiveUser.name ?? ''
   const firstName = name.split(' ')[0] || name
-  const line = gallerist
-    ? `You’re signed in as ${realUser?.name ?? 'yourself'} (gallerist). Changes save to ${firstName}’s account.`
-    : 'You’re signed in as an admin. Changes save to this account.'
+  const galleristName = realUser?.name ?? 'yourself'
+  const line = admin
+    ? `You’re signed in as an admin, viewing as ${galleristName} (gallerist). Changes save to ${firstName}’s account.`
+    : gallerist
+      ? `You’re signed in as ${galleristName} (gallerist). Changes save to ${firstName}’s account.`
+      : 'You’re signed in as an admin. Changes save to this account.'
   return { name, line, stop }
 }
 

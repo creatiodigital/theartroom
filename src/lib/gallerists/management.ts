@@ -4,7 +4,7 @@ import { sendArtistsChangedEmail, sendGalleristInviteEmail } from '@/lib/emails/
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 
-import type { Actor } from './actor'
+import { selfActor, type Actor } from './actor'
 import { recordAudit } from './audit'
 import { roleOf } from './permissions'
 
@@ -465,14 +465,7 @@ export async function activateInvitedGallerist(userId: string): Promise<void> {
     },
   })
   await recordAudit(
-    {
-      id: user.id,
-      userType: user.userType,
-      role: 'gallerist',
-      name: user.name,
-      as: null,
-      asName: null,
-    },
+    selfActor({ id: user.id, userType: user.userType, role: 'gallerist', name: user.name }),
     {
       action: 'gallerist.activate',
       record: { type: 'gallerist', id: user.id, label: fullName(user) },

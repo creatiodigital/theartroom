@@ -17,6 +17,20 @@ declare module 'next-auth' {
       name: string
       handler: string
     }
+    /**
+     * docs/gallerists: set only while an admin views as a gallerist. `user` is then THAT GALLERIST,
+     * so every check in the app treats the admin exactly as her; this is the admin, for what must
+     * name the real person (the audit log, edit locks, Active now, a message's sender) and for the
+     * admin pages, which are always the admin's own.
+     */
+    admin?: {
+      id: string
+      name: string
+      email: string | null
+      userType: string
+      /** The gallerist's full name. */
+      galleristName: string
+    }
   }
 
   interface User {

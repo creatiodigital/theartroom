@@ -20,7 +20,7 @@ import { ShellFrame } from './ShellFrame'
  * ShellFrame, which the artist studio's layout shares.
  */
 export function AdminLayout({ children }: { children: ReactNode }) {
-  const { isImpersonating, stopImpersonation } = useEffectiveUser()
+  const { isImpersonating, admin, stopImpersonation } = useEffectiveUser()
   // docs/gallerists G3: Active now (another admin sees this one).
   usePresence()
 
@@ -31,20 +31,29 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   // impersonation the admin just started in another tab.
   // (Copied from DashboardLayout, where the same effect is gated on the
   // pathname being /admin; this layout only ever renders there.)
+  //
+  // An admin viewing as a gallerist (docs/gallerists) IS her until then: the
+  // page waits behind the loading bar (none of its requests would be the
+  // admin's), and loads again once the view has ended.
+  const asGallerist = admin !== null
   const ending = useRef(false)
   useEffect(() => {
-    if (!isImpersonating) return
+    if (!isImpersonating && !asGallerist) return
     const endIfSeen = () => {
       if (document.visibilityState !== 'visible' || ending.current) return
       ending.current = true
-      void stopImpersonation().finally(() => {
-        ending.current = false
-      })
+      void stopImpersonation()
+        .then(() => {
+          if (asGallerist) window.location.reload()
+        })
+        .finally(() => {
+          ending.current = false
+        })
     }
     endIfSeen()
     document.addEventListener('visibilitychange', endIfSeen)
     return () => document.removeEventListener('visibilitychange', endIfSeen)
-  }, [isImpersonating, stopImpersonation])
+  }, [isImpersonating, asGallerist, stopImpersonation])
 
   return (
     <ShellFrame
@@ -54,6 +63,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       topBar={(menu) => <AdminTopBar {...menu} />}
       drawer={(onClose) => <AdminMenuDrawer onClose={onClose} />}
       banner={<PausedBanner />}
+      hold={asGallerist}
     >
       {children}
     </ShellFrame>

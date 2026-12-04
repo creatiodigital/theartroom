@@ -4,7 +4,7 @@ import type { Session } from 'next-auth'
 import { auth } from '@/auth'
 import prisma from '@/lib/prisma'
 
-import { can, roleOf, type ActorLike, type Permission } from './permissions'
+import { can, roleOf, type ActorLike, type Permission, type Role } from './permissions'
 import { LOCKED_MESSAGE, isLockedStage } from './stages'
 
 /**
@@ -12,24 +12,84 @@ import { LOCKED_MESSAGE, isLockedStage } from './stages'
  * signed-in user's role, and whom they're viewing as. Server only.
  */
 export type Actor = ActorLike & {
-  /** The real person's first name, from the session. */
+  /** The acting account's first name, from the session. */
   name: string
   /** The viewed-as account's full name, or null. */
   asName: string | null
+  /**
+   * The real, signed-in person, for whatever names who did it: the audit log, edit locks, Active
+   * now, the review trail. The actor itself, except while an admin views as a gallerist
+   * (`session.admin`): the actor is then HER, so every rule treats the admin exactly as her
+   * ("sees exactly what the gallerist sees"), and this is the admin.
+   */
+  person: { id: string; name: string; userType: string; role: Role }
+  /** While an admin views as a gallerist: her full name. Otherwise null. */
+  galleristName: string | null
 }
 
 export function actorFromSession(session: Session | null): Actor | null {
   if (!session?.user?.id) return null
   const userType = session.user.userType ?? 'general'
+  const role = roleOf({ userType, galleristStatus: session.user.galleristStatus })
+  const name = session.user.name ?? ''
+  const admin = session.admin ?? null
   return {
     id: session.user.id,
     userType,
-    role: roleOf({ userType, galleristStatus: session.user.galleristStatus }),
-    name: session.user.name ?? '',
+    role,
+    name,
     as: session.impersonating ? { id: session.impersonating.id } : null,
     asName: session.impersonating?.name ?? null,
+    person: admin
+      ? { id: admin.id, name: admin.name, userType: admin.userType, role: roleOf(admin) }
+      : { id: session.user.id, name, userType, role },
+    galleristName: admin?.galleristName ?? null,
   }
 }
+
+/** An actor for someone acting as themselves, outside a session (a link's upload, an invite's acceptance). */
+export const selfActor = (user: {
+  id: string
+  userType: string
+  role: Role
+  name: string
+}): Actor => ({
+  ...user,
+  as: null,
+  asName: null,
+  person: { id: user.id, name: user.name, userType: user.userType, role: user.role },
+  galleristName: null,
+})
+
+/** Is this an admin viewing as a gallerist (the actor is her, `person` the admin)? */
+export const isAdminAsGallerist = (actor: Actor | null) =>
+  actor !== null && actor.person.id !== actor.id
+
+/**
+ * Whom the real person acted as, as the audit log and the edit locks name it, or null: the account
+ * viewed as; for an admin viewing as a gallerist, her, or one of her artists "via" her.
+ */
+export function actedAs(actor: Actor): { id: string; name: string } | null {
+  if (!isAdminAsGallerist(actor)) {
+    return actor.as ? { id: actor.as.id, name: actor.asName ?? '' } : null
+  }
+  const gallerist = actor.galleristName ?? actor.name
+  return actor.as
+    ? { id: actor.as.id, name: `${actor.asName ?? ''} via ${gallerist}` }
+    : { id: actor.id, name: gallerist }
+}
+
+/** The real person as an actor of their own (an admin viewing as a gallerist, as the admin). */
+export const personActor = (actor: Actor): Actor => ({
+  id: actor.person.id,
+  userType: actor.person.userType,
+  role: actor.person.role,
+  name: actor.person.name,
+  as: null,
+  asName: null,
+  person: actor.person,
+  galleristName: null,
+})
 
 export async function getActor(): Promise<Actor | null> {
   return actorFromSession(await auth())
@@ -80,23 +140,18 @@ export type GalleristAccount = {
 
 /**
  * Whose gallerist pages these are: the signed-in gallerist (even while she views as one of her
- * artists), or the gallerist an admin is viewing as ("sees exactly what the gallerist sees").
- * Null for anyone else: the pages send them away.
+ * artists), which is also an admin viewing as a gallerist (the session is then hers: "sees
+ * exactly what the gallerist sees"). Null for anyone else: the pages send them away.
  */
 export async function getGalleristView(): Promise<{
   actor: Actor
   gallerist: GalleristAccount
 } | null> {
   const actor = await getActor()
-  if (!actor) return null
-
-  let galleristId: string | null = null
-  if (actor.role === 'gallerist') galleristId = actor.id
-  else if (actor.role === 'admin' && actor.as) galleristId = actor.as.id
-  if (!galleristId) return null
+  if (!actor || actor.role !== 'gallerist') return null
 
   const gallerist = await prisma.user.findUnique({
-    where: { id: galleristId },
+    where: { id: actor.id },
     select: {
       id: true,
       name: true,

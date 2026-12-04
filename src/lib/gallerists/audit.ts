@@ -1,7 +1,7 @@
 import type { Prisma } from '@/generated/prisma/client'
 import prisma from '@/lib/prisma'
 
-import type { Actor } from './actor'
+import { actedAs, type Actor } from './actor'
 import type { AuditAction } from './auditCatalog'
 
 /**
@@ -40,11 +40,16 @@ export async function recordAudit(
   options: AuditOptions = {},
 ): Promise<void> {
   try {
-    if (options.coalesceMinutes && actor && event.record) {
+    // The real person, and whom they acted as (an admin viewing as a gallerist: her, or one of
+    // her artists via her).
+    const person = actor?.person ?? null
+    const as = actor ? actedAs(actor) : null
+
+    if (options.coalesceMinutes && person && event.record) {
       const recent = await prisma.auditEvent.findFirst({
         where: {
-          actorId: actor.id,
-          asUserId: actor.as?.id ?? null,
+          actorId: person.id,
+          asUserId: as?.id ?? null,
           action: event.action,
           recordType: event.record.type,
           recordId: event.record.id,
@@ -56,20 +61,20 @@ export async function recordAudit(
     }
 
     // The full name, as it is now: the session only carries the first one.
-    const person = actor
+    const record = person
       ? await prisma.user.findUnique({
-          where: { id: actor.id },
+          where: { id: person.id },
           select: { name: true, lastName: true },
         })
       : null
 
     await prisma.auditEvent.create({
       data: {
-        actorId: actor?.id ?? null,
-        actorName: person ? `${person.name} ${person.lastName}`.trim() : (actor?.name ?? 'System'),
-        actorRole: actor?.role ?? 'system',
-        asUserId: actor?.as?.id ?? null,
-        asUserName: actor?.asName ?? null,
+        actorId: person?.id ?? null,
+        actorName: record ? `${record.name} ${record.lastName}`.trim() : (person?.name ?? 'System'),
+        actorRole: person?.role ?? 'system',
+        asUserId: as?.id ?? null,
+        asUserName: as?.name ?? null,
         action: event.action,
         recordType: event.record?.type ?? null,
         recordId: event.record?.id ?? null,

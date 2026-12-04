@@ -161,10 +161,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
       // The real person, by full name ("uploaded by Maria López"), even while viewing as the artist.
       const person = await prisma.user.findUnique({
-        where: { id: actor.id },
+        where: { id: actor.person.id },
         select: { name: true, lastName: true },
       })
-      const uploadedByName = person ? `${person.name} ${person.lastName}`.trim() : actor.name
+      const uploadedByName = person ? `${person.name} ${person.lastName}`.trim() : actor.person.name
 
       const updated = await prisma.artwork.update({
         where: { id: artwork.id },

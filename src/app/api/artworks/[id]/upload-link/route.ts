@@ -85,7 +85,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         })
       : null
 
-    const createdByName = await fullNameOf(actor.id, actor.name)
+    // The real person (an admin viewing as a gallerist: the admin): the artist reads this name.
+    const createdByName = await fullNameOf(actor.person.id, actor.person.name)
     let token: string
     if (existing && isUploadTokenShape(body.token)) {
       token = body.token
@@ -100,7 +101,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         data: {
           artworkId: artwork.id,
           tokenHash: hashUploadToken(token),
-          createdById: actor.id,
+          createdById: actor.person.id,
           createdByName,
           sentTo: sentTo || null,
           message: message || null,

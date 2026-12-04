@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 
 import { GalleristLayout } from '@/components/gallerist/shell'
-import { getGalleristView } from '@/lib/gallerists/actor'
+import { getGalleristView, isAdminAsGallerist } from '@/lib/gallerists/actor'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +24,7 @@ export default async function GalleristRouteLayout({ children }: { children: Rea
           profileImageUrl: gallerist.profileImageUrl,
           isArtist: gallerist.userType === 'artist',
         },
-        adminView: actor.role === 'admin',
+        adminView: isAdminAsGallerist(actor),
       }}
     >
       {children}

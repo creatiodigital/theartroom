@@ -44,13 +44,14 @@ export function StudioMenuBody({ layout, onNavigate }: StudioMenuBodyProps) {
   const pathname = usePathname() ?? ''
   const impersonation = useStudioImpersonation()
   const person = useStudioPerson()
-  const { realUser } = useEffectiveUser()
+  const { realUser, isImpersonating } = useEffectiveUser()
   const size = layout === 'drawer' ? 'drawer' : 'menu'
   // docs/gallerists G1: a gallerist in her own studio gets the switch back to her gallerist
-  // pages; viewing as one of her artists, no Sales (the API refuses it too).
+  // pages; viewing as one of her artists, no Sales (the API refuses it too). The same for an
+  // admin viewing as a gallerist (the session is hers), under the impersonation card.
   const gallerist = sessionRole({ user: realUser }) === 'gallerist'
   const items = STUDIO_NAV_ITEMS.filter(
-    (item) => !(gallerist && impersonation && item.href === STUDIO_SALES),
+    (item) => !(gallerist && isImpersonating && item.href === STUDIO_SALES),
   )
 
   return (
@@ -63,7 +64,7 @@ export function StudioMenuBody({ layout, onNavigate }: StudioMenuBodyProps) {
           layout={layout}
         />
       )}
-      {gallerist && !impersonation && <RoleSwitch current="studio" onNavigate={onNavigate} />}
+      {gallerist && !isImpersonating && <RoleSwitch current="studio" onNavigate={onNavigate} />}
 
       <div className={styles.group}>
         {items.map((item) => (

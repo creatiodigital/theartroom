@@ -4,7 +4,7 @@ import { Prisma } from '@/generated/prisma/client'
 import type { EditLock } from '@/generated/prisma/client'
 import prisma from '@/lib/prisma'
 
-import { getActor, lockedExhibitionError, seesOwnerView, type Actor } from './actor'
+import { actedAs, getActor, lockedExhibitionError, seesOwnerView, type Actor } from './actor'
 import { recordAudit } from './audit'
 import {
   LOCK_EXPIRY_MINUTES,
@@ -88,25 +88,32 @@ function heldReply(actor: Actor, lock: EditLock): LockReply {
     holder: holderOf(lock),
     // Only an admin takes over (decision: gallerists can't, not even from an artist).
     canTakeOver: can(actor.role, 'lock.take-over'),
-    takenFromMe: lock.takenFromId === actor.id,
+    takenFromMe: lock.takenFromId === actor.person.id,
   }
 }
 
 /** The real person's full name, as it is now (the session only carries the first one). */
 async function fullNameOf(actor: Actor): Promise<string> {
   const person = await prisma.user.findUnique({
-    where: { id: actor.id },
+    where: { id: actor.person.id },
     select: { name: true, lastName: true },
   })
-  return person ? `${person.name} ${person.lastName}`.trim() : actor.name
+  return person ? `${person.name} ${person.lastName}`.trim() : actor.person.name
+}
+
+/**
+ * Whom a lock names: the real person (an admin viewing as a gallerist is the admin here, not her),
+ * and whom they act as (her, or one of her artists via her). What they may do stays the actor's.
+ */
+const asFields = (actor: Actor) => {
+  const as = actedAs(actor)
+  return { holderRole: actor.person.role, asUserId: as?.id ?? null, asUserName: as?.name ?? null }
 }
 
 const holderFields = async (actor: Actor) => ({
-  holderId: actor.id,
+  holderId: actor.person.id,
   holderName: await fullNameOf(actor),
-  holderRole: actor.role,
-  asUserId: actor.as?.id ?? null,
-  asUserName: actor.asName,
+  ...asFields(actor),
 })
 
 const isUniqueViolation = (error: unknown) =>
@@ -123,21 +130,16 @@ const stageLocksOut = (actor: Actor, target: LockTarget) =>
 export async function acquireEditLock(actor: Actor, target: LockTarget): Promise<LockReply> {
   const key = { recordType: target.type, recordId: target.id }
   if (stageLocksOut(actor, target)) {
-    await prisma.editLock.deleteMany({ where: { ...key, holderId: actor.id } })
+    await prisma.editLock.deleteMany({ where: { ...key, holderId: actor.person.id } })
     return { status: 'stage' }
   }
-  await touchPresence(actor.id)
+  await touchPresence(actor.person.id)
   const now = new Date()
 
   // Already mine: the heartbeat.
   const kept = await prisma.editLock.updateMany({
-    where: { ...key, holderId: actor.id },
-    data: {
-      heartbeatAt: now,
-      holderRole: actor.role,
-      asUserId: actor.as?.id ?? null,
-      asUserName: actor.asName,
-    },
+    where: { ...key, holderId: actor.person.id },
+    data: { heartbeatAt: now, ...asFields(actor) },
   })
   if (kept.count > 0) return { status: 'mine' }
 
@@ -160,23 +162,25 @@ export async function acquireEditLock(actor: Actor, target: LockTarget): Promise
     where: { recordType_recordId: key },
   })
   if (!current) return { status: 'free' }
-  return current.holderId === actor.id ? { status: 'mine' } : heldReply(actor, current)
+  return current.holderId === actor.person.id ? { status: 'mine' } : heldReply(actor, current)
 }
 
 /** Who holds it, without taking it: a read-only editor watching for "Maria has finished". */
 export async function peekEditLock(actor: Actor, target: LockTarget): Promise<LockReply> {
   if (stageLocksOut(actor, target)) return { status: 'stage' }
-  await touchPresence(actor.id)
+  await touchPresence(actor.person.id)
   const current = await prisma.editLock.findUnique({
     where: { recordType_recordId: { recordType: target.type, recordId: target.id } },
   })
   if (!current || !isLive(current)) return { status: 'free' }
-  return current.holderId === actor.id ? { status: 'mine' } : heldReply(actor, current)
+  return current.holderId === actor.person.id ? { status: 'mine' } : heldReply(actor, current)
 }
 
 /** Let go (the editor closed). Only your own lock; a no-op otherwise. */
 export async function releaseEditLock(actor: Actor, type: LockRecordType, id: string) {
-  await prisma.editLock.deleteMany({ where: { recordType: type, recordId: id, holderId: actor.id } })
+  await prisma.editLock.deleteMany({
+    where: { recordType: type, recordId: id, holderId: actor.person.id },
+  })
 }
 
 /**
@@ -188,7 +192,7 @@ export async function takeOverEditLock(actor: Actor, target: LockTarget): Promis
   const key = { recordType: target.type, recordId: target.id }
   const previous = await prisma.editLock.findUnique({ where: { recordType_recordId: key } })
   const from =
-    previous && isLive(previous) && previous.holderId !== actor.id ? previous : null
+    previous && isLive(previous) && previous.holderId !== actor.person.id ? previous : null
   const now = new Date()
   const holder = await holderFields(actor)
   await prisma.editLock.upsert({
@@ -196,7 +200,7 @@ export async function takeOverEditLock(actor: Actor, target: LockTarget): Promis
     create: { ...key, ...holder, acquiredAt: now, heartbeatAt: now },
     update: { ...holder, acquiredAt: now, heartbeatAt: now, takenFromId: from?.holderId ?? null },
   })
-  await touchPresence(actor.id)
+  await touchPresence(actor.person.id)
   if (from) {
     await recordAudit(actor, {
       action: 'lock.takeover',
@@ -229,7 +233,7 @@ export async function editLockError(
       recordType: type,
       recordId: { in: recordIds },
       heartbeatAt: { gte: expiryCutoff() },
-      ...(actor ? { holderId: { not: actor.id } } : {}),
+      ...(actor ? { holderId: { not: actor.person.id } } : {}),
     },
   })
   if (!lock) return null
@@ -327,7 +331,7 @@ export async function editingBadges(
       recordType: type,
       recordId: { in: unique },
       heartbeatAt: { gte: expiryCutoff() },
-      holderId: { not: actor.id },
+      holderId: { not: actor.person.id },
     },
   })
   if (locks.length === 0) return {}

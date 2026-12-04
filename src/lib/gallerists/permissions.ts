@@ -7,7 +7,9 @@
  *
  *  1. A ROLE comes from the real, signed-in person, never from the account they view as. An admin
  *     viewing as an artist is still an admin; a gallerist viewing as one of her artists is still a
- *     gallerist. So impersonation changes WHOSE data, never WHAT is allowed.
+ *     gallerist. So impersonation changes WHOSE data, never WHAT is allowed. The one exception: an
+ *     admin viewing as a gallerist IS her ("sees exactly what the gallerist sees"), so the session
+ *     is hers and the role is `gallerist` (lib/impersonation, `session.admin`, `Actor.person`).
  *  2. A gallerist works on her artists by viewing as them (impersonation). That is her one extra
  *     power over an artist: the studio's own checks (requireOwnership, the effective user) then
  *     apply as they do for the artist. What only the admin may do stays admin-only for her.

@@ -8,6 +8,7 @@ import c from 'classnames'
 import { AdminNavItem, navItemClassName } from '@/components/admin/shell/AdminNavItem'
 import { initialsOf } from '@/components/admin/ui/initials'
 import { ImpersonationCard } from '@/components/dashboard/shell/ImpersonationCard'
+import { ADMIN_AS_GALLERIST_LINE } from '@/components/dashboard/shell/useStudioShell'
 import { Button } from '@/components/ui/Button'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
 import { signOutAndVerify } from '@/lib/auth/signOutAndVerify'
@@ -26,9 +27,9 @@ type GalleristMenuBodyProps = {
 }
 
 /**
- * Everything under the brand (gallerist-home.dc.html): the role switch (or, for an admin viewing
- * as her, the impersonation card), Home / Artists / Exhibitions, and the foot: What gallerists can
- * do, who, Log out. The studio's menu pieces and styles, so the two read as one.
+ * Everything under the brand (gallerist-home.dc.html): for an admin viewing as her, the
+ * impersonation card; the role switch; Home / Artists / Exhibitions, and the foot: What gallerists
+ * can do, who, Log out. The studio's menu pieces and styles, so the two read as one.
  */
 export function GalleristMenuBody({ layout, onNavigate }: GalleristMenuBodyProps) {
   const pathname = usePathname() ?? ''
@@ -40,16 +41,15 @@ export function GalleristMenuBody({ layout, onNavigate }: GalleristMenuBodyProps
 
   return (
     <>
-      {adminView ? (
+      {adminView && (
         <ImpersonationCard
           name={fullName}
-          line="You’re signed in as an admin. You see what this gallerist sees."
+          line={ADMIN_AS_GALLERIST_LINE}
           onStop={() => void stopImpersonation().then(() => router.push('/admin/dashboard'))}
           layout={layout}
         />
-      ) : (
-        gallerist.isArtist && <RoleSwitch current="gallerist" onNavigate={onNavigate} />
       )}
+      {gallerist.isArtist && <RoleSwitch current="gallerist" onNavigate={onNavigate} />}
 
       <div className={studioStyles.group}>
         {GALLERIST_NAV_ITEMS.map((item) => (

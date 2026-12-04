@@ -242,7 +242,7 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   `canImpersonate`, `galleristArtistsWhere`, `canWorkOnArtist`, payouts/sales rules, `homePathFor`), with
   `actor.ts` (server: `getActor`, `requirePermission`, `getGalleristView`, `seesOwnerView`,
   `withoutPreviewToken`, `withoutOriginalLocation`). A role always comes from the real signed-in person,
-  never from the account viewed as.
+  never from the account viewed as (except an admin viewing as a gallerist, who is her: see below).
 - **How she works on her artists:** by viewing as them (impersonation), which `canImpersonate` allows only
   for artists with `managedById = her`, re-checked on every request (a reassignment ends it at once).
   The studio's own checks then apply. Gallerist role is a role on the account, not a `userType`: her own
@@ -279,7 +279,22 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   refused. Photo and signature were already theirs. Before, every artist's own profile save in the studio
   was refused (admin-only since before G1), so this changes the live site for every artist. Checked on
   dev: the API by field, and the studio form's Save as an artist.
-- Tests: `e2e/gallerist-permissions.spec.ts` (API only, throwaway fixtures).
+- **The admin viewing as a gallerist, 100% (owner, 2026-12-04):** before, Impersonate showed her pages,
+  but View as one of her artists made the admin a plain admin in that studio (Sales, delete, publish…),
+  her own-studio buttons ended the impersonation (her New exhibition went to the admin's account), and
+  Add artist made an artist that wasn't hers. Now the session IS her: `readImpersonation` swaps
+  `session.user` for the gallerist and keeps the admin in `session.admin`, so every check in the app
+  (the permission module and every older `session.user` check) treats the admin exactly as her. One
+  level further, as her, to her artists only (cookie `admin:gallerist:artist`, re-checked on every
+  read; an artist taken from her drops that level only), with her limits there too. The real person
+  (`Actor.person`) is still the admin for the audit log ("as Lucía Ferrer via Maria …"), edit locks,
+  Active now, the review trail, upload links and the studio message's sender. Stop steps back one
+  level (`DELETE …?only=artist`: her artist → her pages; her card's Stop → the admin). An admin page
+  opened meanwhile waits behind the loading bar, ends the view (visible tab only) and reloads as the
+  admin; the proxy admits `/admin` on the real person. Her password can't be changed while viewing as
+  her (403). Admin › Users › Impersonate lands a gallerist on `/gallerist`.
+- Tests: `e2e/gallerist-permissions.spec.ts` (API only, throwaway fixtures); the admin viewing as a
+  gallerist: `e2e/gallerist-admin-view.spec.ts` (API + one browser walk).
 - Deviations: copy says "The Art Room" where the boards say "Eduardo" (no hardcoded names); "New · from
   …" uses the assigning admin's first name from the DB. No city line on artist cards (no such field).
   The exhibition page fields of `review-submit.dc.html` are edited in the studio as the artist (see Q-G1).
