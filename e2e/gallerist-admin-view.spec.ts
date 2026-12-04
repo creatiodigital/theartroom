@@ -145,7 +145,7 @@ test('Stop steps back to her; as her he adds her artists; a full stop is the adm
   })
   expect(ended?.asUserId).toBe(fx.galleristId)
 
-  // Again with no artist: still her (her "Open my studio").
+  // Again with no artist: still her (her "My artist studio").
   expect((await admin.delete('/api/admin/impersonation?only=artist')).status()).toBe(204)
   expect((await session()).user?.id).toBe(fx.galleristId)
 

@@ -297,7 +297,9 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   gallerist: `e2e/gallerist-admin-view.spec.ts` (API + one browser walk).
 - Deviations: copy says "The Art Room" where the boards say "Eduardo" (no hardcoded names). No
   "New · from …" tag on the gallerist's artist cards (removed by the owner, 2026-12-04; only the admin's
-  page of that gallerist still tags a recent assignment "New"). No city line on artist cards (no such field).
+  page of that gallerist still tags a recent assignment "New"). No card of their own under My artists (the
+  board's "You" card with Open my studio; removed by the owner, 2026-12-04: their own studio is the "My
+  artist studio" switch), and no note under the cards. No city line on artist cards (no such field).
   The exhibition page fields of `review-submit.dc.html` are edited in the studio as the artist (see Q-G1).
   "Open" on an artist card opens that artist's exhibitions in the gallerist pages (no artist detail board).
 

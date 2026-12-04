@@ -3,9 +3,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
-import { Eye, House } from '@phosphor-icons/react'
+import { Eye } from '@phosphor-icons/react'
 
-import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { EditingBadge, useEditingBadges } from '@/components/gallerist/locks'
 import { initialsOf } from '@/components/admin/ui/initials'
 import { Button } from '@/components/ui/Button'
@@ -20,8 +19,9 @@ import styles from './Gallerist.module.scss'
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 /**
- * "My artists" (gallerist-home.dc.html): her own card first ("You", Open my studio), then each
- * artist she manages (Open = their exhibitions here, View as = their studio as them).
+ * "My artists" (gallerist-home.dc.html): each artist they manage (Open = their exhibitions here,
+ * View as = their studio as them). No card of their own (owner, 2026-12-04): their own studio is
+ * the "My artist studio" switch.
  */
 export function ArtistCards({
   artists,
@@ -70,7 +70,6 @@ export function ArtistCards({
               )}
               <span className={styles.cardWho}>
                 <span className={styles.cardName}>{fullName}</span>
-                {artist.isSelf && <StatusPill label="You" tone="dark" shape="tag" />}
                 <EditingBadge holder={editing[artist.id]} />
               </span>
             </div>
@@ -79,44 +78,24 @@ export function ArtistCards({
               {plural(artist.exhibitionCount, 'exhibition')}
             </span>
             <div className={styles.cardActions}>
-              {artist.isSelf ? (
-                <Button
-                  variant="bare"
-                  font="dashboard"
-                  className={homeStyles.edit3d}
-                  disabled={opening !== null}
-                  onClick={() => {
-                    setOpening(artist.id)
-                    void openAs(null, '/dashboard').then((ok) => {
-                      if (!ok) setOpening(null)
-                    })
-                  }}
-                >
-                  <House size={16} weight="light" aria-hidden />
-                  Open my studio
-                </Button>
-              ) : (
-                <>
-                  <Link
-                    href={`${GALLERIST_EXHIBITIONS}?artist=${artist.id}`}
-                    className={homeStyles.edit3d}
-                    aria-label={`Open ${fullName}’s exhibitions`}
-                  >
-                    Open
-                  </Link>
-                  <Button
-                    variant="bare"
-                    font="dashboard"
-                    className={homeStyles.edit3d}
-                    aria-label={`View the studio as ${fullName}`}
-                    disabled={opening !== null}
-                    onClick={() => void viewAs(artist)}
-                  >
-                    <Eye size={16} weight="light" aria-hidden />
-                    {opening === artist.id ? 'Opening…' : `View as ${artist.name}`}
-                  </Button>
-                </>
-              )}
+              <Link
+                href={`${GALLERIST_EXHIBITIONS}?artist=${artist.id}`}
+                className={homeStyles.edit3d}
+                aria-label={`Open ${fullName}’s exhibitions`}
+              >
+                Open
+              </Link>
+              <Button
+                variant="bare"
+                font="dashboard"
+                className={homeStyles.edit3d}
+                aria-label={`View the studio as ${fullName}`}
+                disabled={opening !== null}
+                onClick={() => void viewAs(artist)}
+              >
+                <Eye size={16} weight="light" aria-hidden />
+                {opening === artist.id ? 'Opening…' : `View as ${artist.name}`}
+              </Button>
             </div>
           </li>
         )

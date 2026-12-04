@@ -111,9 +111,10 @@ function ArtistsSection({
   addArtist: () => void
   setError: (message: string) => void
 }) {
-  const managed = overview.artists.filter((a) => !a.isSelf).length
-  const hasSelf = overview.artists.some((a) => a.isSelf)
-  const count = managed === 1 ? '1 artist you manage' : `${managed} artists you manage`
+  // Only the artists they manage: their own studio is "My artist studio" (owner, 2026-12-04).
+  const managed = overview.artists.filter((a) => !a.isSelf)
+  const count =
+    managed.length === 1 ? '1 artist you manage' : `${managed.length} artists you manage`
   return (
     <section aria-labelledby="gallerist-artists" className={styles.section}>
       <div className={styles.sectionHead}>
@@ -121,11 +122,11 @@ function ArtistsSection({
           <h2 id="gallerist-artists" className={styles.sectionTitle}>
             My artists
           </h2>
-          <span className={homeStyles.count}>{hasSelf ? `You + ${count}` : count}</span>
+          <span className={homeStyles.count}>{count}</span>
         </div>
         <AddArtistButton onClick={addArtist} />
       </div>
-      <ArtistCards artists={overview.artists} onError={setError} />
+      <ArtistCards artists={managed} onError={setError} />
     </section>
   )
 }
@@ -158,11 +159,6 @@ export function GalleristHome({ overview, firstName }: PageProps) {
             </div>
             <AddArtistButton onClick={addArtist} label="Add your first artist" />
           </div>
-          {overview.artists.length > 0 && (
-            <div className={homeStyles.panelBody}>
-              <ArtistCards artists={overview.artists} onError={setError} />
-            </div>
-          )}
         </section>
         <section aria-labelledby="gallerist-how" className={styles.section}>
           <h2 id="gallerist-how" className={styles.sectionTitle}>
@@ -234,7 +230,7 @@ export function GalleristArtists({ overview }: { overview: GalleristOverview }) 
       <header className={homeStyles.header}>
         <h1 className={homeStyles.greeting}>Artists</h1>
         <p className={homeStyles.sub}>
-          You and the artists you manage. They belong to The Art Room, with you as their gallerist.
+          The artists you manage. They belong to The Art Room, with you as their gallerist.
         </p>
       </header>
       {errorBar}
