@@ -20,6 +20,9 @@ export const NO_CUT: CutStamp = {
   galleristCents: null,
 }
 
+/** What a cut field says when `parseCutPct` refuses it (admin-cut-states §3), on Save, never live. */
+export const INVALID_CUT = 'Enter a percentage from 0 to 100.'
+
 /**
  * A cut the admin typed: 0 to 100, at most one decimal ("20", "12.5", "12,5"). null when it isn't
  * one. The value comes back with exactly one decimal of precision.

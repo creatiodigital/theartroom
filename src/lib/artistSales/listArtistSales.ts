@@ -40,14 +40,14 @@ export type ArtistSaleRow = {
   currency: string
 }
 
-const ARTWORK = { select: { id: true, title: true, imageUrl: true } } as const
+export const ARTWORK = { select: { id: true, title: true, imageUrl: true } } as const
 
-const EDITION_NUMBER = {
+export const EDITION_NUMBER = {
   select: { number: true, variant: { select: { name: true, editionSize: true } } },
 } as const
 
 /** The first "Marked delivered" (advanceStage's log for markDelivered): its time only. */
-const FIRST_DELIVERY = {
+export const FIRST_DELIVERY = {
   where: { kind: 'admin_action', message: 'Marked delivered' },
   orderBy: { at: 'asc' },
   take: 1,
@@ -58,15 +58,16 @@ type EditionNumberRead = { number: number; variant: { name: string; editionSize:
 
 /**
  * A payout that went out and stayed out: Stripe ('paid'), by hand ('paid_manual') or an older row
- * with no status. Prisma's `not` drops NULLs, hence the OR.
+ * with no status. Prisma's `not` drops NULLs, hence the OR. The gallerist's cuts (docs/gallerist-cut)
+ * count exactly these lines too.
  */
-const PAID = {
+export const PAID = {
   paidOutAt: { not: null },
   OR: [{ transferStatus: null }, { transferStatus: { not: 'reversed' } }],
 }
 
 /** Limited when the line holds numbered copies (one variant per line); open otherwise. */
-function editionOf(numbers: EditionNumberRead[]): ArtistSaleEdition {
+export function editionOf(numbers: EditionNumberRead[]): ArtistSaleEdition {
   if (numbers.length === 0) return { kind: 'open' }
   const sorted = [...numbers].sort((a, b) => a.number - b.number)
   return {
@@ -78,7 +79,7 @@ function editionOf(numbers: EditionNumberRead[]): ArtistSaleEdition {
 }
 
 /** ISO: the first delivery, else the stamped one, else the payout (never later than it). */
-function deliveredOn(events: { at: Date }[], shippedAt: Date | null, paidOutAt: Date): string {
+export function deliveredOn(events: { at: Date }[], shippedAt: Date | null, paidOutAt: Date): string {
   return (events[0]?.at ?? shippedAt ?? paidOutAt).toISOString()
 }
 

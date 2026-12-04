@@ -20,6 +20,28 @@ const post = async (url: string, body: object, fallback: string): Promise<string
   }
 }
 
+/**
+ * An artist's cut (docs/gallerist-cut GC2): `was` is the cut the admin saw (null = no cut set), so
+ * a change made meanwhile is refused instead of overwritten.
+ */
+export const setArtistCut = async (
+  artistId: string,
+  pct: string,
+  was: number | null,
+): Promise<string | null> => {
+  const fallback = 'The cut could not be saved. Please try again.'
+  try {
+    const response = await fetch(`/api/admin/gallerist-cuts/${artistId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pct, was }),
+    })
+    return response.ok ? null : await errorText(response, fallback)
+  } catch {
+    return fallback
+  }
+}
+
 /** Who manages these artists; `galleristId` null = The Art Room. */
 export const setManagedBy = (artistIds: string[], galleristId: string | null) =>
   post('/api/admin/managed-by', { artistIds, galleristId }, 'The artists could not be moved.')

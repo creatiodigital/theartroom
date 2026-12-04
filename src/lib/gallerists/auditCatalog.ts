@@ -12,6 +12,7 @@ export const AUDIT_GROUPS = {
   originals: 'Originals',
   edits: 'Edits',
   gallerists: 'Gallerist management',
+  cuts: 'Gallerist cuts',
 } as const
 
 export type AuditGroup = keyof typeof AUDIT_GROUPS
@@ -30,6 +31,9 @@ export const AUDIT_ACTIONS = {
   'gallerist.activate': { label: 'Accepted the invite', group: 'gallerists' },
   'gallerist.deactivate': { label: 'Deactivated', group: 'gallerists' },
   'gallerist.reactivate': { label: 'Reactivated', group: 'gallerists' },
+
+  // docs/gallerist-cut: an artist's cut of the gallery commission (from → to, the gallerist).
+  'artist.cut': { label: 'Changed the cut', group: 'cuts' },
 
   'artist.create': { label: 'Created', group: 'edits' },
   'artist.update': { label: 'Updated', group: 'edits' },

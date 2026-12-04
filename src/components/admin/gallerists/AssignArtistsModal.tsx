@@ -6,6 +6,7 @@ import { AdminCheckbox } from '@/components/admin/ui/AdminCheckbox'
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { SearchField } from '@/components/admin/ui/SearchField'
 
+import { CutStartsNote } from './CutEditing'
 import { fetchAssignChoices, firstNameOf, setManagedBy } from './galleristsApi'
 import styles from './Gallerists.module.scss'
 
@@ -109,6 +110,7 @@ export function AssignArtistsModal({
               ))}
             </ul>
           )}
+          <CutStartsNote count={picked.size || 2} />
           <p className={styles.sub}>
             {first} sees them on the dashboard right away, marked “New”. Each change goes to the
             audit log.

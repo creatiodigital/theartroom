@@ -197,3 +197,44 @@ says otherwise. Add a "Built" note per step below; open points go in
   (orders built as the webhook builds them, no Stripe: what each line stores; a new % or a move leaves paid lines
   untouched; the reset and its history and audit), and `gallerist-management.spec.ts` again: 12/12. Helpers:
   `e2e/gallerist-cut-helpers.ts`; the gallerist fixture's teardown now removes its orders and statements first.
+
+**GC2 · The panel (2026-12-04, `feat/gallerist-cut`).**
+- **Admin › Team › Gallerists** is the cuts panel (`AdminGallerists`, `src/lib/galleristCut/panel.ts`): header
+  with Export CSV and Invite gallerist; the four cards (amber "Artists without a cut" names them); the live rates
+  line from Sales › Pricing; toolbar (search gallerists or artists, All / Without a cut (n), Active / Invited /
+  Deactivated / All (default All, as drawn), Year (`?year=`, years with Done cuts + this one), Collapse all / Expand
+  all); one table grouped by gallerist (group row: chevron, avatar with the online dot, "· n artists", "n without a
+  cut", the status line, the year's totals, the gallerist ⋮ of G6 plus Assign artists…); artist rows (cut button or
+  amber "No cut set" + Set cut, "since 4 Dec · was 15%" / "assigned 3 Dec" opening the history, Prints, Commission,
+  Gallerist got, You kept, ⋮); invited without artists: Assign artists…; deactivated: collapsed; totals row; the
+  line under the table and the amounts note. Empty: "No gallerists yet" + Invite gallerist.
+- **Money** = the lines' STORED cuts, counted only when the order is Done: `loadDoneCutLines`
+  (`src/lib/galleristCut/doneLines.ts`) reuses `listArtistSales`' own `PAID` filter and pieces (now exported), so
+  the rows are exactly /dashboard/sales' rows, then only lines that stored a cut. The year is the Done date (the
+  line's payout, `paidOutAt`) in Europe/Madrid. Per currency, never added across. An artist moved away keeps a
+  "past" row under the gallerist who earned the cuts ("now with …" / "now managed by you", Cut history and
+  Impersonate only); someone no longer a gallerist at all (invite canceled after cuts) gets a muted group of their
+  own, so the totals always add up.
+- **Editing** (`CutEditing.tsx`, shared with the detail page): the % field with Save / Cancel (Enter / Escape),
+  checked on Save only ("Enter a percentage from 0 to 100."); the blue example box at today's rates (open and
+  limited, €200 artist price, `cutExample`); Save opens the confirm (before / after on a €200 open-edition print,
+  the three lines, "Change to 25%" / "Set to 25%"). Saving the same % closes the field and writes nothing.
+- **API** `PUT /api/admin/gallerist-cuts/[artistId]` `{ pct, was }` (`setArtistCut`): new permission
+  `gallerist.cuts` (admin only; an admin viewing as a gallerist is refused); the artist must have an active or
+  invited gallerist; `was` = the cut the admin saw, so a change made meanwhile is refused (409, "reload") instead of
+  overwritten; one `GalleristCutChange` and one audit line (`artist.cut`, "Changed the cut", new filter group
+  "Gallerist cuts": "Cut 20% → 25% · Gallerist Maria López").
+- **Detail page:** each artist row has the cut (edited the same way, with the example under it) and "Cut {year}",
+  what the gallerist got from them this year; its ⋮ gains Edit cut and Cut history.
+- **Assign / Move / Managed by** dialogs: the line "The cut for these artists starts at no cut set. Set it in Team ›
+  Gallerists." (not on Remove: no gallerist, no cut).
+- **CSV** (client-side, `cutsToCsv`): Gallerist, status, Artist, Managed now, Cut %, Cut since, Prints, Commission,
+  Gallerist got, You kept, Currency; one row per artist and currency.
+- Deviations: the row menu's **Open artist** is **Impersonate** (there is no admin page per artist; the gallerist's
+  page does the same). The history is a small dialog (Done) rather than a popover. The status filter defaults to
+  All, as drawn (the G6 list defaulted to Active).
+- Tests: `e2e/gallerist-cut-panel.spec.ts` (a gallerist, and the admin viewing as one, can't change a cut or open
+  the panel; validation, history, audit, the `was` check, no cut for an artist The Art Room manages; the panel
+  counts only Done lines by their stored cut and Done year, excludes reversed payouts and refunded orders, and keeps
+  a moved artist's cuts with their gallerist). Run with the rest at the end (GC6). Checked in the browser: panel,
+  editing, invalid, confirm, history, a real save, the detail page, the Assign dialog.

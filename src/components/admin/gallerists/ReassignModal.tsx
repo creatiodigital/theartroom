@@ -5,6 +5,7 @@ import { useId, useState } from 'react'
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminSelect } from '@/components/admin/ui/AdminSelect'
 
+import { CutStartsNote } from './CutEditing'
 import { firstNameOf, setManagedBy } from './galleristsApi'
 import styles from './Gallerists.module.scss'
 
@@ -132,6 +133,7 @@ export function ReassignModal({
               <li>Recorded in the audit log.</li>
             </ul>
           )}
+          {toGallerist && <CutStartsNote count={artists.length} />}
         </div>
       }
       warning={error || undefined}

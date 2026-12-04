@@ -79,6 +79,11 @@ export const PERMISSIONS = {
   impersonate: ['admin', 'gallerist'],
   'artist.reassign': ['admin'],
   'gallerist.manage': ['admin'],
+  /**
+   * The cuts panel, a cut change, the statements and Mark paid (docs/gallerist-cut, rule 5). A
+   * gallerist reads only their own cuts, on their Sales page.
+   */
+  'gallerist.cuts': ['admin'],
   'audit.view': ['admin'],
   /** Take over someone's editing lock (G3). Never a gallerist, not even from her own artist. */
   'lock.take-over': ['admin'],

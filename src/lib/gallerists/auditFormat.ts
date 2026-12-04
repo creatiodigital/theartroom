@@ -130,8 +130,9 @@ export function detailsText(event: AuditEventLike): string {
     const as = typeof details.fromAs === 'string' ? ` (as ${details.fromAs})` : ''
     parts.push(`From ${details.from}${as}`)
   }
-  // docs/gallerist-cut: "Cut 15% → 20%", "Cut 20% → no cut set".
+  // docs/gallerist-cut: "Cut 15% → 20%", "Cut 20% → no cut set"; whose artist, on a cut change.
   if (typeof details.cut === 'string') parts.push(`Cut ${details.cut}`)
+  if (typeof details.cutGallerist === 'string') parts.push(`Gallerist ${details.cutGallerist}`)
   if (typeof details.fileName === 'string') parts.push(details.fileName)
   if (typeof details.size === 'string') parts.push(details.size)
   if (typeof details.note === 'string' && details.note.trim()) {
