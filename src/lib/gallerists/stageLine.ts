@@ -3,8 +3,8 @@ import type { DisplayStage, Stage } from './stages'
 
 /**
  * The line under a stage chip (gallerist-home.dc.html, exhibitions-*.dc.html), in the gallery's
- * time: "Sent back by Eduardo · 30 Nov", "Submitted 28 Nov · waiting for review", "Published 12
- * Nov", "Edited 2 hours ago". Pure: the server pages and the client lists say the same.
+ * time: "Sent back by Eduardo · 30 Nov", "Marked ready 28 Nov · The Art Room publishes it",
+ * "Published 12 Nov", "Edited 2 hours ago". Pure: the server pages and the client lists say the same.
  */
 const ZONE = 'Europe/Madrid'
 
@@ -49,16 +49,19 @@ type LineInput = {
 export const isSentBack = (row: Pick<LineInput, 'stage' | 'lastEvent'>) =>
   row.stage === 'draft' && row.lastEvent?.kind === 'send-back'
 
-/** The gallerist's line. */
+/** When it was last marked ready (the first flow's Submitted counts), or null. */
+const markedReadyAt = (row: Pick<LineInput, 'stageChangedAt'>, now: Date) =>
+  row.stageChangedAt ? shortDay(row.stageChangedAt, now) : null
+
+/** The studio's and the gallerist's line. */
 export function galleristStageLine(row: LineInput, now = new Date()): string {
-  const since = row.stageChangedAt ? shortDay(row.stageChangedAt, now) : null
+  const since = markedReadyAt(row, now)
   switch (row.display) {
-    case 'submitted':
-      return since ? `Submitted ${since} · waiting for review` : 'Waiting for review'
-    case 'in_production':
-      return 'Waiting for production: 3D optimization, light baking'
     case 'ready':
-      return 'Ready. The Art Room will publish it soon'
+    case 'republish':
+      return since
+        ? `Marked ready ${since} · The Art Room publishes it`
+        : 'Marked ready · The Art Room publishes it'
     case 'published':
       return row.publishedAt ? `Published ${shortDay(row.publishedAt, now)}` : 'Published'
     default:
@@ -71,14 +74,11 @@ export function galleristStageLine(row: LineInput, now = new Date()): string {
 
 /** The admin's line (exhibitions-admin.dc.html). */
 export function adminStageLine(row: LineInput, now = new Date()): string {
-  const since = row.stageChangedAt ? shortDay(row.stageChangedAt, now) : null
+  const since = markedReadyAt(row, now)
   switch (row.display) {
-    case 'submitted':
-      return since ? `Submitted ${since}` : 'Submitted'
-    case 'in_production':
-      return since ? `In production since ${since}` : 'In production'
     case 'ready':
-      return since ? `Ready since ${since}` : 'Ready'
+    case 'republish':
+      return since ? `Marked ready ${since}` : 'Marked ready'
     case 'published':
       return row.publishedAt ? `Published ${shortDay(row.publishedAt, now)}` : 'Published'
     default:
@@ -87,29 +87,26 @@ export function adminStageLine(row: LineInput, now = new Date()): string {
   }
 }
 
-/** The status trail (review-submitted.dc.html): Draft, Submitted, In production, Ready, Published. */
+/** The status trail: Draft, Ready to publish (or re-publish), Published. */
 export function stageTrail(
   row: Pick<LineInput, 'display'> & { events: StageEventSummary[] },
   now = new Date(),
 ): { label: string; state: 'done' | 'current' | 'future'; when?: string | null }[] {
-  const order: DisplayStage[] = ['draft', 'submitted', 'in_production', 'ready', 'published']
-  const at = order.indexOf(row.display)
-  const lastOf = (kind: string) => [...row.events].reverse().find((e) => e.kind === kind)
-  const when: Partial<Record<DisplayStage, string | null>> = {
-    submitted: lastOf('submit') ? shortDay(lastOf('submit')!.at, now) : null,
-    in_production: lastOf('approve') ? shortDay(lastOf('approve')!.at, now) : null,
-    ready: lastOf('ready') ? shortDay(lastOf('ready')!.at, now) : null,
-  }
-  const labels: Record<DisplayStage, string> = {
-    draft: 'Draft',
-    submitted: 'Submitted',
-    in_production: 'In production',
-    ready: 'Ready',
-    published: 'Published',
-  }
-  return order.map((stage, i) => ({
-    label: labels[stage],
+  const at = row.display === 'draft' ? 0 : row.display === 'published' ? 2 : 1
+  const lastReady = [...row.events]
+    .reverse()
+    .find((e) => e.kind === 'mark-ready' || e.kind === 'submit')
+  const lastPublish = [...row.events].reverse().find((e) => e.kind === 'publish')
+  const steps = [
+    { label: 'Draft', when: null },
+    {
+      label: row.display === 'republish' ? 'Ready to re-publish' : 'Ready to publish',
+      when: lastReady ? shortDay(lastReady.at, now) : null,
+    },
+    { label: 'Published', when: lastPublish ? shortDay(lastPublish.at, now) : null },
+  ]
+  return steps.map((step, i) => ({
+    ...step,
     state: i < at ? 'done' : i === at ? 'current' : 'future',
-    when: when[stage] ?? null,
   }))
 }

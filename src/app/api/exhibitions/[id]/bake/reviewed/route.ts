@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import type { Prisma } from '@/generated/prisma'
-import { requireAdminOrAbove } from '@/lib/authUtils'
-import { bakeStageError } from '@/lib/gallerists/productionGate'
+import { requireBakeAccess } from '@/lib/gallerists/productionGate'
 import { isBakeRecord } from '@/lib/bake/bakeRecord'
 import { loadBakeFingerprint } from '@/lib/bake/loadBakeFingerprint'
 import { captureError } from '@/lib/observability/captureError'
@@ -16,13 +15,15 @@ const publishedBakeIdOf = (snapshot: unknown): string | null => {
   return typeof id === 'string' ? id : null
 }
 
-/** POST { bakeId }: the admin has looked at this exact bake of the room as it stands now. */
+/**
+ * POST { bakeId }: someone who may bake it (the admin, or the artist / their gallerist in the
+ * studio) has looked at this exact bake of the room as it stands now.
+ */
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const { error } = await requireAdminOrAbove()
-  if (error) return error
-
   try {
     const { id } = await context.params
+    const { error } = await requireBakeAccess(id)
+    if (error) return error
     const body = await req.json().catch(() => null)
     const bakeId: unknown = body?.bakeId
     if (typeof bakeId !== 'string') {
@@ -34,9 +35,6 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       select: { bake: true, published: true, spacePublished: true, publishedSnapshot: true },
     })
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
-    // docs/gallerists G4: in the review flow, the light is baked In production only.
-    const closed = await bakeStageError(id)
-    if (closed) return closed
 
     const bake: unknown = exhibition.bake
     if (!isBakeRecord(bake) || bake.id !== bakeId) {

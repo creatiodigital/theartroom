@@ -1,3 +1,4 @@
+import { loadBakeFingerprint } from '@/lib/bake/loadBakeFingerprint'
 import prisma from '@/lib/prisma'
 
 import { galleristArtistsWhere } from './permissions'
@@ -157,7 +158,7 @@ export type GalleristExhibitionDetail = GalleristExhibitionRow & {
   placedCount: number
   /** Every move of every round, oldest first: the timeline and the notes. */
   events: StageEventSummary[]
-  /** In production: the 3D objects and the light, as status only (G4). */
+  /** The 3D objects and the light: what Mark ready needs (owner, 2026-12-04). */
   production: ProductionFacts
 }
 
@@ -204,6 +205,6 @@ export async function loadGalleristExhibition(
       at: e.createdAt.toISOString(),
       note: e.note,
     })),
-    production: productionFactsOf(detail),
+    production: productionFactsOf(detail, await loadBakeFingerprint(exhibitionId)),
   }
 }

@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
 
+import { isBakedSpace } from '@/lib/bake/bakedSpaces'
+import { loadBakeFingerprint } from '@/lib/bake/loadBakeFingerprint'
+import { MARK_READY_BAKE_MESSAGES, bakeGateError } from '@/lib/bake/publishGate'
 import { getActor } from '@/lib/gallerists/actor'
 import { recordAudit } from '@/lib/gallerists/audit'
 import { can, canWorkOnArtist } from '@/lib/gallerists/permissions'
@@ -11,17 +14,16 @@ import prisma from '@/lib/prisma'
 export const dynamic = 'force-dynamic'
 
 const AUDIT_ACTION = {
-  submit: 'exhibition.submit',
-  approve: 'exhibition.approve',
+  'mark-ready': 'exhibition.mark-ready',
+  'back-to-draft': 'exhibition.back-to-draft',
   'send-back': 'exhibition.send-back',
-  ready: 'exhibition.ready',
-  'back-to-production': 'exhibition.back-to-production',
 } as const
 
 /**
- * POST /api/exhibitions/[id]/stage  { move, note? } — one step of the review flow (docs/gallerists
- * G2): `submit` (a gallerist for her artist, or an admin), `approve`, `send-back` (a note is
- * required), `ready`, `back-to-production` (admin only). The moves, who may make them and from
+ * POST /api/exhibitions/[id]/stage  { move, note? } — one step of the flow (owner, 2026-12-04):
+ * `mark-ready` and `back-to-draft` (the artist, their gallerist, an admin), `send-back` (admin, a
+ * note is required). Mark ready needs, in a baked space, a current bake someone opened: the check
+ * publishing makes, so the admin can publish it as it is. The moves, who may make them and from
  * where are lib/gallerists/stages (STAGE_MOVES). Publishing stays on PUT /api/exhibitions/[id].
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
@@ -58,6 +60,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       id: true,
       mainTitle: true,
       stage: true,
+      spaceId: true,
+      bake: true,
+      published: true,
+      hasPendingChanges: true,
       user: { select: { id: true, managedById: true } },
     },
   })
@@ -74,6 +80,20 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       },
       { status: 409 },
     )
+  }
+
+  // A live show with nothing new has nothing to re-publish.
+  if (body.move === 'mark-ready' && exhibition.published && !exhibition.hasPendingChanges) {
+    return NextResponse.json(
+      { error: 'Nothing to publish: no changes since it was published.', code: 'nothing' },
+      { status: 409 },
+    )
+  }
+  if (body.move === 'mark-ready' && isBakedSpace(exhibition.spaceId)) {
+    const code = bakeGateError(exhibition.bake, await loadBakeFingerprint(id))
+    if (code) {
+      return NextResponse.json({ error: MARK_READY_BAKE_MESSAGES[code], code }, { status: 409 })
+    }
   }
 
   const moved = await moveExhibitionStage({

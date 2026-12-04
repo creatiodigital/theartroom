@@ -30,10 +30,10 @@ export async function postStageMove(
 }
 
 /**
- * One step of the review flow with its note (docs/gallerists G2): Submit for review (her optional
- * message, review-submit.dc.html), Send back to draft (the admin's note, required,
- * review-admin.dc.html), Approve for production (an optional note). On success the page reloads,
- * so every list and lock reads the new stage.
+ * One step of the flow, with its note when it has one (owner, 2026-12-04): Mark ready to publish
+ * (an optional message for The Art Room), Send back to draft (the admin's note, required), Back to
+ * draft (no note: leave `noteLabel` out). On success the page reloads, so every list and lock reads
+ * the new stage.
  */
 export function StageMoveModal({
   exhibitionId,
@@ -49,7 +49,8 @@ export function StageMoveModal({
   move: StageMove
   title: string
   message: ReactNode
-  noteLabel: string
+  /** The note field's label; without it, no note field. */
+  noteLabel?: string
   noteHelp?: string
   confirmLabel?: string
   onClose: () => void
@@ -82,23 +83,27 @@ export function StageMoveModal({
       size="wide"
       title={title}
       message={
-        <div className={page.field}>
-          <div>{message}</div>
-          <label htmlFor={fieldId} className={page.label}>
-            {noteLabel}
-          </label>
-          <textarea
-            id={fieldId}
-            rows={4}
-            className={page.textarea}
-            value={note}
-            maxLength={STAGE_NOTE_MAX}
-            onChange={(e) => setNote(e.target.value)}
-            required={required}
-            aria-invalid={error && required && !note.trim() ? true : undefined}
-          />
-          {noteHelp && <p className={page.help}>{noteHelp}</p>}
-        </div>
+        noteLabel ? (
+          <div className={page.field}>
+            <div>{message}</div>
+            <label htmlFor={fieldId} className={page.label}>
+              {noteLabel}
+            </label>
+            <textarea
+              id={fieldId}
+              rows={4}
+              className={page.textarea}
+              value={note}
+              maxLength={STAGE_NOTE_MAX}
+              onChange={(e) => setNote(e.target.value)}
+              required={required}
+              aria-invalid={error && required && !note.trim() ? true : undefined}
+            />
+            {noteHelp && <p className={page.help}>{noteHelp}</p>}
+          </div>
+        ) : (
+          message
+        )
       }
       warning={error || undefined}
       confirmLabel={confirmLabel ?? STAGE_MOVES[move].label}

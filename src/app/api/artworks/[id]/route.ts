@@ -604,7 +604,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         }
       }
 
-      // docs/gallerists G2: an exhibition with the admin (submitted … ready) keeps its works as
+      // docs/gallerists G2: an exhibition marked ready to publish (READY_STAGES) keeps its works as
       // they are, whoever changes the artwork — but the admin. Nothing has been written yet.
       if (touchedExhibitions.size > 0) {
         const lockedTouched = await prisma.exhibition.findFirst({

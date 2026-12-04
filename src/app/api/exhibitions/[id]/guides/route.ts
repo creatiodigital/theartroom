@@ -40,7 +40,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
-    // docs/gallerists G2: not while the exhibition is with the admin (submitted … ready).
+    // docs/gallerists G2: not while the exhibition is marked ready to publish (READY_STAGES).
     const locked = await requireUnlockedExhibition(id)
     if (locked) return locked
 
@@ -87,7 +87,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
-    // docs/gallerists G2: not while the exhibition is with the admin (submitted … ready).
+    // docs/gallerists G2: not while the exhibition is marked ready to publish (READY_STAGES).
     const locked = await requireUnlockedExhibition(id)
     if (locked) return locked
 
@@ -123,7 +123,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
-    // docs/gallerists G2: not while the exhibition is with the admin (submitted … ready).
+    // docs/gallerists G2: not while the exhibition is marked ready to publish (READY_STAGES).
     const locked = await requireUnlockedExhibition(id)
     if (locked) return locked
 

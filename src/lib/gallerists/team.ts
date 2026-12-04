@@ -4,7 +4,13 @@ import { loadActiveNow } from './activeNow'
 import { actionLabel, recordText } from './auditFormat'
 import { NEW_ASSIGNMENT_DAYS } from './permissions'
 import { adminStageLine } from './stageLine'
-import { displayStage, type DisplayStage, type Stage, type StageEventKind } from './stages'
+import {
+  displayStage,
+  isReadyStage,
+  type DisplayStage,
+  type Stage,
+  type StageEventKind,
+} from './stages'
 
 /**
  * What Admin › Team › Gallerists shows (docs/gallerists G6, admin-gallerists,
@@ -25,8 +31,8 @@ export type GalleristRow = {
   artists: number
   /** Their names (Deactivate names them). */
   artistNames: string[]
-  /** Her artists' exhibitions not on the site yet, and how many of them are with the admin. */
-  inProgress: { total: number; submitted: number; inProduction: number; ready: number }
+  /** Their artists' exhibitions not on the site as they are, and how many are marked ready. */
+  inProgress: { total: number; ready: number }
   lastSeenAt: string | null
   online: boolean
   /** What she's editing right now, if anything. */
@@ -49,12 +55,7 @@ function progressOf(galleristId: string, exhibitions: ExhibitionStageRow[]) {
     (e) => e.user.managedById === galleristId || e.user.id === galleristId,
   )
   const open = hers.filter((e) => displayStage(e) !== 'published')
-  return {
-    total: open.length,
-    submitted: open.filter((e) => e.stage === 'submitted').length,
-    inProduction: open.filter((e) => e.stage === 'in_production').length,
-    ready: open.filter((e) => e.stage === 'ready').length,
-  }
+  return { total: open.length, ready: open.filter((e) => isReadyStage(e.stage)).length }
 }
 
 export async function loadGallerists(viewerId: string): Promise<{

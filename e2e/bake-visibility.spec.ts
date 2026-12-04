@@ -86,7 +86,9 @@ test.describe('who sees which bake', () => {
         .get(`/api/exhibitions/by-url/${url}?mode=edit`)
         .then((r) => r.json())
       expect(artistEdit.bake.id).toBe('draft')
-      expect(artistEdit.bakeFingerprint).toBeUndefined()
+      // The owner bakes too (owner, 2026-12-04): their editor gets the room's fingerprint.
+      expect(artistEdit.bakeFingerprint).toBe(await loadBakeFingerprint(exhibition.id))
+      expect(artistEdit.bakeClosed).toBeNull()
 
       // The read by id: the draft bake only for the owner and admins.
       const byId = `/api/exhibitions/${exhibition.id}`

@@ -36,7 +36,7 @@ export async function DELETE(
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
-    // docs/gallerists G2: not while the exhibition is with the admin (submitted … ready).
+    // docs/gallerists G2: not while the exhibition is marked ready to publish (READY_STAGES).
     const locked = await requireUnlockedExhibition(existing.exhibitionId)
     if (locked) return locked
 

@@ -11,10 +11,11 @@ import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
 import { Panel } from '@/components/admin/ui/Panel'
 import { ProgressSteps } from '@/components/admin/ui/ProgressSteps'
 import { StageChip } from '@/components/admin/ui/StageChip'
-import { StageMoveModal, postStageMove } from '@/components/gallerist/StageMoveModal'
+import { StageMoveModal } from '@/components/gallerist/StageMoveModal'
 import { StageNote } from '@/components/gallerist/StageNote'
 import { Button } from '@/components/ui/Button'
 import { BAKE_GATE_MESSAGES, isBakeGateError } from '@/lib/bake/publishGate'
+import { bakeIsChecked, bakeStatusLine } from '@/lib/gallerists/production'
 import { adminStageLine, shortDay, stageTrail } from '@/lib/gallerists/stageLine'
 import type { ExhibitionReview } from '@/lib/gallerists/review'
 import { megabytes } from '@/lib/objects/rawScan'
@@ -40,16 +41,16 @@ const kindsText = (kinds: Record<string, number>) =>
 
 const firstName = (full: string) => full.split(' ')[0] || full
 
-type Dialog = 'approve' | 'send-back' | null
-
 /**
- * Admin · one exhibition's review and production (docs/gallerists G2; review-admin and
- * production-admin.dc.html). Submitted: Approve for production or Send back to draft (a note).
- * In production: the checklist, Mark ready, Publish. Ready: Publish or Back to production. Only
- * admins publish (decision 3); publishing ends the round at draft.
+ * Admin · one exhibition's review (owner, 2026-12-04;
+ * docs/superpowers/specs/2026-12-04-studio-bake-ready-to-publish-design.md). Marked ready to
+ * publish by the artist or their gallerist: who and when, their message, the light and the 3D
+ * objects, then Publish (as it is), the 3D editor or the baked room to adjust or re-bake it first,
+ * or Send back to draft with a note. Only admins publish (decision 3); publishing ends the round at
+ * draft.
  */
 export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) {
-  const [dialog, setDialog] = useState<Dialog>(null)
+  const [sendingBack, setSendingBack] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const artist = `${review.artist.name} ${review.artist.lastName}`.trim()
@@ -57,12 +58,16 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
     ? `${review.gallerist.name} ${review.gallerist.lastName}`.trim()
     : null
   const editorHref = `/exhibitions/${review.artist.handler}/${review.url}/edit`
-  const previewHref = `/exhibitions/${review.artist.handler}/${review.url}/visit`
-  const submitted = [...review.events].reverse().find((e) => e.kind === 'submit')
-  const approved = [...review.events].reverse().find((e) => e.kind === 'approve')
-  // While it waits for review, its message is in the Review card: the earlier notes only.
-  const inReviewCard = review.stage === 'submitted' ? submitted : undefined
-  const notes = review.events.filter((e) => e.note && e !== inReviewCard)
+  const bakedRoomHref = `/exhibitions/${review.artist.handler}/${review.url}/visit?review=1`
+  const ready = review.display === 'ready' || review.display === 'republish'
+  // The latest Mark ready (the first flow's Submit for review on an older round).
+  const marked = [...review.events]
+    .reverse()
+    .find((e) => e.kind === 'mark-ready' || e.kind === 'submit')
+  // While it's ready, its message is in the Ready card: the earlier notes only.
+  const inReadyCard = ready ? marked : undefined
+  const notes = review.events.filter((e) => e.note && e !== inReadyCard)
+  const who = gallerist ? firstName(gallerist) : firstName(artist)
 
   const run = async (action: () => Promise<string | null>) => {
     setBusy(true)
@@ -75,8 +80,6 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
     }
     window.location.reload()
   }
-
-  const move = (to: 'ready' | 'back-to-production') => run(() => postStageMove(review.id, to, ''))
 
   // The same request as the Exhibitions list's Publish / Update exhibition.
   const publish = () =>
@@ -109,38 +112,42 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
 
   const publishLabel = review.published ? 'Publish the changes' : 'Publish exhibition'
   const publishDisabled = !review.published && !review.artist.published
-  const checklist = [
+  const contents = [
+    kindsText(review.kinds) ||
+      (review.artworkCount === 0
+        ? 'No artworks on the page yet'
+        : `${review.artworkCount} artworks`),
+    `${review.placedCount} placed in the 3D room`,
+    `${review.hasIntro ? 'Intro' : 'No intro'}${
+      review.sectionCount > 0
+        ? ` and ${review.sectionCount} section${review.sectionCount === 1 ? '' : 's'}`
+        : ''
+    }`,
+  ].join(' · ')
+  const checks = [
     {
-      done: true,
-      title: 'Approved for production',
-      text: approved ? `By ${firstName(approved.byName)} · ${shortDay(approved.at)}` : '',
+      key: 'light',
+      done: bakeIsChecked(review.bake),
+      title: 'Light',
+      text: bakeStatusLine(review.bake),
     },
-    {
-      done: review.objects.total === review.objects.ready,
-      title: 'Optimize 3D objects',
-      text:
-        review.objects.total === 0
-          ? 'No 3D objects'
-          : [
+    ...(review.objects.total > 0
+      ? [
+          {
+            key: 'objects',
+            done: review.objects.total === review.objects.ready,
+            title: '3D objects',
+            text: [
               `${review.objects.ready} of ${review.objects.total} in the 3D room`,
               review.objects.waiting.length > 0 &&
                 `${review.objects.waiting.length} raw ${review.objects.waiting.length === 1 ? 'scan' : 'scans'} to optimize`,
             ]
               .filter(Boolean)
               .join(' · '),
-    },
-    {
-      done: review.bake ? review.bake.baked && review.bake.reviewed : true,
-      title: 'Bake lights',
-      text: !review.bake
-        ? 'This space isn’t baked'
-        : !review.bake.baked
-          ? 'Not baked yet'
-          : review.bake.reviewed
-            ? 'Baked and reviewed'
-            : 'Baked, not reviewed yet',
-    },
-    { done: false, title: 'Final check', text: 'Walk the room, check labels and sound levels' },
+          },
+        ]
+      : []),
+    { key: 'contents', done: true, title: 'Contents', text: contents },
   ]
 
   return (
@@ -184,83 +191,24 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
         </FeedbackBar>
       )}
 
-      {review.stage === 'submitted' && (
+      {ready && (
         <Panel
-          title="Review"
-          subtitle="Approve it to start production, or send it back with a note."
+          title={review.display === 'republish' ? 'Ready to re-publish' : 'Ready to publish'}
+          subtitle={marked ? `Marked by ${marked.byName} · ${shortDay(marked.at)}` : undefined}
         >
           <div className={styles.body}>
-            {submitted && (
-              <p className={styles.para}>
-                Submitted by {submitted.byName} · {shortDay(submitted.at)}
-              </p>
-            )}
-            {submitted?.note && (
+            {marked?.note && (
               <StageNote
-                title={`Message from ${firstName(submitted.byName)}`}
-                when={shortDay(submitted.at)}
-                byName={submitted.byName}
-                byRole={submitted.byRole}
-                note={submitted.note}
+                title={`Message from ${firstName(marked.byName)}`}
+                when={shortDay(marked.at)}
+                byName={marked.byName}
+                byRole={marked.byRole}
+                note={marked.note}
               />
             )}
-            <dl className={styles.facts}>
-              <div>
-                <dt>
-                  {review.artworkCount === 1 ? '1 artwork' : `${review.artworkCount} artworks`}
-                </dt>
-                <dd>{kindsText(review.kinds) || 'None on the page yet'}</dd>
-              </div>
-              <div>
-                <dt>In the 3D room</dt>
-                <dd>{review.placedCount} placed</dd>
-              </div>
-              <div>
-                <dt>Texts</dt>
-                <dd>
-                  {review.hasIntro ? 'Intro' : 'No intro'}
-                  {review.sectionCount > 0 &&
-                    ` and ${review.sectionCount} section${review.sectionCount === 1 ? '' : 's'}`}
-                </dd>
-              </div>
-              <div>
-                <dt>Lighting</dt>
-                <dd>{checklist[2].text}</dd>
-              </div>
-            </dl>
-            <div className={styles.actions}>
-              <Button
-                variant="primary"
-                font="dashboard"
-                disabled={busy}
-                label="Approve for production"
-                onClick={() => setDialog('approve')}
-              />
-              <Button
-                variant="secondary"
-                font="dashboard"
-                disabled={busy}
-                label="Send back to draft"
-                onClick={() => setDialog('send-back')}
-              />
-            </div>
-            <p className={styles.hint}>
-              {gallerist ? firstName(gallerist) : firstName(artist)} can’t edit while it’s in
-              review.
-            </p>
-          </div>
-        </Panel>
-      )}
-
-      {review.stage === 'in_production' && (
-        <Panel
-          title="Production"
-          subtitle={`${checklist.filter((c) => c.done).length} of ${checklist.length} done`}
-        >
-          <div className={styles.body}>
             <ol className={styles.checklist}>
-              {checklist.map((item) => (
-                <li key={item.title} className={styles.checkItem}>
+              {checks.map((item) => (
+                <li key={item.key} className={styles.checkItem}>
                   {item.done ? (
                     <Check size={16} weight="bold" aria-hidden className={styles.ok} />
                   ) : (
@@ -268,8 +216,8 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
                   )}
                   <span className={styles.checkText}>
                     <strong>{item.title}</strong>
-                    {item.text && <span>{item.text}</span>}
-                    {item.title === 'Optimize 3D objects' &&
+                    <span>{item.text}</span>
+                    {item.key === 'objects' &&
                       review.objects.waiting.map((object) => (
                         <Link
                           key={object.id}
@@ -282,7 +230,16 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
                         </Link>
                       ))}
                   </span>
-                  {item.title === 'Bake lights' && review.bake && (
+                  {item.key === 'light' && review.bake?.baked && (
+                    <Button
+                      variant="secondary"
+                      font="dashboard"
+                      href={bakedRoomHref}
+                      iconLeft={<Eye size={16} weight="light" aria-hidden />}
+                      label="View baked room"
+                    />
+                  )}
+                  {item.key === 'contents' && (
                     <Button
                       variant="secondary"
                       font="dashboard"
@@ -291,27 +248,11 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
                       label="Open 3D editor"
                     />
                   )}
-                  {item.title === 'Final check' && (
-                    <Button
-                      variant="secondary"
-                      font="dashboard"
-                      href={previewHref}
-                      iconLeft={<Eye size={16} weight="light" aria-hidden />}
-                      label="Preview room"
-                    />
-                  )}
                 </li>
               ))}
             </ol>
             <div className={styles.actions}>
               <Button
-                variant="secondary"
-                font="dashboard"
-                disabled={busy}
-                label="Mark ready"
-                onClick={() => void move('ready')}
-              />
-              <Button
                 variant="primary"
                 font="dashboard"
                 disabled={busy || publishDisabled}
@@ -323,60 +264,27 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
                 font="dashboard"
                 disabled={busy}
                 label="Send back to draft"
-                onClick={() => setDialog('send-back')}
+                onClick={() => setSendingBack(true)}
               />
             </div>
             <p className={styles.hint}>
-              Only admins can publish. {gallerist ? firstName(gallerist) : firstName(artist)} sees
-              “Waiting for production”.
+              Publishing ships the room as it is now, with this bake. You can still change it in the
+              3D editor first; if the light changes, bake it again. {who} can’t edit it while it’s
+              marked ready.
             </p>
           </div>
         </Panel>
       )}
 
-      {review.stage === 'ready' && (
-        <Panel title="Ready" subtitle="All steps done.">
-          <div className={styles.body}>
-            <p className={styles.para}>
-              {gallerist ? firstName(gallerist) : firstName(artist)} sees “Ready. The Art Room will
-              publish it soon”.
-            </p>
-            <div className={styles.actions}>
-              <Button
-                variant="primary"
-                font="dashboard"
-                disabled={busy || publishDisabled}
-                label={publishLabel}
-                onClick={() => void publish()}
-              />
-              <Button
-                variant="secondary"
-                font="dashboard"
-                disabled={busy}
-                label="Back to production"
-                onClick={() => void move('back-to-production')}
-              />
-              <Button
-                variant="secondary"
-                font="dashboard"
-                disabled={busy}
-                label="Send back to draft"
-                onClick={() => setDialog('send-back')}
-              />
-            </div>
-          </div>
-        </Panel>
-      )}
-
-      {review.stage === 'draft' && (
+      {!ready && (
         <Callout tone="plain">
           {review.display === 'published'
             ? 'Live on the site. Changes made since stay pending until you publish them.'
-            : `A draft: ${gallerist ? `${firstName(gallerist)} and ${firstName(artist)} are` : `${firstName(artist)} is`} working on it. Publish it from the Exhibitions list when it’s ready.`}
+            : `A draft: ${gallerist ? `${firstName(gallerist)} and ${firstName(artist)} are` : `${firstName(artist)} is`} working on it. They mark it ready to publish when it’s done.`}
         </Callout>
       )}
 
-      {publishDisabled && review.stage !== 'draft' && (
+      {publishDisabled && ready && (
         <Callout tone="amber">
           {artist}’s profile isn’t published yet: publish the artist in Users first.
         </Callout>
@@ -393,7 +301,7 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
               <li key={`${event.at}-${event.kind}`}>
                 <StageNote
                   title={
-                    event.kind === 'submit'
+                    event.kind === 'mark-ready' || event.kind === 'submit'
                       ? `Message from ${firstName(event.byName)}`
                       : `Note from ${firstName(event.byName)}`
                   }
@@ -408,35 +316,19 @@ export function AdminExhibitionReview({ review }: { review: ExhibitionReview }) 
         </Panel>
       )}
 
-      {dialog === 'approve' && (
-        <StageMoveModal
-          exhibitionId={review.id}
-          move="approve"
-          title={`Approve ${review.mainTitle} for production?`}
-          message={
-            <p className={styles.para}>
-              It stays locked for {gallerist ? firstName(gallerist) : firstName(artist)} while you
-              optimize the 3D objects and bake the light.
-            </p>
-          }
-          noteLabel={`Note for ${gallerist ? firstName(gallerist) : firstName(artist)} (optional)`}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog === 'send-back' && (
+      {sendingBack && (
         <StageMoveModal
           exhibitionId={review.id}
           move="send-back"
           title="Send back to draft"
           message={
             <p className={styles.para}>
-              {gallerist ? firstName(gallerist) : firstName(artist)} sees this note on their
-              dashboard and the exhibition becomes editable again.
+              {who} sees this note on their dashboard and the exhibition becomes editable again.
             </p>
           }
-          noteLabel={`Note for ${gallerist ? firstName(gallerist) : firstName(artist)} (required)`}
+          noteLabel={`Note for ${who} (required)`}
           noteHelp="Write a note so they know what to change."
-          onClose={() => setDialog(null)}
+          onClose={() => setSendingBack(false)}
         />
       )}
     </div>

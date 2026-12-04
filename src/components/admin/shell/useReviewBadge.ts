@@ -7,7 +7,7 @@ import type { OrdersBadge } from './adminNav'
 
 /**
  * The Exhibitions item's badge (docs/gallerists G2, exhibitions-admin.dc.html): exhibitions
- * submitted for review. Read on arriving at any admin page; hidden at 0 and when unknown.
+ * marked ready to publish or re-publish (owner, 2026-12-04). Read on arriving at any admin page; hidden at 0 and when unknown.
  */
 export function useReviewBadge(): OrdersBadge | null {
   const pathname = usePathname()
@@ -32,6 +32,6 @@ export function useReviewBadge(): OrdersBadge | null {
   return {
     count,
     tone: 'amber',
-    label: count === 1 ? '1 exhibition to review' : `${count} exhibitions to review`,
+    label: count === 1 ? '1 exhibition to publish' : `${count} exhibitions to publish`,
   }
 }

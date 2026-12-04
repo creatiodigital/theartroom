@@ -10,7 +10,8 @@ const YOU_CAN = [
   'Add artists. They join The Art Room, with you as their gallerist.',
   'Edit their profiles, artworks and exhibitions: choice of works, texts, layout of the 3D room.',
   'View the studio as one of your artists, to help them out.',
-  'Submit an exhibition for review when it’s ready.',
+  'Bake the 3D room and walk through the baked room, as often as you need, to see the true light.',
+  'Mark an exhibition ready to publish when it looks right, or take it back to draft.',
   'Upload high-resolution originals, or send the artist a link to do it.',
   'Keep your own artist studio, with the switch at the top of the menu.',
 ]
@@ -18,7 +19,7 @@ const YOU_CAN = [
 const ONLY_THE_ART_ROOM = [
   'Publish or unpublish any exhibition, including your own as an artist. Visitors only ever see what The Art Room publishes.',
   'Create or share preview links for visitors.',
-  'Production: optimizing 3D scans and baking the light.',
+  'Optimize 3D scans.',
   'Download originals, and order prints.',
   'See any other artist, gallerist, sale or buyer.',
   'Delete an artist, ever, even one you added yourself. Delete exhibitions or artworks.',
@@ -26,10 +27,16 @@ const ONLY_THE_ART_ROOM = [
 ]
 
 const STAGES = [
-  { name: 'Draft', text: 'You prepare it with your artist.', who: 'You' },
-  { name: 'Submitted', text: 'Locked while The Art Room reviews it.', who: 'The Art Room' },
-  { name: 'In production', text: '3D scans and light.', who: 'The Art Room' },
-  { name: 'Ready', text: 'All done.', who: 'The Art Room' },
+  {
+    name: 'Draft',
+    text: 'You prepare it with your artist, bake it and check the baked room.',
+    who: 'You',
+  },
+  {
+    name: 'Ready to publish',
+    text: 'Locked. The Art Room publishes it, or sends it back with a note.',
+    who: 'You mark it',
+  },
   { name: 'Published', text: 'Live on the site.', who: 'The Art Room' },
 ]
 

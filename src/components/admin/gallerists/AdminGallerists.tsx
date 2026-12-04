@@ -32,15 +32,9 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
 ]
 
-/** "1 submitted · 1 in production" under the count. */
+/** "1 ready to publish" under the count. */
 const progressLine = (p: GalleristRow['inProgress']) =>
-  [
-    p.submitted && `${p.submitted} submitted`,
-    p.inProduction && `${p.inProduction} in production`,
-    p.ready && `${p.ready} ready`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  p.ready ? `${p.ready} ready to publish` : ''
 
 const clock = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', {
@@ -50,7 +44,9 @@ const clock = (iso: string) =>
     hourCycle: 'h23',
   }).format(new Date(iso))
 
-const CONFIRMS: Partial<Record<GalleristAction, { title: (n: string) => string; text: string; label: string }>> = {
+const CONFIRMS: Partial<
+  Record<GalleristAction, { title: (n: string) => string; text: string; label: string }>
+> = {
   'cancel-invite': {
     title: (name) => `Cancel the invite to ${name}?`,
     text: 'The link in the email stops working, and any artist you assigned comes back to you. The account stays; nothing is deleted.',
@@ -79,9 +75,10 @@ export function AdminGallerists({
   const [filter, setFilter] = useState<Filter>('active')
   const [inviting, setInviting] = useState(false)
   const [deactivating, setDeactivating] = useState<GalleristRow | null>(null)
-  const [confirming, setConfirming] = useState<{ row: GalleristRow; action: GalleristAction } | null>(
-    null,
-  )
+  const [confirming, setConfirming] = useState<{
+    row: GalleristRow
+    action: GalleristAction
+  } | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')

@@ -26,11 +26,11 @@ import styles from './Gallerist.module.scss'
 const exhibitionsCount = (n: number) => (n === 1 ? '1 exhibition' : `${n} exhibitions`)
 
 /**
- * Her artists' exhibitions (gallerist-home.dc.html, exhibitions-gallerist.dc.html), newest
- * change first, each with its stage (G2). Every action opens the studio or the 3D room as the
- * exhibition's artist: her menu is exactly Exhibition settings, Edit 3D space, Preview 3D room,
- * Submit for review (decision 3). No publish, no preview link, no delete: those are the admin's.
- * While it's with the admin (submitted … ready) there is only View.
+ * Their artists' exhibitions (gallerist-home.dc.html, exhibitions-gallerist.dc.html), newest
+ * change first, each with its stage. Every action opens the studio or the 3D room as the
+ * exhibition's artist: Exhibition settings, Edit 3D space, View baked room, Mark ready to publish
+ * (owner, 2026-12-04). No publish, no preview link, no delete: those are the admin's. Marked
+ * ready, there is only View (its page has Back to draft).
  */
 export function ExhibitionList({
   exhibitions,
@@ -170,19 +170,27 @@ export function ExhibitionList({
                                 onSelect: () => void open(row, links.edit3d),
                               },
                               {
-                                id: 'preview',
-                                label: 'Preview 3D room',
-                                hint: 'Only you, the artist and The Art Room, signed in',
-                                onSelect: () => void open(row, links.preview),
+                                id: 'baked-room',
+                                label: 'View baked room',
+                                hint: 'Bake it in Edit 3D space first',
+                                onSelect: () => void open(row, links.bakedRoom),
                               },
                             ],
                           },
                           {
                             items: [
                               {
-                                id: 'submit',
-                                label: 'Submit for review…',
-                                onSelect: () => window.location.assign(`${statusHref}?submit=1`),
+                                id: 'mark-ready',
+                                label:
+                                  row.display === 'published'
+                                    ? 'Mark ready to re-publish…'
+                                    : 'Mark ready to publish…',
+                                disabled: row.display === 'published' && !row.hasPendingChanges,
+                                hint:
+                                  row.display === 'published' && !row.hasPendingChanges
+                                    ? 'No changes since it was published'
+                                    : undefined,
+                                onSelect: () => window.location.assign(`${statusHref}?ready=1`),
                               },
                             ],
                           },

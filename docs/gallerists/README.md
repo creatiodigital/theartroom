@@ -563,6 +563,51 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   there's no admin artist page; "Open artist" in the artist row ⋮ is left out for the same reason
   (Impersonate is there). Pronouns on the boards ("her", "she") are names or "they" in the copy.
 
+**G2 + G4 rework · Studio bake + Ready to publish (2026-12-04, owner).** Replaces G2's Submit / Approve /
+In production / Ready rounds and G4's admin-only baking. Design and decisions:
+`docs/superpowers/specs/2026-12-04-studio-bake-ready-to-publish-design.md`; plan next to it in `plans/`.
+- **One flow for every exhibition**, with or without a gallerist: **Draft → Ready to publish → Published**;
+  a live show with changes marked ready reads **Ready to re-publish**. No schema change: `ready` is the
+  stage; `submitted` / `in_production` rows (`READY_STAGES`) read and move as Ready. Chips: Draft / Ready
+  to publish / Ready to re-publish (green) / Published.
+- **Moves** (`STAGE_MOVES`, `POST /api/exhibitions/[id]/stage`): `mark-ready` (draft → ready; admin,
+  gallerist for their artist, the artist for their own; optional message), `back-to-draft` (ready → draft,
+  same people), `send-back` (admin, note required). Mark ready needs, in a baked space, a current bake
+  someone opened, the publish gate's own check (409 with `MARK_READY_BAKE_MESSAGES`), and on a live show
+  pending changes (409 `nothing`). Publishing still ends the round at draft.
+- **Baking:** the artist, or their gallerist viewing as them, runs a full bake in Draft
+  (`exhibition.bake` = admin, gallerist, artist); it writes only the draft bake. Marked ready, the bake
+  routes refuse everyone but the admin (`requireBakeAccess`: 401 / 404 / 403 / 409 `stage`; also the
+  local `bake-files` PUT); the editor's Bake panel says why (`bakeClosed` in the edit read). `bakedBy` is
+  the real person. The by-url edit read sends `bakeFingerprint` to everyone who sees the owner view.
+- **Bake panel (studio):** the next step follows the bake ("Bake it, then open the baked room…" / "Open
+  the baked room to check it…" / "Checked. When it looks right, mark the exhibition ready to publish.")
+  and an amber **Baking takes time** box (own computer, processor and graphics card). Admins see neither.
+  The review page (`?review=1`) works for them too and marks the bake checked, never while it's marked ready.
+- **Gallerist:** status page = **Getting it ready** (featured image + short description, artworks placed,
+  "Light: Baked and checked", waiting scans) with **Mark ready to publish** (disabled until the light is
+  checked; "No changes since it was published" on a live show), View baked room in the header; marked
+  ready, an info callout with **Back to draft**, the 3-step trail and the notes. Lists: tabs All / Drafts
+  / Ready to publish / Published, ⋮ View baked room and Mark ready… on drafts; `?ready=1` opens the dialog.
+  Home steps and "What gallerists can do" say the same.
+- **Studio (artist, or gallerist as the artist):** Home row ⋮ **Mark ready to publish…** / **Back to
+  draft…**; the settings page's locked callout has Back to draft; the editor's lock cover reads "Marked
+  ready to publish."
+- **Admin:** Exhibitions tabs All / **To publish (n)** / Drafts, "Review" under a ready row, the menu badge
+  "n exhibitions to publish"; `/admin/exhibitions/[id]`: **Ready to publish** (who marked it and when,
+  their message, Light with View baked room, 3D objects, Contents with Open 3D editor, **Publish** /
+  **Send back to draft**), or a plain line on drafts and live shows. Admin › Gallerists counts "n ready to
+  publish".
+- Audit: `exhibition.mark-ready`, `exhibition.back-to-draft`, `exhibition.send-back`; old events keep
+  their labels.
+- Tests: `e2e/gallerist-review.spec.ts` (6, rewritten), `gallerist-production.spec.ts` (light: whoever
+  prepares it bakes in draft; marked ready, only the admin), `bake-api.spec.ts`, `bake-visibility.spec.ts`.
+  2026-12-04: these and gallerist-locks / -permissions / -admin-view, bake-publish-gate, bake-save: 60/60.
+  Checked in the browser (admin as the gallerist, and as the gallerist's artist): status page before and
+  after a bake, Mark ready dialog, locked page, lists, admin list and review page, studio row menu,
+  settings Back to draft, editor lock cover, Bake panel, review page.
+- Q-G15 is superseded: every exhibition bakes in Draft, none in Ready (but the admin's).
+
 ## Questions
 
 Open points; the conservative choice is built meanwhile.
@@ -603,7 +648,8 @@ Open points; the conservative choice is built meanwhile.
   Built: the artwork page keeps showing the Object's photos until the optimized model is in; a raw scan is
   never served to visitors (up to 500 MB, unchecked). Show it there? **Answered 2026-12-03: keep as built.**
 - **Q-G15 Baking an exhibition without a gallerist.** Built: unchanged, any stage (its exhibitions never
-  leave draft). Only exhibitions whose artist has a gallerist wait for In production. **Answered 2026-12-03: keep as built.**
+  leave draft). Only exhibitions whose artist has a gallerist wait for In production. **Answered 2026-12-03: keep as built.
+  Superseded 2026-12-04 by Studio bake + Ready to publish (Built, last note).**
 - **Q-G16 Copy link later.** The token is kept only as a hash (the schema you approved), so "Copy link"
   works while the page that made the link is open; after a reload the panel offers Cancel link (and a
   new link). Keep the token readable so Copy always works? **Answered 2026-12-03: keep the hash (a

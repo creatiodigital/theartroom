@@ -57,7 +57,7 @@ export function EditorLockCover({
       : 'Nobody is editing it now.'
     text = 'You can edit the 3D room again.'
   } else if (state.status === 'stage') {
-    title = 'With The Art Room.'
+    title = 'Marked ready to publish.'
     text = LOCKED_MESSAGE
   }
 

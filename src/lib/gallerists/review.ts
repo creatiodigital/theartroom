@@ -1,15 +1,18 @@
 import { isBakedSpace } from '@/lib/bake/bakedSpaces'
 import { isBakeRecord } from '@/lib/bake/bakeRecord'
+import { loadBakeFingerprint } from '@/lib/bake/loadBakeFingerprint'
 import prisma from '@/lib/prisma'
 
 import { hasRoomModel, needsOptimization } from '@/lib/objects/rawScan'
 
 import type { StageEventSummary } from './overview'
+import type { BakeFacts } from './production'
 import { displayStage, type DisplayStage, type Stage, type StageEventKind } from './stages'
 
 /**
- * The production facts (docs/gallerists G4) both status pages show: the exhibition's Objects, how
- * many have their model in the room and which raw scans wait for optimization; the light.
+ * The facts both status pages show (docs/gallerists G4; owner, 2026-12-04): the exhibition's
+ * Objects, how many have their model in the room and which raw scans wait for optimization; the
+ * light (the draft bake: made, of the room as it is now, opened to check it).
  */
 export type ProductionFacts = {
   objects: {
@@ -17,8 +20,11 @@ export type ProductionFacts = {
     ready: number
     waiting: { id: string; title: string; fileName: string | null; sizeBytes: number | null }[]
   }
-  /** null = not a baked space; else baked (and reviewed) or not. */
-  bake: { baked: boolean; reviewed: boolean } | null
+  /**
+   * null = not a baked space. `current`: the bake is of the room as it stands now; `reviewed`:
+   * someone opened the baked room on it. Mark ready and publishing need all three.
+   */
+  bake: BakeFacts
 }
 
 /** What `productionFactsOf` reads, for an exhibition query's `select`. */
@@ -61,7 +67,8 @@ type ProductionRow = {
   }[]
 }
 
-export function productionFactsOf(row: ProductionRow): ProductionFacts {
+/** `fingerprint`: the room's light fingerprint now (loadBakeFingerprint), for `bake.current`. */
+export function productionFactsOf(row: ProductionRow, fingerprint: string): ProductionFacts {
   const objects = row.exhibitionArtworks.map((ea) => ea.artwork)
   const bake = isBakeRecord(row.bake) ? row.bake : null
   return {
@@ -76,7 +83,11 @@ export function productionFactsOf(row: ProductionRow): ProductionFacts {
       })),
     },
     bake: isBakedSpace(row.spaceId)
-      ? { baked: Boolean(bake), reviewed: Boolean(bake?.reviewedAt) }
+      ? {
+          baked: Boolean(bake),
+          current: bake?.fingerprint === fingerprint,
+          reviewed: Boolean(bake?.reviewedAt),
+        }
       : null,
   }
 }
@@ -162,7 +173,7 @@ export async function loadExhibitionReview(id: string): Promise<ExhibitionReview
     where: { id },
     select: PRODUCTION_SELECT,
   })
-  const { objects, bake } = productionFactsOf(production)
+  const { objects, bake } = productionFactsOf(production, await loadBakeFingerprint(id))
 
   return {
     id: exhibition.id,

@@ -1,4 +1,9 @@
-import { expect, request as playwrightRequest, test, type APIRequestContext } from '@playwright/test'
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+  type APIRequestContext,
+} from '@playwright/test'
 
 import prisma from '@/lib/prisma'
 import { getPrivateR2ObjectSize } from '@/lib/r2'
@@ -16,8 +21,8 @@ import {
 /**
  * docs/gallerists G4, at the API: the production stage. A gallerist (as her artist) uploads a raw
  * 3D scan of an Object: it goes to the private bucket, its facts are read by the server, it is
- * never in the room, and no one but the admin downloads it (logged first). Light baking is the
- * admin's, and In production only for an exhibition whose artist has a gallerist.
+ * never in the room, and no one but the admin downloads it (logged first). The light is baked by
+ * whoever prepares the exhibition, in draft; marked ready, by the admin only (owner, 2026-12-04).
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -38,7 +43,14 @@ function tinyGlb(): Buffer {
     buffers: [{ byteLength: bin.length }],
     bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: bin.length }],
     accessors: [
-      { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+      {
+        bufferView: 0,
+        componentType: 5126,
+        count: 3,
+        type: 'VEC3',
+        min: [0, 0, 0],
+        max: [1, 1, 0],
+      },
     ],
     meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
     nodes: [{ mesh: 0 }],
@@ -57,7 +69,13 @@ function tinyGlb(): Buffer {
     head.writeUInt32LE(type, 4)
     return head
   }
-  return Buffer.concat([header, chunk(json.length, 0x4e4f534a), json, chunk(bin.length, 0x004e4942), bin])
+  return Buffer.concat([
+    header,
+    chunk(json.length, 0x4e4f534a),
+    json,
+    chunk(bin.length, 0x004e4942),
+    bin,
+  ])
 }
 
 const GLB = tinyGlb()
@@ -181,7 +199,11 @@ test('a file that isn’t a .glb is refused and not kept', async () => {
     body: new Uint8Array(fake),
     headers: { 'Content-Type': 'model/gltf-binary' },
   })
-  const completed = await rawModel(gallerist, objectId, { type: 'complete', key, fileName: FILE_NAME })
+  const completed = await rawModel(gallerist, objectId, {
+    type: 'complete',
+    key,
+    fileName: FILE_NAME,
+  })
   expect(completed.status()).toBe(422)
   expect(await getPrivateR2ObjectSize(key)).toBeNull()
   // The good scan is still the one on record.
@@ -194,7 +216,11 @@ test('a file that isn’t a .glb is refused and not kept', async () => {
   // Only a .glb, only within the size, only an Object.
   expect(
     (
-      await rawModel(gallerist, objectId, { type: 'request-upload', fileName: 'scan.obj', fileSize: 10 })
+      await rawModel(gallerist, objectId, {
+        type: 'request-upload',
+        fileName: 'scan.obj',
+        fileSize: 10,
+      })
     ).status(),
   ).toBe(400)
   expect(
@@ -264,49 +290,59 @@ test('the admin downloads it: logged before the link, a short link that works', 
   expect((await rawModel(admin, outsideObjectId, { type: 'download' })).status()).toBe(404)
 })
 
-test('light baking waits for production when the artist has a gallerist; everyone else is unchanged', async () => {
-  const reviewed = (api: APIRequestContext, exhibitionId: string) =>
-    api.post(`/api/exhibitions/${exhibitionId}/bake/reviewed`, { data: { bakeId: 'e2e' } })
-  const codeOf = async (response: Awaited<ReturnType<typeof reviewed>>) =>
+test('light: whoever prepares it bakes in draft; marked ready, only the admin', async () => {
+  const uploads = (api: APIRequestContext, exhibitionId: string) =>
+    api.post(`/api/exhibitions/${exhibitionId}/bake/uploads`, {
+      data: { files: ['wall-light.png'] },
+    })
+  const codeOf = async (response: Awaited<ReturnType<typeof uploads>>) =>
     ((await response.json().catch(() => ({}))) as { code?: string }).code
-
-  // Draft, her artist's: closed, with the reason.
-  const draft = await reviewed(admin, fx.managedExhibitionId)
-  expect(draft.status()).toBe(409)
-  expect(await codeOf(draft)).toBe('stage')
-  // Never hers, at any stage.
-  expect((await reviewed(gallerist, fx.managedExhibitionId)).status()).toBe(403)
-
   const { url } = await prisma.exhibition.findUniqueOrThrow({
     where: { id: fx.managedExhibitionId },
     select: { url: true },
   })
-  const editorRead = async () =>
-    (
-      (await (await admin.get(`/api/exhibitions/by-url/${url}?mode=edit`)).json()) as {
-        bakeClosed?: string | null
-        user?: Record<string, unknown>
-      }
-    )
-  const before = await editorRead()
-  expect(typeof before.bakeClosed).toBe('string')
-  expect(before.user).not.toHaveProperty('managedById')
+  const editorRead = async (api: APIRequestContext) =>
+    (await (await api.get(`/api/exhibitions/by-url/${url}?mode=edit`)).json()) as {
+      bakeClosed?: string | null
+      bakeFingerprint?: string
+      user?: Record<string, unknown>
+    }
 
-  await prisma.exhibition.update({
-    where: { id: fx.managedExhibitionId },
-    data: { stage: 'in_production' },
-  })
+  // As herself, the artist's room isn't hers to open: the same answer as a missing one.
+  expect((await uploads(gallerist, fx.managedExhibitionId)).status()).toBe(404)
+
+  expect((await viewAs(gallerist, fx.managedId)).status()).toBe(204)
   try {
-    // In production it's open: the route goes on to its own checks (no such bake here).
-    expect(await codeOf(await reviewed(admin, fx.managedExhibitionId))).not.toBe('stage')
-    expect((await editorRead()).bakeClosed).toBeNull()
+    // Draft: she starts a bake as her artist, and the editor gives her the room's fingerprint.
+    const started = await uploads(gallerist, fx.managedExhibitionId)
+    expect(started.status()).toBe(200)
+    expect(((await started.json()) as { uploads: unknown[] }).uploads).toHaveLength(1)
+    const draft = await editorRead(gallerist)
+    expect(typeof draft.bakeFingerprint).toBe('string')
+    expect(draft.bakeClosed).toBeNull()
+    expect(draft.user).not.toHaveProperty('managedById')
+    // Never another artist's.
+    expect((await uploads(gallerist, fx.outsideExhibitionId)).status()).toBe(404)
+
+    // Marked ready: closed for her, with the reason; the admin bakes at any stage.
+    await prisma.exhibition.update({
+      where: { id: fx.managedExhibitionId },
+      data: { stage: 'ready' },
+    })
+    const closed = await uploads(gallerist, fx.managedExhibitionId)
+    expect(closed.status()).toBe(409)
+    expect(await codeOf(closed)).toBe('stage')
+    expect(typeof (await editorRead(gallerist)).bakeClosed).toBe('string')
+  } finally {
+    await stopViewingAs(gallerist)
+  }
+  try {
+    expect((await uploads(admin, fx.managedExhibitionId)).status()).toBe(200)
+    expect((await editorRead(admin)).bakeClosed).toBeNull()
   } finally {
     await prisma.exhibition.update({
       where: { id: fx.managedExhibitionId },
       data: { stage: 'draft' },
     })
   }
-
-  // An artist without a gallerist: today's flow, open in draft.
-  expect(await codeOf(await reviewed(admin, fx.outsideExhibitionId))).not.toBe('stage')
 })

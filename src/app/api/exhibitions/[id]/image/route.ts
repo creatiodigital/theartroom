@@ -28,7 +28,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Verify user owns this exhibition
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
-    // docs/gallerists G2: not while the exhibition is with the admin (submitted … ready).
+    // docs/gallerists G2: not while the exhibition is marked ready to publish (READY_STAGES).
     const locked = await requireUnlockedExhibition(id)
     if (locked) return locked
 
@@ -113,7 +113,7 @@ export async function DELETE(
     // Verify user owns this exhibition
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
-    // docs/gallerists G2: not while the exhibition is with the admin (submitted … ready).
+    // docs/gallerists G2: not while the exhibition is marked ready to publish (READY_STAGES).
     const locked = await requireUnlockedExhibition(id)
     if (locked) return locked
 

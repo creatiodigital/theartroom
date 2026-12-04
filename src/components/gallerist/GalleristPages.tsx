@@ -176,12 +176,13 @@ export function GalleristHome({ overview, firstName }: PageProps) {
               <span className={styles.stepTitle}>2. Prepare an exhibition</span>
               <p className={styles.stepText}>
                 Choose the works, write the texts and lay out the 3D room together with your artist.
+                Bake the room to see its true light, as often as you need.
               </p>
             </li>
             <li className={styles.step}>
-              <span className={styles.stepTitle}>3. Submit it for review</span>
+              <span className={styles.stepTitle}>3. Mark it ready to publish</span>
               <p className={styles.stepText}>
-                The Art Room checks it, finishes the 3D room and publishes it.
+                The Art Room publishes it, or sends it back to you with a note.
               </p>
             </li>
           </ol>
@@ -240,13 +241,12 @@ export function GalleristArtists({ overview }: { overview: GalleristOverview }) 
   )
 }
 
-type ExhibitionTab = 'all' | 'drafts' | 'review' | 'published'
+type ExhibitionTab = 'all' | 'drafts' | 'ready' | 'published'
 
 const TAB_OF: Record<DisplayStage, ExhibitionTab> = {
   draft: 'drafts',
-  submitted: 'review',
-  in_production: 'review',
-  ready: 'review',
+  ready: 'ready',
+  republish: 'ready',
   published: 'published',
 }
 
@@ -300,7 +300,7 @@ export function GalleristExhibitions({
               options={[
                 { id: 'all', label: 'All' },
                 { id: 'drafts', label: `Drafts (${count('drafts')})` },
-                { id: 'review', label: `With The Art Room (${count('review')})` },
+                { id: 'ready', label: `Ready to publish (${count('ready')})` },
                 { id: 'published', label: 'Published' },
               ]}
             />

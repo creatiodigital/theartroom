@@ -419,8 +419,6 @@ async function getEditModeResponse(url: string) {
           lastName: true,
           handler: true,
           biography: true,
-          managedById: true,
-          galleristStatus: true,
         },
       },
       exhibitionArtworks: {
@@ -464,23 +462,19 @@ async function getEditModeResponse(url: string) {
     .map((ea) => ea.artwork)
     .filter((artwork) => !artwork.hiddenFromExhibition)
 
-  // The owner's review-flow fields decide the bake gate below; they aren't sent.
-  const { managedById: _managedById, galleristStatus: _galleristStatus, ...owner } = exhibition.user
-
   return NextResponse.json({
     // Never the preview token for a gallerist, whoever she views as (decision 3).
-    ...withoutPreviewToken(actor, { ...exhibition, user: owner }),
+    ...withoutPreviewToken(actor, exhibition),
     floorArtworks: await loadFloorArtworks(exhibition.floorLayout, exhibition.userId),
     // `bake` is the draft here. The room's current light fingerprint (for the
-    // stale check) is admin-only: bakes are made and reviewed by admins. Judged
-    // from the very rows returned (the full exhibition row and every placed
-    // row, with its artwork's type and visibility), so a save between two reads
-    // can never label this room with another room's fingerprint.
-    ...(actor?.role === 'admin' && {
-      bakeFingerprint: fingerprintRoom(exhibition, exhibition.exhibitionArtworks),
-      // docs/gallerists G4: why Bake is closed at this stage, or null (the bake routes refuse it too).
-      bakeClosed: bakeClosedReason(exhibition),
-    }),
+    // stale check), for everyone this edit view is served to: they all bake
+    // (owner, 2026-12-04). Judged from the very rows returned (the full
+    // exhibition row and every placed row, with its artwork's type and
+    // visibility), so a save between two reads can never label this room with
+    // another room's fingerprint.
+    bakeFingerprint: fingerprintRoom(exhibition, exhibition.exhibitionArtworks),
+    // Why this viewer can't bake now (marked ready), or null: the bake routes refuse it too.
+    bakeClosed: actor ? bakeClosedReason(exhibition, actor.role) : null,
     exhibitionArtworks: placedExhibitionArtworks,
     artworks,
   })

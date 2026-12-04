@@ -54,13 +54,14 @@ import type { TExhibition } from '@/types/exhibition'
 
 import { spaceOptions } from './constants'
 import { StudioMessageBox } from './StudioMessageBox'
+import { StageMoveModal } from '@/components/gallerist/StageMoveModal'
 import dashboardStyles from './DashboardLayout/DashboardLayout.module.scss'
 import styles from './Home.module.scss'
 
 /** A row of the exhibitions list: every GET /api/exhibitions row carries its featured image. */
 type HomeExhibition = TExhibition & {
   featuredImageUrl?: string | null
-  /** docs/gallerists G2: submitted … ready = with the admin. */
+  /** Marked ready to publish (owner, 2026-12-04): locked until The Art Room publishes it. */
   stage?: string
 }
 
@@ -187,6 +188,13 @@ export const DashboardPage = () => {
 
   const [isModalShown, setIsModalShown] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
+  // Owner, 2026-12-04: Mark ready to publish / Back to draft, from a row's menu.
+  const [stageMove, setStageMove] = useState<{
+    id: string
+    title: string
+    move: 'mark-ready' | 'back-to-draft'
+    live: boolean
+  } | null>(null)
   const [deleting, setDeleting] = useState(false)
   // questions.md Q108 (d): a refused delete is said on screen (it was console only).
   const [deleteError, setDeleteError] = useState('')
@@ -491,6 +499,45 @@ export const DashboardPage = () => {
                             },
                           ],
                         },
+                        // Owner, 2026-12-04: whoever prepares it hands it to The Art Room, or
+                        // takes it back. The server checks the bake (baked and checked).
+                        {
+                          items:
+                            ex.stage && isLockedStage(ex.stage)
+                              ? [
+                                  {
+                                    id: 'back-to-draft',
+                                    label: 'Back to draft…',
+                                    onSelect: () =>
+                                      setStageMove({
+                                        id: ex.id,
+                                        title: ex.mainTitle,
+                                        move: 'back-to-draft',
+                                        live: !!ex.published,
+                                      }),
+                                  },
+                                ]
+                              : [
+                                  {
+                                    id: 'mark-ready',
+                                    label: ex.published
+                                      ? 'Mark ready to re-publish…'
+                                      : 'Mark ready to publish…',
+                                    disabled: !!ex.published && !ex.hasPendingChanges,
+                                    hint:
+                                      ex.published && !ex.hasPendingChanges
+                                        ? 'No changes since it was published'
+                                        : undefined,
+                                    onSelect: () =>
+                                      setStageMove({
+                                        id: ex.id,
+                                        title: ex.mainTitle,
+                                        move: 'mark-ready',
+                                        live: !!ex.published,
+                                      }),
+                                  },
+                                ],
+                        },
                         // Admins only, as before; for artists the group is empty and drops.
                         {
                           items: isAdminOrSuperAdmin
@@ -536,6 +583,33 @@ export const DashboardPage = () => {
         <Callout tone="red" role="alert">
           {JSON.stringify(error)}
         </Callout>
+      )}
+
+      {stageMove?.move === 'mark-ready' && (
+        <StageMoveModal
+          exhibitionId={stageMove.id}
+          move="mark-ready"
+          title={`${stageMove.live ? 'Mark ready to re-publish' : 'Mark ready to publish'}: ${stageMove.title}?`}
+          confirmLabel={stageMove.live ? 'Mark ready to re-publish' : 'Mark ready to publish'}
+          message={
+            <p>
+              The Art Room publishes it as it is now, with its bake, or sends it back with a note.{' '}
+              <strong>Until then it’s locked</strong>: move it back to draft if you need to change
+              something. Bake the room and open the baked room to check it first.
+            </p>
+          }
+          noteLabel="Message for The Art Room (optional)"
+          onClose={() => setStageMove(null)}
+        />
+      )}
+      {stageMove?.move === 'back-to-draft' && (
+        <StageMoveModal
+          exhibitionId={stageMove.id}
+          move="back-to-draft"
+          title="Move it back to draft?"
+          message="It leaves The Art Room’s list to publish and you can edit it again. Mark it ready again when it’s done."
+          onClose={() => setStageMove(null)}
+        />
       )}
 
       {deleteTarget && (

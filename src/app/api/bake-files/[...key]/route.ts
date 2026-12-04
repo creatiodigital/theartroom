@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-import { requireAdminOrAbove } from '@/lib/authUtils'
+import { requireBakeAccess } from '@/lib/gallerists/productionGate'
 import {
   BAKE_CACHE_CONTROL,
   bakeBackend,
@@ -32,14 +32,15 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ key: s
   })
 }
 
+// Writing: whoever may bake that exhibition (the key's second segment), as the bake routes.
 export async function PUT(req: NextRequest, context: { params: Promise<{ key: string[] }> }) {
   if (unavailable()) return notFound()
-  const { error } = await requireAdminOrAbove()
-  if (error) return error
   try {
     const { key } = await context.params
     const filePath = localBakePath(key)
     if (!filePath) return NextResponse.json({ error: 'Invalid key' }, { status: 400 })
+    const { error } = await requireBakeAccess(key[1])
+    if (error) return error
     const bytes = Buffer.from(await req.arrayBuffer())
     if (bytes.length === 0 || bytes.length > MAX_BYTES) {
       return NextResponse.json({ error: 'Invalid file size' }, { status: 400 })
