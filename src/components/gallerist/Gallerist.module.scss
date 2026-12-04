@@ -240,3 +240,9 @@
   font-size: 13px;
   color: var(--color-text-secondary);
 }
+
+// Home's Sales card (docs/gallerist-cut/designs/gallerist-home-sales.dc.html): one card about
+// 400px wide, never the whole row.
+.salesCard {
+  max-width: calc(var(--space-80) + var(--space-18) + var(--space-3));
+}

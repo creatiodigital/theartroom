@@ -1,0 +1,380 @@
+@use '@/styles/mixins' as *;
+
+// Gallerist › Sales (docs/gallerist-cut/designs/gallerist-sales.dc.html, gallerist-sales-phone.dc.html).
+// The studio's Print sales (dashboard/Sales/Sales.module.scss) gives the thumbnails, edition text,
+// empty state and footnote; this file the parts that differ: an Artist and a Your cut column, the
+// artist filter, and on phones the year above the cards and each month as one card. A table from
+// 900px; cards below. Sizes are tokens or sums of them.
+
+.desktopOnly {
+  display: none;
+
+  @include media-up(tablet) {
+    display: revert;
+  }
+}
+
+.phoneOnly {
+  @include media-up(tablet) {
+    display: none;
+  }
+}
+
+// ── Title, controls, summary ──
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'head'
+    'controls'
+    'cards';
+  gap: var(--space-4);
+
+  @include media-up(tablet) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head controls'
+      'cards cards';
+    align-items: end;
+    gap: var(--space-6) var(--space-4);
+  }
+}
+
+.head {
+  grid-area: head;
+  max-width: 52em;
+}
+
+.controls {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cards {
+  grid-area: cards;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+
+  @include media-up(tablet) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}
+
+// ── The list ──
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+
+  @include media-up(tablet) {
+    gap: 0;
+    overflow: hidden;
+    background: var(--color-white);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+  }
+}
+
+.filters {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  @include media-up(tablet) {
+    align-items: center;
+    padding: var(--space-4) var(--space-5);
+  }
+}
+
+.artistFilter {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  @include media-up(tablet) {
+    flex: 0 0 auto;
+  }
+}
+
+.filterLabel {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}
+
+.count {
+  display: none;
+
+  @include media-up(tablet) {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.scroller {
+  @include media-up(tablet) {
+    overflow-x: auto;
+  }
+}
+
+.table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+
+  @include media-up(tablet) {
+    min-width: min-content;
+    gap: 0;
+  }
+}
+
+// Delivered · Artwork · Artist · Edition · Your cut · You earned
+@mixin columns {
+  display: grid;
+  // 84 · at least 160 · 140 · 180 · 80 · 100
+  grid-template-columns:
+    calc(var(--space-18) + var(--space-3)) minmax(var(--space-40), 1fr)
+    calc(var(--space-40) - var(--space-5)) calc(var(--space-40) + var(--space-5))
+    calc(var(--space-16) + var(--space-4)) calc(var(--space-18) + var(--space-7));
+  column-gap: var(--space-5);
+  align-items: center;
+  padding: var(--space-3) var(--space-5);
+}
+
+.columns {
+  display: none;
+
+  @include media-up(tablet) {
+    @include columns;
+    border-top: 1px solid var(--color-border-default);
+    font-size: var(--text-xs);
+    font-weight: var(--font-semibold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+}
+
+.end {
+  text-align: right;
+}
+
+// Phones: one card per month, its header inside.
+.month {
+  overflow: hidden;
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+
+  @include media-up(tablet) {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+.monthHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-gray-20);
+
+  @include media-up(tablet) {
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--color-border-default);
+    border-bottom: 0;
+    background: var(--color-surface-paper);
+  }
+}
+
+.monthText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  @include media-up(tablet) {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-1);
+  }
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Phones: thumbnail and text on the left, the cut and its % on the right.
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'work earned'
+    'work cut';
+  column-gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-4);
+
+  & + & {
+    border-top: 1px solid var(--color-gray-20);
+  }
+
+  @include media-up(tablet) {
+    @include columns;
+    grid-template-areas: 'date work artist edition cut earned';
+    border-top: 1px solid var(--color-gray-20);
+  }
+}
+
+.date,
+.artist {
+  display: none;
+
+  @include media-up(tablet) {
+    display: block;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.date {
+  grid-area: date;
+}
+
+.artist {
+  grid-area: artist;
+  overflow-wrap: anywhere;
+}
+
+.work {
+  grid-area: work;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+  overflow-wrap: anywhere;
+
+  @include media-up(tablet) {
+    font-size: var(--text-sm);
+  }
+}
+
+.edition {
+  display: none;
+
+  @include media-up(tablet) {
+    grid-area: edition;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.35;
+  }
+}
+
+.cut {
+  grid-area: cut;
+  align-self: start;
+  text-align: right;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+
+  @include media-up(tablet) {
+    align-self: center;
+    font-size: var(--text-sm);
+    color: var(--color-black);
+  }
+}
+
+.earned {
+  grid-area: earned;
+  align-self: end;
+  text-align: right;
+  font-size: var(--text-md);
+  font-weight: var(--font-bold);
+  color: var(--color-black);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  @include media-up(tablet) {
+    align-self: center;
+    font-size: var(--text-sm);
+    font-weight: var(--font-semibold);
+  }
+}
+
+// A refund after the gallerist was paid (gallerist-home-sales.dc.html): taken off, in red.
+.negative {
+  color: var(--color-red-70);
+}
+
+// The year's total: its own card on phones, the table's last row from 900px.
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface-paper);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+
+  @include media-up(tablet) {
+    @include columns;
+    padding: var(--space-4) var(--space-5);
+    border: 0;
+    border-top: 1px solid var(--color-border-default);
+    border-radius: 0;
+  }
+}
+
+.totalLabel {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+
+  @include media-up(tablet) {
+    grid-column: 1 / 4;
+  }
+}
+
+.totalAmount {
+  text-align: right;
+  font-weight: var(--font-bold);
+  color: var(--color-black);
+  font-variant-numeric: tabular-nums;
+
+  @include media-up(tablet) {
+    grid-column: 6;
+  }
+}
+
+// ── Footnotes ──
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+// The studio link line sits under the lock line's text.
+.studioNote {
+  display: block;
+}

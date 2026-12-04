@@ -171,6 +171,12 @@ says otherwise. Add a "Built" note per step below; open points go in
   each line (its own artist's payout), like the artist's Sales page. OK?
 - **Q-GC3** Rounding: the cut rounds to the cent per line (half up), and "You keep" is the rest, so the two always add
   up to the line's commission. OK?
+- **Q-GC4** (from GC5) A refund taken back after payment can be larger than the next month's cuts, so that month's
+  total (To be paid, and its statement) is negative: the gallerist owes it back. Built meanwhile: shown as it is
+  (e.g. "−€13.15"), never hidden or carried silently; GC4's Mark paid will record it like any month. Should a
+  negative month roll into the next one instead, or should the admin ask the gallerist to pay it back?
+- **Q-GC5** (from GC5) Prints sold counts the cut rows: a print refunded after its cut was paid still counts in the
+  month it was paid; its refund row is money only (−€…, "refunded 9 Dec · taken off your December payment"). OK?
 
 ## Built
 
@@ -258,3 +264,42 @@ says otherwise. Add a "Built" note per step below; open points go in
   rounded up to the euro, so a % read back from them could be wrong. Ask if wanted.
 - Tests: `e2e/gallerist-cut-state.spec.ts` (each state's text and amounts, the Madrid month boundary, no lines
   without a cut). Run at GC6. Checked in the browser: an order with a Done cut (both blocks) and Analytics.
+
+**GC5 · Gallerist › Sales (2026-12-04, `feat/gallerist-cut`).**
+- **One ledger** for the gallerist's page and GC4's statements (`loadCutLedger`, `src/lib/galleristCut/ledger.ts`):
+  a **cut** row for each line whose order is Done (the same rows as /dashboard/sales, with a stored cut), or already
+  paid on a statement even if refunded since; a **refund** row (negative) for a paid cut refunded since (or its
+  artist payout reversed); nothing for a refund before payment. Each row sits in a statement month (Europe/Madrid):
+  the statement that paid it; else the month the order was Done (a cut) or the refund's month ("Refund issued").
+  A month already paid takes nothing new: a late row moves to the next month without a paid statement. Explicit
+  selects only; no buyer, sale price or artist's earnings.
+- **Page** `/gallerist/sales` (`GalleristSales.tsx`; served only through `getGalleristView`: the gallerist's own
+  cuts, or theirs for an admin viewing as them; anyone else goes to /dashboard): Sales, the sub as written (a
+  shorter one on phones, as drawn), Year (with All years, as the studio's page) and Download CSV; cards Prints sold
+  in {year} ("Of n of your artists"), You earned in {year} ("Your cut, before tax"), To be paid (every row not paid
+  yet: "December so far, paid in early January"; early in a month, the month before too until it's paid); Artist
+  filter and "n prints"; months by statement month with "n prints · amount" and **Paid 5 Dec** or "so far · to be
+  paid in early January" / "to be paid in early December"; rows Delivered · Artwork (thumbnail, title, Print) ·
+  Artist · Edition · Your cut · You earned; refund rows in red with "Print · refunded 9 Dec · taken off your
+  December payment"; Total in {year}; the footnote, and "Your own artworks' sales are in My artist studio › Sales"
+  only when the gallerist is an artist too. Phones: two cards (prints under You earned), each month one card, the
+  phone footnote. Empty: "No prints sold yet" + the line as written.
+- The rows show the **delivered** date but sit in the month the order was **Done** (about 14 days later), since
+  that's the month the gallerist is paid for (decision 12): a print delivered on 25 Nov and Done on 9 Dec is in
+  December.
+- **CSV** (client-side): Delivered, Artwork, Artist, Edition type, Variant, Number, Edition size, Cut %, Earned,
+  Currency, Statement month, Paid on; a refund is its own row with a negative amount. No buyer columns.
+- **Menu:** Sales (Phosphor Receipt) after Exhibitions. **Home:** the sub "Your artists, their exhibitions and your
+  sales." and the Sales card (the studio's card, now shared as `components/dashboard/ShortcutCard.tsx`): "Your cut on
+  prints of your artists. Last print delivered on 18 November." + this year's amount, "n prints in 2026", See your
+  sales →; before the first sale, the line only. A gallerist with no artists now sees it only if they have cuts.
+- **Copy:** What gallerists can do gains "See your cut on every print of your artists sold in our shop, once the
+  order is Done, and when you were paid." and "See buyers, sale prices or artists' earnings, or any other artist or
+  gallerist." under Only The Art Room; `docs/gallerists/README.md` (ownership model) says the same.
+- Deviation: the Paid tag has no check mark (the shared StatusPill draws icons filled, which reads as a square; the
+  other green tags have none).
+- Tests: `e2e/gallerist-cut-sales.spec.ts` (the ledger: Done month, paid stays paid, refund after payment in the
+  refund's month, nothing for a refund before payment, a paid month taking nothing new, another gallerist's line
+  not in theirs; the page: only their own artworks, no buyer, sale price or artist earnings in the HTML, refused to a
+  non-gallerist; months, To be paid, refund line and CSV). Run at GC6. Checked in the browser: desktop, phone and
+  Home, with a paid month, an open month and a refund after payment.

@@ -3,12 +3,12 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useEffect, useCallback, useId, type ReactNode } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useSession } from 'next-auth/react'
 import c from 'classnames'
 
-import { Bank, Cube, Images, Plus, Receipt, User, type Icon } from '@phosphor-icons/react'
+import { Bank, Cube, Images, Plus, Receipt, User } from '@phosphor-icons/react'
 
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { Callout } from '@/components/admin/ui/Callout'
@@ -53,6 +53,7 @@ import type { TSpaceOption } from '@/types/dashboard'
 import type { TExhibition } from '@/types/exhibition'
 
 import { spaceOptions } from './constants'
+import { ShortcutCard, type Shortcut } from './ShortcutCard'
 import { StudioMessageBox } from './StudioMessageBox'
 import { StageMoveModal } from '@/components/gallerist/StageMoveModal'
 import dashboardStyles from './DashboardLayout/DashboardLayout.module.scss'
@@ -63,16 +64,6 @@ type HomeExhibition = TExhibition & {
   featuredImageUrl?: string | null
   /** Marked ready to publish (owner, 2026-12-04): locked until The Art Room publishes it. */
   stage?: string
-}
-
-type Shortcut = {
-  href: string
-  icon: Icon
-  title: string
-  text: string
-  cta: string
-  /** Under a hairline, above the link (the Sales card): the amount and its line. */
-  figures?: { amount: string; caption: string }
 }
 
 // The shortcut cards (artist.md §1; Sales from docs/artist-sales S2), in this
@@ -127,43 +118,6 @@ function salesShortcut(rows: ArtistSaleRow[] | null, year: number): Shortcut {
 }
 
 const exhibitionsCount = (n: number) => (n === 1 ? '1 exhibition' : `${n} exhibitions`)
-
-/** One card: named by its title, its line read as the description. */
-function ShortcutCard({ shortcut }: { shortcut: Shortcut }) {
-  const id = useId()
-  const TileIcon = shortcut.icon
-  const figures: ReactNode = shortcut.figures && (
-    <span id={`${id}-figures`} className={styles.tileFigures}>
-      <span className={styles.tileAmount}>{shortcut.figures.amount}</span>
-      <span className={styles.tileCaption}>{shortcut.figures.caption}</span>
-    </span>
-  )
-  return (
-    <li>
-      <Link
-        href={shortcut.href}
-        className={styles.tile}
-        aria-labelledby={`${id}-title`}
-        aria-describedby={shortcut.figures ? `${id}-text ${id}-figures` : `${id}-text`}
-      >
-        <span aria-hidden className={styles.tileIcon}>
-          <TileIcon size={20} weight="light" />
-        </span>
-        <span id={`${id}-title`} className={styles.tileTitle}>
-          {shortcut.title}
-        </span>
-        <span id={`${id}-text`} className={styles.tileText}>
-          {shortcut.text}
-        </span>
-        {figures}
-        <span className={styles.tileCta}>
-          {shortcut.cta}
-          <span aria-hidden> →</span>
-        </span>
-      </Link>
-    </li>
-  )
-}
 
 export const DashboardPage = () => {
   const dispatch = useDispatch<AppDispatch>()

@@ -13,6 +13,7 @@ const YOU_CAN = [
   'Bake the 3D room and walk through the baked room, as often as you need, to see the true light.',
   'Mark an exhibition ready to publish when it looks right, or take it back to draft.',
   'Upload high-resolution originals, or send the artist a link to do it.',
+  'See your cut on every print of your artists sold in our shop, once the order is Done, and when you were paid.',
   'Keep your own artist studio, with the switch at the top of the menu.',
 ]
 
@@ -21,7 +22,7 @@ const ONLY_THE_ART_ROOM = [
   'Create or share preview links for visitors.',
   'Optimize 3D scans.',
   'Download originals, and order prints.',
-  'See any other artist, gallerist, sale or buyer.',
+  'See buyers, sale prices or artists’ earnings, or any other artist or gallerist.',
   'Delete an artist, ever, even one you added yourself. Delete exhibitions or artworks.',
   'Move artists to another gallerist. The Art Room assigns artists and can take them back at any time.',
 ]

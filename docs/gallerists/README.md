@@ -89,6 +89,8 @@ New role: `gallerist`. A gallerist is usually also an artist, so a gallerist use
 - Artists **always belong to The Art Room**, never to a gallerist.
 - Each artist has a nullable `managed_by` (gallerist user id). `null` = managed by admin.
 - A gallerist only sees artists where `managed_by = self`, plus their own artist account. Nothing else: no other artists, exhibitions, sales, buyers or gallerists.
+  Since docs/gallerist-cut GC5 (2026-12-04): also **their own cuts** on their artists' prints (Gallerist › Sales):
+  delivered date, artwork, artist, edition, % and cut. Still no sales, buyers, sale prices or artists' earnings.
 - Scoping must be enforced **server-side** (queries + API guards), not just hidden in the UI.
 
 ### Permission matrix

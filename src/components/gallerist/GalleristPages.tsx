@@ -2,14 +2,17 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { ChatCircleText, Plus } from '@phosphor-icons/react'
+import { ChatCircleText, Plus, Receipt } from '@phosphor-icons/react'
 
 import { AddArtistModal } from '@/components/admin/AddArtistModal/AddArtistModal'
 import { Callout } from '@/components/admin/ui/Callout'
 import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
 import { SegmentedControl } from '@/components/admin/ui/SegmentedControl'
 import { StageChip } from '@/components/admin/ui/StageChip'
+import { ShortcutCard } from '@/components/dashboard/ShortcutCard'
 import { Button } from '@/components/ui/Button'
+import { formatTotals, printsLabel } from '@/lib/artistSales/salesView'
+import { homeSalesText, type HomeSales } from '@/lib/galleristCut/salesView'
 import type { GalleristExhibitionRow, GalleristOverview } from '@/lib/gallerists/overview'
 import { isSentBack } from '@/lib/gallerists/stageLine'
 import { STAGE_CHIPS, type DisplayStage } from '@/lib/gallerists/stages'
@@ -17,15 +20,43 @@ import { STAGE_CHIPS, type DisplayStage } from '@/lib/gallerists/stages'
 import { ArtistCards } from './ArtistCards'
 import { ExhibitionList } from './ExhibitionList'
 import { NewExhibitionModal } from './NewExhibitionModal'
-import { GALLERIST_EXHIBITIONS, GALLERIST_PERMISSIONS } from './shell/galleristNav'
+import { GALLERIST_EXHIBITIONS, GALLERIST_PERMISSIONS, GALLERIST_SALES } from './shell/galleristNav'
 
 import homeStyles from '@/components/dashboard/Home.module.scss'
 import styles from './Gallerist.module.scss'
 
 type PageProps = {
   overview: GalleristOverview
-  /** Her first name, for the greeting. */
+  /** Their first name, for the greeting. */
   firstName: string
+}
+
+/**
+ * Home's Sales card (docs/gallerist-cut GC5, gallerist-home-sales.dc.html): the last delivery and
+ * this year's cut; before the first sale, the line only.
+ */
+function SalesCard({ sales }: { sales: HomeSales | null }) {
+  return (
+    <div className={styles.salesCard}>
+      <ul className={homeStyles.tiles}>
+        <ShortcutCard
+          shortcut={{
+            href: GALLERIST_SALES,
+            icon: Receipt,
+            title: 'Sales',
+            text: homeSalesText(sales),
+            cta: 'See your sales',
+            figures: sales
+              ? {
+                  amount: formatTotals(sales.totals),
+                  caption: `${printsLabel(sales.prints)} in ${sales.year}`,
+                }
+              : undefined,
+          }}
+        />
+      </ul>
+    </div>
+  )
 }
 
 /** The dialogs and the error bar every gallerist page shares. */
@@ -132,7 +163,11 @@ function ArtistsSection({
 }
 
 /** /gallerist (gallerist-home.dc.html, gallerist-home-empty.dc.html). */
-export function GalleristHome({ overview, firstName }: PageProps) {
+export function GalleristHome({
+  overview,
+  firstName,
+  sales,
+}: PageProps & { sales: HomeSales | null }) {
   const { dialogs, errorBar, setError, addArtist, newExhibition } = useGalleristActions(overview)
   const managed = overview.artists.filter((a) => !a.isSelf)
 
@@ -146,6 +181,8 @@ export function GalleristHome({ overview, firstName }: PageProps) {
           </p>
         </header>
         {errorBar}
+        {/* Artists moved away leave their cuts: still the way to the Sales page. */}
+        {sales && <SalesCard sales={sales} />}
         <section aria-labelledby="gallerist-none" className={homeStyles.panel}>
           <div className={homeStyles.panelHead}>
             <div className={homeStyles.panelTitles}>
@@ -205,12 +242,11 @@ export function GalleristHome({ overview, firstName }: PageProps) {
     <div className={homeStyles.page}>
       <header className={homeStyles.header}>
         <h1 className={homeStyles.greeting}>{firstName ? `Hello, ${firstName}` : 'Hello'}</h1>
-        <p className={homeStyles.sub}>
-          Your artists and their exhibitions. The Art Room publishes them when they’re ready.
-        </p>
+        <p className={homeStyles.sub}>Your artists, their exhibitions and your sales.</p>
       </header>
       {errorBar}
       <SentBackCallouts exhibitions={overview.exhibitions} />
+      <SalesCard sales={sales} />
       <ArtistsSection overview={overview} addArtist={addArtist} setError={setError} />
       <ExhibitionList
         exhibitions={overview.exhibitions}
