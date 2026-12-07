@@ -30,7 +30,11 @@ export default async function GalleristPage({ params }: { params: Promise<{ id: 
   if (!detail) notFound()
   const others = choices.gallerists
     .filter((g) => g.id !== id)
-    .map((g) => ({ id: g.id, name: g.invited ? `${g.name} (invited)` : g.name }))
+    .map((g) => ({
+      id: g.id,
+      name: g.invited ? `${g.name} (invited)` : g.name,
+      cutEnabled: g.cutEnabled,
+    }))
   return (
     <AdminGalleristDetail
       detail={detail}

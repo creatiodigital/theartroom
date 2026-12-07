@@ -123,8 +123,20 @@ export function useCutEditor(onSaved: (message: string) => void) {
 
 export type CutEditor = ReturnType<typeof useCutEditor>
 
-/** "20% ✎", or the amber "No cut set" with Set cut (decision 11). 0% is a normal cut. */
-export function CutButton({ artist, onEdit }: { artist: CutTarget; onEdit: () => void }) {
+/**
+ * "20% ✎", or the amber "No cut set" with Set cut (decision 11). 0% is a normal cut. With the
+ * gallerist's cut off (./CutSwitch): a plain 0%, nothing to edit.
+ */
+export function CutButton({
+  artist,
+  off,
+  onEdit,
+}: {
+  artist: CutTarget
+  off: boolean
+  onEdit: () => void
+}) {
+  if (off) return <span className={styles.cutOff}>{formatCutPct(0)}</span>
   if (artist.pct === null) {
     return (
       <span className={styles.noCut}>

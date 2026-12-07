@@ -62,6 +62,10 @@ model User {
   galleristSince  DateTime?
   // docs/gallerists G6: when galleristStatus last changed ("Invite sent 29 Nov", "Deactivated 3 Nov").
   galleristStatusAt DateTime?
+  // docs/gallerist-cut, the cut switch (owner, 2026-12-07). Does this gallerist get a cut of the
+  // gallery commission? Off: no sale of their artists stores a cut, and their dashboard shows
+  // nothing about sales. The admin turns it on or off at any time; sales already paid keep theirs.
+  galleristCutEnabled Boolean @default(false)
   // docs/gallerists G6, Deactivate gallerist: sessions that signed in before this end at their next
   // request (src/auth.ts).
   sessionsRevokedAt DateTime?

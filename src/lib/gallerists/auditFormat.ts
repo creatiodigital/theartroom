@@ -133,6 +133,9 @@ export function detailsText(event: AuditEventLike): string {
   // docs/gallerist-cut: "Cut 15% → 20%", "Cut 20% → no cut set"; whose artist, on a cut change.
   if (typeof details.cut === 'string') parts.push(`Cut ${details.cut}`)
   if (typeof details.cutGallerist === 'string') parts.push(`Gallerist ${details.cutGallerist}`)
+  if (typeof details.cutEnabled === 'boolean') {
+    parts.push(details.cutEnabled ? 'Cut on' : 'Cut off')
+  }
   // GC4, Mark paid: "November 2026 statement · €104.70 · SEPA transfer · Ref ML-2026-11 · Invoice 14".
   if (typeof details.statement === 'string') parts.push(`${details.statement} statement`)
   if (typeof details.amount === 'string') parts.push(details.amount)

@@ -166,8 +166,13 @@ function ArtistsSection({
 export function GalleristHome({
   overview,
   firstName,
+  seesSales,
   sales,
-}: PageProps & { sales: HomeSales | null }) {
+}: PageProps & {
+  /** Their cut is on (docs/gallerist-cut, the cut switch); off: nothing about sales. */
+  seesSales: boolean
+  sales: HomeSales | null
+}) {
   const { dialogs, errorBar, setError, addArtist, newExhibition } = useGalleristActions(overview)
   const managed = overview.artists.filter((a) => !a.isSelf)
 
@@ -242,11 +247,15 @@ export function GalleristHome({
     <div className={homeStyles.page}>
       <header className={homeStyles.header}>
         <h1 className={homeStyles.greeting}>{firstName ? `Hello, ${firstName}` : 'Hello'}</h1>
-        <p className={homeStyles.sub}>Your artists, their exhibitions and your sales.</p>
+        <p className={homeStyles.sub}>
+          {seesSales
+            ? 'Your artists, their exhibitions and your sales.'
+            : 'Your artists and their exhibitions.'}
+        </p>
       </header>
       {errorBar}
       <SentBackCallouts exhibitions={overview.exhibitions} />
-      <SalesCard sales={sales} />
+      {seesSales && <SalesCard sales={sales} />}
       <ArtistsSection overview={overview} addArtist={addArtist} setError={setError} />
       <ExhibitionList
         exhibitions={overview.exhibitions}

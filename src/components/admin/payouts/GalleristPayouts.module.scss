@@ -4,6 +4,11 @@
 // filters, Export button and amounts are Payouts.module.scss's; this file adds the gallerist cell,
 // the row's buttons, and the Statement and Mark paid dialogs' pieces.
 
+// Holds its hidden column name, which would widen the page on phones.
+.table th {
+  position: relative;
+}
+
 .month {
   font-weight: var(--font-semibold);
   color: var(--color-black);

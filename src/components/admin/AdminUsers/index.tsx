@@ -120,6 +120,7 @@ export const AdminUsers = () => {
       (choices?.gallerists ?? []).map((g) => ({
         id: g.id,
         name: g.invited ? `${g.name} (invited)` : g.name,
+        cutEnabled: g.cutEnabled,
       })),
     )
     setManaging(user)

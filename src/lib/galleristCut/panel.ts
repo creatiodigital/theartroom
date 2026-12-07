@@ -41,7 +41,7 @@ export type CutArtist = {
   current: boolean
   /** A past artist: who manages them now ("you" = The Art Room). */
   nowWith: string | null
-  /** The cut now; null = no cut set (decision 11). */
+  /** The cut now; null = no cut set (decision 11); 0 while the gallerist's cut is off. */
   pct: number | null
   /** ISO: when the cut now was set. */
   since: string | null
@@ -223,17 +223,21 @@ export async function loadCutPanel(viewerId: string, year: number): Promise<CutP
     lastSeenAt: null,
     online: false,
     editing: null,
+    cutEnabled: false,
   }))
   const formerSet = new Set(formerIds)
 
   const groups: CutGroup[] = [...rows, ...formerRows].map((row) => {
     const own = managed.get(row.id)
     const galleristName = row.name
+    // Their cut is off (./cutSwitch): 0%, whatever each artist's stored % is. It's back once on.
+    const off = !row.cutEnabled
     const current: CutArtist[] = (own?.managedArtists ?? []).map((a) => {
       const history = changesOf(a.id)
       const last = history[history.length - 1]
       // "was 15%": the cut before this one, while with the same gallerist.
       const wasPct =
+        !off &&
         a.galleristCutPct !== null &&
         last &&
         last.newPct === a.galleristCutPct &&
@@ -247,8 +251,11 @@ export async function loadCutPanel(viewerId: string, year: number): Promise<CutP
         firstName: a.name,
         current: true,
         nowWith: null,
-        pct: a.galleristCutPct,
-        since: a.galleristCutPct === null ? null : (a.galleristCutChangedAt?.toISOString() ?? null),
+        pct: off ? 0 : a.galleristCutPct,
+        since:
+          off || a.galleristCutPct === null
+            ? null
+            : (a.galleristCutChangedAt?.toISOString() ?? null),
         wasPct,
         assignedAt: a.managedSince?.toISOString() ?? null,
         totals: totalsOf(byPair.get(`${row.id}:${a.id}`)),

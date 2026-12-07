@@ -37,6 +37,8 @@ export type GalleristRow = {
   online: boolean
   /** What she's editing right now, if anything. */
   editing: { label: string; href: string | null } | null
+  /** Gets a cut of the gallery commission (docs/gallerist-cut, the cut switch). */
+  cutEnabled: boolean
 }
 
 const fullName = (u: { name: string; lastName: string }) => `${u.name} ${u.lastName}`.trim()
@@ -71,6 +73,7 @@ export async function loadGallerists(viewerId: string): Promise<{
       email: true,
       galleristStatus: true,
       galleristStatusAt: true,
+      galleristCutEnabled: true,
       lastSeenAt: true,
       managedArtists: {
         orderBy: [{ name: 'asc' }, { lastName: 'asc' }],
@@ -104,6 +107,7 @@ export async function loadGallerists(viewerId: string): Promise<{
         lastSeenAt: g.lastSeenAt?.toISOString() ?? null,
         online: seen?.online ?? false,
         editing: editing ? { label: editing.label, href: editing.href } : null,
+        cutEnabled: g.galleristCutEnabled,
       }
     })
     .sort(
@@ -267,6 +271,7 @@ export async function loadAssignChoices() {
         name: true,
         lastName: true,
         galleristStatus: true,
+        galleristCutEnabled: true,
         _count: { select: { managedArtists: true } },
       },
     }),
@@ -292,6 +297,7 @@ export async function loadAssignChoices() {
       name: fullName(g),
       invited: g.galleristStatus === 'invited',
       artists: g._count.managedArtists,
+      cutEnabled: g.galleristCutEnabled,
     })),
     artists: artists.map((a) => ({
       id: a.id,

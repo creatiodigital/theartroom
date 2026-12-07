@@ -81,6 +81,8 @@ export async function setupGalleristFixture(): Promise<GalleristFixture> {
   const gallerist = await makeUser(tag, 'gallerist', {
     galleristStatus: 'active',
     galleristSince: new Date(),
+    // Gets a cut (docs/gallerist-cut, the cut switch; off for a new gallerist).
+    galleristCutEnabled: true,
     password: await bcrypt.hash(password, 10),
   })
   const managed = await makeUser(tag, 'managed', {

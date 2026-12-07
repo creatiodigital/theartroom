@@ -171,10 +171,11 @@ says otherwise. Add a "Built" note per step below; open points go in
   each line (its own artist's payout), like the artist's Sales page. OK?
 - **Q-GC3** Rounding: the cut rounds to the cent per line (half up), and "You keep" is the rest, so the two always add
   up to the line's commission. OK?
-- **Q-GC6** (from Q-GC4) Settle… keeps its note in the statement's `reference` (no schema change). A dedicated
-  `GalleristStatement.note` column would keep the transfer reference and the note apart; it needs the owner's
-  schema OK. Want it?
+- **Q-GC7** (from the cut switch) Settle… is only for a deactivated gallerist. A gallerist whose cut you turn off
+  while their balance is negative has the same problem: no new cuts will cover it. Built as is: it waits (turn the
+  cut on again, or settle when they're deactivated). Should Settle… also show for a gallerist with the cut off?
 
+Answered: Q-GC6 (2026-12-07): no note column, Settle…'s note stays in `reference`.
 Answered and built: Q-GC4 and Q-GC5 (2026-12-04), see **Q-GC4 + Q-GC5** under Built.
 
 ## Built
@@ -418,3 +419,22 @@ Answered and built: Q-GC4 and Q-GC5 (2026-12-04), see **Q-GC4 + Q-GC5** under Bu
   Settle… refused for the gallerist, an active gallerist, a changed amount, no note, a long note, a future day,
   and accepted for a deactivated one: statement, lines, audit, no email; history unchanged after it).
 
+**The cut switch (2026-12-07, `feat/gallerist-cut`).**
+- **Owner's request:** "Not all gallerists will take a cut from their artists. They will handle that between them. So I
+  need the option to enable or disable the cut for a gallerist. If disabled, you will completely hide from the
+  gallerist dashboard any sales related elements." Only the admin sees the switch, and it can be turned on or off at
+  any time.
+- **Schema** (owner OK, applied on dev 2026-12-07; **prod: not yet**): `User.galleristCutEnabled`, default false. Every
+  gallerist starts with the cut **off**, the existing ones too. Cancel invite sets it back to off.
+- **The switch** (`CutSwitch`, "Cut on" / "Cut off"): on each active or invited gallerist's row in Team › Gallerists, and
+  a **Gallerist cut** panel on their page. One click, no confirm. `PUT /api/admin/gallerists/[id]/cut` (`setCutEnabled`,
+  `gallerist.cuts`: admin only); one audit line **Turned the cut on or off** ("Cut on" / "Cut off").
+- **Off, for the admin:** prints paid meanwhile store no cut (`cutFor`); the panel and the CSV read 0%, with nothing to
+  edit and no amber "No cut set"; Assign / Move say nothing about the cut; a cut change is refused. Each artist's %
+  stays stored and is back once it's on.
+- **Off, for the gallerist:** no Sales in the menu, no Sales card or "your sales" on Home, `/gallerist/sales` goes to
+  Home, and What gallerists can do says nothing about sales. Their own artworks' sales (My artist studio › Sales)
+  stay: those are theirs as an artist.
+- **Cuts already stored stay theirs:** Payouts › Gallerists keeps listing and paying them; the paid email goes out
+  without the link to Sales.
+- Tests: `e2e/gallerist-cut-switch.spec.ts`, and `cutFor` in `e2e/gallerist-cut-math.spec.ts`.

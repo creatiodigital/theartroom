@@ -136,6 +136,8 @@ export type GalleristAccount = {
   email: string | null
   userType: string
   profileImageUrl: string | null
+  /** Gets a cut (docs/gallerist-cut, the cut switch). Off: nothing about sales on their pages. */
+  galleristCutEnabled: boolean
 }
 
 /**
@@ -161,6 +163,7 @@ export async function getGalleristView(): Promise<{
       userType: true,
       profileImageUrl: true,
       galleristStatus: true,
+      galleristCutEnabled: true,
     },
   })
   if (!gallerist || gallerist.galleristStatus !== 'active') return null

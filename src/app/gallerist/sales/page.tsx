@@ -16,6 +16,8 @@ export const metadata: Metadata = { title: 'Sales', robots: { index: false } }
 export default async function GalleristSalesPage() {
   const view = await getGalleristView()
   if (!view) redirect('/dashboard')
+  // Their cut is off: no Sales page (docs/gallerist-cut, the cut switch).
+  if (!view.gallerist.galleristCutEnabled) redirect('/gallerist')
   const entries = await loadCutLedger(view.gallerist.id)
   return (
     <GalleristSales

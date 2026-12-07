@@ -44,6 +44,7 @@ import {
   useCutEditor,
 } from './CutEditing'
 import styles from './Cuts.module.scss'
+import { CutSwitch } from './CutSwitch'
 import { DeactivateGalleristModal } from './DeactivateGalleristModal'
 import { galleristAction, viewAs, type GalleristAction } from './galleristsApi'
 import list from './Gallerists.module.scss'
@@ -341,7 +342,9 @@ export function AdminGallerists({
     return [
       {
         items: [
-          { id: 'edit', label: 'Edit cut', onSelect: () => editor.start(artist) },
+          ...(g.cutEnabled
+            ? [{ id: 'edit', label: 'Edit cut', onSelect: () => editor.start(artist) }]
+            : []),
           { id: 'history', label: 'Cut history', onSelect: showHistory },
           { id: 'impersonate', label: 'Impersonate', onSelect: () => void openArtist() },
           ...(others.length
@@ -398,7 +401,11 @@ export function AdminGallerists({
             {editing ? (
               <CutInput editor={editor} />
             ) : artist.current ? (
-              <CutButton artist={artist} onEdit={() => editor.start(artist)} />
+              <CutButton
+                artist={artist}
+                off={!group.gallerist.cutEnabled}
+                onEdit={() => editor.start(artist)}
+              />
             ) : (
               <span className={list.sub}>—</span>
             )}
@@ -499,6 +506,9 @@ export function AdminGallerists({
                 </span>
                 <span className={list.sub}>{statusLine(group)}</span>
               </span>
+              {(g.status === 'active' || g.status === 'invited') && (
+                <CutSwitch gallerist={g} onDone={done} onError={setError} />
+              )}
             </div>
           </td>
           {invitedEmpty ? (
@@ -615,7 +625,7 @@ export function AdminGallerists({
               hint={
                 withoutCutCount > 0
                   ? `${withoutNames}. Sales earn no cut until you set one.`
-                  : 'Every artist with a gallerist has a cut.'
+                  : 'Every artist whose gallerist gets a cut has one.'
               }
             />
           </div>
@@ -695,7 +705,7 @@ export function AdminGallerists({
               <EmptyState
                 title={
                   cutFilter === 'without' && !q
-                    ? 'Every artist with a gallerist has a cut.'
+                    ? 'Every artist whose gallerist gets a cut has one.'
                     : 'Nothing matches.'
                 }
               />
@@ -778,7 +788,7 @@ export function AdminGallerists({
       {inviting && <InviteGalleristModal onDone={done} onClose={() => setInviting(false)} />}
       {assigning && (
         <AssignArtistsModal
-          gallerist={{ id: assigning.id, name: assigning.name }}
+          gallerist={assigning}
           onDone={done}
           onClose={() => setAssigning(null)}
         />

@@ -24,7 +24,7 @@ export function AssignArtistsModal({
   onDone,
   onClose,
 }: {
-  gallerist: { id: string; name: string }
+  gallerist: { id: string; name: string; cutEnabled: boolean }
   onDone: (message: string) => void
   onClose: () => void
 }) {
@@ -93,7 +93,9 @@ export function AssignArtistsModal({
             <p className={styles.sub}>Loading…</p>
           ) : shown.length === 0 ? (
             <p className={styles.sub}>
-              {choices.length === 0 ? 'Every artist already has a gallerist.' : 'No artist matches.'}
+              {choices.length === 0
+                ? 'Every artist already has a gallerist.'
+                : 'No artist matches.'}
             </p>
           ) : (
             <ul className={styles.choices}>
@@ -110,7 +112,7 @@ export function AssignArtistsModal({
               ))}
             </ul>
           )}
-          <CutStartsNote count={picked.size || 2} />
+          {gallerist.cutEnabled && <CutStartsNote count={picked.size || 2} />}
           <p className={styles.sub}>
             {first} sees them on the dashboard right away, marked “New”. Each change goes to the
             audit log.

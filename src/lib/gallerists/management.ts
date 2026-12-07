@@ -533,6 +533,8 @@ export async function cancelGalleristInvite({
     data: {
       galleristStatus: null,
       galleristStatusAt: new Date(),
+      // Back to how everyone starts (docs/gallerist-cut, the cut switch).
+      galleristCutEnabled: false,
       magicLinkToken: null,
       magicLinkExpiry: null,
     },

@@ -12,14 +12,17 @@ export const metadata: Metadata = { title: 'Gallerist', robots: { index: false }
 export default async function GalleristHomePage() {
   const view = await getGalleristView()
   if (!view) redirect('/dashboard')
+  // Their cut is off: nothing about sales (docs/gallerist-cut, the cut switch).
+  const seesSales = view.gallerist.galleristCutEnabled
   const [overview, ledger] = await Promise.all([
     loadGalleristOverview(view.gallerist.id),
-    loadCutLedger(view.gallerist.id),
+    seesSales ? loadCutLedger(view.gallerist.id) : [],
   ])
   return (
     <GalleristHome
       overview={overview}
       firstName={view.gallerist.name}
+      seesSales={seesSales}
       sales={homeSales(ledger.map(toSaleRow), madridToday().year)}
     />
   )

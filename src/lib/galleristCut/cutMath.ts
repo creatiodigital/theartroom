@@ -60,20 +60,22 @@ export function formatCutPct(pct: number): string {
 export type ArtistForCut = {
   id: string
   galleristCutPct: number | null
-  managedBy: { id: string; galleristStatus: string | null } | null
+  managedBy: { id: string; galleristStatus: string | null; galleristCutEnabled: boolean } | null
 }
 
 /**
  * The cut a line gets when the buyer pays (decisions 2, 9, 11; rules 2 and "no cut"): the
  * gallerist managing the artist now, at the artist's cut now. No cut when the artist is managed by
  * The Art Room, by someone who isn't a gallerist (any more), by themselves (a gallerist's own
- * artworks are artist sales), or when no cut is set yet. 0 % set on purpose stores 0.
+ * artworks are artist sales), by a gallerist whose cut is off (./cutSwitch), or when no cut is set
+ * yet. 0 % set on purpose stores 0.
  */
 export function cutFor(artist: ArtistForCut | null | undefined, galleryCents: number): CutStamp {
   const manager = artist?.managedBy
   if (!artist || !manager) return NO_CUT
   if (manager.id === artist.id) return NO_CUT
   if (manager.galleristStatus !== 'active' && manager.galleristStatus !== 'invited') return NO_CUT
+  if (!manager.galleristCutEnabled) return NO_CUT
   const pct = artist.galleristCutPct
   if (pct === null || !Number.isFinite(pct) || pct < 0 || pct > 100) return NO_CUT
   return {

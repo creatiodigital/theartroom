@@ -22,7 +22,7 @@ export async function cutsAtPayment(
         select: {
           id: true,
           galleristCutPct: true,
-          managedBy: { select: { id: true, galleristStatus: true } },
+          managedBy: { select: { id: true, galleristStatus: true, galleristCutEnabled: true } },
         },
       })
     : []

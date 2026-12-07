@@ -42,7 +42,15 @@ export async function setArtistCut({
       name: true,
       lastName: true,
       galleristCutPct: true,
-      managedBy: { select: { id: true, name: true, lastName: true, galleristStatus: true } },
+      managedBy: {
+        select: {
+          id: true,
+          name: true,
+          lastName: true,
+          galleristStatus: true,
+          galleristCutEnabled: true,
+        },
+      },
     },
   })
   if (!artist) return { ok: false, status: 404, error: 'Artist not found.' }
@@ -56,6 +64,13 @@ export async function setArtistCut({
       ok: false,
       status: 409,
       error: `${fullName(artist)} has no gallerist, so there is no cut to set.`,
+    }
+  }
+  if (!gallerist.galleristCutEnabled) {
+    return {
+      ok: false,
+      status: 409,
+      error: `${fullName(gallerist)}’s cut is off. Turn it on first.`,
     }
   }
   if (was !== undefined && was !== artist.galleristCutPct) {

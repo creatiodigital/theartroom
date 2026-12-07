@@ -42,6 +42,21 @@ export const setArtistCut = async (
   }
 }
 
+/** A gallerist's cut, on or off (docs/gallerist-cut, the cut switch). */
+export const setGalleristCut = async (id: string, enabled: boolean): Promise<string | null> => {
+  const fallback = 'The cut could not be changed. Please try again.'
+  try {
+    const response = await fetch(`/api/admin/gallerists/${id}/cut`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled }),
+    })
+    return response.ok ? null : await errorText(response, fallback)
+  } catch {
+    return fallback
+  }
+}
+
 /** Who manages these artists; `galleristId` null = The Art Room. */
 export const setManagedBy = (artistIds: string[], galleristId: string | null) =>
   post('/api/admin/managed-by', { artistIds, galleristId }, 'The artists could not be moved.')
@@ -99,8 +114,15 @@ export async function lookupAccount(email: string): Promise<FoundAccount | null>
 }
 
 /** View as someone (the admin's impersonation), then their home: the gallerist's or the studio. */
-export async function viewAs(userId: string, home: '/gallerist' | '/dashboard'): Promise<string | null> {
-  const failed = await post('/api/admin/impersonation', { userId }, 'Couldn’t start viewing as them.')
+export async function viewAs(
+  userId: string,
+  home: '/gallerist' | '/dashboard',
+): Promise<string | null> {
+  const failed = await post(
+    '/api/admin/impersonation',
+    { userId },
+    'Couldn’t start viewing as them.',
+  )
   if (!failed) window.location.assign(home)
   return failed
 }

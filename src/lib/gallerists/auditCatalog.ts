@@ -34,6 +34,8 @@ export const AUDIT_ACTIONS = {
 
   // docs/gallerist-cut: an artist's cut of the gallery commission (from → to, the gallerist).
   'artist.cut': { label: 'Changed the cut', group: 'cuts' },
+  // The cut switch: whether a gallerist gets a cut at all (on or off).
+  'gallerist.cut-switch': { label: 'Turned the cut on or off', group: 'cuts' },
   // GC4: a gallerist's monthly statement recorded as paid (month, amount, method, reference).
   'gallerist.statement-paid': { label: 'Marked a statement paid', group: 'cuts' },
   // Q-GC4: a deactivated gallerist's negative balance, settled by hand (month, amount, note).

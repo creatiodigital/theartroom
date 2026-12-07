@@ -38,6 +38,7 @@ export default async function GalleristsPage({
   const targets = choices.gallerists.map((g) => ({
     id: g.id,
     name: g.invited ? `${g.name} (invited)` : g.name,
+    cutEnabled: g.cutEnabled,
   }))
   return <AdminGallerists panel={panel} targets={targets} />
 }

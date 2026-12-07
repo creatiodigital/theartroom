@@ -54,9 +54,10 @@ test('a cut the admin types: 0 to 100, at most one decimal', () => {
 })
 
 test('which lines get a cut: only an artist with a gallerist and a cut set', () => {
-  const gallerist: { id: string; galleristStatus: string | null } = {
+  const gallerist: { id: string; galleristStatus: string | null; galleristCutEnabled: boolean } = {
     id: 'g1',
     galleristStatus: 'active',
+    galleristCutEnabled: true,
   }
   const artist = (pct: number | null, managedBy: typeof gallerist | null = gallerist) => ({
     id: 'a1',
@@ -76,16 +77,18 @@ test('which lines get a cut: only an artist with a gallerist and a cut set', () 
     galleristCents: 0,
   })
   // An invited gallerist can already have artists.
-  expect(cutFor(artist(10, { id: 'g1', galleristStatus: 'invited' }), 6000).galleristCents).toBe(
-    600,
-  )
+  expect(
+    cutFor(artist(10, { ...gallerist, galleristStatus: 'invited' }), 6000).galleristCents,
+  ).toBe(600)
   // No cut set yet (decision 11).
   expect(cutFor(artist(null), 6000)).toEqual(NO_CUT)
   // Managed by The Art Room.
   expect(cutFor(artist(20, null), 6000)).toEqual(NO_CUT)
   // A manager who isn't a gallerist (any more).
-  expect(cutFor(artist(20, { id: 'g1', galleristStatus: 'deactivated' }), 6000)).toEqual(NO_CUT)
-  expect(cutFor(artist(20, { id: 'g1', galleristStatus: null }), 6000)).toEqual(NO_CUT)
+  expect(cutFor(artist(20, { ...gallerist, galleristStatus: 'deactivated' }), 6000)).toEqual(NO_CUT)
+  expect(cutFor(artist(20, { ...gallerist, galleristStatus: null }), 6000)).toEqual(NO_CUT)
+  // Their cut is off (the cut switch).
+  expect(cutFor(artist(20, { ...gallerist, galleristCutEnabled: false }), 6000)).toEqual(NO_CUT)
   // A gallerist's own artworks are artist sales, never cuts.
   expect(cutFor({ id: 'g1', galleristCutPct: 20, managedBy: gallerist }, 6000)).toEqual(NO_CUT)
   // An unknown artist.

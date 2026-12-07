@@ -76,7 +76,7 @@ export async function markStatementPaid(
 
   const gallerist = await prisma.user.findUnique({
     where: { id: galleristId },
-    select: { id: true, name: true, lastName: true, email: true },
+    select: { id: true, name: true, lastName: true, email: true, galleristCutEnabled: true },
   })
   if (!gallerist) return { ok: false, status: 404, error: 'Unknown statement.' }
 
@@ -152,7 +152,9 @@ export async function markStatementPaid(
       name: gallerist.name,
       month: monthName(month),
       amount,
-      salesUrl: input.origin ? `${input.origin}/gallerist/sales` : null,
+      // With their cut off since (./cutSwitch), they have no Sales page to open.
+      salesUrl:
+        input.origin && gallerist.galleristCutEnabled ? `${input.origin}/gallerist/sales` : null,
     }).catch(() => ({ ok: false as const, error: 'threw' }))
     emailed = sent.ok
     if (!sent.ok) {

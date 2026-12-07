@@ -33,6 +33,7 @@ import {
   type CutRates,
 } from './CutEditing'
 import cutStyles from './Cuts.module.scss'
+import { CutSwitch } from './CutSwitch'
 import { DeactivateGalleristModal } from './DeactivateGalleristModal'
 import { galleristAction, viewAs, type GalleristAction } from './galleristsApi'
 import styles from './Gallerists.module.scss'
@@ -291,7 +292,11 @@ export function AdminGalleristDetail({
                             <CutEditActions editor={editor} />
                           </span>
                         ) : (
-                          <CutButton artist={cut} onEdit={() => editor.start(cut)} />
+                          <CutButton
+                            artist={cut}
+                            off={!detail.cutEnabled}
+                            onEdit={() => editor.start(cut)}
+                          />
                         ))}
                       {cut && (
                         <span className={cutStyles.detailGot}>
@@ -315,13 +320,17 @@ export function AdminGalleristDetail({
                         groups={[
                           {
                             items: [
-                              ...(cut
+                              ...(cut && detail.cutEnabled
                                 ? [
                                     {
                                       id: 'edit-cut',
                                       label: 'Edit cut',
                                       onSelect: () => editor.start(cut),
                                     },
+                                  ]
+                                : []),
+                              ...(cut
+                                ? [
                                     {
                                       id: 'cut-history',
                                       label: 'Cut history',
@@ -369,6 +378,20 @@ export function AdminGalleristDetail({
           )}
         </Panel>
       </div>
+
+      {detail.status !== 'deactivated' && (
+        <Panel title="Gallerist cut">
+          <div className={styles.danger}>
+            <span>
+              {detail.cutEnabled
+                ? `${first} gets a cut of the gallery commission, set per artist above, and sees Sales on their dashboard.`
+                : `No cut for ${first}: their dashboard shows nothing about sales.`}{' '}
+              Turn it on or off any time; {first} never sees this switch.
+            </span>
+            <CutSwitch gallerist={detail} onDone={done} onError={setError} />
+          </div>
+        </Panel>
+      )}
 
       <Panel
         title="Exhibitions"
@@ -492,11 +515,7 @@ export function AdminGalleristDetail({
         />
       )}
       {assigning && (
-        <AssignArtistsModal
-          gallerist={{ id: detail.id, name: detail.name }}
-          onDone={done}
-          onClose={() => setAssigning(false)}
-        />
+        <AssignArtistsModal gallerist={detail} onDone={done} onClose={() => setAssigning(false)} />
       )}
       {reassign && (
         <ReassignModal
