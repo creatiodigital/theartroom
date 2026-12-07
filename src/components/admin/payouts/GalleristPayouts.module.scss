@@ -84,6 +84,10 @@
     font-size: var(--text-md);
     color: var(--color-black);
     font-variant-numeric: tabular-nums;
+
+    &.negative {
+      color: var(--color-red-70);
+    }
   }
 }
 

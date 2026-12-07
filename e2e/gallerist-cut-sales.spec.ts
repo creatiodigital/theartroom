@@ -243,10 +243,8 @@ test('the page’s months, To be paid, refund line and CSV', () => {
   const states = monthStates(rows, today)
   const months = salesByMonth(rows, states, today, { year: 2026, filtered: false })
   expect(months.map((m) => m.label)).toEqual(['December 2026', 'November 2026'])
-  expect(months[0].status).toEqual({
-    text: 'so far · to be paid in early January',
-    tag: null,
-  })
+  // Below zero (a refund larger than its cuts): never "to be paid".
+  expect(months[0].status).toEqual({ text: 'so far · comes off your next cuts', tag: null })
   expect(months[1].status).toEqual({ text: 'Paid 5 Dec', tag: 'paid' })
   // A refund row is money only: one print in December, three in November.
   expect(salePrints(months[0].rows)).toBe(1)
@@ -259,8 +257,8 @@ test('the page’s months, To be paid, refund line and CSV', () => {
 
   expect(toBePaid(states, today)).toEqual({
     totals: [{ currency: 'eur', cents: 960 - 1820 }],
-    caption: 'December so far, paid in early January',
-    short: 'Early January',
+    caption: 'December so far, comes off your next cuts',
+    short: 'Off your next cuts',
   })
   // Early in a month, the month before is still to be paid too.
   expect(
@@ -320,7 +318,7 @@ test('Q-GC4: a negative month carries into the next, which starts with the carry
   // The month's amount is its total with the carry; the prints are its own.
   expect(december.totals).toEqual([{ currency: 'eur', cents: 200 }])
   expect(salePrints(december.rows)).toBe(1)
-  expect(november.status).toEqual({ text: 'carried to your December payment', tag: null })
+  expect(november.status).toEqual({ text: 'carried to December', tag: null })
   expect(november.totals).toEqual([{ currency: 'eur', cents: -700 }])
   // November's refund comes off where November went: the December payment.
   expect(refundText(rows[1], november.paymentMonth)).toBe(
@@ -366,8 +364,8 @@ test('Q-GC4: a negative month carries into the next, which starts with the carry
   ])
   const lastYear = salesByMonth(across, acrossStates, january, { year: 2026, filtered: false })
   expect(lastYear.map((m) => m.status.text)).toEqual([
-    'carried to your January 2027 payment',
-    'carried to your December payment',
+    'carried to January 2027',
+    'carried to December',
   ])
 })
 

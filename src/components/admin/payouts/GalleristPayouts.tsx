@@ -295,7 +295,7 @@ function MarkPaidModal({
             {statementMonth(row)} · {plural(row.prints, 'print', 'prints')}
             {row.artists.length > 0 ? ` · cuts earned on ${nameList(row.artists)}` : ''}
             {row.carriedIn
-              ? ` · ${carriedFromLabel(row).toLowerCase()} ${formatMoneyCents(row.carriedIn.cents, row.currency)}`
+              ? ` · ${carriedFromLabel(row).replace('Carried', 'carried')} ${formatMoneyCents(row.carriedIn.cents, row.currency)}`
               : ''}
             .
           </p>

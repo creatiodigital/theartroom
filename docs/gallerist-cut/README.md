@@ -383,7 +383,8 @@ Answered and built: Q-GC4 and Q-GC5 (2026-12-04), see **Q-GC4 + Q-GC5** under Bu
   month still To pay. Refused unless the month is To pay; the amount check stays.
 - **Gallerist › Sales:** a month that took in a carry starts with a **Carried from November** row (red when
   negative; "Carried from December 2025" when the year differs), and its amount is its total with the carry. A
-  carried month's header says "carried to your December payment"; a refund row says which payment it comes off
+  carried month's header says "carried to December"; an open month below zero says "comes off your next cuts", never
+  "to be paid" (so does the To be paid card); a refund row says which payment it comes off
   (where its month went). A month holding only a carry (the current one) is listed too. "Total in {year}" and You
   earned stay the sum of the real rows. **To be paid** = the totals of the months To pay and the open one. With
   the Artist filter on: no carry rows, and a month's amount is the sum of the rows shown; statuses always come from

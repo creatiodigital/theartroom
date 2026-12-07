@@ -158,7 +158,10 @@ export type SaleCarry = {
 }
 
 export type SaleMonthStatus = {
-  /** "Paid 5 Dec", "carried to your December payment", "so far · to be paid in early January". */
+  /**
+   * "Paid 5 Dec", "carried to December", "so far · to be paid in early January"; below zero, "so
+   * far · comes off your next cuts".
+   */
   text: string
   /** paid and settled draw a tag; the rest is plain text. */
   tag: 'paid' | 'settled' | null
@@ -181,6 +184,9 @@ export type SaleMonth = {
   paymentMonth: YearMonth
 }
 
+/** An open month below zero: refunds larger than its cuts so far. */
+const COMES_OFF = 'comes off your next cuts'
+
 /** A state's line on the month header. */
 export function stateStatus<R extends GalleristSaleRow>(
   state: MonthState<R>,
@@ -193,10 +199,12 @@ export function stateStatus<R extends GalleristSaleRow>(
     return { text: `Settled ${formatDay(state.paidAt)}`, tag: 'settled' }
   }
   if (state.status === 'carried') {
-    const to = state.carriedTo ? monthLabel(state.carriedTo, state.year) : 'next'
-    return { text: `carried to your ${to} payment`, tag: null }
+    const to = state.carriedTo ? monthLabel(state.carriedTo, state.year) : 'the next month'
+    return { text: `carried to ${to}`, tag: null }
   }
-  const due = `to be paid in early ${monthName(nextMonth(state).month)}`
+  // Below zero, nothing is paid and nothing is asked back: it waits for the next cuts (Q-GC4).
+  const due =
+    state.total < 0 ? COMES_OFF : `to be paid in early ${monthName(nextMonth(state).month)}`
   return { text: index(state) >= index(today) ? `so far · ${due}` : due, tag: null }
 }
 
@@ -287,9 +295,9 @@ export function salesByMonth(
 
 export type ToBePaid = {
   totals: CurrencyTotal[]
-  /** "December so far, paid in early January" (desktop). */
+  /** "December so far, paid in early January" (desktop); below zero, "December so far, comes off your next cuts". */
   caption: string
-  /** "Early January" (phone). */
+  /** "Early January" (phone); below zero, "Off your next cuts". */
   short: string
 }
 
@@ -303,14 +311,22 @@ export function toBePaid(states: MonthState<GalleristSaleRow>[], today: YearMont
     ...new Map(due.map((s) => [index(s), { year: s.year, month: s.month }])).values(),
   ].sort((a, b) => index(a) - index(b))
   if (months.length === 0) months.push(today)
+  const below = (m: YearMonth) => {
+    const here = due.filter((s) => index(s) === index(m))
+    return here.length > 0 && here.every((s) => s.total < 0)
+  }
   const parts = months.map((m) => {
     const name = index(m) >= index(today) ? `${monthName(m.month)} so far` : monthName(m.month)
-    return `${name}, paid in early ${monthName(nextMonth(m).month)}`
+    return below(m)
+      ? `${name}, ${COMES_OFF}`
+      : `${name}, paid in early ${monthName(nextMonth(m).month)}`
   })
   return {
     totals: due.reduce<CurrencyTotal[]>((sum, s) => addMoney(sum, s.currency, s.total), []),
     caption: parts.join(' · '),
-    short: `Early ${monthName(nextMonth(months[0]).month)}`,
+    short: below(months[0])
+      ? 'Off your next cuts'
+      : `Early ${monthName(nextMonth(months[0]).month)}`,
   }
 }
 
