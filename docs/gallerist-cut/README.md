@@ -171,10 +171,8 @@ says otherwise. Add a "Built" note per step below; open points go in
   each line (its own artist's payout), like the artist's Sales page. OK?
 - **Q-GC3** Rounding: the cut rounds to the cent per line (half up), and "You keep" is the rest, so the two always add
   up to the line's commission. OK?
-- **Q-GC7** (from the cut switch) Settle… is only for a deactivated gallerist. A gallerist whose cut you turn off
-  while their balance is negative has the same problem: no new cuts will cover it. Built as is: it waits (turn the
-  cut on again, or settle when they're deactivated). Should Settle… also show for a gallerist with the cut off?
-
+Closed as built: Q-GC7 (2026-12-07), Settle… for an active gallerist whose cut is turned off with a negative balance.
+The owner never pays a gallerist before the refund window is over, so it can only come from a later refund.
 Answered: Q-GC6 (2026-12-07): no note column, Settle…'s note stays in `reference`.
 Answered and built: Q-GC4 and Q-GC5 (2026-12-04), see **Q-GC4 + Q-GC5** under Built.
 
