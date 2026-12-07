@@ -2,8 +2,9 @@
  * Pure helpers for Gallerist › Sales and its Home card (docs/gallerist-cut GC5,
  * gallerist-sales*.dc.html, gallerist-home-sales.dc.html), modeled on the studio's Print sales
  * (lib/artistSales/salesView). Client-safe. A row is one ledger entry (./ledger): a cut, or a
- * refund taking a paid cut back (negative). Months are statement months, as the ledger placed
- * them (Europe/Madrid, the month the order was Done): the month the gallerist is paid for.
+ * refund taking a paid cut back (negative). Months are display months, as the ledger placed them
+ * (Europe/Madrid, the month the order was Done): the month the gallerist is paid for, unless the
+ * month carried into a later one (Q-GC4, ./monthStates), whose state the page reads.
  *
  * Never the buyer, the sale price or the artist's earnings: a row has none of them.
  */
@@ -19,9 +20,10 @@ import {
 import { csvField, csvTextField } from '@/lib/csv'
 
 import type { LedgerEntry } from './ledger'
+import { monthIndex, type MonthState, type RowPaid, type YearMonth } from './monthStates'
 import { addMoney, madridYearMonth } from './panelView'
 
-export type { SalesYear }
+export type { SalesYear, YearMonth }
 
 export type GalleristSaleRow = {
   /** `cut:item:<id>`, `refund:order:<id>`… */
@@ -33,11 +35,13 @@ export type GalleristSaleRow = {
   deliveredAt: string
   /** ISO. The refund, on a refund row. */
   refundedAt: string | null
-  /** The statement month (Europe/Madrid). */
+  /** The line was refunded since (Q-GC5: a refunded print isn't counted as sold in the year). */
+  refunded: boolean
+  /** The display month (Europe/Madrid). */
   year: number
   month: number
-  /** ISO. The statement that paid this cut, or took this refund off; null = still to be paid. */
-  paidAt: string | null
+  /** The statement that paid this cut, or took this refund off; null = still to be paid. */
+  paid: RowPaid | null
   quantity: number
   cutPct: number
   /** The cut; negative on a refund row. */
@@ -57,9 +61,10 @@ export function toSaleRow(entry: LedgerEntry): GalleristSaleRow {
     artistName: entry.artistName,
     deliveredAt: entry.deliveredAt,
     refundedAt: entry.refundedAt,
+    refunded: entry.refunded,
     year: entry.year,
     month: entry.month,
-    paidAt: entry.statement?.paidAt ?? null,
+    paid: entry.paid,
     quantity: entry.quantity,
     cutPct: entry.cutPct,
     cents: entry.cents,
@@ -69,8 +74,6 @@ export function toSaleRow(entry: LedgerEntry): GalleristSaleRow {
     edition: entry.edition,
   }
 }
-
-export type YearMonth = { year: number; month: number }
 
 const MONTHS = [
   'January',
@@ -89,7 +92,7 @@ const MONTHS = [
 
 export const monthName = (month: number) => MONTHS[month - 1]
 
-const index = ({ year, month }: YearMonth) => year * 12 + (month - 1)
+const index = monthIndex
 const nextMonth = ({ year, month }: YearMonth): YearMonth =>
   month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 }
 
@@ -116,13 +119,23 @@ export function saleArtists(rows: GalleristSaleRow[]): { id: string; name: strin
   return [...byId].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))
 }
 
-/** Prints sold: the cut rows (a line of two numbered copies is two). A refund row is money only. */
+/**
+ * The prints on a month's rows: the cut rows (a line of two numbered copies is two). A refund row
+ * is money only. Month headers and the statements' Prints (Q-GC5: the month rows stay as built).
+ */
 export const salePrints = (rows: GalleristSaleRow[]): number =>
   rows.reduce((sum, r) => sum + (r.kind === 'cut' ? r.quantity : 0), 0)
 
-/** How many artists those prints are of. */
+/**
+ * Prints sold in a year (the Prints sold card, the Home card): the cut rows less the prints
+ * refunded since (Q-GC5, owner 2026-12-04), so the yearly count isn't overstated.
+ */
+export const soldPrints = (rows: GalleristSaleRow[]): number =>
+  salePrints(rows.filter((r) => !r.refunded))
+
+/** How many artists those sold prints are of. */
 export const saleArtistCount = (rows: GalleristSaleRow[]): number =>
-  new Set(rows.filter((r) => r.kind === 'cut').map((r) => r.artistId)).size
+  new Set(rows.filter((r) => r.kind === 'cut' && !r.refunded).map((r) => r.artistId)).size
 
 /** What the gallerist earned, per currency (never added together): cuts minus refunds taken back. */
 export const saleTotals = (rows: GalleristSaleRow[]): CurrencyTotal[] =>
@@ -130,6 +143,26 @@ export const saleTotals = (rows: GalleristSaleRow[]): CurrencyTotal[] =>
 
 /** "Of 3 of your artists". */
 export const ofArtistsLabel = (n: number) => `Of ${n} of your artists`
+
+/** "November", or "November 2025" when it isn't `year`. */
+export const monthLabel = (m: YearMonth, year: number) =>
+  m.year === year ? monthName(m.month) : `${monthName(m.month)} ${m.year}`
+
+/** The row a carry gets at the top of a month: "Carried from November" (Q-GC4). */
+export type SaleCarry = {
+  key: string
+  /** "Carried from November", "Carried from December 2025". */
+  label: string
+  cents: number
+  currency: string
+}
+
+export type SaleMonthStatus = {
+  /** "Paid 5 Dec", "carried to your December payment", "so far · to be paid in early January". */
+  text: string
+  /** paid and settled draw a tag; the rest is plain text. */
+  tag: 'paid' | 'settled' | null
+}
 
 export type SaleMonth = {
   /** YYYY-MM */
@@ -139,46 +172,117 @@ export type SaleMonth = {
   /** "December 2026" */
   label: string
   rows: GalleristSaleRow[]
-  /** Every row paid: the latest statement's day. Otherwise null (to be paid). */
-  paidAt: string | null
+  /** The carry it starts with; none with the artist filter on. */
+  carries: SaleCarry[]
+  /** The header's amount: the month's total with its carry; the shown rows with a filter on. */
+  totals: CurrencyTotal[]
+  status: SaleMonthStatus
+  /** The payment its rows go into: itself, or where its carry ended up. */
+  paymentMonth: YearMonth
 }
 
-/** Rows by statement month, in the order given (the ledger's newest month first). */
-export function salesByMonth(rows: GalleristSaleRow[]): SaleMonth[] {
-  const months: SaleMonth[] = []
-  for (const row of rows) {
-    const key = `${row.year}-${String(row.month).padStart(2, '0')}`
-    let month = months.find((m) => m.key === key)
-    if (!month) {
-      month = {
-        key,
-        year: row.year,
-        month: row.month,
-        label: `${monthName(row.month)} ${row.year}`,
-        rows: [],
-        paidAt: null,
-      }
-      months.push(month)
-    }
-    month.rows.push(row)
+/** A state's line on the month header. */
+export function stateStatus<R extends GalleristSaleRow>(
+  state: MonthState<R>,
+  today: YearMonth,
+): SaleMonthStatus {
+  if (state.status === 'paid' && state.paidAt) {
+    return { text: `Paid ${formatDay(state.paidAt)}`, tag: 'paid' }
   }
-  for (const m of months) {
-    const days = m.rows.map((r) => r.paidAt)
-    m.paidAt = days.every((d): d is string => d !== null)
-      ? days.reduce((a, b) => (b > a ? b : a))
-      : null
+  if (state.status === 'settled' && state.paidAt) {
+    return { text: `Settled ${formatDay(state.paidAt)}`, tag: 'settled' }
   }
-  return months
+  if (state.status === 'carried') {
+    const to = state.carriedTo ? monthLabel(state.carriedTo, state.year) : 'next'
+    return { text: `carried to your ${to} payment`, tag: null }
+  }
+  const due = `to be paid in early ${monthName(nextMonth(state).month)}`
+  return { text: index(state) >= index(today) ? `so far · ${due}` : due, tag: null }
+}
+
+/** Where a carried month's rows end up paid: along its carries to the month that isn't carried. */
+function paymentMonthOf<R extends GalleristSaleRow>(
+  state: MonthState<R>,
+  states: MonthState<R>[],
+): YearMonth {
+  let at: MonthState<R> | undefined = state
+  for (let hops = 0; at?.status === 'carried' && at.carriedTo && hops < 600; hops += 1) {
+    const to: YearMonth = at.carriedTo
+    const next = states.find(
+      (s) => s.currency === at!.currency && s.year === to.year && s.month === to.month,
+    )
+    if (!next) return to
+    at = next
+  }
+  return at ? { year: at.year, month: at.month } : state
 }
 
 /**
- * A month's state, on its header: "Paid 5 Dec"; the open month "so far · to be paid in early
- * January"; a month past but not paid yet, "to be paid in early December".
+ * The page's months, newest first (Q-GC4): `shown` are the rows in view (year, artist filter);
+ * `states` the gallerist's month states from ALL their rows (./monthStates), so a month's status
+ * never depends on a filter. Without a filter, a month that took in a carry starts with "Carried
+ * from November" and its amount is its total with the carry; a month holding only a carry (the
+ * current one) is listed too. With the artist filter on: no carry rows, and the amount is the sum
+ * of the shown rows.
  */
-export function monthStatus(month: SaleMonth, today: YearMonth): string {
-  if (month.paidAt) return `Paid ${formatDay(month.paidAt)}`
-  const due = `to be paid in early ${monthName(nextMonth(month).month)}`
-  return index(month) >= index(today) ? `so far · ${due}` : due
+export function salesByMonth(
+  shown: GalleristSaleRow[],
+  states: MonthState<GalleristSaleRow>[],
+  today: YearMonth,
+  options: { year: SalesYear; filtered: boolean },
+): SaleMonth[] {
+  const keyOf = (m: YearMonth) => `${m.year}-${String(m.month).padStart(2, '0')}`
+  const statesAt = new Map<string, MonthState<GalleristSaleRow>[]>()
+  for (const state of states) {
+    const key = keyOf(state)
+    statesAt.set(key, [...(statesAt.get(key) ?? []), state])
+  }
+
+  const months = new Map<string, YearMonth>()
+  for (const row of shown) months.set(keyOf(row), { year: row.year, month: row.month })
+  if (!options.filtered) {
+    for (const state of states) {
+      const inYear = options.year === 'all' || state.year === options.year
+      if (inYear && state.rows.length === 0 && state.carriedIn) months.set(keyOf(state), state)
+    }
+  }
+
+  return [...months.entries()]
+    .sort(([, a], [, b]) => index(b) - index(a))
+    .map(([key, m]) => {
+      const here = statesAt.get(key) ?? []
+      const rows = shown.filter((r) => r.year === m.year && r.month === m.month)
+      const carries: SaleCarry[] = options.filtered
+        ? []
+        : here
+            .filter((s) => s.carriedIn)
+            .map((s) => ({
+              key: `carry:${s.currency}:${key}`,
+              label: `Carried from ${monthLabel(s.carriedIn!.from, m.year)}`,
+              cents: s.carriedIn!.cents,
+              currency: s.currency,
+            }))
+      const totals = options.filtered
+        ? saleTotals(rows)
+        : here.reduce<CurrencyTotal[]>((sum, s) => addMoney(sum, s.currency, s.total), [])
+      // Every row's month has a state (they come from all the rows); one per currency.
+      const statuses = here.map((s) => stateStatus(s, today))
+      const tag =
+        statuses.length > 0 && statuses.every((s) => s.tag === statuses[0].tag)
+          ? statuses[0].tag
+          : null
+      return {
+        key,
+        year: m.year,
+        month: m.month,
+        label: `${monthName(m.month)} ${m.year}`,
+        rows,
+        carries,
+        totals,
+        status: { text: [...new Set(statuses.map((s) => s.text))].join(' · '), tag },
+        paymentMonth: here[0] ? paymentMonthOf(here[0], states) : m,
+      }
+    })
 }
 
 export type ToBePaid = {
@@ -190,13 +294,13 @@ export type ToBePaid = {
 }
 
 /**
- * The To be paid card: every row not paid yet, all years. Usually the open month; early in a
- * month, the month before too until The Art Room pays it.
+ * The To be paid card: the totals of the months To pay and the open one (a carry included).
+ * Usually the open month; early in a month, the month before too until The Art Room pays it.
  */
-export function toBePaid(rows: GalleristSaleRow[], today: YearMonth): ToBePaid {
-  const open = rows.filter((r) => r.paidAt === null)
+export function toBePaid(states: MonthState<GalleristSaleRow>[], today: YearMonth): ToBePaid {
+  const due = states.filter((s) => s.status === 'to-pay' || s.status === 'open')
   const months = [
-    ...new Map(open.map((r) => [index(r), { year: r.year, month: r.month }])).values(),
+    ...new Map(due.map((s) => [index(s), { year: s.year, month: s.month }])).values(),
   ].sort((a, b) => index(a) - index(b))
   if (months.length === 0) months.push(today)
   const parts = months.map((m) => {
@@ -204,16 +308,20 @@ export function toBePaid(rows: GalleristSaleRow[], today: YearMonth): ToBePaid {
     return `${name}, paid in early ${monthName(nextMonth(m).month)}`
   })
   return {
-    totals: saleTotals(open),
+    totals: due.reduce<CurrencyTotal[]>((sum, s) => addMoney(sum, s.currency, s.total), []),
     caption: parts.join(' · '),
     short: `Early ${monthName(nextMonth(months[0]).month)}`,
   }
 }
 
-/** A refund row's line: "refunded 9 Dec · taken off your December payment". */
-export function refundText(row: GalleristSaleRow): string {
+/**
+ * A refund row's line: "refunded 9 Dec · taken off your December payment". `paymentMonth` is the
+ * payment it goes into when not paid yet (its month's, or where that month carried to).
+ */
+export function refundText(row: GalleristSaleRow, paymentMonth: YearMonth = row): string {
   const day = row.refundedAt ? ` ${formatDay(row.refundedAt)}` : ''
-  return `refunded${day} · taken off your ${monthName(row.month)} payment`
+  const into = row.paid ?? paymentMonth
+  return `refunded${day} · taken off your ${monthLabel(into, row.year)} payment`
 }
 
 /** The Home card's figures (gallerist-home-sales.dc.html); null before the first sale. */
@@ -235,7 +343,8 @@ export function homeSales(rows: GalleristSaleRow[], year: number): HomeSales | n
     lastDeliveredAt: last.deliveredAt,
     year,
     totals: saleTotals(thisYear),
-    prints: salePrints(thisYear),
+    // Q-GC5: as the Prints sold card, without prints refunded since.
+    prints: soldPrints(thisYear),
   }
 }
 
@@ -269,12 +378,40 @@ function localDate(iso: string): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 }
 
+/** A carry line in a statement's CSV (Q-GC4), so its total is the statement's. */
+export type CsvCarry = {
+  label: string
+  cents: number
+  currency: string
+  year: number
+  month: number
+}
+
 /**
  * The CSV (GC5): the columns the page shows, no buyer, sale price or artist's earnings. A refund
- * is its own row with a negative amount. RFC 4180 with CRLF and a UTF-8 BOM, as the studio's.
+ * is its own row with a negative amount. The gallerist's own CSV has the real rows only; a
+ * statement's CSV (Payouts › Gallerists) starts with its carry. Statement month: the statement
+ * that paid the row, else its month. RFC 4180 with CRLF and a UTF-8 BOM, as the studio's.
  */
-export function galleristSalesToCsv(rows: GalleristSaleRow[]): string {
+export function galleristSalesToCsv(
+  rows: GalleristSaleRow[],
+  carries: CsvCarry[] = [],
+  paidAt: string | null = null,
+): string {
   const lines = [CSV_HEADERS.map(csvField).join(',')]
+  for (const carry of carries) {
+    lines.push(
+      [
+        csvField(''),
+        csvTextField(carry.label),
+        ...['', '', '', '', '', ''].map(csvField),
+        csvField((carry.cents / 100).toFixed(2)),
+        csvField(carry.currency.toUpperCase()),
+        csvField(`${carry.year}-${pad2(carry.month)}`),
+        csvField(paidAt ? localDate(paidAt) : ''),
+      ].join(','),
+    )
+  }
   for (const row of rows) {
     const limited = row.edition.kind === 'limited' ? row.edition : null
     lines.push(
@@ -289,8 +426,8 @@ export function galleristSalesToCsv(rows: GalleristSaleRow[]): string {
         csvField(String(row.cutPct)),
         csvField((row.cents / 100).toFixed(2)),
         csvField(row.currency.toUpperCase()),
-        csvField(`${row.year}-${pad2(row.month)}`),
-        csvField(row.paidAt ? localDate(row.paidAt) : ''),
+        csvField(`${(row.paid ?? row).year}-${pad2((row.paid ?? row).month)}`),
+        csvField(row.paid ? localDate(row.paid.paidAt) : ''),
       ].join(','),
     )
   }

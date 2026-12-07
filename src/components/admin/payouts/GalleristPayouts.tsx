@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { DownloadSimple, FileText, HandCoins } from '@phosphor-icons/react'
+import { DownloadSimple, FileText, HandCoins, Scales } from '@phosphor-icons/react'
 import c from 'classnames'
 
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
@@ -20,9 +20,14 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { editionNumbersText, formatDay } from '@/lib/artistSales/salesView'
 import { formatCutPct } from '@/lib/galleristCut/cutMath'
-import { galleristSalesToCsv } from '@/lib/galleristCut/salesView'
+import { monthName } from '@/lib/galleristCut/salesView'
 import {
+  carriedFromLabel,
+  carriedReason,
+  carriedToLabel,
   checkMarkPaid,
+  checkSettle,
+  MAX_NOTE,
   methodLabel,
   methodShort,
   nameList,
@@ -32,6 +37,7 @@ import {
   statementMonth,
   statementsCsvFilename,
   statementsToCsv,
+  statementToCsv,
   statementTotals,
   type StatementRow,
 } from '@/lib/galleristCut/statementsView'
@@ -58,7 +64,20 @@ const download = (csv: string, filename: string) => {
   URL.revokeObjectURL(url)
 }
 
+/** A settle note on the row: its first words; the Statement dialog has all of it. */
+const shortNote = (note: string) => (note.length > 60 ? `${note.slice(0, 57)}…` : note)
+
+const nextMonthName = (row: StatementRow) => monthName((row.month % 12) + 1)
+
 function Status({ row }: { row: StatementRow }) {
+  if (row.status === 'settled' && row.paid) {
+    return (
+      <>
+        <StatusPill label={`Settled ${formatDay(row.paid.paidAt)}`} tone="gray" shape="tag" />
+        {row.paid.reference && <div className={list.sub}>{shortNote(row.paid.reference)}</div>}
+      </>
+    )
+  }
   if (row.paid) {
     const method = methodShort(row.paid.method)
     return (
@@ -71,13 +90,33 @@ function Status({ row }: { row: StatementRow }) {
     )
   }
   if (row.status === 'to-pay') return <StatusPill label="To pay" tone="amber" shape="tag" />
-  if (row.status === 'nothing') return <StatusPill label="Nothing to pay" tone="gray" shape="tag" />
+  if (row.status === 'open') {
+    return (
+      <>
+        <StatusPill label="Open" tone="gray" shape="tag" />
+        <div className={list.sub}>Closes on 1 {nextMonthName(row)}</div>
+      </>
+    )
+  }
+  const reason = carriedReason(row)
   return (
     <>
-      <StatusPill label="Refunds above cuts" tone="redSoft" shape="tag" />
-      <div className={list.sub}>Not payable yet</div>
+      <StatusPill label={carriedToLabel(row)} tone="gray" shape="tag" />
+      {reason && <div className={list.sub}>{reason}</div>}
     </>
   )
+}
+
+/** "settled 4 Dec 2026 · “Wrote it off.” · recorded by …", "paid 5 Mar 2024 by SEPA transfer, …". */
+function recordedText(row: StatementRow): string {
+  if (!row.paid) return row.status === 'to-pay' ? ' · to pay' : ''
+  const day = formatDay(row.paid.paidAt, true)
+  if (row.status === 'settled') {
+    return ` · settled ${day}${row.paid.reference ? ` · “${row.paid.reference}”` : ''} · recorded by ${row.paid.recordedByName}`
+  }
+  return ` · paid ${day} by ${methodLabel(row.paid.method)}${
+    row.paid.reference ? `, ref ${row.paid.reference}` : ''
+  }${row.paid.invoiceNumber ? `, invoice ${row.paid.invoiceNumber}` : ''} · recorded by ${row.paid.recordedByName}`
 }
 
 /** A statement's lines, as the gallerist sees them on their Sales page, and its CSV. */
@@ -92,11 +131,7 @@ function StatementModal({ row, onClose }: { row: StatementRow; onClose: () => vo
           <p className={styles.statementSub}>
             {plural(row.prints, 'print', 'prints')} ·{' '}
             {formatMoneyCents(row.totalCents, row.currency)}
-            {row.paid
-              ? ` · paid ${formatDay(row.paid.paidAt, true)} by ${methodLabel(row.paid.method)}${
-                  row.paid.reference ? `, ref ${row.paid.reference}` : ''
-                }${row.paid.invoiceNumber ? `, invoice ${row.paid.invoiceNumber}` : ''} · recorded by ${row.paid.recordedByName}`
-              : ' · to pay'}
+            {recordedText(row)}
           </p>
           <DataTable className={styles.lines}>
             <thead>
@@ -114,6 +149,23 @@ function StatementModal({ row, onClose }: { row: StatementRow; onClose: () => vo
               </tr>
             </thead>
             <tbody>
+              {row.carriedIn && (
+                <tr>
+                  <td />
+                  <td colSpan={4}>
+                    <span className={list.name}>{carriedFromLabel(row)}</span>
+                  </td>
+                  <td
+                    className={c(
+                      payouts.amount,
+                      payouts.cellAmount,
+                      row.carriedIn.cents < 0 && styles.negative,
+                    )}
+                  >
+                    {formatMoneyCents(row.carriedIn.cents, row.currency)}
+                  </td>
+                </tr>
+              )}
               {row.rows.map((line) => (
                 <tr key={line.key}>
                   <td className={payouts.cellDate}>{formatDay(line.deliveredAt)}</td>
@@ -160,7 +212,7 @@ function StatementModal({ row, onClose }: { row: StatementRow; onClose: () => vo
       }
       confirmLabel="Download CSV"
       cancelLabel="Done"
-      onConfirm={() => download(galleristSalesToCsv(row.rows), statementCsvFilename(row))}
+      onConfirm={() => download(statementToCsv(row), statementCsvFilename(row))}
       onCancel={onClose}
     />
   )
@@ -241,7 +293,11 @@ function MarkPaidModal({
         <form id={FORM_ID} className={form.form} onSubmit={submit} noValidate>
           <p className={styles.statementSub}>
             {statementMonth(row)} · {plural(row.prints, 'print', 'prints')}
-            {row.artists.length > 0 ? ` · cuts earned on ${nameList(row.artists)}` : ''}.
+            {row.artists.length > 0 ? ` · cuts earned on ${nameList(row.artists)}` : ''}
+            {row.carriedIn
+              ? ` · ${carriedFromLabel(row).toLowerCase()} ${formatMoneyCents(row.carriedIn.cents, row.currency)}`
+              : ''}
+            .
           </p>
           <div className={styles.amountBox}>
             <span>Amount to pay</span>
@@ -322,6 +378,127 @@ function MarkPaidModal({
   )
 }
 
+const SETTLE_FORM_ID = 'settle-gallerist-balance'
+
+/**
+ * Settle… (Q-GC4): a deactivated gallerist's negative balance, settled by hand with a note.
+ * Records only: no email, no money moves.
+ */
+function SettleModal({
+  row,
+  today,
+  onClose,
+  onDone,
+}: {
+  row: StatementRow & { settle: { balanceCents: number } }
+  /** YYYY-MM-DD in Europe/Madrid. */
+  today: string
+  onClose: () => void
+  onDone: (message: string) => void
+}) {
+  const first = row.gallerist.firstName || row.gallerist.name
+  const balance = formatMoneyCents(row.settle.balanceCents, row.currency)
+  const [settledOn, setSettledOn] = useState(today)
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    // Checked on submit only, as the server checks it again.
+    const checked = checkSettle({ settledOn, note }, today)
+    if (!checked.ok) {
+      setError(checked.error)
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const res = await fetch('/api/admin/gallerist-statements/settle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          galleristId: row.gallerist.id,
+          currency: row.currency,
+          totalCents: row.settle.balanceCents,
+          settledOn,
+          note,
+        }),
+      })
+      const body = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) {
+        setError(body.error ?? 'That didn’t work. Please try again.')
+        setBusy(false)
+        return
+      }
+      onDone(`${row.gallerist.name}’s balance of ${balance} is settled.`)
+    } catch {
+      setError('That didn’t work. Please try again.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AdminConfirmModal
+      icon={Scales}
+      size="wide"
+      title={`Settle ${row.gallerist.name}’s balance?`}
+      message={
+        <form id={SETTLE_FORM_ID} className={form.form} onSubmit={submit} noValidate>
+          <p className={styles.statementSub}>
+            {first} is deactivated, and refunds after they were paid are larger than their cuts
+            since. No new cuts will cover it, so settle it your way and note how.
+          </p>
+          <div className={styles.amountBox}>
+            <span>Balance</span>
+            <strong className={c(row.settle.balanceCents < 0 && styles.negative)}>{balance}</strong>
+          </div>
+          <div className={form.field}>
+            <label className={form.label} htmlFor="settle-on">
+              Settled on
+            </label>
+            <Input
+              id="settle-on"
+              type="date"
+              size="bare"
+              inputClassName={form.input}
+              value={settledOn}
+              onChange={(e) => setSettledOn(e.target.value)}
+            />
+          </div>
+          <div className={form.field}>
+            <label className={form.label} htmlFor="settle-note">
+              Note
+            </label>
+            <textarea
+              id="settle-note"
+              className={c(form.input, styles.note)}
+              rows={3}
+              value={note}
+              maxLength={MAX_NOTE}
+              placeholder={`e.g. ${first} paid it back by transfer on 3 Dec.`}
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <span className={styles.help}>
+              How you settled it: {first} paid it back, you wrote it off, or something else.
+            </span>
+          </div>
+          <p className={styles.help}>
+            This records it in the statements and the audit log. No email goes out and no money
+            moves.
+          </p>
+        </form>
+      }
+      warning={error || undefined}
+      confirmLabel="Settle balance"
+      busyLabel="Saving…"
+      busy={busy}
+      form={SETTLE_FORM_ID}
+      onCancel={onClose}
+    />
+  )
+}
+
 type Props = {
   statements: StatementRow[]
   /** This year in Europe/Madrid: the Year filter's default. */
@@ -341,6 +518,9 @@ export function GalleristPayouts({ statements, year: thisYear, today }: Props) {
   const [status, setStatus] = useState<StatusFilter>('all')
   const [viewing, setViewing] = useState<StatementRow | null>(null)
   const [paying, setPaying] = useState<StatementRow | null>(null)
+  const [settling, setSettling] = useState<
+    (StatementRow & { settle: { balanceCents: number } }) | null
+  >(null)
   const [done, setDone] = useState('')
 
   const years = useMemo(() => {
@@ -356,9 +536,13 @@ export function GalleristPayouts({ statements, year: thisYear, today }: Props) {
   const inScope = statements.filter(
     (s) => (year === 'all' || s.year === year) && (!gallerist || s.gallerist.id === gallerist),
   )
-  const toPayCount = inScope.filter((s) => s.status === 'to-pay').length
+  // To pay: what needs the admin (a month to pay, a balance to settle); Paid: paid or settled.
+  const needsAction = (s: StatementRow) => s.status === 'to-pay' || s.settle !== null
+  const toPayCount = inScope.filter(needsAction).length
   const shown = inScope.filter(
-    (s) => status === 'all' || (status === 'paid' ? s.status === 'paid' : s.status !== 'paid'),
+    (s) =>
+      status === 'all' ||
+      (status === 'paid' ? s.status === 'paid' || s.status === 'settled' : needsAction(s)),
   )
   const ready = readyToPay(statements)
 
@@ -522,6 +706,16 @@ export function GalleristPayouts({ statements, year: thisYear, today }: Props) {
                           aria-label={`Mark ${row.gallerist.name}’s ${statementMonth(row)} statement paid`}
                         />
                       )}
+                      {row.settle && (
+                        <Button
+                          variant="bare"
+                          font="dashboard"
+                          className={c(payouts.export, styles.markPaid)}
+                          label="Settle…"
+                          onClick={() => setSettling({ ...row, settle: row.settle! })}
+                          aria-label={`Settle ${row.gallerist.name}’s balance`}
+                        />
+                      )}
                     </span>
                   </td>
                 </tr>
@@ -541,6 +735,18 @@ export function GalleristPayouts({ statements, year: thisYear, today }: Props) {
       </ListPanel>
 
       {viewing && <StatementModal row={viewing} onClose={() => setViewing(null)} />}
+      {settling && (
+        <SettleModal
+          row={settling}
+          today={today}
+          onClose={() => setSettling(null)}
+          onDone={(message) => {
+            setSettling(null)
+            setDone(message)
+            router.refresh()
+          }}
+        />
+      )}
       {paying && (
         <MarkPaidModal
           row={paying}

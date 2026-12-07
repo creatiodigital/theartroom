@@ -6,6 +6,7 @@ import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 
 import { loadCutLedger } from './ledger'
+import { monthStates } from './monthStates'
 import { madridToday, monthName } from './salesView'
 import { fullName, statementIndex as index } from './statementList'
 import {
@@ -17,10 +18,10 @@ import {
 } from './statementsView'
 
 /**
- * Mark paid (docs/gallerist-cut GC4; decisions 12, 13, 16): the admin pays a closed month's
+ * Mark paid (docs/gallerist-cut GC4; decisions 12, 13, 16; Q-GC4): the admin pays a closed month's
  * statement by hand and records it here, which writes the statement and its lines, logs it and
- * emails the gallerist. Recording never moves money. The list is ./statementList. Admin only: the
- * caller checks `gallerist.cuts`. Server only.
+ * emails the gallerist. Recording never moves money. The list is ./statementList, Settle… ./settle.
+ * Admin only: the caller checks `gallerist.cuts`. Server only.
  */
 
 export type MarkPaidRequest = MarkPaidInput & {
@@ -45,8 +46,10 @@ const CHANGED = 'This statement changed since you opened it. Reload the page.'
 
 /**
  * Mark paid (GC4): records a closed month's statement as paid by the admin, with exactly the lines
- * it pays (its cuts, and the refunds it takes back), the method, day, reference and the
- * gallerist's invoice number; one audit line; one email to the gallerist. Moves no money.
+ * it pays (its month state's payRows, ./monthStates: the rows of a carry it took in, then its own
+ * cuts and the refunds it takes back; never an earlier month still To pay), the method, day,
+ * reference and the gallerist's invoice number; one audit line; one email to the gallerist. Only a
+ * month To pay (closed, above zero). Moves no money.
  */
 export async function markStatementPaid(
   actor: Actor,
@@ -77,13 +80,17 @@ export async function markStatementPaid(
   })
   if (!gallerist) return { ok: false, status: 404, error: 'Unknown statement.' }
 
-  const entries = (await loadCutLedger(galleristId, now)).filter(
-    (e) => e.year === year && e.month === month && e.currency === currency && !e.statement,
-  )
-  const total = entries.reduce((sum, e) => sum + e.cents, 0)
-  if (entries.length === 0) return { ok: false, status: 409, error: CHANGED }
+  // The same month states as the list and the gallerist's page.
+  const ledger = (await loadCutLedger(galleristId, now)).filter((e) => e.currency === currency)
+  const state = monthStates(ledger, today).find((s) => s.year === year && s.month === month)
+  if (!state) return { ok: false, status: 409, error: CHANGED }
+  if (state.status === 'paid' || state.status === 'settled') {
+    return { ok: false, status: 409, error: 'Already marked paid. Reload the page.' }
+  }
+  const entries = state.payRows
+  const total = state.total
   if (total !== input.totalCents) return { ok: false, status: 409, error: CHANGED }
-  if (total <= 0) {
+  if (state.status !== 'to-pay' || total <= 0) {
     return { ok: false, status: 409, error: 'There’s nothing to pay on this statement.' }
   }
 

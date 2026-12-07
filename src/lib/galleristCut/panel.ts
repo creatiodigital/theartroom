@@ -3,7 +3,16 @@ import prisma from '@/lib/prisma'
 import { getGalleryCommission } from '@/lib/settings'
 
 import { loadDoneCutLines, type DoneCutLine } from './doneLines'
-import { addLine, emptyTotals, madridYearMonth, sumTotals, type CutTotals } from './panelView'
+import { loadCutLedger } from './ledger'
+import { unpaidBalance } from './monthStates'
+import {
+  addLine,
+  emptyTotals,
+  madridYearMonth,
+  sumTotals,
+  type CurrencyTotal,
+  type CutTotals,
+} from './panelView'
 
 /**
  * Admin › Team › Gallerists, the cuts panel (docs/gallerist-cut GC2, admin-cuts.dc.html): every
@@ -53,6 +62,11 @@ export type CutGroup = {
   /** Their artists with no cut set. */
   withoutCut: number
   totals: CutTotals
+  /**
+   * What no statement has paid yet, per currency (Q-GC4). Below zero (a refund after they were
+   * paid): Deactivate says so, and Payouts › Gallerists settles it by hand.
+   */
+  unpaid: CurrencyTotal[]
 }
 
 export type CutPanelData = {
@@ -104,36 +118,38 @@ export function currentMadridYear(now = new Date()) {
 }
 
 export async function loadCutPanel(viewerId: string, year: number): Promise<CutPanelData> {
-  const [{ rows, onlineCount }, gallerists, lines, commission, adminManaged] = await Promise.all([
-    loadGallerists(viewerId),
-    prisma.user.findMany({
-      where: { galleristStatus: { not: null } },
-      select: {
-        id: true,
-        name: true,
-        managedArtists: {
-          orderBy: [{ name: 'asc' }, { lastName: 'asc' }],
-          select: {
-            id: true,
-            name: true,
-            lastName: true,
-            galleristCutPct: true,
-            galleristCutChangedAt: true,
-            managedSince: true,
+  const [{ rows, onlineCount }, gallerists, lines, commission, adminManaged, ledger] =
+    await Promise.all([
+      loadGallerists(viewerId),
+      prisma.user.findMany({
+        where: { galleristStatus: { not: null } },
+        select: {
+          id: true,
+          name: true,
+          managedArtists: {
+            orderBy: [{ name: 'asc' }, { lastName: 'asc' }],
+            select: {
+              id: true,
+              name: true,
+              lastName: true,
+              galleristCutPct: true,
+              galleristCutChangedAt: true,
+              managedSince: true,
+            },
           },
         },
-      },
-    }),
-    loadDoneCutLines(),
-    getGalleryCommission(),
-    prisma.user.count({
-      where: {
-        userType: 'artist',
-        managedById: null,
-        OR: [{ galleristStatus: null }, { galleristStatus: 'deactivated' }],
-      },
-    }),
-  ])
+      }),
+      loadDoneCutLines(),
+      getGalleryCommission(),
+      prisma.user.count({
+        where: {
+          userType: 'artist',
+          managedById: null,
+          OR: [{ galleristStatus: null }, { galleristStatus: 'deactivated' }],
+        },
+      }),
+      loadCutLedger(),
+    ])
 
   const thisYear = currentMadridYear()
   const years = [...new Set([thisYear, ...lines.map((l) => madridYearMonth(l.doneAt).year)])].sort(
@@ -281,6 +297,7 @@ export async function loadCutPanel(viewerId: string, year: number): Promise<CutP
       artists,
       withoutCut: current.filter((a) => a.pct === null).length,
       totals: sumTotals(artists.map((a) => a.totals)),
+      unpaid: unpaidBalance(ledger.filter((e) => e.galleristId === row.id)),
     }
   })
 

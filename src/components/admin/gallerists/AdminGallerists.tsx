@@ -142,7 +142,9 @@ export function AdminGallerists({
   )
   const [inviting, setInviting] = useState(false)
   const [assigning, setAssigning] = useState<Gallerist | null>(null)
-  const [deactivating, setDeactivating] = useState<Gallerist | null>(null)
+  const [deactivating, setDeactivating] = useState<
+    (Gallerist & { unpaid: CutGroup['unpaid'] }) | null
+  >(null)
   const [confirming, setConfirming] = useState<{
     gallerist: Gallerist
     action: GalleristAction
@@ -310,7 +312,7 @@ export function AdminGallerists({
             id: 'deactivate',
             label: 'Deactivate gallerist…',
             tone: 'danger',
-            onSelect: () => setDeactivating(g),
+            onSelect: () => setDeactivating({ ...g, unpaid: group.unpaid }),
           },
         ],
       },
@@ -795,6 +797,7 @@ export function AdminGallerists({
         <DeactivateGalleristModal
           gallerist={deactivating}
           artistNames={deactivating.artistNames}
+          unpaid={deactivating.unpaid}
           onDone={done}
           onClose={() => setDeactivating(null)}
         />

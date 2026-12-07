@@ -36,6 +36,8 @@ export const AUDIT_ACTIONS = {
   'artist.cut': { label: 'Changed the cut', group: 'cuts' },
   // GC4: a gallerist's monthly statement recorded as paid (month, amount, method, reference).
   'gallerist.statement-paid': { label: 'Marked a statement paid', group: 'cuts' },
+  // Q-GC4: a deactivated gallerist's negative balance, settled by hand (month, amount, note).
+  'gallerist.balance-settled': { label: 'Settled a balance', group: 'cuts' },
 
   'artist.create': { label: 'Created', group: 'edits' },
   'artist.update': { label: 'Updated', group: 'edits' },

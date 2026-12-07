@@ -512,6 +512,7 @@ export function AdminGalleristDetail({
         <DeactivateGalleristModal
           gallerist={{ id: detail.id, name: detail.name }}
           artistNames={detail.managedArtists.map((a) => a.name)}
+          unpaid={cuts.group?.unpaid ?? []}
           onDone={done}
           onClose={() => setDeactivating(false)}
         />

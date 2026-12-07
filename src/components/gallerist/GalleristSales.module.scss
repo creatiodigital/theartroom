@@ -321,6 +321,12 @@
   }
 }
 
+// A carry row (Q-GC4) has no thumbnail: the same room, so its label lines up with the titles.
+.carrySpacer {
+  flex: 0 0 auto;
+  width: var(--space-14);
+}
+
 // A refund after the gallerist was paid (gallerist-home-sales.dc.html): taken off, in red.
 .negative {
   color: var(--color-red-70);

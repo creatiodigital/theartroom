@@ -22,10 +22,10 @@ import {
   printsLabel,
 } from '@/lib/artistSales/salesView'
 import { formatCutPct } from '@/lib/galleristCut/cutMath'
+import { monthStates } from '@/lib/galleristCut/monthStates'
 import {
   galleristSalesCsvFilename,
   galleristSalesToCsv,
-  monthStatus,
   ofArtistsLabel,
   refundText,
   rowsInYear,
@@ -36,8 +36,10 @@ import {
   saleTotals,
   saleYears,
   salesByMonth,
+  soldPrints,
   toBePaid,
   type GalleristSaleRow,
+  type SaleCarry,
   type SalesYear,
   type YearMonth,
 } from '@/lib/galleristCut/salesView'
@@ -69,10 +71,30 @@ function Edition({ row, inline }: { row: GalleristSaleRow; inline?: boolean }) {
   )
 }
 
-function SaleRow({ row }: { row: GalleristSaleRow }) {
+/** "Carried from November −€12.00" (Q-GC4): the month's first row, red when negative. */
+function CarryRow({ carry }: { carry: SaleCarry }) {
+  return (
+    <li className={styles.row}>
+      <span className={styles.date} />
+      <span className={styles.work}>
+        <span aria-hidden className={styles.carrySpacer} />
+        <span className={styles.title}>{carry.label}</span>
+      </span>
+      <span className={styles.artist} />
+      <span className={styles.edition} />
+      <span className={styles.cut} />
+      <span className={c(styles.earned, carry.cents < 0 && styles.negative)}>
+        {formatMoneyCents(carry.cents, carry.currency)}
+      </span>
+    </li>
+  )
+}
+
+function SaleRow({ row, paymentMonth }: { row: GalleristSaleRow; paymentMonth: YearMonth }) {
   const image =
     row.artworkImageUrl && isSafeImageSrc(row.artworkImageUrl) ? row.artworkImageUrl : null
   const refund = row.kind === 'refund'
+  const refunded = refund ? refundText(row, paymentMonth) : ''
   const delivered = formatDay(row.deliveredAt)
   return (
     <li className={styles.row}>
@@ -94,10 +116,10 @@ function SaleRow({ row }: { row: GalleristSaleRow }) {
         <span className={sales.workText}>
           <span className={styles.title}>{row.artworkTitle}</span>
           <span className={c(sales.muted, styles.desktopOnly)}>
-            {refund ? `Print · ${refundText(row)}` : 'Print'}
+            {refund ? `Print · ${refunded}` : 'Print'}
           </span>
           <span className={c(sales.muted, styles.phoneOnly)}>
-            {row.artistName} · {refund ? refundText(row) : `delivered ${delivered}`}
+            {row.artistName} · {refund ? refunded : `delivered ${delivered}`}
           </span>
           <span className={styles.phoneOnly}>
             <Edition row={row} inline />
@@ -135,12 +157,18 @@ export function GalleristSales({ rows, today, ownStudioSales }: Props) {
   // An artist chosen in another year with no row here: everyone.
   const artist = artists.some((a) => a.id === artistId) ? artistId : 'all'
   const shown = useMemo(() => rowsOfArtist(inYear, artist), [inYear, artist])
-  const months = useMemo(() => salesByMonth(shown), [shown])
-  const due = useMemo(() => toBePaid(rows, today), [rows, today])
+  // Statuses and carries come from all the rows, whatever the filters (Q-GC4).
+  const states = useMemo(() => monthStates(rows, today), [rows, today])
+  const months = useMemo(
+    () => salesByMonth(shown, states, today, { year, filtered: artist !== 'all' }),
+    [shown, states, today, year, artist],
+  )
+  const due = useMemo(() => toBePaid(states, today), [states, today])
 
   const yearName = year === 'all' ? 'all years' : String(year)
   const inYearText = year === 'all' ? ', all years' : ` in ${year}`
-  const yearPrints = salePrints(inYear)
+  // Q-GC5: prints refunded since aren't counted as sold.
+  const yearPrints = soldPrints(inYear)
   const yearTotal = formatTotals(saleTotals(inYear))
   const shownPrints = salePrints(shown)
   const shownTotal = formatTotals(saleTotals(shown))
@@ -233,7 +261,7 @@ export function GalleristSales({ rows, today, ownStudioSales }: Props) {
         </div>
       </div>
 
-      {rows.length === 0 || inYear.length === 0 ? (
+      {rows.length === 0 || months.length === 0 ? (
         <section aria-label="Sales" className={c(sales.panel, sales.empty)}>
           <span aria-hidden className={sales.emptyIcon}>
             <Receipt size={22} weight="light" />
@@ -276,33 +304,36 @@ export function GalleristSales({ rows, today, ownStudioSales }: Props) {
                 <span className={styles.end}>Your cut</span>
                 <span className={styles.end}>You earned</span>
               </div>
-              {months.map((month) => {
-                const status = monthStatus(month, today)
-                return (
-                  <div key={month.key} className={styles.month}>
-                    <div className={styles.monthHead}>
-                      <div className={styles.monthText}>
-                        <h2 className={sales.monthTitle}>{month.label}</h2>
-                        <span className={sales.monthSummary}>
-                          <span className={styles.desktopOnly}> · </span>
-                          {printsLabel(salePrints(month.rows))} ·{' '}
-                          {formatTotals(saleTotals(month.rows))}
-                        </span>
-                      </div>
-                      {month.paidAt ? (
-                        <StatusPill label={status} tone="green" shape="tag" />
-                      ) : (
-                        <span className={sales.monthSummary}>{status}</span>
-                      )}
+              {months.map((month) => (
+                <div key={month.key} className={styles.month}>
+                  <div className={styles.monthHead}>
+                    <div className={styles.monthText}>
+                      <h2 className={sales.monthTitle}>{month.label}</h2>
+                      <span className={sales.monthSummary}>
+                        <span className={styles.desktopOnly}> · </span>
+                        {printsLabel(salePrints(month.rows))} · {formatTotals(month.totals)}
+                      </span>
                     </div>
-                    <ul className={styles.rows}>
-                      {month.rows.map((row) => (
-                        <SaleRow key={row.key} row={row} />
-                      ))}
-                    </ul>
+                    {month.status.tag ? (
+                      <StatusPill
+                        label={month.status.text}
+                        tone={month.status.tag === 'paid' ? 'green' : 'gray'}
+                        shape="tag"
+                      />
+                    ) : (
+                      <span className={sales.monthSummary}>{month.status.text}</span>
+                    )}
                   </div>
-                )
-              })}
+                  <ul className={styles.rows}>
+                    {month.carries.map((carry) => (
+                      <CarryRow key={carry.key} carry={carry} />
+                    ))}
+                    {month.rows.map((row) => (
+                      <SaleRow key={row.key} row={row} paymentMonth={month.paymentMonth} />
+                    ))}
+                  </ul>
+                </div>
+              ))}
               <div className={styles.total}>
                 <span className={styles.totalLabel}>
                   {year === 'all' ? 'Total, all years' : `Total in ${year}`}

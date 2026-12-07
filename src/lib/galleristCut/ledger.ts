@@ -8,6 +8,7 @@ import {
 } from '@/lib/artistSales/listArtistSales'
 import prisma from '@/lib/prisma'
 
+import type { RowPaid } from './monthStates'
 import { madridYearMonth } from './panelView'
 
 /**
@@ -21,13 +22,12 @@ import { madridYearMonth } from './panelView'
  *    payout reversed). It is taken off the gallerist's next statement.
  *  - A refund before the gallerist was paid: no entry at all (cancelled with the sale).
  *
- * Each entry sits in a statement month (Europe/Madrid): the month of the statement that paid it;
- * else, for a cut, the month the order was Done, and for a refund, the month of the refund. A month
- * whose statement is already paid takes nothing new: a late entry moves to the next month without
- * a paid statement for that gallerist and currency.
+ * Each entry sits in its display month (Europe/Madrid): from its own month (for a cut, the month
+ * the order was Done; for a refund, the month of the refund), the first month that has no paid
+ * statement for that gallerist and currency, or whose statement is the one that paid this entry.
+ * So a month already paid takes nothing new (a late entry moves on), and an entry carried into a
+ * later statement (Q-GC4, ./monthStates) still shows under its own month.
  */
-
-export type LedgerStatement = { id: string; year: number; month: number; paidAt: string }
 
 export type LedgerEntry = {
   /** `cut:item:<id>`, `refund:order:<id>`… */
@@ -44,10 +44,13 @@ export type LedgerEntry = {
   deliveredAt: string
   /** ISO. The refund, for a refund entry. */
   refundedAt: string | null
+  /** The line was refunded (or its artist payout reversed) since: on a cut, one paid before that. */
+  refunded: boolean
+  /** The display month. */
   year: number
   month: number
-  /** The statement that paid this entry (a cut) or took it off (a refund); null = still open. */
-  statement: LedgerStatement | null
+  /** The statement that paid this entry (a cut) or took it off (a refund); null = not yet. */
+  paid: RowPaid | null
   quantity: number
   cutPct: number
   /** Positive for a cut, negative for a refund. */
@@ -63,9 +66,11 @@ const ARTIST = { select: { id: true, name: true, lastName: true } } as const
 const STATEMENT_LINES = {
   select: {
     kind: true,
-    statement: { select: { id: true, year: true, month: true, paidAt: true } },
+    statement: { select: { id: true, year: true, month: true, paidAt: true, method: true } },
   },
 } as const
+/** Settle… (a deactivated gallerist's balance, settled by hand) records this method. */
+export const SETTLED_METHOD = 'settled'
 /** The refund's time: "Refund issued", logged when the admin refunds the buyer. */
 const REFUND_EVENT = { kind: 'admin_action', message: 'Refund issued' } as const
 
@@ -86,7 +91,10 @@ type Raw = {
   currency: string
   artwork: { id: string; title: string; imageUrl: string | null }
   edition: ArtistSaleEdition
-  lines: { kind: string; statement: { id: string; year: number; month: number; paidAt: Date } }[]
+  lines: {
+    kind: string
+    statement: { id: string; year: number; month: number; paidAt: Date; method: string }
+  }[]
 }
 
 const monthIndex = (year: number, month: number) => year * 12 + (month - 1)
@@ -153,7 +161,7 @@ export async function loadCutLedger(
     }),
     prisma.galleristStatement.findMany({
       where: galleristId ? { galleristId } : {},
-      select: { galleristId: true, year: true, month: true, currency: true },
+      select: { id: true, galleristId: true, year: true, month: true, currency: true },
     }),
   ])
 
@@ -209,23 +217,29 @@ export async function loadCutLedger(
     })),
   ]
 
-  // Months already paid, per gallerist and currency: nothing new goes into them.
-  const paid = new Set(
-    paidStatements.map(
-      (s) => `${s.galleristId}:${s.currency.toLowerCase()}:${monthIndex(s.year, s.month)}`,
-    ),
+  // Months already paid, per gallerist and currency (the statement's id): nothing new goes into
+  // them, only what they paid.
+  const paid = new Map(
+    paidStatements.map((s) => [
+      `${s.galleristId}:${s.currency.toLowerCase()}:${monthIndex(s.year, s.month)}`,
+      s.id,
+    ]),
   )
-  const open = (raw: Raw, at: Date) => {
+  const place = (raw: Raw, at: Date, paidBy: string | null) => {
     const { year, month } = madridYearMonth(at)
     let index = monthIndex(year, month)
-    while (paid.has(`${raw.galleristId}:${raw.currency}:${index}`)) index += 1
+    for (;;) {
+      const statement = paid.get(`${raw.galleristId}:${raw.currency}:${index}`)
+      if (!statement || statement === paidBy) break
+      index += 1
+    }
     return fromIndex(index)
   }
-  const statementOf = (s: Raw['lines'][number]['statement']): LedgerStatement => ({
-    id: s.id,
+  const paidOf = (s: Raw['lines'][number]['statement']): RowPaid => ({
     year: s.year,
     month: s.month,
     paidAt: s.paidAt.toISOString(),
+    settled: s.method === SETTLED_METHOD,
   })
 
   const entries: LedgerEntry[] = []
@@ -240,6 +254,7 @@ export async function loadCutLedger(
       doneAt: raw.paidOutAt.toISOString(),
       deliveredAt: raw.deliveredAt,
       refundedAt: raw.refundedAt?.toISOString() ?? null,
+      refunded: raw.refunded,
       quantity: raw.quantity,
       cutPct: raw.cutPct,
       currency: raw.currency,
@@ -249,26 +264,26 @@ export async function loadCutLedger(
       edition: raw.edition,
     }
     if (!raw.refunded || paidCut) {
-      const at = paidCut ?? open(raw, raw.paidOutAt)
+      const at = place(raw, raw.paidOutAt, paidCut?.id ?? null)
       entries.push({
         ...base,
         key: `cut:${raw.key}`,
         kind: 'cut',
         year: at.year,
         month: at.month,
-        statement: paidCut ? statementOf(paidCut) : null,
+        paid: paidCut ? paidOf(paidCut) : null,
         cents: raw.cutCents,
       })
     }
     if (raw.refunded && paidCut) {
-      const at = takenBack ?? open(raw, raw.refundedAt ?? now)
+      const at = place(raw, raw.refundedAt ?? now, takenBack?.id ?? null)
       entries.push({
         ...base,
         key: `refund:${raw.key}`,
         kind: 'refund',
         year: at.year,
         month: at.month,
-        statement: takenBack ? statementOf(takenBack) : null,
+        paid: takenBack ? paidOf(takenBack) : null,
         cents: -raw.cutCents,
       })
     }

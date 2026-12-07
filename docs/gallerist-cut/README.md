@@ -171,12 +171,11 @@ says otherwise. Add a "Built" note per step below; open points go in
   each line (its own artist's payout), like the artist's Sales page. OK?
 - **Q-GC3** Rounding: the cut rounds to the cent per line (half up), and "You keep" is the rest, so the two always add
   up to the line's commission. OK?
-- **Q-GC4** (from GC5) A refund taken back after payment can be larger than the next month's cuts, so that month's
-  total (To be paid, and its statement) is negative: the gallerist owes it back. Built meanwhile: shown as it is
-  (e.g. "−€13.15"), never hidden or carried silently; GC4's Mark paid will record it like any month. Should a
-  negative month roll into the next one instead, or should the admin ask the gallerist to pay it back?
-- **Q-GC5** (from GC5) Prints sold counts the cut rows: a print refunded after its cut was paid still counts in the
-  month it was paid; its refund row is money only (−€…, "refunded 9 Dec · taken off your December payment"). OK?
+- **Q-GC6** (from Q-GC4) Settle… keeps its note in the statement's `reference` (no schema change). A dedicated
+  `GalleristStatement.note` column would keep the transfer reference and the note apart; it needs the owner's
+  schema OK. Want it?
+
+Answered and built: Q-GC4 and Q-GC5 (2026-12-04), see **Q-GC4 + Q-GC5** under Built.
 
 ## Built
 
@@ -312,7 +311,8 @@ says otherwise. Add a "Built" note per step below; open points go in
   gallerist's Sales page (GC5), so the two never disagree: one per gallerist, closed month (a month closes on the
   1st) and currency; Prints (cut rows), Cuts (cuts minus refunds taken back), status **To pay** / **Paid {day}** with
   "SEPA · ref …". Two states the board doesn't draw: **Nothing to pay** (a month of 0 % cuts, €0.00) and **Refunds
-  above cuts** · "Not payable yet" (a negative month, Q-GC4): neither has Mark paid.
+  above cuts** · "Not payable yet" (a negative month, Q-GC4): neither has Mark paid. (Both replaced by the carry,
+  see Q-GC4 + Q-GC5 below.)
 - **The view:** amber callout "{n} {Month} statements are ready to pay: Maria López €104.70, …" (the month named
   only when they're all one month), Year (+ All years), Gallerist, All / To pay (n) / Paid, "n statements", rows
   Month · Gallerist (initials, name, email) · Prints · Cuts · Status · **Statement** · **Mark paid…**, Total in
@@ -353,3 +353,67 @@ says otherwise. Add a "Built" note per step below; open points go in
 - Fix from the run: the statements list moved to `statementList.ts`, so the spec can load it without Mark paid's
   session code (Playwright can't load next-auth).
 - Not run: the full suite.
+
+**Q-GC4 + Q-GC5 · Carry, Settle…, yearly prints (2026-12-04, `feat/gallerist-cut`).**
+- **Q-GC4, owner's answer:** "Carry it into the next month. It will be rare and small: one refund in a quiet
+  month. Asking a friend to send money back is awkward, so let it carry over by itself. Next month's statement
+  starts with a line 'Carried from November −€12.00' and only becomes payable once its total is above zero. The
+  gallerist sees the same line on their Sales page. The one exception is deactivating a gallerist with a negative
+  balance. Then you settle it by hand, with a 'Settle…' action and a note. That's yours to decide case by case, not
+  the app's."
+- **Q-GC5, owner's answer:** "Keep it as built. The print really was sold and paid that month, and changing past
+  months would make the statements you've already paid disagree with the page. The refund shows as its own
+  negative row in the month it happened. The one change: the 'Prints sold in {year}' card should leave out refunded
+  prints, so the yearly count isn't overstated. The month rows stay as they were."
+- **One function for every month's state** (`monthStates`, `src/lib/galleristCut/monthStates.ts`, pure,
+  client-safe), per gallerist and currency, months ascending: **paid** / **settled** (its own statement paid it),
+  **to-pay** (closed, above zero), **carried** (closed at €0.00 or below; €0.00 carries too), **open** (the current
+  month or later). A carried month's total goes on to the next month with rows; a carry left at the end lands on
+  the current month. Each state has its rows, `carriedIn` (from, amount, the carried rows), `payRows` (the carried
+  rows, then its own unpaid rows), the total with the carry, `paidAt`, `carriedTo`. The gallerist's Sales page,
+  Payouts › Gallerists (`loadStatements`) and Mark paid on the server all read it. Paid rows follow the statement
+  that paid them, so a month's history never changes once paid (not even when a later Settle… takes in an older
+  month); unpaid rows follow the live carry.
+- **Ledger placement:** a row's display month is the first month from its own (Done month for a cut, refund month
+  for a refund) that has no paid statement, or whose statement paid this row. So rows carried into a later
+  statement still show under their own month. Each entry gains `refunded` (its line was refunded since) and `paid`
+  (`{ year, month, paidAt, settled }` of the statement that paid it; it replaces `statement`). The gallerist's rows
+  carry the same `paid` in place of `paidAt`: no line, statement or gallerist ids.
+- **Mark paid** pays exactly that month's `payRows`: its own unpaid rows plus the carried chain; never an earlier
+  month still To pay. Refused unless the month is To pay; the amount check stays.
+- **Gallerist › Sales:** a month that took in a carry starts with a **Carried from November** row (red when
+  negative; "Carried from December 2025" when the year differs), and its amount is its total with the carry. A
+  carried month's header says "carried to your December payment"; a refund row says which payment it comes off
+  (where its month went). A month holding only a carry (the current one) is listed too. "Total in {year}" and You
+  earned stay the sum of the real rows. **To be paid** = the totals of the months To pay and the open one. With
+  the Artist filter on: no carry rows, and a month's amount is the sum of the rows shown; statuses always come from
+  all the rows. The gallerist's CSV stays real rows only.
+- **Payouts › Gallerists:** statuses To pay / Paid {day} / **Settled {day}** (gray, the note's start under it) /
+  **Carried to December** (gray, with "Refunds above cuts" or "Nothing to pay" under it) / Open (only for a
+  deactivated gallerist: "Closes on 1 January"). The Statement dialog and its CSV start with the carry line, so the
+  CSV adds up to the statement's total; Mark paid's line mentions the carry. The totals row leaves carried months
+  out (their amount is in the month they carried into). Filter To pay = a month to pay or a balance to settle;
+  Paid = paid or settled.
+- **Settle…** (`SettleModal`; `POST /api/admin/gallerist-statements/settle`, `settleBalance` in
+  `src/lib/galleristCut/settle.ts`; admin only, `gallerist.cuts`): only for a **deactivated** gallerist whose
+  unpaid balance in a currency is below zero. A deactivated gallerist's open month is listed, and Settle… sits on
+  their latest row. The dialog: the balance, Settled on (a day up to today), a required Note (500 characters at
+  most), checked on submit and on the server (`checkSettle`). The server checks the status, the balance and the
+  amount the admin saw, then writes a `GalleristStatement` with method `settled` and the note in `reference` (no
+  schema change; see Q-GC6), in the latest display month of the unpaid rows, with every unpaid row as its lines;
+  one audit line **Settled a balance** (`gallerist.balance-settled`, Gallerist cuts: "September 2024 statement ·
+  −€3.00 · “note”"). No email, no money moves.
+- **Deactivate gallerist…** (panel and detail page): when their unpaid balance is negative, one more line:
+  "{First}'s cut balance is −€12.00 (a refund after they were paid). Settle it by hand in Payouts › Gallerists."
+  (`CutGroup.unpaid`, from the ledger.)
+- **Q-GC5:** the **Prints sold in {year}** card and its "Of n of your artists" leave out cut rows whose line was
+  refunded since (`soldPrints`, `saleArtistCount`); so does the gallerist Home card's "n prints in {year}", so the
+  two counts agree. Month headers and the statements' Prints are unchanged.
+- Tests: `e2e/gallerist-cut-sales.spec.ts` (the ledger's `paid` and `refunded`; a negative month carries, the next
+  month starts with the carry, the year in the label, €0.00 carries, the carry lands on the current month, the
+  Artist filter; the yearly prints count without refunded prints) and `e2e/gallerist-cut-statements.spec.ts` (a
+  negative month carries; the next month is payable only above zero and its Mark paid lines include the carried
+  refund; an earlier To pay month isn't swept in; after payment the carried rows still show under their own month;
+  Settle… refused for the gallerist, an active gallerist, a changed amount, no note, a long note, a future day,
+  and accepted for a deactivated one: statement, lines, audit, no email; history unchanged after it).
+
