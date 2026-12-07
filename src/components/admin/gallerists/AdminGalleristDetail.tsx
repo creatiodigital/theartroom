@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Plus, UserSwitch } from '@phosphor-icons/react'
@@ -16,10 +16,24 @@ import { RowMenu } from '@/components/admin/ui/RowMenu'
 import { StageChip } from '@/components/admin/ui/StageChip'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
+import { formatTotals } from '@/lib/artistSales/salesView'
+import type { CutGroup } from '@/lib/galleristCut/panel'
 import { ago, shortDay } from '@/lib/gallerists/stageLine'
 import type { GalleristDetail } from '@/lib/gallerists/team'
 
 import { AssignArtistsModal } from './AssignArtistsModal'
+import {
+  ChangeCutModal,
+  CutButton,
+  CutEditActions,
+  CutExample,
+  CutHistoryModal,
+  CutInput,
+  useCutEditor,
+  type CutRates,
+} from './CutEditing'
+import cutStyles from './Cuts.module.scss'
+import { CutSwitch } from './CutSwitch'
 import { DeactivateGalleristModal } from './DeactivateGalleristModal'
 import { galleristAction, viewAs, type GalleristAction } from './galleristsApi'
 import styles from './Gallerists.module.scss'
@@ -45,15 +59,19 @@ type Reassign = { artists: { id: string; name: string }[]; to?: ReassignTarget }
 /**
  * One gallerist (docs/gallerists G6, admin-gallerist-detail.dc.html): presence, her artists (select
  * some to move or remove; Assign artists…), their exhibitions with stages, recent activity, and
- * Deactivate (or Resend / Cancel invite, Reactivate).
+ * Deactivate (or Resend / Cancel invite, Reactivate). Each artist's cut and what the gallerist got
+ * from them this year (docs/gallerist-cut GC2, admin-cut-states §5), edited as on the panel.
  */
 export function AdminGalleristDetail({
   detail,
   others,
+  cuts,
 }: {
   detail: GalleristDetail
   /** The other gallerists who can take artists ("Move to"). */
   others: ReassignTarget[]
+  /** This gallerist's row of the cuts panel, this year; the commissions now. */
+  cuts: { group: CutGroup | null; year: number; rates: CutRates }
 }) {
   const router = useRouter()
   const first = detail.firstName
@@ -66,6 +84,13 @@ export function AdminGalleristDetail({
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [history, setHistory] = useState<CutGroup['artists'][number] | null>(null)
+  const editor = useCutEditor((text) => {
+    setError('')
+    setMessage(text)
+  })
+  const cutOf = (artistId: string) =>
+    cuts.group?.artists.find((a) => a.current && a.id === artistId) ?? null
 
   const done = (text: string) => {
     setAssigning(false)
@@ -113,7 +138,9 @@ export function AdminGalleristDetail({
 
   return (
     <div className={styles.page}>
-      <AdminBreadcrumb items={[{ label: 'Gallerists', href: '/admin/gallerists' }, { label: detail.name }]} />
+      <AdminBreadcrumb
+        items={[{ label: 'Gallerists', href: '/admin/gallerists' }, { label: detail.name }]}
+      />
       <AdminPageHeader
         title={detail.name}
         description={
@@ -242,59 +269,129 @@ export function AdminGalleristDetail({
             </p>
           ) : (
             <ul className={styles.rows}>
-              {detail.managedArtists.map((artist) => (
-                <li key={artist.id} className={styles.row}>
-                  <span className={styles.grow}>
-                    <AdminCheckbox
-                      id={`artist-${artist.id}`}
-                      label={artist.name}
-                      description={`${plural(artist.artworks, 'artwork', 'artworks')} · ${plural(artist.exhibitions, 'exhibition', 'exhibitions')}`}
-                      checked={selected.has(artist.id)}
-                      onChange={(on) => toggle(artist.id, on)}
-                    />
-                  </span>
-                  {artist.isNew && <StatusPill tone="info" shape="tag" label="New" />}
-                  <Button
-                    variant="secondary"
-                    font="dashboard"
-                    label="Impersonate"
-                    onClick={() => void impersonate(artist.id, '/dashboard')}
-                  />
-                  <RowMenu
-                    label={`Actions for ${artist.name}`}
-                    width={240}
-                    groups={[
-                      {
-                        items: [
-                          ...(others.length > 0
-                            ? [
-                                {
-                                  id: 'move',
-                                  label: 'Move to another gallerist…',
-                                  onSelect: () => setReassign({ artists: [artist] }),
-                                },
-                              ]
-                            : []),
+              {detail.managedArtists.map((artist) => {
+                const cut = cutOf(artist.id)
+                const editing = editor.editing?.id === artist.id
+                return (
+                  <Fragment key={artist.id}>
+                    <li className={styles.row}>
+                      <span className={styles.grow}>
+                        <AdminCheckbox
+                          id={`artist-${artist.id}`}
+                          label={artist.name}
+                          description={`${plural(artist.artworks, 'artwork', 'artworks')} · ${plural(artist.exhibitions, 'exhibition', 'exhibitions')}`}
+                          checked={selected.has(artist.id)}
+                          onChange={(on) => toggle(artist.id, on)}
+                        />
+                      </span>
+                      {artist.isNew && <StatusPill tone="info" shape="tag" label="New" />}
+                      {cut &&
+                        (editing ? (
+                          <span className={styles.inline}>
+                            <CutInput editor={editor} />
+                            <CutEditActions editor={editor} />
+                          </span>
+                        ) : (
+                          <CutButton
+                            artist={cut}
+                            off={!detail.cutEnabled}
+                            onEdit={() => editor.start(cut)}
+                          />
+                        ))}
+                      {cut && (
+                        <span className={cutStyles.detailGot}>
+                          <span className={styles.sub}>Cut {cuts.year}</span>
+                          <strong>
+                            {cut.pct === null && cut.totals.prints === 0
+                              ? '—'
+                              : formatTotals(cut.totals.got)}
+                          </strong>
+                        </span>
+                      )}
+                      <Button
+                        variant="secondary"
+                        font="dashboard"
+                        label="Impersonate"
+                        onClick={() => void impersonate(artist.id, '/dashboard')}
+                      />
+                      <RowMenu
+                        label={`Actions for ${artist.name}`}
+                        width={240}
+                        groups={[
                           {
-                            id: 'remove',
-                            label: `Remove from ${first}…`,
-                            hint: 'Back to you, any time',
-                            onSelect: () =>
-                              setReassign({
-                                artists: [artist],
-                                to: { id: null, name: 'The Art Room (you)' },
-                              }),
+                            items: [
+                              ...(cut && detail.cutEnabled
+                                ? [
+                                    {
+                                      id: 'edit-cut',
+                                      label: 'Edit cut',
+                                      onSelect: () => editor.start(cut),
+                                    },
+                                  ]
+                                : []),
+                              ...(cut
+                                ? [
+                                    {
+                                      id: 'cut-history',
+                                      label: 'Cut history',
+                                      onSelect: () => setHistory(cut),
+                                    },
+                                  ]
+                                : []),
+                              ...(others.length > 0
+                                ? [
+                                    {
+                                      id: 'move',
+                                      label: 'Move to another gallerist…',
+                                      onSelect: () => setReassign({ artists: [artist] }),
+                                    },
+                                  ]
+                                : []),
+                              {
+                                id: 'remove',
+                                label: `Remove from ${first}…`,
+                                hint: 'Back to you, any time',
+                                onSelect: () =>
+                                  setReassign({
+                                    artists: [artist],
+                                    to: { id: null, name: 'The Art Room (you)' },
+                                  }),
+                              },
+                            ],
                           },
-                        ],
-                      },
-                    ]}
-                  />
-                </li>
-              ))}
+                        ]}
+                      />
+                    </li>
+                    {editing && (
+                      <li className={cutStyles.detailExample}>
+                        <CutExample
+                          editor={editor}
+                          gallerist={{ name: detail.name, firstName: first }}
+                          rates={cuts.rates}
+                        />
+                      </li>
+                    )}
+                  </Fragment>
+                )
+              })}
             </ul>
           )}
         </Panel>
       </div>
+
+      {detail.status !== 'deactivated' && (
+        <Panel title="Gallerist cut">
+          <div className={styles.danger}>
+            <span>
+              {detail.cutEnabled
+                ? `${first} gets a cut of the gallery commission, set per artist above, and sees Sales on their dashboard.`
+                : `No cut for ${first}: their dashboard shows nothing about sales.`}{' '}
+              Turn it on or off any time; {first} never sees this switch.
+            </span>
+            <CutSwitch gallerist={detail} onDone={done} onError={setError} />
+          </div>
+        </Panel>
+      )}
 
       <Panel
         title="Exhibitions"
@@ -405,12 +502,20 @@ export function AdminGalleristDetail({
         </Panel>
       )}
 
-      {assigning && (
-        <AssignArtistsModal
-          gallerist={{ id: detail.id, name: detail.name }}
-          onDone={done}
-          onClose={() => setAssigning(false)}
+      <ChangeCutModal
+        editor={editor}
+        gallerist={{ name: detail.name, firstName: first }}
+        rates={cuts.rates}
+      />
+      {history && (
+        <CutHistoryModal
+          name={history.name}
+          history={history.history}
+          onClose={() => setHistory(null)}
         />
+      )}
+      {assigning && (
+        <AssignArtistsModal gallerist={detail} onDone={done} onClose={() => setAssigning(false)} />
       )}
       {reassign && (
         <ReassignModal
@@ -426,6 +531,7 @@ export function AdminGalleristDetail({
         <DeactivateGalleristModal
           gallerist={{ id: detail.id, name: detail.name }}
           artistNames={detail.managedArtists.map((a) => a.name)}
+          unpaid={cuts.group?.unpaid ?? []}
           onDone={done}
           onClose={() => setDeactivating(false)}
         />

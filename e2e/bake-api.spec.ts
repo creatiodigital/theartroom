@@ -51,7 +51,7 @@ const record = (id: string, fingerprint: string, urls: string[]): Sent => ({
   reviewedAt: '2026-01-01T00:00:00.000Z', // the server must reset this
 })
 
-test('an admin stores a bake, nothing partial; the artist cannot', async ({
+test('an admin stores a bake, nothing partial; the owner may, a visitor may not', async ({
   playwright,
   baseURL,
 }) => {
@@ -133,16 +133,22 @@ test('an admin stores a bake, nothing partial; the artist cannot', async ({
   try {
     const fingerprint = await loadBakeFingerprint(id)
 
-    // The artist cannot start, save or review a bake.
+    // The owner artist bakes too (owner, 2026-12-04): starting is open to them; a visitor isn't
+    // let in at all.
+    const byOwner = await artist.post(`/api/exhibitions/${id}/bake/uploads`, {
+      data: { files: ['wall-light.png'] },
+    })
+    expect(byOwner.status()).toBe(200)
+    started.push([id, ((await byOwner.json()) as Started).bakeId])
     expect(
       (
-        await artist.post(`/api/exhibitions/${id}/bake/uploads`, {
+        await anon.post(`/api/exhibitions/${id}/bake/uploads`, {
           data: { files: ['wall-light.png'] },
         })
       ).status(),
-    ).toBe(403)
-    expect((await save(artist, record('x', fingerprint, []))).status()).toBe(403)
-    expect((await reviewed(artist, 'x')).status()).toBe(403)
+    ).toBe(401)
+    expect((await save(anon, record('x', fingerprint, []))).status()).toBe(401)
+    expect((await reviewed(anon, 'x')).status()).toBe(401)
 
     // Bad file lists are refused.
     for (const files of [
@@ -225,9 +231,10 @@ test('an admin stores a bake, nothing partial; the artist cannot', async ({
       expect(served.headers()['content-type']).toBe('image/png')
       expect(served.headers()['cache-control']).toBe(CACHE)
       expect(Buffer.compare(await served.body(), PNG)).toBe(0)
-      // The local file server is admin-only to write and rejects traversal.
+      // The local file server is for whoever may bake that exhibition (here the owner too) and
+      // rejects traversal.
       expect((await anon.put(a.uploads[0].url, { data: PNG })).status()).toBe(401)
-      expect((await artist.put(a.uploads[0].url, { data: PNG })).status()).toBe(403)
+      expect((await artist.put(a.uploads[0].url, { data: PNG })).status()).toBe(200)
       // The traversal is encoded inside ONE segment so the client does not normalize it away.
       // Unvalidated, it would resolve to the repo's package.json / a file in the repo root.
       const up = '..%2F..%2F..%2F'

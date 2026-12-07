@@ -3,7 +3,6 @@
 import Image from 'next/image'
 import { useState } from 'react'
 import { Check, Circle, Cube, Eye, PencilSimple } from '@phosphor-icons/react'
-import c from 'classnames'
 
 import { AdminBreadcrumb } from '@/components/admin/ui/AdminBreadcrumb'
 import { Callout } from '@/components/admin/ui/Callout'
@@ -15,7 +14,7 @@ import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
 import { isSafeImageSrc } from '@/lib/imageSafety'
 import type { GalleristExhibitionDetail } from '@/lib/gallerists/overview'
-import type { ProductionFacts } from '@/lib/gallerists/review'
+import { bakeIsChecked, bakeStatusLine } from '@/lib/gallerists/production'
 import { galleristStageLine, isSentBack, shortDay, stageTrail } from '@/lib/gallerists/stageLine'
 import { isLockedStage } from '@/lib/gallerists/stages'
 
@@ -30,70 +29,29 @@ import styles from './GalleristExhibitionStatus.module.scss'
 const firstName = (full: string) => full.split(' ')[0] || full
 
 /**
- * In production, the admin's finishing as status only (docs/gallerists G4, production-gallerist):
- * the 3D objects, the light, the final check. Nothing for her to do.
- */
-function productionChecks({ objects, bake }: ProductionFacts): { ok: boolean; text: string }[] {
-  const checks: { ok: boolean; text: string }[] = []
-  if (objects.total > 0) {
-    const done = objects.ready === objects.total
-    checks.push({
-      ok: done,
-      text: done
-        ? '3D objects optimized'
-        : objects.waiting.length > 0
-          ? `3D objects: ${objects.waiting.length} ${objects.waiting.length === 1 ? 'scan' : 'scans'} being optimized`
-          : `3D objects: ${objects.ready} of ${objects.total} in the 3D room`,
-    })
-  }
-  if (bake) {
-    const done = bake.baked && bake.reviewed
-    checks.push({ ok: done, text: done ? 'Light baked' : 'Light baking: in progress' })
-  }
-  checks.push({ ok: false, text: 'Final check' })
-  return checks
-}
-
-/** What the locked stages tell her (review-submitted, production-gallerist, exhibition-status-phone). */
-function lockedText(detail: GalleristExhibitionDetail) {
-  const sent = [...detail.events].reverse().find((e) => e.kind === 'submit')
-  switch (detail.stage) {
-    case 'submitted':
-      return {
-        title: 'Submitted, waiting for review.',
-        text: `${sent ? `Sent on ${shortDay(sent.at)}. ` : ''}It’s read-only until The Art Room approves it or sends it back to you.`,
-      }
-    case 'in_production':
-      return {
-        title: 'Waiting for production.',
-        text: 'The Art Room is optimizing the 3D scans and baking the light. Nothing to do on your side; you’ll see it here when it’s ready.',
-      }
-    default:
-      return {
-        title: 'Ready.',
-        text: 'The Art Room will publish it soon.',
-      }
-  }
-}
-
-/**
- * One of her exhibitions (docs/gallerists G2): review-submit.dc.html while a draft (the checks
- * and Submit for review), review-submitted / production-gallerist.dc.html once it's with the
- * admin (read-only: the trail and the notes). Changes are made in the studio as the artist.
+ * One of their exhibitions (owner, 2026-12-04): while a draft, what Mark ready to publish needs
+ * (the page's texts, artworks in the room, the light baked and checked) and the button; marked
+ * ready, locked, with Back to draft. Changes are made in the studio as the artist.
  */
 export function GalleristExhibitionStatus({
   detail,
-  openSubmit,
+  openMarkReady,
 }: {
   detail: GalleristExhibitionDetail
-  /** Arrived from the list's "Submit for review…": the dialog opens at once. */
-  openSubmit: boolean
+  /** Arrived from the list's "Mark ready to publish…": the dialog opens at once. */
+  openMarkReady: boolean
 }) {
-  const [submitting, setSubmitting] = useState(openSubmit && !isLockedStage(detail.stage))
+  const locked = isLockedStage(detail.stage)
+  const live = detail.display === 'published'
+  const nothingNew = live && !detail.hasPendingChanges
+  const lightChecked = bakeIsChecked(detail.production.bake)
+  const canMarkReady = !locked && lightChecked && !nothingNew
+  const [dialog, setDialog] = useState<'mark-ready' | 'back-to-draft' | null>(
+    openMarkReady && canMarkReady ? 'mark-ready' : null,
+  )
   const [opening, setOpening] = useState(false)
   const [error, setError] = useState('')
   const links = exhibitionLinks(detail, detail.artist.handler)
-  const locked = isLockedStage(detail.stage)
   const artistName = detail.artist.isSelf
     ? 'you'
     : `${detail.artist.name} ${detail.artist.lastName}`.trim()
@@ -111,6 +69,7 @@ export function GalleristExhibitionStatus({
     }
   }
 
+  const { objects, bake } = detail.production
   const checks = [
     {
       ok: Boolean(detail.featuredImageUrl && detail.shortDescription?.trim()),
@@ -123,12 +82,23 @@ export function GalleristExhibitionStatus({
           ? '1 artwork placed in the 3D room'
           : `${detail.placedCount} artworks placed in the 3D room`,
     },
+    ...(bake ? [{ ok: lightChecked, text: `Light: ${bakeStatusLine(bake)}` }] : []),
+    ...(objects.waiting.length > 0
+      ? [
+          {
+            ok: false,
+            text: `3D objects: ${objects.waiting.length} ${objects.waiting.length === 1 ? 'scan waits' : 'scans wait'} for The Art Room to optimize ${objects.waiting.length === 1 ? 'it' : 'them'}`,
+          },
+        ]
+      : []),
   ]
   const sentBack = isSentBack(detail) ? detail.lastEvent : null
-  // The earlier notes of the rounds. The latest send-back is already in the Review card above.
+  // The earlier notes of the rounds. The latest send-back is already in the Ready card above.
   const notes = detail.events.filter(
     (e) => e.note && !(sentBack && e.at === sentBack.at && e.kind === sentBack.kind),
   )
+  const readyWord = live ? 'Ready to re-publish' : 'Ready to publish'
+  const markLabel = live ? 'Mark ready to re-publish' : 'Mark ready to publish'
 
   return (
     <div className={homeStyles.page}>
@@ -153,10 +123,10 @@ export function GalleristExhibitionStatus({
             font="dashboard"
             className={homeStyles.edit3d}
             disabled={opening}
-            onClick={() => void open(links.preview)}
+            onClick={() => void open(links.bakedRoom)}
           >
             <Eye size={16} weight="light" aria-hidden />
-            View 3D room
+            View baked room
           </Button>
           {!locked && (
             <Button
@@ -181,32 +151,32 @@ export function GalleristExhibitionStatus({
 
       {locked ? (
         <>
-          <Callout tone="info" title={lockedText(detail).title}>
-            {lockedText(detail).text}
+          <Callout
+            tone="info"
+            title={`Marked ${readyWord.toLowerCase()}.`}
+            action={
+              <Button
+                variant="bare"
+                font="dashboard"
+                className={homeStyles.edit3d}
+                onClick={() => setDialog('back-to-draft')}
+              >
+                Back to draft
+              </Button>
+            }
+          >
+            The Art Room publishes it, or sends it back with a note. It’s locked until then: to
+            change something, move it back to draft.
           </Callout>
           <Panel title="Status">
             <ProgressSteps label="Where this exhibition is" steps={stageTrail(detail)} />
-            {detail.stage === 'in_production' && (
-              <ul aria-label="Production" className={c(styles.checks, styles.production)}>
-                {productionChecks(detail.production).map((check) => (
-                  <li key={check.text} className={styles.check}>
-                    {check.ok ? (
-                      <Check size={16} weight="bold" aria-hidden className={styles.ok} />
-                    ) : (
-                      <Circle size={16} weight="light" aria-hidden className={styles.todo} />
-                    )}
-                    <span>
-                      {check.text}
-                      <span className="sr-only">{check.ok ? ', done' : ', not yet'}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
           </Panel>
         </>
       ) : (
-        <Panel title="Review" subtitle="When everything’s in place, send it to The Art Room.">
+        <Panel
+          title="Getting it ready"
+          subtitle="Bake the room and check it, then hand it to The Art Room to publish."
+        >
           <div className={styles.review}>
             {sentBack?.note && (
               <StageNote
@@ -218,9 +188,9 @@ export function GalleristExhibitionStatus({
               />
             )}
             <p className={styles.para}>
-              {detail.display === 'published'
-                ? 'Live on the site. Your changes stay with you until The Art Room publishes them: submit them for review when they’re ready.'
-                : `Draft: only ${detail.artist.isSelf ? 'you' : `you, ${firstName(artistName)}`} and The Art Room can see it. The Art Room reviews it, finishes the 3D room and publishes it.`}
+              {live
+                ? 'Live on the site. Your changes stay with you until The Art Room publishes them: mark them ready to re-publish when they’re done.'
+                : `Draft: only ${detail.artist.isSelf ? 'you' : `you, ${firstName(artistName)}`} and The Art Room can see it. When it looks right, mark it ready to publish: The Art Room publishes it.`}
             </p>
             <ul className={styles.checks}>
               {checks.map((check) => (
@@ -242,11 +212,19 @@ export function GalleristExhibitionStatus({
                 variant="bare"
                 font="dashboard"
                 className={homeStyles.add}
-                onClick={() => setSubmitting(true)}
+                disabled={!canMarkReady}
+                onClick={() => setDialog('mark-ready')}
               >
-                Submit for review
+                {markLabel}
               </Button>
             </div>
+            {!canMarkReady && (
+              <p className={styles.para}>
+                {nothingNew
+                  ? 'No changes since it was published.'
+                  : 'Bake the room in Edit 3D space, then open the baked room to check it.'}
+              </p>
+            )}
           </div>
         </Panel>
       )}
@@ -258,7 +236,7 @@ export function GalleristExhibitionStatus({
               <li key={`${event.at}-${event.kind}`}>
                 <StageNote
                   title={
-                    event.kind === 'submit'
+                    event.kind === 'mark-ready' || event.kind === 'submit'
                       ? event.byRole === 'admin'
                         ? `Message from ${firstName(event.byName)}`
                         : 'Your message'
@@ -331,20 +309,38 @@ export function GalleristExhibitionStatus({
         </dl>
       </Panel>
 
-      {submitting && (
+      {dialog === 'mark-ready' && (
         <StageMoveModal
           exhibitionId={detail.id}
-          move="submit"
-          title={`Submit ${detail.mainTitle} for review?`}
+          move="mark-ready"
+          title={`${markLabel}: ${detail.mainTitle}?`}
+          confirmLabel={markLabel}
           message={
             <p className={styles.para}>
-              The Art Room will check it and prepare the 3D room.{' '}
-              <strong>After you submit, you can’t edit it</strong>: artworks, texts and layout are
-              locked until it’s approved or sent back with a note.
+              The Art Room publishes it as it is now, with this bake, or sends it back with a note.{' '}
+              <strong>
+                Until then it’s locked for{' '}
+                {detail.artist.isSelf ? 'you' : `you and ${firstName(artistName)}`}
+              </strong>
+              : move it back to draft if you need to change something.
             </p>
           }
           noteLabel="Message for The Art Room (optional)"
-          onClose={() => setSubmitting(false)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'back-to-draft' && (
+        <StageMoveModal
+          exhibitionId={detail.id}
+          move="back-to-draft"
+          title="Move it back to draft?"
+          message={
+            <p className={styles.para}>
+              It leaves The Art Room’s list to publish and you can edit it again. Mark it ready
+              again when it’s done.
+            </p>
+          }
+          onClose={() => setDialog(null)}
         />
       )}
     </div>

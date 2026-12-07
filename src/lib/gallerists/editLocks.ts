@@ -244,7 +244,7 @@ export async function editLockError(
 }
 
 /**
- * Every exhibition-changing route's guard: G2's review-stage lock (submitted … ready: admins
+ * Every exhibition-changing route's guard: the Ready-to-publish lock (READY_STAGES: admins
  * only), then G3's editing lock (someone else is editing it).
  */
 export async function exhibitionWriteError(
@@ -270,7 +270,10 @@ export async function requireUnlockedExhibition(
 }
 
 /** Release everything one person holds on these records (G6: an artist taken from a gallerist). */
-export async function releaseLocksOf(holderId: string, records: { type: LockRecordType; ids: string[] }[]) {
+export async function releaseLocksOf(
+  holderId: string,
+  records: { type: LockRecordType; ids: string[] }[],
+) {
   await prisma.editLock.deleteMany({
     where: {
       holderId,

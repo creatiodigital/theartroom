@@ -1,0 +1,29 @@
+import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
+
+import { GalleristSales } from '@/components/gallerist/GalleristSales'
+import { getGalleristView } from '@/lib/gallerists/actor'
+import { loadCutLedger } from '@/lib/galleristCut/ledger'
+import { madridToday, toSaleRow } from '@/lib/galleristCut/salesView'
+
+export const metadata: Metadata = { title: 'Sales', robots: { index: false } }
+
+/**
+ * Gallerist › Sales (docs/gallerist-cut GC5): the signed-in gallerist's own cuts only (or, for an
+ * admin viewing as one, theirs), read on the server. Rows carry no buyer, sale price or artist's
+ * earnings.
+ */
+export default async function GalleristSalesPage() {
+  const view = await getGalleristView()
+  if (!view) redirect('/dashboard')
+  // Their cut is off: no Sales page (docs/gallerist-cut, the cut switch).
+  if (!view.gallerist.galleristCutEnabled) redirect('/gallerist')
+  const entries = await loadCutLedger(view.gallerist.id)
+  return (
+    <GalleristSales
+      rows={entries.map(toSaleRow)}
+      today={madridToday()}
+      ownStudioSales={view.gallerist.userType === 'artist'}
+    />
+  )
+}

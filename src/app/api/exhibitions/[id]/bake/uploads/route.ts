@@ -3,21 +3,22 @@ import { randomUUID } from 'crypto'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-import { requireAdminOrAbove } from '@/lib/authUtils'
-import { bakeStageError } from '@/lib/gallerists/productionGate'
+import { requireBakeAccess } from '@/lib/gallerists/productionGate'
 import { BAKE_FILE_PATTERN, createBakeUploads } from '@/lib/bake/bakeStorage'
 import { captureError } from '@/lib/observability/captureError'
-import prisma from '@/lib/prisma'
 
 const MAX_FILES = 12
 
-/** POST: start a bake. Mints a fresh bake id and one upload URL per map file. */
+/**
+ * POST: start a bake. Mints a fresh bake id and one upload URL per map file. Whoever may bake it
+ * (lib/gallerists/productionGate: the artist, their gallerist as them, an admin; not while it's
+ * marked ready, admins excepted).
+ */
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const { error } = await requireAdminOrAbove()
-  if (error) return error
-
   try {
     const { id } = await context.params
+    const { error } = await requireBakeAccess(id)
+    if (error) return error
     const body = await req.json().catch(() => null)
     const files: unknown = body?.files
     if (
@@ -32,12 +33,6 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
         { status: 400 },
       )
     }
-
-    const exhibition = await prisma.exhibition.findUnique({ where: { id }, select: { id: true } })
-    if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
-    // docs/gallerists G4: in the review flow, the light is baked In production only.
-    const closed = await bakeStageError(id)
-    if (closed) return closed
 
     const bakeId = randomUUID()
     const uploads = await createBakeUploads(id, bakeId, files as string[])

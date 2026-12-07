@@ -76,10 +76,11 @@ type Exhibition = {
   }[]
 }
 
-/** The list's stage tabs (exhibitions-admin.dc.html). */
-type StageTab = 'all' | 'submitted' | 'in_production' | 'ready' | 'draft'
+/** The list's stage tabs (owner, 2026-12-04): what's marked ready to publish (or re-publish), drafts. */
+type StageTab = 'all' | 'ready' | 'draft'
 
-const tabOf = (stage: DisplayStage): StageTab => (stage === 'published' ? 'all' : stage)
+const tabOf = (stage: DisplayStage): StageTab =>
+  stage === 'ready' || stage === 'republish' ? 'ready' : stage === 'draft' ? 'draft' : 'all'
 
 const lastEventOf = (exhibition: Exhibition): StageEventSummary | null => {
   const event = exhibition.stageEvents?.[0]
@@ -369,12 +370,8 @@ export const ExhibitionsList = () => {
         ? !e.user.managedBy
         : e.user.managedBy?.id === gallerist,
   )
-  const stageCount = (t: StageTab) =>
-    byGallerist.filter((e) => tabOf(displayStage(e)) === t && displayStage(e) !== 'published')
-      .length
-  const shown = byGallerist.filter(
-    (e) => tab === 'all' || (displayStage(e) === tab && displayStage(e) !== 'published'),
-  )
+  const stageCount = (t: StageTab) => byGallerist.filter((e) => tabOf(displayStage(e)) === t).length
+  const shown = byGallerist.filter((e) => tab === 'all' || tabOf(displayStage(e)) === tab)
 
   return (
     <div className={styles.page}>
@@ -407,9 +404,7 @@ export const ExhibitionsList = () => {
                 onChange={setTab}
                 options={[
                   { id: 'all', label: 'All' },
-                  { id: 'submitted', label: `To review (${stageCount('submitted')})` },
-                  { id: 'in_production', label: 'In production' },
-                  { id: 'ready', label: 'Ready' },
+                  { id: 'ready', label: `To publish (${stageCount('ready')})` },
                   { id: 'draft', label: 'Drafts' },
                 ]}
               />
@@ -593,7 +588,7 @@ export const ExhibitionsList = () => {
                 const reviewHref = `/admin/exhibitions/${exhibition.id}`
                 exhibitionItems.unshift({
                   id: 'review',
-                  label: 'Review and production',
+                  label: 'Review and publish',
                   onSelect: () => router.push(reviewHref),
                 })
                 const stage = displayStage(exhibition)
@@ -650,7 +645,7 @@ export const ExhibitionsList = () => {
                             })}
                           </span>
                           <EditingBadge holder={editing[exhibition.id]} />
-                          {stage === 'submitted' && (
+                          {(stage === 'ready' || stage === 'republish') && (
                             <Link href={reviewHref} className={styles.reviewLink}>
                               Review
                             </Link>

@@ -50,14 +50,24 @@ export const PERMISSIONS = {
   'exhibition.delete': ['admin', 'artist'],
   /** Not in the matrix; conservative for a gallerist until the owner says otherwise (Questions). */
   'artwork.delete': ['admin', 'artist'],
-  'exhibition.submit': ['admin', 'gallerist'],
+  /**
+   * Mark ready to publish, and take it back to draft (owner, 2026-12-04): whoever prepares it in the
+   * studio, the artist on their own or their gallerist (as the artist), on records they may edit.
+   */
+  'exhibition.mark-ready': ['admin', 'gallerist', 'artist'],
+  /**
+   * A full bake of the draft room, and opening the baked room (owner, 2026-12-04): stored as the
+   * draft bake, never what visitors get until the admin publishes. Not while it's marked ready,
+   * except for the admin (lib/gallerists/production).
+   */
+  'exhibition.bake': ['admin', 'gallerist', 'artist'],
   /** Publish / unpublish the page or the 3D room, "Update exhibition" (decision 3). */
   'exhibition.publish': ['admin'],
   /** Create, rotate or read a visitor preview link (decision 3). */
   'exhibition.preview-link': ['admin'],
-  /** Approve, send back, mark ready (G2). */
+  /** Send a ready exhibition back to draft, with a note (G2). */
   'exhibition.review': ['admin'],
-  /** 3D scan optimization (the optimized model, a raw scan's download), light baking (G4). */
+  /** 3D scan optimization: the optimized model, a raw scan's download (G4). */
   production: ['admin'],
   /** A raw 3D scan for an Object she or they may edit (G4): stored, never placed until optimized. */
   'object.raw-upload': ['admin', 'gallerist', 'artist'],
@@ -69,6 +79,11 @@ export const PERMISSIONS = {
   impersonate: ['admin', 'gallerist'],
   'artist.reassign': ['admin'],
   'gallerist.manage': ['admin'],
+  /**
+   * The cuts panel, a cut change, the statements and Mark paid (docs/gallerist-cut, rule 5). A
+   * gallerist reads only their own cuts, on their Sales page.
+   */
+  'gallerist.cuts': ['admin'],
   'audit.view': ['admin'],
   /** Take over someone's editing lock (G3). Never a gallerist, not even from her own artist. */
   'lock.take-over': ['admin'],
@@ -170,7 +185,7 @@ export const canManagePayouts = (actor: ActorLike) => actor.role === 'admin' || 
  */
 export const canSeeSales = (actor: ActorLike) => actor.role !== 'gallerist' || actor.as === null
 
-/** How many days an admin's assignment shows as "New · from …" on the gallerist's home. */
+/** How many days an admin's assignment shows as "New" on Admin › Gallerists › the gallerist. */
 export const NEW_ASSIGNMENT_DAYS = 7
 
 /** The browser's session, as far as these rules read it. */

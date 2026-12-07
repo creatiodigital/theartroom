@@ -120,8 +120,10 @@ export type TExhibition = {
 
   /** AR-161: the baked light — the published bake for visitors, the draft in edit mode. */
   bake?: BakeRecord | null
-  /** AR-161: the room's light fingerprint now (edit mode, admins only): a bake made from it is current. */
+  /** AR-161: the room's light fingerprint now (edit mode): a bake made from it is current. */
   bakeFingerprint?: string
+  /** Edit mode: why this viewer can't bake now (marked ready to publish; owner, 2026-12-04), or null. */
+  bakeClosed?: string | null
   /** AR-161: only on a bake preview request: whether the draft bake matches the draft room. */
   bakeStatus?: BakeStatus
 }

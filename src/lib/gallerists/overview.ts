@@ -1,6 +1,7 @@
+import { loadBakeFingerprint } from '@/lib/bake/loadBakeFingerprint'
 import prisma from '@/lib/prisma'
 
-import { NEW_ASSIGNMENT_DAYS, galleristArtistsWhere } from './permissions'
+import { galleristArtistsWhere } from './permissions'
 import { PRODUCTION_SELECT, productionFactsOf, type ProductionFacts } from './review'
 import { displayStage, type DisplayStage, type Stage, type StageEventKind } from './stages'
 
@@ -20,8 +21,6 @@ export type GalleristArtistCard = {
   isSelf: boolean
   artworkCount: number
   exhibitionCount: number
-  /** An admin gave her this artist in the last NEW_ASSIGNMENT_DAYS: "New · from {first name}". */
-  newFrom: string | null
 }
 
 /** The last move of an exhibition's review round (G2): "Sent back by Eduardo · 30 Nov" + its note. */
@@ -67,62 +66,26 @@ export async function loadGalleristOverview(galleristId: string): Promise<Galler
       handler: true,
       userType: true,
       profileImageUrl: true,
-      managedSince: true,
-      managedAssignedById: true,
       _count: { select: { artworks: true, exhibitions: true } },
     },
     orderBy: [{ name: 'asc' }, { lastName: 'asc' }],
   })
-
-  // Who gave her each recently assigned artist (an admin), for "New · from …".
-  const since = Date.now() - NEW_ASSIGNMENT_DAYS * 24 * 60 * 60 * 1000
-  const assignerIds = [
-    ...new Set(
-      users
-        .filter(
-          (u) =>
-            u.id !== galleristId &&
-            u.managedSince &&
-            u.managedSince.getTime() >= since &&
-            u.managedAssignedById &&
-            u.managedAssignedById !== galleristId,
-        )
-        .map((u) => u.managedAssignedById as string),
-    ),
-  ]
-  const assigners = assignerIds.length
-    ? await prisma.user.findMany({
-        where: { id: { in: assignerIds } },
-        select: { id: true, name: true },
-      })
-    : []
-  const assignerName = new Map(assigners.map((a) => [a.id, a.name]))
 
   const self = users.find((u) => u.id === galleristId)
   const managed = users.filter((u) => u.id !== galleristId)
   // Her own card only when she is an artist here (not a gallerist-only account, G6).
   const ordered = [...(self && self.userType === 'artist' ? [self] : []), ...managed]
 
-  const artists: GalleristArtistCard[] = ordered.map((u) => {
-    const isSelf = u.id === galleristId
-    const fresh =
-      !isSelf &&
-      !!u.managedSince &&
-      u.managedSince.getTime() >= since &&
-      !!u.managedAssignedById &&
-      u.managedAssignedById !== galleristId
-    return {
-      id: u.id,
-      name: u.name,
-      lastName: u.lastName,
-      handler: u.handler,
-      profileImageUrl: u.profileImageUrl,
-      isSelf,
-      artworkCount: u._count.artworks,
-      exhibitionCount: u._count.exhibitions,
-      newFrom: fresh ? (assignerName.get(u.managedAssignedById as string) ?? 'The Art Room') : null,
-    }
-  })
+  const artists: GalleristArtistCard[] = ordered.map((u) => ({
+    id: u.id,
+    name: u.name,
+    lastName: u.lastName,
+    handler: u.handler,
+    profileImageUrl: u.profileImageUrl,
+    isSelf: u.id === galleristId,
+    artworkCount: u._count.artworks,
+    exhibitionCount: u._count.exhibitions,
+  }))
 
   const byId = new Map(artists.map((a) => [a.id, a]))
   const exhibitions = await prisma.exhibition.findMany({
@@ -195,7 +158,7 @@ export type GalleristExhibitionDetail = GalleristExhibitionRow & {
   placedCount: number
   /** Every move of every round, oldest first: the timeline and the notes. */
   events: StageEventSummary[]
-  /** In production: the 3D objects and the light, as status only (G4). */
+  /** The 3D objects and the light: what Mark ready needs (owner, 2026-12-04). */
   production: ProductionFacts
 }
 
@@ -242,6 +205,6 @@ export async function loadGalleristExhibition(
       at: e.createdAt.toISOString(),
       note: e.note,
     })),
-    production: productionFactsOf(detail),
+    production: productionFactsOf(detail, await loadBakeFingerprint(exhibitionId)),
   }
 }

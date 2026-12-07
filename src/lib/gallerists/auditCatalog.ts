@@ -12,6 +12,7 @@ export const AUDIT_GROUPS = {
   originals: 'Originals',
   edits: 'Edits',
   gallerists: 'Gallerist management',
+  cuts: 'Gallerist cuts',
 } as const
 
 export type AuditGroup = keyof typeof AUDIT_GROUPS
@@ -25,10 +26,20 @@ export const AUDIT_ACTIONS = {
   // G6: who manages an artist (from → to); a gallerist's invite, status and own first sign-in.
   'artist.reassign': { label: 'Reassigned', group: 'reassignments' },
   'gallerist.invite': { label: 'Invited as gallerist', group: 'gallerists' },
+  'gallerist.make': { label: 'Made a gallerist', group: 'gallerists' },
   'gallerist.invite-cancel': { label: 'Invite canceled', group: 'gallerists' },
   'gallerist.activate': { label: 'Accepted the invite', group: 'gallerists' },
   'gallerist.deactivate': { label: 'Deactivated', group: 'gallerists' },
   'gallerist.reactivate': { label: 'Reactivated', group: 'gallerists' },
+
+  // docs/gallerist-cut: an artist's cut of the gallery commission (from → to, the gallerist).
+  'artist.cut': { label: 'Changed the cut', group: 'cuts' },
+  // The cut switch: whether a gallerist gets a cut at all (on or off).
+  'gallerist.cut-switch': { label: 'Turned the cut on or off', group: 'cuts' },
+  // GC4: a gallerist's monthly statement recorded as paid (month, amount, method, reference).
+  'gallerist.statement-paid': { label: 'Marked a statement paid', group: 'cuts' },
+  // Q-GC4: a deactivated gallerist's negative balance, settled by hand (month, amount, note).
+  'gallerist.balance-settled': { label: 'Settled a balance', group: 'cuts' },
 
   'artist.create': { label: 'Created', group: 'edits' },
   'artist.update': { label: 'Updated', group: 'edits' },
@@ -49,6 +60,10 @@ export const AUDIT_ACTIONS = {
   'exhibition.publish-changes': { label: 'Published changes', group: 'review' },
   'exhibition.room': { label: '3D room shown or hidden', group: 'review' },
   'exhibition.preview-link': { label: 'Preview link changed', group: 'review' },
+  // Owner, 2026-12-04: the artist or their gallerist marks it ready, or takes it back.
+  'exhibition.mark-ready': { label: 'Marked ready to publish', group: 'review' },
+  'exhibition.back-to-draft': { label: 'Moved back to draft', group: 'review' },
+  // The first flow's (before 2026-12-04): still in the log.
   'exhibition.submit': { label: 'Submitted for review', group: 'review' },
   'exhibition.approve': { label: 'Approved for production', group: 'review' },
   'exhibition.send-back': { label: 'Sent back to draft', group: 'review' },

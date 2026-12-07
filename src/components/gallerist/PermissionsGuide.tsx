@@ -5,36 +5,56 @@ import styles from './PermissionsGuide.module.scss'
 
 // permissions.dc.html. The rules themselves live in lib/gallerists/permissions (PERMISSIONS);
 // this is the plain-words guide to them. Change both together.
+const SEE_CUT =
+  'See your cut on every print of your artists sold in our shop, once the order is Done, and when you were paid.'
+const SEE_OTHERS = 'See buyers, sale prices or artists’ earnings, or any other artist or gallerist.'
+const SEE_OTHERS_NO_SALES = 'See any other artist or gallerist.'
+
 const YOU_CAN = [
   'See yourself and the artists you manage: the ones The Art Room assigns to you and the ones you add. Nobody else.',
   'Add artists. They join The Art Room, with you as their gallerist.',
   'Edit their profiles, artworks and exhibitions: choice of works, texts, layout of the 3D room.',
   'View the studio as one of your artists, to help them out.',
-  'Submit an exhibition for review when it’s ready.',
+  'Bake the 3D room and walk through the baked room, as often as you need, to see the true light.',
+  'Mark an exhibition ready to publish when it looks right, or take it back to draft.',
   'Upload high-resolution originals, or send the artist a link to do it.',
+  SEE_CUT,
   'Keep your own artist studio, with the switch at the top of the menu.',
 ]
 
 const ONLY_THE_ART_ROOM = [
   'Publish or unpublish any exhibition, including your own as an artist. Visitors only ever see what The Art Room publishes.',
   'Create or share preview links for visitors.',
-  'Production: optimizing 3D scans and baking the light.',
+  'Optimize 3D scans.',
   'Download originals, and order prints.',
-  'See any other artist, gallerist, sale or buyer.',
+  SEE_OTHERS,
   'Delete an artist, ever, even one you added yourself. Delete exhibitions or artworks.',
   'Move artists to another gallerist. The Art Room assigns artists and can take them back at any time.',
 ]
 
 const STAGES = [
-  { name: 'Draft', text: 'You prepare it with your artist.', who: 'You' },
-  { name: 'Submitted', text: 'Locked while The Art Room reviews it.', who: 'The Art Room' },
-  { name: 'In production', text: '3D scans and light.', who: 'The Art Room' },
-  { name: 'Ready', text: 'All done.', who: 'The Art Room' },
+  {
+    name: 'Draft',
+    text: 'You prepare it with your artist, bake it and check the baked room.',
+    who: 'You',
+  },
+  {
+    name: 'Ready to publish',
+    text: 'Locked. The Art Room publishes it, or sends it back with a note.',
+    who: 'You mark it',
+  },
   { name: 'Published', text: 'Live on the site.', who: 'The Art Room' },
 ]
 
-/** /gallerist/permissions: "What gallerists can do", a short guide she can share. */
-export function PermissionsGuide() {
+/**
+ * /gallerist/permissions: "What gallerists can do", a short guide she can share. With their cut
+ * off (docs/gallerist-cut, the cut switch), it says nothing about sales.
+ */
+export function PermissionsGuide({ seesSales }: { seesSales: boolean }) {
+  const youCan = seesSales ? YOU_CAN : YOU_CAN.filter((line) => line !== SEE_CUT)
+  const onlyTheArtRoom = seesSales
+    ? ONLY_THE_ART_ROOM
+    : ONLY_THE_ART_ROOM.map((line) => (line === SEE_OTHERS ? SEE_OTHERS_NO_SALES : line))
   return (
     <div className={homeStyles.page}>
       <header className={homeStyles.header}>
@@ -48,7 +68,7 @@ export function PermissionsGuide() {
             You can
           </h2>
           <ul className={styles.list}>
-            {YOU_CAN.map((line) => (
+            {youCan.map((line) => (
               <li key={line} className={styles.item}>
                 <Check size={16} weight="bold" aria-hidden className={styles.mark} />
                 <span>{line}</span>
@@ -61,7 +81,7 @@ export function PermissionsGuide() {
             Only The Art Room can
           </h2>
           <ul className={styles.list}>
-            {ONLY_THE_ART_ROOM.map((line) => (
+            {onlyTheArtRoom.map((line) => (
               <li key={line} className={styles.item}>
                 <Prohibit size={16} weight="light" aria-hidden className={styles.mark} />
                 <span>{line}</span>

@@ -238,21 +238,46 @@ const REVIEW_STATUS: Record<ReviewState, string> = {
   failed: "The review couldn't be recorded. Reload the page to try again.",
 }
 
-/** The review page's admin bar; reads the bake's progress itself (so the page doesn't re-render). */
+/**
+ * The same, for whoever prepares it in the studio (the artist, their gallerist; owner, 2026-12-04):
+ * checking it is what lets them mark it ready to publish.
+ */
+const STUDIO_REVIEW_STATUS: Record<ReviewState, string> = {
+  pending: 'Loading the baked room…',
+  reviewed: 'Checked. When the room looks right, mark it ready to publish.',
+  refused: 'The room changed since this bake. Bake it again.',
+  failed: "The check couldn't be recorded. Reload the page to try again.",
+}
+
+/** The review page's bar; reads the bake's progress itself (so the page doesn't re-render). */
 const ReviewBar = ({
   review,
   bakeHref,
   editorHref,
+  studio,
+  closed,
 }: {
   review: ReviewState
   bakeHref: string
   editorHref: string
+  /** Not an admin: the studio's words. */
+  studio: boolean
+  /** Marked ready to publish (the viewer can't bake): what it says instead, and no Bake again. */
+  closed: string | null
 }) => {
   // A failed bake leaves the room in today's look (`shownStoredBake`).
   const status = useStoredBakeFailed()
     ? "This bake couldn't be shown on the room. Bake again."
-    : REVIEW_STATUS[review]
-  return <BakeAdminBar status={status} bakeHref={bakeHref} editorHref={editorHref} />
+    : closed
+      ? 'Marked ready to publish: this is the bake The Art Room publishes.'
+      : (studio ? STUDIO_REVIEW_STATUS : REVIEW_STATUS)[review]
+  return (
+    <BakeAdminBar
+      status={status}
+      bakeHref={closed ? undefined : bakeHref}
+      editorHref={editorHref}
+    />
+  )
 }
 
 // Media notice is dismissed PER exhibition: each exhibition with audio /
@@ -800,7 +825,10 @@ export const ExhibitionViewPage = ({
   const isAdmin = userType === 'admin' || userType === 'superAdmin'
   // A bake or review link waits for the session rather than starting a visit.
   const sessionPending = asksAdminPage && sessionStatus === 'loading'
-  const mode: PageMode = asksAdminPage && isAdmin ? (asksBake ? 'bake' : 'review') : 'visit'
+  // Owner, 2026-12-04: whoever the edit view is served to bakes and checks (the artist, their
+  // gallerist as them, an admin); the server answers 404 to anyone else.
+  const mode: PageMode =
+    asksAdminPage && sessionStatus === 'authenticated' ? (asksBake ? 'bake' : 'review') : 'visit'
   const adminPage = mode !== 'visit'
   const previewToken = adminPage ? undefined : searchParams.get('preview') || undefined
 
@@ -1100,7 +1128,9 @@ export const ExhibitionViewPage = ({
   // once, for this exact bake (the server refuses a bake that isn't current any more).
   const [review, setReview] = useState<ReviewState>('pending')
   const reviewedBake = useRef<string | null>(null)
-  const reviewBakeId = mode === 'review' && draftCurrent ? draftBake!.id : null
+  // Marked ready to publish, a non-admin only looks: nothing to record, no bake to start.
+  const bakeClosed = adminPage ? (exhibition?.bakeClosed ?? null) : null
+  const reviewBakeId = mode === 'review' && draftCurrent && !bakeClosed ? draftBake!.id : null
   const markReviewed = useCallback(() => {
     if (!reviewBakeId || !exhibitionId || reviewedBake.current === reviewBakeId) return
     reviewedBake.current = reviewBakeId
@@ -1158,6 +1188,9 @@ export const ExhibitionViewPage = ({
         "This exhibition's space isn't lit by a bake.",
         <BakeActions editorHref={editorHref} />,
       )
+    }
+    if (mode === 'bake' && bakeClosed) {
+      return notice(bakeClosed, <BakeActions editorHref={editorHref} />)
     }
     if (mode === 'bake' && canBake === false) {
       return notice("This computer can't bake the room.", <BakeActions editorHref={editorHref} />)
@@ -1283,7 +1316,13 @@ export const ExhibitionViewPage = ({
         </>
       )}
       {mode === 'review' && (
-        <ReviewBar review={review} bakeHref={bakeHref} editorHref={editorHref} />
+        <ReviewBar
+          review={review}
+          bakeHref={bakeHref}
+          editorHref={editorHref}
+          studio={!isAdmin}
+          closed={bakeClosed}
+        />
       )}
       {quickBake && (
         <BakeAdminBar

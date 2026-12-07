@@ -13,7 +13,8 @@ import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { Callout } from '@/components/admin/ui/Callout'
 import { sessionRole } from '@/lib/gallerists/permissions'
-import { LOCKED_MESSAGE, STAGE_CHIPS, isLockedStage, type Stage } from '@/lib/gallerists/stages'
+import { StageMoveModal } from '@/components/gallerist/StageMoveModal'
+import { LOCKED_MESSAGE, STAGE_CHIPS, displayStage, isLockedStage } from '@/lib/gallerists/stages'
 import { PublishState } from '@/components/admin/ui/PublishState'
 import { SaveBar } from '@/components/admin/ui/SaveBar'
 import {
@@ -56,7 +57,7 @@ type Exhibition = {
   // AR-182: the Languages card's starting state (it saves on its own).
   secondLanguage?: string | null
   secondLanguageVisible?: boolean
-  // docs/gallerists G2: submitted … ready = with the admin, read-only for everyone else.
+  // Marked ready to publish (READY_STAGES): read-only for everyone but the admin.
   stage?: string
   // G3: the version the text and name saves send back (the stale-save check).
   editVersion?: number
@@ -75,6 +76,8 @@ const SHORT_DESCRIPTION_NEAR = 360
 
 export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageProps) => {
   const [exhibition, setExhibition] = useState<Exhibition | null>(null)
+  // Owner, 2026-12-04: marked ready to publish, they can take it back to draft from here.
+  const [backToDraft, setBackToDraft] = useState(false)
   const { data: viewerSession } = useSession()
   const isAdminViewer = sessionRole(viewerSession) === 'admin'
   const [mainTitle, setMainTitle] = useState('')
@@ -467,7 +470,7 @@ export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageP
     lockState.status === 'held'
       ? `Read-only while ${lockState.holder.firstName} is editing`
       : lockState.status === 'stage'
-        ? 'Read-only while it’s with The Art Room'
+        ? 'Read-only while it’s marked ready to publish'
         : lockState.status === 'free'
           ? 'Read-only until you start editing'
           : undefined
@@ -521,11 +524,31 @@ export const ExhibitionSettingsPage = ({ exhibitionId }: ExhibitionSettingsPageP
         }
       />
 
-      {/* docs/gallerists G2: why saving is refused while it's with the admin (the API decides). */}
+      {/* Why saving is refused while it's marked ready (the API decides), and the way back. */}
       {exhibition.stage && isLockedStage(exhibition.stage) && !isAdminViewer && (
-        <Callout tone="info" title={`${STAGE_CHIPS[exhibition.stage as Stage].label}.`}>
+        <Callout
+          tone="info"
+          title={`${STAGE_CHIPS[displayStage({ stage: exhibition.stage, published })].label}.`}
+          action={
+            <Button
+              variant="secondary"
+              font="dashboard"
+              label="Back to draft"
+              onClick={() => setBackToDraft(true)}
+            />
+          }
+        >
           {LOCKED_MESSAGE}
         </Callout>
+      )}
+      {backToDraft && (
+        <StageMoveModal
+          exhibitionId={exhibition.id}
+          move="back-to-draft"
+          title="Move it back to draft?"
+          message="It leaves The Art Room’s list to publish and you can edit it again. Mark it ready again when it’s done."
+          onClose={() => setBackToDraft(false)}
+        />
       )}
 
       {/* G3: who else is editing, Take over, the stale-save notice, the on-device draft. */}

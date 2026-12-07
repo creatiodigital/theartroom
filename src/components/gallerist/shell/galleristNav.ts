@@ -1,17 +1,19 @@
-import { Door, House, Question, Users } from '@phosphor-icons/react'
+import { Door, House, Question, Receipt, Users } from '@phosphor-icons/react'
 
 import { isNavItemActive, type AdminNavItemDef } from '@/components/admin/shell/adminNav'
 
 export const GALLERIST_HOME = '/gallerist'
 export const GALLERIST_ARTISTS = '/gallerist/artists'
 export const GALLERIST_EXHIBITIONS = '/gallerist/exhibitions'
+export const GALLERIST_SALES = '/gallerist/sales'
 export const GALLERIST_PERMISSIONS = '/gallerist/permissions'
 
-/** The gallerist menu (gallerist-home.dc.html), in order. */
+/** The gallerist menu (gallerist-home.dc.html; Sales from docs/gallerist-cut GC5), in order. */
 export const GALLERIST_NAV_ITEMS: AdminNavItemDef[] = [
   { label: 'Home', href: GALLERIST_HOME, icon: House },
   { label: 'Artists', href: GALLERIST_ARTISTS, icon: Users },
   { label: 'Exhibitions', href: GALLERIST_EXHIBITIONS, icon: Door },
+  { label: 'Sales', href: GALLERIST_SALES, icon: Receipt },
 ]
 
 /** The foot's first row (permissions.dc.html). */

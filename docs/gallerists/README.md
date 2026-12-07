@@ -89,6 +89,8 @@ New role: `gallerist`. A gallerist is usually also an artist, so a gallerist use
 - Artists **always belong to The Art Room**, never to a gallerist.
 - Each artist has a nullable `managed_by` (gallerist user id). `null` = managed by admin.
 - A gallerist only sees artists where `managed_by = self`, plus their own artist account. Nothing else: no other artists, exhibitions, sales, buyers or gallerists.
+  Since docs/gallerist-cut GC5 (2026-12-04): also **their own cuts** on their artists' prints (Gallerist › Sales):
+  delivered date, artwork, artist, edition, % and cut. Still no sales, buyers, sale prices or artists' earnings.
 - Scoping must be enforced **server-side** (queries + API guards), not just hidden in the UI.
 
 ### Permission matrix
@@ -295,8 +297,11 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   her (403). Admin › Users › Impersonate lands a gallerist on `/gallerist`.
 - Tests: `e2e/gallerist-permissions.spec.ts` (API only, throwaway fixtures); the admin viewing as a
   gallerist: `e2e/gallerist-admin-view.spec.ts` (API + one browser walk).
-- Deviations: copy says "The Art Room" where the boards say "Eduardo" (no hardcoded names); "New · from
-  …" uses the assigning admin's first name from the DB. No city line on artist cards (no such field).
+- Deviations: copy says "The Art Room" where the boards say "Eduardo" (no hardcoded names). No
+  "New · from …" tag on the gallerist's artist cards (removed by the owner, 2026-12-04; only the admin's
+  page of that gallerist still tags a recent assignment "New"). No card of their own under My artists (the
+  board's "You" card with Open my studio; removed by the owner, 2026-12-04: their own studio is the "My
+  artist studio" switch), and no note under the cards. No city line on artist cards (no such field).
   The exhibition page fields of `review-submit.dc.html` are edited in the studio as the artist (see Q-G1).
   "Open" on an artist card opens that artist's exhibitions in the gallerist pages (no artist detail board).
 
@@ -520,7 +525,7 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
 - **Assigning (Q-G19, 2026-12-03):** the gallerist who gets artists is emailed whenever the admin gives
   them to her, from The Art Room (Assign artists…, Add user with Managed by, the Managed by picker) or
   from another gallerist (Move to): "Eduardo assigned you 2 artists: Lucía Ferrer, Tomás Rivera. You'll
-  find them on your dashboard, marked New." The admin's first name comes from the session (The Art
+  find them on your dashboard." The admin's first name comes from the session (The Art
   Room if there is none); the move email reads the same now. Deactivating still sends nothing (it
   doesn't go through `setManagedBy`). Checked: the email rendered for one and two artists, without a
   name, and with markup in the names (escaped).
@@ -534,6 +539,14 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   reset-password page); setting the password makes her active ("Accepted the invite"). Optional
   artists assigned right away. Resend invite (a new link), Cancel invite (back to a plain account,
   artists back to you).
+- **Make gallerist (owner, 2026-12-04: "I don't need to send an invite if the artist is already in the
+  gallery"):** an account already in the gallery becomes a gallerist at once: the same login, no
+  invite, no email, nothing to accept (`makeGallerist`, `POST /api/admin/gallerists/[id]
+  { action: 'make', artistIds? }`, logged "Made a gallerist"). Two ways in: Admin › Users ⋮ **Make
+  gallerist…** (artists who aren't gallerists), and Invite gallerist, which turns into "Make a
+  gallerist" when the email it finds already has an account (instead of linking + inviting). An artist
+  a gallerist manages comes back to The Art Room first; invited / deactivated / admins are refused with
+  what to do instead. Linking + inviting stays in the API, unused by the dialog.
 - **Admin › Team › Gallerists** (`/admin/gallerists`): Active / Invited / Deactivated / All, "4 gallerists
   · 1 online", Artists, Exhibitions in progress ("1 submitted · 1 in production"), Last active
   ("Online now · Editing Salt and Silence · Open", "Invite sent 29 Nov · Resend invite",
@@ -552,6 +565,51 @@ Artists may sell the same piece elsewhere, so availability must be confirmed bef
   there's no admin artist page; "Open artist" in the artist row ⋮ is left out for the same reason
   (Impersonate is there). Pronouns on the boards ("her", "she") are names or "they" in the copy.
 
+**G2 + G4 rework · Studio bake + Ready to publish (2026-12-04, owner).** Replaces G2's Submit / Approve /
+In production / Ready rounds and G4's admin-only baking. Design and decisions:
+`docs/superpowers/specs/2026-12-04-studio-bake-ready-to-publish-design.md`; plan next to it in `plans/`.
+- **One flow for every exhibition**, with or without a gallerist: **Draft → Ready to publish → Published**;
+  a live show with changes marked ready reads **Ready to re-publish**. No schema change: `ready` is the
+  stage; `submitted` / `in_production` rows (`READY_STAGES`) read and move as Ready. Chips: Draft / Ready
+  to publish / Ready to re-publish (green) / Published.
+- **Moves** (`STAGE_MOVES`, `POST /api/exhibitions/[id]/stage`): `mark-ready` (draft → ready; admin,
+  gallerist for their artist, the artist for their own; optional message), `back-to-draft` (ready → draft,
+  same people), `send-back` (admin, note required). Mark ready needs, in a baked space, a current bake
+  someone opened, the publish gate's own check (409 with `MARK_READY_BAKE_MESSAGES`), and on a live show
+  pending changes (409 `nothing`). Publishing still ends the round at draft.
+- **Baking:** the artist, or their gallerist viewing as them, runs a full bake in Draft
+  (`exhibition.bake` = admin, gallerist, artist); it writes only the draft bake. Marked ready, the bake
+  routes refuse everyone but the admin (`requireBakeAccess`: 401 / 404 / 403 / 409 `stage`; also the
+  local `bake-files` PUT); the editor's Bake panel says why (`bakeClosed` in the edit read). `bakedBy` is
+  the real person. The by-url edit read sends `bakeFingerprint` to everyone who sees the owner view.
+- **Bake panel (studio):** the next step follows the bake ("Bake it, then open the baked room…" / "Open
+  the baked room to check it…" / "Checked. When it looks right, mark the exhibition ready to publish.")
+  and an amber **Baking takes time** box (own computer, processor and graphics card). Admins see neither.
+  The review page (`?review=1`) works for them too and marks the bake checked, never while it's marked ready.
+- **Gallerist:** status page = **Getting it ready** (featured image + short description, artworks placed,
+  "Light: Baked and checked", waiting scans) with **Mark ready to publish** (disabled until the light is
+  checked; "No changes since it was published" on a live show), View baked room in the header; marked
+  ready, an info callout with **Back to draft**, the 3-step trail and the notes. Lists: tabs All / Drafts
+  / Ready to publish / Published, ⋮ View baked room and Mark ready… on drafts; `?ready=1` opens the dialog.
+  Home steps and "What gallerists can do" say the same.
+- **Studio (artist, or gallerist as the artist):** Home row ⋮ **Mark ready to publish…** / **Back to
+  draft…**; the settings page's locked callout has Back to draft; the editor's lock cover reads "Marked
+  ready to publish."
+- **Admin:** Exhibitions tabs All / **To publish (n)** / Drafts, "Review" under a ready row, the menu badge
+  "n exhibitions to publish"; `/admin/exhibitions/[id]`: **Ready to publish** (who marked it and when,
+  their message, Light with View baked room, 3D objects, Contents with Open 3D editor, **Publish** /
+  **Send back to draft**), or a plain line on drafts and live shows. Admin › Gallerists counts "n ready to
+  publish".
+- Audit: `exhibition.mark-ready`, `exhibition.back-to-draft`, `exhibition.send-back`; old events keep
+  their labels.
+- Tests: `e2e/gallerist-review.spec.ts` (6, rewritten), `gallerist-production.spec.ts` (light: whoever
+  prepares it bakes in draft; marked ready, only the admin), `bake-api.spec.ts`, `bake-visibility.spec.ts`.
+  2026-12-04: these and gallerist-locks / -permissions / -admin-view, bake-publish-gate, bake-save: 60/60.
+  Checked in the browser (admin as the gallerist, and as the gallerist's artist): status page before and
+  after a bake, Mark ready dialog, locked page, lists, admin list and review page, studio row menu,
+  settings Back to draft, editor lock cover, Bake panel, review page.
+- Q-G15 is superseded: every exhibition bakes in Draft, none in Ready (but the admin's).
+
 ## Questions
 
 Open points; the conservative choice is built meanwhile.
@@ -569,7 +627,8 @@ Open points; the conservative choice is built meanwhile.
 - **Q-G5 Logins for artists she adds.** Built: she never sees a password; the artist gets no login until
   you invite them from Users. Should adding an artist send them an invite straight away?
 - **Q-G6 "New · from …".** Built: shown for 7 days after an admin assigns the artist. Until she opens
-  them instead?
+  them instead? **Answered 2026-12-04: remove it from the gallerist's artist cards (done; the assign email
+  no longer says "marked New").**
 - **Q-G8 Ready locks too.** Decision 6 locks Submitted and In production. Built: Ready locks as well (the
   production work is done; an edit would undo it). The admin can send it back. OK?
 - **Q-G9 Notes by email.** Built: no emails in the review flow (she sees notes on her pages; you see the
@@ -591,7 +650,8 @@ Open points; the conservative choice is built meanwhile.
   Built: the artwork page keeps showing the Object's photos until the optimized model is in; a raw scan is
   never served to visitors (up to 500 MB, unchecked). Show it there? **Answered 2026-12-03: keep as built.**
 - **Q-G15 Baking an exhibition without a gallerist.** Built: unchanged, any stage (its exhibitions never
-  leave draft). Only exhibitions whose artist has a gallerist wait for In production. **Answered 2026-12-03: keep as built.**
+  leave draft). Only exhibitions whose artist has a gallerist wait for In production. **Answered 2026-12-03: keep as built.
+  Superseded 2026-12-04 by Studio bake + Ready to publish (Built, last note).**
 - **Q-G16 Copy link later.** The token is kept only as a hash (the schema you approved), so "Copy link"
   works while the page that made the link is open; after a reload the panel offers Cancel link (and a
   new link). Keep the token readable so Copy always works? **Answered 2026-12-03: keep the hash (a

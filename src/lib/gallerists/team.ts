@@ -4,7 +4,13 @@ import { loadActiveNow } from './activeNow'
 import { actionLabel, recordText } from './auditFormat'
 import { NEW_ASSIGNMENT_DAYS } from './permissions'
 import { adminStageLine } from './stageLine'
-import { displayStage, type DisplayStage, type Stage, type StageEventKind } from './stages'
+import {
+  displayStage,
+  isReadyStage,
+  type DisplayStage,
+  type Stage,
+  type StageEventKind,
+} from './stages'
 
 /**
  * What Admin › Team › Gallerists shows (docs/gallerists G6, admin-gallerists,
@@ -25,12 +31,14 @@ export type GalleristRow = {
   artists: number
   /** Their names (Deactivate names them). */
   artistNames: string[]
-  /** Her artists' exhibitions not on the site yet, and how many of them are with the admin. */
-  inProgress: { total: number; submitted: number; inProduction: number; ready: number }
+  /** Their artists' exhibitions not on the site as they are, and how many are marked ready. */
+  inProgress: { total: number; ready: number }
   lastSeenAt: string | null
   online: boolean
   /** What she's editing right now, if anything. */
   editing: { label: string; href: string | null } | null
+  /** Gets a cut of the gallery commission (docs/gallerist-cut, the cut switch). */
+  cutEnabled: boolean
 }
 
 const fullName = (u: { name: string; lastName: string }) => `${u.name} ${u.lastName}`.trim()
@@ -49,12 +57,7 @@ function progressOf(galleristId: string, exhibitions: ExhibitionStageRow[]) {
     (e) => e.user.managedById === galleristId || e.user.id === galleristId,
   )
   const open = hers.filter((e) => displayStage(e) !== 'published')
-  return {
-    total: open.length,
-    submitted: open.filter((e) => e.stage === 'submitted').length,
-    inProduction: open.filter((e) => e.stage === 'in_production').length,
-    ready: open.filter((e) => e.stage === 'ready').length,
-  }
+  return { total: open.length, ready: open.filter((e) => isReadyStage(e.stage)).length }
 }
 
 export async function loadGallerists(viewerId: string): Promise<{
@@ -70,6 +73,7 @@ export async function loadGallerists(viewerId: string): Promise<{
       email: true,
       galleristStatus: true,
       galleristStatusAt: true,
+      galleristCutEnabled: true,
       lastSeenAt: true,
       managedArtists: {
         orderBy: [{ name: 'asc' }, { lastName: 'asc' }],
@@ -103,6 +107,7 @@ export async function loadGallerists(viewerId: string): Promise<{
         lastSeenAt: g.lastSeenAt?.toISOString() ?? null,
         online: seen?.online ?? false,
         editing: editing ? { label: editing.label, href: editing.href } : null,
+        cutEnabled: g.galleristCutEnabled,
       }
     })
     .sort(
@@ -127,7 +132,7 @@ export type GalleristDetail = GalleristRow & {
     name: string
     artworks: number
     exhibitions: number
-    /** Assigned by the admin in the last days (what she sees as "New · from …"). */
+    /** Assigned by the admin in the last NEW_ASSIGNMENT_DAYS: the "New" tag here. */
     isNew: boolean
   }[]
   exhibitions: {
@@ -266,6 +271,7 @@ export async function loadAssignChoices() {
         name: true,
         lastName: true,
         galleristStatus: true,
+        galleristCutEnabled: true,
         _count: { select: { managedArtists: true } },
       },
     }),
@@ -291,6 +297,7 @@ export async function loadAssignChoices() {
       name: fullName(g),
       invited: g.galleristStatus === 'invited',
       artists: g._count.managedArtists,
+      cutEnabled: g.galleristCutEnabled,
     })),
     artists: artists.map((a) => ({
       id: a.id,

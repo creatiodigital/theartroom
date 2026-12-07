@@ -2,19 +2,43 @@ import { NextResponse } from 'next/server'
 
 import prisma from '@/lib/prisma'
 
+import { getActor, seesOwnerView, type Actor } from './actor'
+import { can } from './permissions'
 import { bakeClosedReason } from './production'
 
 /**
- * Refuses a bake write (start, save, mark reviewed) while the light can't be baked at the
- * exhibition's stage (docs/gallerists G4, ./production): 409 `{ code: 'stage' }`. Null when it's
- * open, or when the exhibition isn't there (the route answers that itself).
+ * The bake routes' one guard (start, save, mark checked; owner, 2026-12-04): whoever may work on
+ * the exhibition's owner view bakes it (the artist, their gallerist viewing as them, an admin),
+ * except while it's marked ready (admins excepted, ./production). 401 signed out; 404 for someone
+ * else's exhibition or a missing one (the same answer); 403 without `exhibition.bake`; 409
+ * `{ code: 'stage' }` while it's closed.
  */
-export async function bakeStageError(exhibitionId: string): Promise<NextResponse | null> {
+export async function requireBakeAccess(
+  exhibitionId: string,
+): Promise<{ actor: Actor; error: null } | { actor: null; error: NextResponse }> {
+  const actor = await getActor()
+  if (!actor) {
+    return { actor: null, error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) }
+  }
   const exhibition = await prisma.exhibition.findUnique({
     where: { id: exhibitionId },
-    select: { stage: true, user: { select: { managedById: true, galleristStatus: true } } },
+    select: { userId: true, stage: true },
   })
-  if (!exhibition) return null
-  const reason = bakeClosedReason(exhibition)
-  return reason ? NextResponse.json({ error: reason, code: 'stage' }, { status: 409 }) : null
+  if (!exhibition || !seesOwnerView(actor, exhibition.userId)) {
+    return {
+      actor: null,
+      error: NextResponse.json({ error: 'Exhibition not found' }, { status: 404 }),
+    }
+  }
+  if (!can(actor.role, 'exhibition.bake')) {
+    return { actor: null, error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
+  }
+  const reason = bakeClosedReason(exhibition, actor.role)
+  if (reason) {
+    return {
+      actor: null,
+      error: NextResponse.json({ error: reason, code: 'stage' }, { status: 409 }),
+    }
+  }
+  return { actor, error: null }
 }

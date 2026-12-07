@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
 import { sendArtistsChangedEmail, sendGalleristInviteEmail } from '@/lib/emails/galleristEmails'
+import { cutChangeText, cutResetData, cutResetRows } from '@/lib/galleristCut/cutHistory'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 
@@ -95,6 +96,7 @@ export async function setManagedBy({
       userType: true,
       galleristStatus: true,
       managedById: true,
+      galleristCutPct: true,
       managedBy: { select: { id: true, name: true, lastName: true, email: true } },
     },
   })
@@ -118,11 +120,23 @@ export async function setManagedBy({
   const changed = artists.filter((a) => a.managedById !== (target?.id ?? null))
   if (changed.length === 0) return { ok: true, changed: 0 }
 
+  // Their cut starts at "no cut set" with the new gallerist, or with none (docs/gallerist-cut
+  // decision 11); sales already paid keep the cut they stored.
   const now = new Date()
-  await prisma.user.updateMany({
-    where: { id: { in: changed.map((a) => a.id) } },
-    data: { managedById: target?.id ?? null, managedSince: now, managedAssignedById: actor.id },
-  })
+  await prisma.$transaction([
+    prisma.user.updateMany({
+      where: { id: { in: changed.map((a) => a.id) } },
+      data: {
+        managedById: target?.id ?? null,
+        managedSince: now,
+        managedAssignedById: actor.id,
+        ...cutResetData(now, actor.person),
+      },
+    }),
+    prisma.galleristCutChange.createMany({
+      data: cutResetRows(changed, target, actor.person, now),
+    }),
+  ])
 
   // Per previous gallerist: her locks on them go, then one email for all she lost.
   const losers = new Map<
@@ -163,6 +177,9 @@ export async function setManagedBy({
       details: {
         from: artist.managedBy ? fullName(artist.managedBy) : THE_ART_ROOM,
         to: target ? fullName(target) : THE_ART_ROOM,
+        ...(artist.galleristCutPct !== null && {
+          cut: cutChangeText(artist.galleristCutPct, null),
+        }),
       },
     })
   }
@@ -188,7 +205,7 @@ export async function deactivateGallerist({
       id: true,
       name: true,
       lastName: true,
-      managedArtists: { select: { id: true, name: true, lastName: true } },
+      managedArtists: { select: { id: true, name: true, lastName: true, galleristCutPct: true } },
     },
   })
   if (!gallerist) return fail(409, 'Only an active gallerist can be deactivated.')
@@ -203,7 +220,16 @@ export async function deactivateGallerist({
     }),
     prisma.user.updateMany({
       where: { managedById: gallerist.id },
-      data: { managedById: null, managedSince: now, managedAssignedById: actor.id },
+      data: {
+        managedById: null,
+        managedSince: now,
+        managedAssignedById: actor.id,
+        ...cutResetData(now, actor.person),
+      },
+    }),
+    // Back with The Art Room: no cut (docs/gallerist-cut). Cuts on sales already paid stay theirs.
+    prisma.galleristCutChange.createMany({
+      data: cutResetRows(gallerist.managedArtists, null, actor.person, now),
     }),
     // Every lock she holds, on any record.
     prisma.editLock.deleteMany({ where: { holderId: gallerist.id } }),
@@ -218,7 +244,13 @@ export async function deactivateGallerist({
     await recordAudit(actor, {
       action: 'artist.reassign',
       record: { type: 'artist', id: artist.id, label: fullName(artist) },
-      details: { from: fullName(gallerist), to: THE_ART_ROOM },
+      details: {
+        from: fullName(gallerist),
+        to: THE_ART_ROOM,
+        ...(artist.galleristCutPct !== null && {
+          cut: cutChangeText(artist.galleristCutPct, null),
+        }),
+      },
     })
   }
   return { ok: true, artists: gallerist.managedArtists.map(fullName) }
@@ -246,6 +278,73 @@ export async function reactivateGallerist({
     record: { type: 'gallerist', id: gallerist.id, label: fullName(gallerist) },
   })
   return { ok: true }
+}
+
+/**
+ * Make an account that's already in the gallery a gallerist, now (owner, 2026-12-04: "I don't need
+ * to send an invite if the artist is already in the gallery"): the same login, the gallerist role
+ * from their next request (the session re-reads it). No invite, no email, nothing to accept. An
+ * artist a gallerist manages comes back to The Art Room first (a gallerist is never managed by
+ * another). Optional: artists assigned right away (that sends Q-G19's "assigned you" email).
+ */
+export async function makeGallerist({
+  actor,
+  userId,
+  artistIds,
+}: {
+  actor: Actor
+  userId: string
+  artistIds: string[]
+}): Promise<{ ok: true; id: string } | Failure> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      lastName: true,
+      userType: true,
+      galleristStatus: true,
+      galleristSince: true,
+      managedById: true,
+    },
+  })
+  if (!user) return fail(404, 'Account not found.')
+  if (roleOf(user) === 'admin') return fail(400, 'An admin can’t be a gallerist.')
+  if (user.galleristStatus === 'active') return fail(409, 'This person is already a gallerist.')
+  if (user.galleristStatus === 'invited') {
+    return fail(
+      409,
+      'They already have an invite. Cancel it from Gallerists › Invited, then make them a gallerist.',
+    )
+  }
+  if (user.galleristStatus === 'deactivated') {
+    return fail(409, 'This gallerist is deactivated: reactivate them from the Gallerists list.')
+  }
+
+  if (user.managedById) {
+    const back = await setManagedBy({ actor, artistIds: [user.id], galleristId: null })
+    if (!back.ok) return back
+  }
+  const now = new Date()
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      galleristStatus: 'active',
+      galleristStatusAt: now,
+      galleristSince: user.galleristSince ?? now,
+    },
+  })
+  await recordAudit(actor, {
+    action: 'gallerist.make',
+    record: { type: 'gallerist', id: user.id, label: fullName(user) },
+  })
+
+  const others = artistIds.filter((id) => id !== user.id)
+  if (others.length > 0) {
+    const assigned = await setManagedBy({ actor, artistIds: others, galleristId: user.id })
+    if (!assigned.ok) return assigned
+  }
+  return { ok: true, id: user.id }
 }
 
 /** A fresh set-password link on the account, and the invite email with it. */
@@ -434,6 +533,8 @@ export async function cancelGalleristInvite({
     data: {
       galleristStatus: null,
       galleristStatusAt: new Date(),
+      // Back to how everyone starts (docs/gallerist-cut, the cut switch).
+      galleristCutEnabled: false,
       magicLinkToken: null,
       magicLinkExpiry: null,
     },

@@ -10,6 +10,8 @@ import { BarList } from '@/components/admin/ui/BarList'
 import { Panel } from '@/components/admin/ui/Panel'
 import { SegmentedControl } from '@/components/admin/ui/SegmentedControl'
 import { StatCard } from '@/components/admin/ui/StatCard'
+import { formatTotals } from '@/lib/artistSales/salesView'
+import type { CommissionYear } from '@/lib/galleristCut/commissionYear'
 import {
   ANALYTICS_RANGES,
   type AnalyticsRange,
@@ -47,6 +49,8 @@ type AdminAnalyticsProps = {
   result: AnalyticsPageResult
   range: AnalyticsRange
   split: AnalyticsSplit
+  /** From the orders, not GA4 (docs/gallerist-cut GC3): this year's commission and its split. */
+  commission: CommissionYear
 }
 
 /**
@@ -54,7 +58,7 @@ type AdminAnalyticsProps = {
  * one period and split one way (filters on top scope every panel). Data: GA4, read on the server
  * (src/app/admin/analytics/report.ts). Built ahead of a design (questions.md, Q-AN1).
  */
-export function AdminAnalytics({ result, range, split }: AdminAnalyticsProps) {
+export function AdminAnalytics({ result, range, split, commission }: AdminAnalyticsProps) {
   const router = useRouter()
   const pathname = usePathname()
   const [pending, startTransition] = useTransition()
@@ -87,10 +91,20 @@ export function AdminAnalytics({ result, range, split }: AdminAnalyticsProps) {
   )
 
   const header = (
-    <AdminPageHeader
-      title="Analytics"
-      description="Who visits, where they come from, and how far they get towards an order."
-    />
+    <>
+      <AdminPageHeader
+        title="Analytics"
+        description="Who visits, where they come from, and how far they get towards an order."
+      />
+      <div className={styles.sales}>
+        <StatCard
+          size="money"
+          label="Gallery commission, this year"
+          value={formatTotals(commission.commission)}
+          hint={`You kept ${formatTotals(commission.kept)} · gallerists ${formatTotals(commission.gallerists)}`}
+        />
+      </div>
+    </>
   )
 
   if (!result.ok) {

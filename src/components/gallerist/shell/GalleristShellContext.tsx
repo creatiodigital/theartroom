@@ -11,6 +11,8 @@ export type GalleristShellValue = {
     profileImageUrl: string | null
     /** She has her own artist account (the "You" card, the role switch). */
     isArtist: boolean
+    /** Their cut is on (docs/gallerist-cut, the cut switch): the menu has Sales. */
+    seesSales: boolean
   }
   /** An admin is viewing as this gallerist (docs/gallerists G1). */
   adminView: boolean

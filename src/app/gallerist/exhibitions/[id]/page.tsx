@@ -13,13 +13,14 @@ export default async function GalleristExhibitionPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ submit?: string }>
+  /** `?ready=1`: from the list's Mark ready to publish…, the dialog opens at once. */
+  searchParams: Promise<{ ready?: string }>
 }) {
   const view = await getGalleristView()
   if (!view) redirect('/dashboard')
   const { id } = await params
   const detail = await loadGalleristExhibition(view.gallerist.id, id)
   if (!detail) notFound()
-  const { submit } = await searchParams
-  return <GalleristExhibitionStatus detail={detail} openSubmit={submit === '1'} />
+  const { ready } = await searchParams
+  return <GalleristExhibitionStatus detail={detail} openMarkReady={ready === '1'} />
 }

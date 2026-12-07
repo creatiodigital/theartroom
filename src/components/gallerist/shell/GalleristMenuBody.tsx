@@ -13,7 +13,12 @@ import { Button } from '@/components/ui/Button'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
 import { signOutAndVerify } from '@/lib/auth/signOutAndVerify'
 
-import { GALLERIST_NAV_ITEMS, PERMISSIONS_ITEM, isGalleristItemActive } from './galleristNav'
+import {
+  GALLERIST_NAV_ITEMS,
+  GALLERIST_SALES,
+  PERMISSIONS_ITEM,
+  isGalleristItemActive,
+} from './galleristNav'
 import { useGalleristShell } from './GalleristShellContext'
 import { RoleSwitch } from './RoleSwitch'
 
@@ -52,7 +57,9 @@ export function GalleristMenuBody({ layout, onNavigate }: GalleristMenuBodyProps
       {gallerist.isArtist && <RoleSwitch current="gallerist" onNavigate={onNavigate} />}
 
       <div className={studioStyles.group}>
-        {GALLERIST_NAV_ITEMS.map((item) => (
+        {GALLERIST_NAV_ITEMS.filter(
+          (item) => gallerist.seesSales || item.href !== GALLERIST_SALES,
+        ).map((item) => (
           <AdminNavItem
             key={item.href}
             item={item}

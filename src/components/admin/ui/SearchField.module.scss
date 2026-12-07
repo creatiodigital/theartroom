@@ -26,6 +26,8 @@
   background: var(--color-white);
   font-family: var(--font-dashboard), var(--font-dashboard-fallback);
   font-size: var(--text-sm);
+  // As AdminSelect's: the same box height when they sit side by side in a toolbar.
+  line-height: var(--leading-normal);
   color: var(--color-text-primary);
 
   &:focus {

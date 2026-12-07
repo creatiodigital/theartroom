@@ -23,6 +23,7 @@ export default async function GalleristRouteLayout({ children }: { children: Rea
           lastName: gallerist.lastName,
           profileImageUrl: gallerist.profileImageUrl,
           isArtist: gallerist.userType === 'artist',
+          seesSales: gallerist.galleristCutEnabled,
         },
         adminView: isAdminAsGallerist(actor),
       }}

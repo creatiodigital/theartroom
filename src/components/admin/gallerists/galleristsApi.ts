@@ -20,6 +20,43 @@ const post = async (url: string, body: object, fallback: string): Promise<string
   }
 }
 
+/**
+ * An artist's cut (docs/gallerist-cut GC2): `was` is the cut the admin saw (null = no cut set), so
+ * a change made meanwhile is refused instead of overwritten.
+ */
+export const setArtistCut = async (
+  artistId: string,
+  pct: string,
+  was: number | null,
+): Promise<string | null> => {
+  const fallback = 'The cut could not be saved. Please try again.'
+  try {
+    const response = await fetch(`/api/admin/gallerist-cuts/${artistId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pct, was }),
+    })
+    return response.ok ? null : await errorText(response, fallback)
+  } catch {
+    return fallback
+  }
+}
+
+/** A gallerist's cut, on or off (docs/gallerist-cut, the cut switch). */
+export const setGalleristCut = async (id: string, enabled: boolean): Promise<string | null> => {
+  const fallback = 'The cut could not be changed. Please try again.'
+  try {
+    const response = await fetch(`/api/admin/gallerists/${id}/cut`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled }),
+    })
+    return response.ok ? null : await errorText(response, fallback)
+  } catch {
+    return fallback
+  }
+}
+
 /** Who manages these artists; `galleristId` null = The Art Room. */
 export const setManagedBy = (artistIds: string[], galleristId: string | null) =>
   post('/api/admin/managed-by', { artistIds, galleristId }, 'The artists could not be moved.')
@@ -28,6 +65,14 @@ export type GalleristAction = 'deactivate' | 'reactivate' | 'resend-invite' | 'c
 
 export const galleristAction = (id: string, action: GalleristAction) =>
   post(`/api/admin/gallerists/${id}`, { action }, 'That didn’t work. Please try again.')
+
+/** An account already in the gallery becomes a gallerist now: no invite, no email. */
+export const makeGallerist = (userId: string, artistIds: string[] = []) =>
+  post(
+    `/api/admin/gallerists/${userId}`,
+    { action: 'make', artistIds },
+    'They couldn’t be made a gallerist. Please try again.',
+  )
 
 export const inviteGallerist = (body: {
   name: string
@@ -69,8 +114,15 @@ export async function lookupAccount(email: string): Promise<FoundAccount | null>
 }
 
 /** View as someone (the admin's impersonation), then their home: the gallerist's or the studio. */
-export async function viewAs(userId: string, home: '/gallerist' | '/dashboard'): Promise<string | null> {
-  const failed = await post('/api/admin/impersonation', { userId }, 'Couldn’t start viewing as them.')
+export async function viewAs(
+  userId: string,
+  home: '/gallerist' | '/dashboard',
+): Promise<string | null> {
+  const failed = await post(
+    '/api/admin/impersonation',
+    { userId },
+    'Couldn’t start viewing as them.',
+  )
   if (!failed) window.location.assign(home)
   return failed
 }

@@ -2,14 +2,17 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { ChatCircleText, Plus } from '@phosphor-icons/react'
+import { ChatCircleText, Plus, Receipt } from '@phosphor-icons/react'
 
 import { AddArtistModal } from '@/components/admin/AddArtistModal/AddArtistModal'
 import { Callout } from '@/components/admin/ui/Callout'
 import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
 import { SegmentedControl } from '@/components/admin/ui/SegmentedControl'
 import { StageChip } from '@/components/admin/ui/StageChip'
+import { ShortcutCard } from '@/components/dashboard/ShortcutCard'
 import { Button } from '@/components/ui/Button'
+import { formatTotals, printsLabel } from '@/lib/artistSales/salesView'
+import { homeSalesText, type HomeSales } from '@/lib/galleristCut/salesView'
 import type { GalleristExhibitionRow, GalleristOverview } from '@/lib/gallerists/overview'
 import { isSentBack } from '@/lib/gallerists/stageLine'
 import { STAGE_CHIPS, type DisplayStage } from '@/lib/gallerists/stages'
@@ -17,18 +20,43 @@ import { STAGE_CHIPS, type DisplayStage } from '@/lib/gallerists/stages'
 import { ArtistCards } from './ArtistCards'
 import { ExhibitionList } from './ExhibitionList'
 import { NewExhibitionModal } from './NewExhibitionModal'
-import { GALLERIST_EXHIBITIONS, GALLERIST_PERMISSIONS } from './shell/galleristNav'
+import { GALLERIST_EXHIBITIONS, GALLERIST_PERMISSIONS, GALLERIST_SALES } from './shell/galleristNav'
 
 import homeStyles from '@/components/dashboard/Home.module.scss'
 import styles from './Gallerist.module.scss'
 
-const SCOPE_NOTE =
-  'Only you and the artists The Art Room assigned to you or you added. Other artists aren’t visible to you.'
-
 type PageProps = {
   overview: GalleristOverview
-  /** Her first name, for the greeting. */
+  /** Their first name, for the greeting. */
   firstName: string
+}
+
+/**
+ * Home's Sales card (docs/gallerist-cut GC5, gallerist-home-sales.dc.html): the last delivery and
+ * this year's cut; before the first sale, the line only.
+ */
+function SalesCard({ sales }: { sales: HomeSales | null }) {
+  return (
+    <div className={styles.salesCard}>
+      <ul className={homeStyles.tiles}>
+        <ShortcutCard
+          shortcut={{
+            href: GALLERIST_SALES,
+            icon: Receipt,
+            title: 'Sales',
+            text: homeSalesText(sales),
+            cta: 'See your sales',
+            figures: sales
+              ? {
+                  amount: formatTotals(sales.totals),
+                  caption: `${printsLabel(sales.prints)} in ${sales.year}`,
+                }
+              : undefined,
+          }}
+        />
+      </ul>
+    </div>
+  )
 }
 
 /** The dialogs and the error bar every gallerist page shares. */
@@ -114,9 +142,10 @@ function ArtistsSection({
   addArtist: () => void
   setError: (message: string) => void
 }) {
-  const managed = overview.artists.filter((a) => !a.isSelf).length
-  const hasSelf = overview.artists.some((a) => a.isSelf)
-  const count = managed === 1 ? '1 artist you manage' : `${managed} artists you manage`
+  // Only the artists they manage: their own studio is "My artist studio" (owner, 2026-12-04).
+  const managed = overview.artists.filter((a) => !a.isSelf)
+  const count =
+    managed.length === 1 ? '1 artist you manage' : `${managed.length} artists you manage`
   return (
     <section aria-labelledby="gallerist-artists" className={styles.section}>
       <div className={styles.sectionHead}>
@@ -124,18 +153,26 @@ function ArtistsSection({
           <h2 id="gallerist-artists" className={styles.sectionTitle}>
             My artists
           </h2>
-          <span className={homeStyles.count}>{hasSelf ? `You + ${count}` : count}</span>
+          <span className={homeStyles.count}>{count}</span>
         </div>
         <AddArtistButton onClick={addArtist} />
       </div>
-      <ArtistCards artists={overview.artists} onError={setError} />
-      <p className={styles.scopeNote}>{SCOPE_NOTE}</p>
+      <ArtistCards artists={managed} onError={setError} />
     </section>
   )
 }
 
 /** /gallerist (gallerist-home.dc.html, gallerist-home-empty.dc.html). */
-export function GalleristHome({ overview, firstName }: PageProps) {
+export function GalleristHome({
+  overview,
+  firstName,
+  seesSales,
+  sales,
+}: PageProps & {
+  /** Their cut is on (docs/gallerist-cut, the cut switch); off: nothing about sales. */
+  seesSales: boolean
+  sales: HomeSales | null
+}) {
   const { dialogs, errorBar, setError, addArtist, newExhibition } = useGalleristActions(overview)
   const managed = overview.artists.filter((a) => !a.isSelf)
 
@@ -149,6 +186,8 @@ export function GalleristHome({ overview, firstName }: PageProps) {
           </p>
         </header>
         {errorBar}
+        {/* Artists moved away leave their cuts: still the way to the Sales page. */}
+        {sales && <SalesCard sales={sales} />}
         <section aria-labelledby="gallerist-none" className={homeStyles.panel}>
           <div className={homeStyles.panelHead}>
             <div className={homeStyles.panelTitles}>
@@ -162,11 +201,6 @@ export function GalleristHome({ overview, firstName }: PageProps) {
             </div>
             <AddArtistButton onClick={addArtist} label="Add your first artist" />
           </div>
-          {overview.artists.length > 0 && (
-            <div className={homeStyles.panelBody}>
-              <ArtistCards artists={overview.artists} onError={setError} />
-            </div>
-          )}
         </section>
         <section aria-labelledby="gallerist-how" className={styles.section}>
           <h2 id="gallerist-how" className={styles.sectionTitle}>
@@ -184,12 +218,13 @@ export function GalleristHome({ overview, firstName }: PageProps) {
               <span className={styles.stepTitle}>2. Prepare an exhibition</span>
               <p className={styles.stepText}>
                 Choose the works, write the texts and lay out the 3D room together with your artist.
+                Bake the room to see its true light, as often as you need.
               </p>
             </li>
             <li className={styles.step}>
-              <span className={styles.stepTitle}>3. Submit it for review</span>
+              <span className={styles.stepTitle}>3. Mark it ready to publish</span>
               <p className={styles.stepText}>
-                The Art Room checks it, finishes the 3D room and publishes it.
+                The Art Room publishes it, or sends it back to you with a note.
               </p>
             </li>
           </ol>
@@ -213,11 +248,14 @@ export function GalleristHome({ overview, firstName }: PageProps) {
       <header className={homeStyles.header}>
         <h1 className={homeStyles.greeting}>{firstName ? `Hello, ${firstName}` : 'Hello'}</h1>
         <p className={homeStyles.sub}>
-          Your artists and their exhibitions. The Art Room publishes them when they’re ready.
+          {seesSales
+            ? 'Your artists, their exhibitions and your sales.'
+            : 'Your artists and their exhibitions.'}
         </p>
       </header>
       {errorBar}
       <SentBackCallouts exhibitions={overview.exhibitions} />
+      {seesSales && <SalesCard sales={sales} />}
       <ArtistsSection overview={overview} addArtist={addArtist} setError={setError} />
       <ExhibitionList
         exhibitions={overview.exhibitions}
@@ -238,7 +276,7 @@ export function GalleristArtists({ overview }: { overview: GalleristOverview }) 
       <header className={homeStyles.header}>
         <h1 className={homeStyles.greeting}>Artists</h1>
         <p className={homeStyles.sub}>
-          You and the artists you manage. They belong to The Art Room, with you as their gallerist.
+          The artists you manage. They belong to The Art Room, with you as their gallerist.
         </p>
       </header>
       {errorBar}
@@ -248,13 +286,12 @@ export function GalleristArtists({ overview }: { overview: GalleristOverview }) 
   )
 }
 
-type ExhibitionTab = 'all' | 'drafts' | 'review' | 'published'
+type ExhibitionTab = 'all' | 'drafts' | 'ready' | 'published'
 
 const TAB_OF: Record<DisplayStage, ExhibitionTab> = {
   draft: 'drafts',
-  submitted: 'review',
-  in_production: 'review',
-  ready: 'review',
+  ready: 'ready',
+  republish: 'ready',
   published: 'published',
 }
 
@@ -308,7 +345,7 @@ export function GalleristExhibitions({
               options={[
                 { id: 'all', label: 'All' },
                 { id: 'drafts', label: `Drafts (${count('drafts')})` },
-                { id: 'review', label: `With The Art Room (${count('review')})` },
+                { id: 'ready', label: `Ready to publish (${count('ready')})` },
                 { id: 'published', label: 'Published' },
               ]}
             />

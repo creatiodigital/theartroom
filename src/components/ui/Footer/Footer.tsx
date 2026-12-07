@@ -68,7 +68,11 @@ export const Footer = () => {
             <span>Sizes in</span>
             <UnitsSwitch />
           </div>
-          <p className={styles.copyright}>&copy; {new Date().getFullYear()} The Art Room</p>
+          <p className={styles.copyright}>
+            &copy; {new Date().getFullYear()} The Art Room. Operated by THE ART ROOM GALLERY SL, NIF
+            B88838172, Avenida Guadarrama 4, Bajo B, 28220 Majadahonda (Madrid), Spain. Registered
+            in the Registro Mercantil de Madrid, sheet M-889649.
+          </p>
         </div>
       </div>
     </footer>

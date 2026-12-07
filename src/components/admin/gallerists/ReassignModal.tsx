@@ -5,15 +5,23 @@ import { useId, useState } from 'react'
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminSelect } from '@/components/admin/ui/AdminSelect'
 
+import { CutStartsNote } from './CutEditing'
 import { firstNameOf, setManagedBy } from './galleristsApi'
 import styles from './Gallerists.module.scss'
 
-export type ReassignTarget = { id: string | null; name: string }
+export type ReassignTarget = {
+  id: string | null
+  name: string
+  /** A gallerist who gets a cut (docs/gallerist-cut, the cut switch). */
+  cutEnabled?: boolean
+}
 
 const YOU: ReassignTarget = { id: null, name: 'The Art Room (you)' }
 
 const list = (names: string[]) =>
-  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  names.length <= 1
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 
 /**
  * One confirm for every move (docs/gallerists G6, admin-gallerist-dialogs §3, §6, §7): Remove
@@ -115,9 +123,9 @@ export function ReassignModal({
               </li>
               {fromFirst && (
                 <li>
-                  {fromFirst} loses access to {one ? names[0] : 'them'} right away. If{' '}
-                  {fromFirst} is editing something of theirs, the lock is released and the unsaved
-                  changes stay on that device as a draft.
+                  {fromFirst} loses access to {one ? names[0] : 'them'} right away. If {fromFirst}{' '}
+                  is editing something of theirs, the lock is released and the unsaved changes stay
+                  on that device as a draft.
                 </li>
               )}
               <li>Their exhibitions keep their stage.</li>
@@ -126,12 +134,13 @@ export function ReassignModal({
                   ? 'Both gallerists get an email.'
                   : fromFirst
                     ? `${fromFirst} gets a short email.`
-                    : `${toGallerist?.name} sees them on the dashboard right away, marked New.`}{' '}
+                    : `${toGallerist?.name} sees them on the dashboard right away.`}{' '}
                 {one ? `${names[0]} isn’t notified.` : 'The artists aren’t notified.'}
               </li>
               <li>Recorded in the audit log.</li>
             </ul>
           )}
+          {toGallerist?.cutEnabled && <CutStartsNote count={artists.length} />}
         </div>
       }
       warning={error || undefined}
