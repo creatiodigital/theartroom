@@ -1,12 +1,14 @@
 'use client'
 
 import { parseFloorLayout } from '@/lib/floor/floorLayout'
+import { sessionSeesOwnerView } from '@/lib/gallerists/permissions'
 import { useEffect, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 
 import { EditView } from '@/components/editview'
+import { EditorLockCover, useEditLock } from '@/components/gallerist/locks'
 import { resetSaveTracking } from '@/components/editorChrome/saveTracking'
 import { keepAsCancelPoint, needsLinkCancelPoint } from '@/components/wallview/wallBaseline'
 import { LoadingBar } from '@/components/ui/LoadingBar'
@@ -182,6 +184,20 @@ export const ExhibitionEditPage = ({
     }
   }, [exhibition, dispatch])
 
+  // docs/gallerists G3: one person edits an exhibition at a time. Read-only, the editor isn't
+  // mounted (a cover says who is editing, with Take over for an admin); getting the lock back
+  // loads the editor fresh. The review stage's lock (G2) shows the same way.
+  const ownerView =
+    sessionStatus === 'authenticated' &&
+    !!exhibition &&
+    sessionSeesOwnerView(session, exhibition.userId)
+  const lock = useEditLock({
+    recordType: 'exhibition',
+    recordId: exhibition?.id ?? null,
+    enabled: ownerView,
+    onRegained: () => window.location.reload(),
+  })
+
   // Load saved artworks from database
   const { isReady: artworksReady, loadedExhibitionId } = useLoadExhibitionArtworks(
     exhibition?.id,
@@ -238,11 +254,8 @@ export const ExhibitionEditPage = ({
   // Check ownership: user must own the exhibition OR be an admin/superAdmin
   useEffect(() => {
     if (sessionStatus === 'authenticated' && exhibition) {
-      const isOwner = session?.user?.id === exhibition.userId
-      const userType = session?.user?.userType
-      const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-
-      if (!isOwner && !isAdminOrAbove) {
+      // The owner, whoever views as them, or an admin (lib/gallerists).
+      if (!sessionSeesOwnerView(session, exhibition.userId)) {
         router.push('/dashboard')
       }
     }
@@ -278,17 +291,26 @@ export const ExhibitionEditPage = ({
   }
 
   // Final ownership check before rendering
-  const isOwner = session?.user?.id === exhibition.userId
-  const userType = session?.user?.userType
-  const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-
-  if (!isOwner && !isAdminOrAbove) {
+  if (!sessionSeesOwnerView(session, exhibition.userId)) {
     return (
       <div
         style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}
       >
         Not authorized
       </div>
+    )
+  }
+
+  if (lock.state.status === 'loading') return <LoadingBar />
+  if (!lock.editable) {
+    const base = `/exhibitions/${_artistSlug}/${exhibition.url}`
+    return (
+      <EditorLockCover
+        lock={lock}
+        exhibitionLabel={exhibition.mainTitle}
+        viewHref={`${base}/visit`}
+        backHref={`/dashboard/exhibitions/${exhibition.id}/settings`}
+      />
     )
   }
 

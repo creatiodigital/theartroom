@@ -19,7 +19,7 @@ const notFound = () => NextResponse.json({ error: 'Section not found' }, { statu
 export async function PATCH(request: NextRequest, context: Context) {
   try {
     const { id, sectionId } = await context.params
-    const { error } = await requireExhibitionOwner(id)
+    const { error } = await requireExhibitionOwner(id, { write: true })
     if (error) return error
 
     const section = await prisma.exhibitionSection.findFirst({
@@ -58,7 +58,7 @@ export async function PATCH(request: NextRequest, context: Context) {
 export async function DELETE(_req: NextRequest, context: Context) {
   try {
     const { id, sectionId } = await context.params
-    const { error } = await requireExhibitionOwner(id)
+    const { error } = await requireExhibitionOwner(id, { write: true })
     if (error) return error
 
     const section = await prisma.exhibitionSection.findFirst({

@@ -2,7 +2,6 @@
 
 import { useId } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { useSession } from 'next-auth/react'
 import {
   Armchair,
   ArrowLeft,
@@ -107,11 +106,8 @@ export const Menu = () => {
     isArtworkPanelOpen
   const spaceId = useSelector((state: RootState) => state.exhibition.spaceId)
 
-  // Presentation only: the server decides who may bake or publish.
-  const { data: session } = useSession()
-  const userType = session?.user?.userType
-  const bakedSpace = isBakedSpace(spaceId)
-  const showBake = (userType === 'admin' || userType === 'superAdmin') && bakedSpace
+  // Owner, 2026-12-04: everyone in the editor bakes a baked space (the server decides when).
+  const showBake = isBakedSpace(spaceId)
 
   const togglePlaceholders = () => {
     if (isPlaceholdersShown) {

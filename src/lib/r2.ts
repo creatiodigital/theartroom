@@ -2,6 +2,7 @@ import { randomUUID, randomBytes } from 'crypto'
 
 import {
   S3Client,
+  CopyObjectCommand,
   PutObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
@@ -163,6 +164,97 @@ export async function deletePrivateR2Key(key: string): Promise<void> {
   await r2.send(new DeleteObjectCommand({ Bucket: PRIVATE_BUCKET, Key: key }))
 }
 
+// ── Raw 3D scans and masters (docs/gallerists G4, G5): the private bucket, signed links only ──
+
+/**
+ * A raw scan's key in the private bucket: `<env>/raw-models/<artworkId>/<uuid>.glb`. The UUID
+ * keeps each upload apart (a replaced scan is deleted after the new one is stored).
+ */
+export function buildRawModelKey(artworkId: string): string {
+  return `${getEnvPrefix()}/raw-models/${artworkId}/${randomUUID()}.glb`
+}
+
+/**
+ * An artwork's master (docs/gallerists G5) in the private bucket:
+ * `<env>/originals/<artworkId>/<uuid>.<ext>`. Never served; the admin's download signs it.
+ */
+export function buildPrivateOriginalKey(artworkId: string, ext: string): string {
+  return `${getEnvPrefix()}/originals/${artworkId}/${randomUUID()}.${ext}`
+}
+
+/**
+ * A presigned PUT into the PRIVATE bucket, for a file too large for a serverless body. The
+ * bucket needs a CORS rule allowing PUT from the site's origins (the public bucket has one).
+ */
+export async function getPresignedPrivateUploadUrl(
+  key: string,
+  contentType: string,
+  expiresIn = 3600,
+): Promise<string> {
+  const command = new PutObjectCommand({
+    Bucket: PRIVATE_BUCKET,
+    Key: key,
+    ContentType: contentType,
+  })
+  return getSignedUrl(r2, command, { expiresIn })
+}
+
+/**
+ * Copies a main-bucket object into the private bucket (docs/gallerists G5: moving a master from
+ * before G5; scripts/move-originals-private.ts). Server-side, nothing passes through here.
+ */
+export async function copyPublicToPrivate(sourceKey: string, destKey: string): Promise<void> {
+  await r2.send(
+    new CopyObjectCommand({
+      Bucket: PRIVATE_BUCKET,
+      Key: destKey,
+      CopySource: `${BUCKET}/${sourceKey.split('/').map(encodeURIComponent).join('/')}`,
+    }),
+  )
+}
+
+/** A private object's size in bytes, or null when it isn't there. */
+export async function getPrivateR2ObjectSize(key: string): Promise<number | null> {
+  try {
+    const res = await r2.send(new HeadObjectCommand({ Bucket: PRIVATE_BUCKET, Key: key }))
+    return typeof res.ContentLength === 'number' ? res.ContentLength : null
+  } catch {
+    return null
+  }
+}
+
+/** Bytes `start` to `end` (inclusive) of a private object: a header, without the whole file. */
+export async function getPrivateR2ObjectRange(
+  key: string,
+  start: number,
+  end: number,
+): Promise<Uint8Array> {
+  const res = await r2.send(
+    new GetObjectCommand({ Bucket: PRIVATE_BUCKET, Key: key, Range: `bytes=${start}-${end}` }),
+  )
+  if (!res.Body) throw new Error('R2 object not found')
+  return res.Body.transformToByteArray()
+}
+
+/**
+ * A signed GET of a private object that downloads under `fileName`. Short-lived: the caller logs
+ * the download before it hands the link out.
+ */
+export async function getPresignedPrivateDownloadUrl(
+  key: string,
+  fileName: string,
+  expiresIn = 300,
+  bucket: 'private' | 'public' = 'private',
+): Promise<string> {
+  const command = new GetObjectCommand({
+    // 'public': a master from before G5, still on the main bucket until it's moved.
+    Bucket: bucket === 'private' ? PRIVATE_BUCKET : BUCKET,
+    Key: key,
+    ResponseContentDisposition: `attachment; filename="${fileName.replace(/["\\]/g, '')}"`,
+  })
+  return getSignedUrl(r2, command, { expiresIn })
+}
+
 // ── URL → key helpers ────────────────────────────────────────────────────────
 
 /**
@@ -298,15 +390,6 @@ export async function getPresignedUploadUrl(
 export async function buildArtworkImageKey(userId: string, artworkId: string): Promise<string> {
   const handler = await getArtistHandler(userId)
   return `${getEnvPrefix()}/artists/${handler}/${artworkId}-${randomSuffix()}.webp`
-}
-
-export async function buildOriginalImageKey(
-  userId: string,
-  artworkId: string,
-  ext: string,
-): Promise<string> {
-  const handler = await getArtistHandler(userId)
-  return `artworks-original/${getEnvPrefix()}/${handler}/${artworkId}-${randomSuffix()}.${ext}`
 }
 
 export async function buildArtworkMediaKey(

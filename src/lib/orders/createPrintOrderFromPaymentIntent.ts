@@ -7,6 +7,7 @@ import { loadProviderCatalog } from '@/lib/print-providers/loadCatalog'
 import { convertSpecRows } from '@/lib/print-providers/specs'
 import { bindEditionNumberToOrder } from '@/lib/editions/reserveEditionNumber'
 import { editionLabel } from '@/lib/editions/editionLabel'
+import { cutsAtPayment } from '@/lib/galleristCut/cutsAtPayment'
 import { sendAdminCriticalAlert } from '@/lib/emails/adminCriticalAlert'
 import { EMAIL_BRAND } from '@/lib/emails/brand'
 import { sendAdminOrderNotification } from '@/lib/emails/adminOrderNotification'
@@ -226,6 +227,11 @@ export async function createPrintOrderFromPaymentIntent(
 
   let order: PrintOrder
   try {
+    // The gallerist's cut as it is now, the moment the buyer paid (docs/gallerist-cut GC1). On a
+    // retry the upsert's empty update keeps what the first delivery stored.
+    const [cut] = await cutsAtPayment(prisma, [
+      { artistUserId, galleryCents: Number(md.galleryCents ?? 0) },
+    ])
     order = await prisma.printOrder.upsert({
       where: { paymentIntentId: pi.id },
       create: {
@@ -260,6 +266,7 @@ export async function createPrintOrderFromPaymentIntent(
         customerVatCents: Number(md.customerVatCents ?? 0),
         currency: 'eur',
         paymentStatus: 'authorized',
+        ...cut,
       },
       // Don't downgrade — if we're already 'succeeded' (captured) keep it.
       update: {},

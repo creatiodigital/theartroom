@@ -3,6 +3,8 @@ import type { NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
 
 import { auth } from '@/auth'
+import { actorFromSession, getActor, seesOwnerView } from '@/lib/gallerists/actor'
+import { recordAudit } from '@/lib/gallerists/audit'
 import type { Exhibition, Prisma } from '@/generated/prisma'
 import { getEffectiveUserId } from '@/lib/authUtils'
 import { isBakedSpace } from '@/lib/bake/bakedSpaces'
@@ -57,6 +59,11 @@ export async function POST(request: NextRequest) {
         // was made (the columns' defaults are today's realtime ones).
         ...(isBakedSpace(spaceId) ? APPROVED_ROOM_SETTINGS[spaceId] : undefined),
       },
+    })
+
+    await recordAudit(await getActor(), {
+      action: 'exhibition.create',
+      record: { type: 'exhibition', id: exhibition.id, label: exhibition.mainTitle },
     })
 
     revalidatePath('/')
@@ -133,7 +140,9 @@ export async function GET(request: NextRequest) {
     // than redacting fields after the fetch) is what makes the row invisible
     // as a bare title too — there is no later step that could forget to
     // strip one field and let the rest through.
-    const viewerOwnsTarget = requesterId === userId || isAdmin || isSuperAdmin
+    // Since docs/gallerists: also whoever views as the target (lib/gallerists/actor).
+    const actor = actorFromSession(session)
+    const viewerOwnsTarget = actor?.role === 'admin' || (!!userId && seesOwnerView(actor, userId))
     if (viewerOwnsTarget) {
       // Owners/admins may still narrow with the explicit query param.
       if (published !== null) where.published = published === 'true'
@@ -163,8 +172,20 @@ export async function GET(request: NextRequest) {
             handler: true,
             userType: true,
             published: true,
+            // docs/gallerists G2: who manages the artist — the admin's list only.
+            ...((isAdmin || isSuperAdmin) && {
+              managedBy: { select: { id: true, name: true, lastName: true } },
+            }),
           },
         },
+        // The last move of its review round ("Sent back 30 Nov") — the admin's list only.
+        ...((isAdmin || isSuperAdmin) && {
+          stageEvents: {
+            orderBy: { createdAt: 'desc' as const },
+            take: 1,
+            select: { kind: true, byName: true, byRole: true, createdAt: true, note: true },
+          },
+        }),
         // For the artwork form's per-exhibition section dropdown. Titles only;
         // drafts are already filtered out above for anyone but the owner.
         sections: {

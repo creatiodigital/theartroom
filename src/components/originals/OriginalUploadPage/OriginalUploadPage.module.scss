@@ -1,0 +1,145 @@
+@use '@/styles/mixins' as *;
+
+// docs/gallerists G5 (originals-upload-page.dc.html): one centred column, as the site's other
+// one-task pages (reset password). Visitor-facing: square corners everywhere.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: calc(var(--space-80) * 2);
+  margin: 0 auto;
+  padding: var(--space-16) 0;
+  font-family: var(--font-sans), var(--font-sans-fallback);
+  color: var(--public-body);
+
+  @include media-down(md) {
+    padding-top: var(--space-10);
+  }
+
+  a {
+    color: var(--public-text);
+  }
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif), var(--font-serif-fallback);
+  font-size: var(--text-3xl);
+  font-weight: var(--font-regular);
+  line-height: 1.15;
+  color: var(--public-text);
+
+  @include media-down(md) {
+    font-size: var(--text-3xl-mobile);
+  }
+}
+
+.lead {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--public-secondary);
+}
+
+.artwork,
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--public-off-white);
+
+  strong {
+    font-weight: var(--font-semibold);
+    color: var(--public-text);
+  }
+
+  span,
+  p {
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+}
+
+.messageHead {
+  color: var(--public-muted);
+}
+
+.label {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--public-text);
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-4);
+  border: 1px dashed var(--public-muted);
+  border-radius: 0;
+  text-align: center;
+}
+
+.dragging {
+  border-color: var(--public-text);
+  background: var(--public-off-white);
+}
+
+.choose {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  color: var(--public-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dropHint,
+.small,
+.progressText {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--public-muted);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bar {
+  height: var(--space-1);
+  background: var(--public-off-white);
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--public-text);
+  }
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-red-50);
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.doneIcon {
+  color: var(--public-text);
+}

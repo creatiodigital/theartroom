@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import { auth } from '@/auth'
+import { actorFromSession, seesOwnerView } from '@/lib/gallerists/actor'
+import { editLockError } from '@/lib/gallerists/editLocks'
 import { captureError } from '@/lib/observability/captureError'
 import { isValidVideoType } from '@/lib/videoType'
 import prisma from '@/lib/prisma'
@@ -99,11 +101,13 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Artwork not found' }, { status: 404 })
       }
 
-      const userType = session.user.userType
-      const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-      if (artwork.userId !== session.user.id && !isAdminOrAbove) {
+      // The owner, whoever views as them, or an admin (lib/gallerists/actor).
+      if (!seesOwnerView(actorFromSession(session), artwork.userId)) {
         return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
       }
+      // docs/gallerists G3: not while someone else is editing the artwork.
+      const editing = await editLockError(actorFromSession(session), 'artwork', artworkId)
+      if (editing) return editing
 
       const ext = MIME_TO_EXT[contentType] || 'mp4'
       const key = await buildArtworkVideoKey(artwork.userId, artworkId, ext)
@@ -143,11 +147,13 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Artwork not found' }, { status: 404 })
       }
 
-      const userType = session.user.userType
-      const isAdminOrAbove = userType === 'admin' || userType === 'superAdmin'
-      if (artwork.userId !== session.user.id && !isAdminOrAbove) {
+      // The owner, whoever views as them, or an admin (lib/gallerists/actor).
+      if (!seesOwnerView(actorFromSession(session), artwork.userId)) {
         return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
       }
+      // docs/gallerists G3: not while someone else is editing the artwork.
+      const editing = await editLockError(actorFromSession(session), 'artwork', artworkId)
+      if (editing) return editing
 
       // The presigned PUT imposes no size ceiling, so verify the real object
       // size before committing it. Over-limit → delete and reject.
@@ -203,7 +209,6 @@ export async function POST(request: NextRequest) {
           console.warn('Failed to delete old video:', error)
         }
       }
-
 
       return NextResponse.json({ url })
     }

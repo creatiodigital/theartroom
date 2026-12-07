@@ -8,6 +8,7 @@ import {
   BookOpen,
   CornersOut,
   Cube,
+  LockSimple,
   Magnet,
   Minus,
   Person,
@@ -20,6 +21,7 @@ import c from 'classnames'
 import { Button } from '@/components/ui/Button'
 import { SegmentStrip } from '@/components/wallview/chrome'
 import type { FloorArtwork } from '@/lib/floor/floorArtworks'
+import { NEEDS_OPTIMIZATION_HINT } from '@/lib/objects/rawScan'
 import {
   nextName,
   type FloorItem,
@@ -77,7 +79,8 @@ const FREE_AT = (room: number, x: number, z: number) => ({
 const newId = (prefix: string) =>
   `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
-type LibraryArtwork = FloorArtwork & { ready: boolean }
+/** `waiting`: a raw scan the admin hasn't optimized yet (docs/gallerists G4): listed, locked. */
+type LibraryArtwork = FloorArtwork & { ready: boolean; waiting: boolean }
 
 export function FloorView() {
   const dispatch = useDispatch()
@@ -165,6 +168,7 @@ export function FloorView() {
             modelUrl: (r.modelUrl as string) || '',
             boundsCm: (r.modelBoundsCm as FloorArtwork['boundsCm']) ?? null,
             ready: r.modelStatus === 'ready' && !!r.modelUrl,
+            waiting: !(r.modelStatus === 'ready' && r.modelUrl) && !!r.rawModelUploadedAt,
           })),
         ),
       )
@@ -729,7 +733,9 @@ export function FloorView() {
                           title={
                             addable
                               ? 'Click to add it in the middle of the room, or drag it onto the plan'
-                              : undefined
+                              : a.waiting && !placed
+                                ? NEEDS_OPTIMIZATION_HINT
+                                : undefined
                           }
                         >
                           {a.imageUrl ? (
@@ -746,9 +752,19 @@ export function FloorView() {
                                   ? a.boundsCm
                                     ? `${Math.round(a.boundsCm.h)} × ${Math.round(a.boundsCm.w)} × ${Math.round(a.boundsCm.d)} cm`
                                     : '3D model ready'
-                                  : 'No 3D model yet'}
+                                  : a.waiting
+                                    ? 'Needs optimization · can’t be placed yet'
+                                    : 'No 3D model yet'}
                             </span>
                           </span>
+                          {a.waiting && !placed && (
+                            <LockSimple
+                              size={14}
+                              weight="regular"
+                              aria-hidden
+                              className={styles.libraryLock}
+                            />
+                          )}
                         </Button>
                       </li>
                     )

@@ -1,6 +1,10 @@
 'use client'
 
+import { Fragment } from 'react'
+
 import { Panel } from '@/components/admin/ui/Panel'
+import { formatCutPct } from '@/lib/galleristCut/cutMath'
+import type { OrderCut } from '@/lib/galleristCut/cutState'
 import { formatEuro } from '@/lib/print-providers/format'
 
 import type { AdminOrderDetail as Detail } from '@/app/admin/orders/actions'
@@ -28,6 +32,33 @@ function paymentState(paymentStatus: string, capturedAt: string | null): string 
 }
 
 /**
+ * docs/gallerist-cut GC3 (admin-order-money §1): under Gallery cut, My cut and one line per
+ * gallerist cut, indented, only when a line has one. "Gallerist cut · Maria López, 25%" with where
+ * it stands under it.
+ */
+export function CutLines({ galleryCents, cuts }: { galleryCents: number; cuts: OrderCut[] }) {
+  if (cuts.length === 0) return null
+  const mine = galleryCents - cuts.reduce((sum, cut) => sum + cut.cutCents, 0)
+  return (
+    <>
+      <div className={styles.moneyRow + ' ' + styles.moneySub}>
+        <dt>My cut</dt>
+        <dd>{formatEuro(mine)}</dd>
+      </div>
+      {cuts.map((cut, i) => (
+        <div key={i} className={styles.moneyRow + ' ' + styles.moneySub}>
+          <dt>
+            Gallerist cut · {cut.galleristName}, {formatCutPct(cut.pct)}
+            <span className={styles.moneyNote}>{cut.text}</span>
+          </dt>
+          <dd>{formatEuro(cut.cutCents)}</dd>
+        </div>
+      ))}
+    </>
+  )
+}
+
+/**
  * Side column: the total and how it splits (orders.md §2). On a cart order the
  * cuts live on each line (the header columns are deprecated rollups), so they
  * are summed from the lines; a legacy order's header is the source.
@@ -41,6 +72,11 @@ export function MoneyPanel({ order }: { order: Detail }) {
     ? sumLines((it) => it.productionCents)
     : order.productionCents
   const captured = order.events.find((e) => e.kind === 'captured') ?? null
+  const cuts = order.isCart
+    ? order.items.flatMap((it) => (it.cut ? [it.cut] : []))
+    : order.cut
+      ? [order.cut]
+      : []
 
   const rows: [string, number][] = [
     ['Artist cut', artistCents],
@@ -61,10 +97,13 @@ export function MoneyPanel({ order }: { order: Detail }) {
       </div>
       <dl className={styles.moneyList}>
         {rows.map(([label, cents]) => (
-          <div key={label} className={styles.moneyRow}>
-            <dt>{label}</dt>
-            <dd>{formatEuro(cents)}</dd>
-          </div>
+          <Fragment key={label}>
+            <div className={styles.moneyRow}>
+              <dt>{label}</dt>
+              <dd>{formatEuro(cents)}</dd>
+            </div>
+            {label === 'Gallery cut' && <CutLines galleryCents={galleryCents} cuts={cuts} />}
+          </Fragment>
         ))}
       </dl>
     </Panel>

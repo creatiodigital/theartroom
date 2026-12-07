@@ -122,3 +122,83 @@
     color: var(--color-white);
   }
 }
+
+// docs/gallerists Q-G17 (originals-states.dc.html §3): a file on its way while Save runs. The
+// status grows into this row; stalled, the whole bar turns amber.
+.stalled {
+  background: var(--admin-amber-bg);
+  border-top-color: var(--admin-amber-border);
+  color: var(--admin-amber-text);
+}
+
+.upload {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+
+  @include media-up(tablet) {
+    flex: 1 1 auto;
+  }
+}
+
+.uploadHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.uploadTitle {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--font-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uploadBytes {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+
+  .stalled & {
+    color: inherit;
+  }
+}
+
+.track {
+  display: block;
+  height: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-gray-20);
+
+  .stalled & {
+    background: var(--admin-amber-border);
+  }
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--color-dark-surface);
+  }
+}
+
+.uploadNote {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+
+  .stalled & {
+    color: inherit;
+  }
+}
+
+// "Saving…" while the file travels: there's nothing to press until it's in.
+.actions .busy,
+.actions .busy:hover {
+  background: var(--color-gray-20);
+  border-color: var(--color-gray-20);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}

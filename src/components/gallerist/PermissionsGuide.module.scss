@@ -1,0 +1,89 @@
+@use '@/styles/mixins' as *;
+
+// permissions.dc.html: white boxes, two or three to a row, stacked on phones.
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: var(--space-5);
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+
+  @include media-up(tablet) {
+    padding: var(--space-6);
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  color: var(--color-black);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mark {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--color-text-secondary);
+}
+
+.para {
+  margin: 0;
+  // The page's 14px: the site's global `p` size would win otherwise.
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.flow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-gray-20);
+  border-radius: var(--radius-md);
+}
+
+.stageName {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}
+
+.stageText {
+  font-size: 13px;
+}
+
+.stageWho {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}

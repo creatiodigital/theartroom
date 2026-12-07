@@ -4,6 +4,8 @@ import { Fragment } from 'react'
 
 import { Panel } from '@/components/admin/ui/Panel'
 import { editionTypeLabel } from '@/lib/editions/editionLabel'
+import { formatCutPct } from '@/lib/galleristCut/cutMath'
+import type { OrderCut } from '@/lib/galleristCut/cutState'
 import { formatEuro } from '@/lib/print-providers/format'
 import type { SpecsSummary } from '@/lib/print-providers/specs'
 
@@ -26,6 +28,7 @@ type ItemLine = {
   galleryCents: number
   paidOutAt: string | null
   transferStatus: string | null
+  cut: OrderCut | null
 }
 
 /**
@@ -49,6 +52,7 @@ function itemLines(order: Detail): ItemLine[] {
       galleryCents: it.galleryCents,
       paidOutAt: it.paidOutAt,
       transferStatus: it.transferStatus,
+      cut: it.cut,
     }))
   }
   return [
@@ -65,6 +69,7 @@ function itemLines(order: Detail): ItemLine[] {
       galleryCents: order.galleryCents,
       paidOutAt: order.paidOutAt,
       transferStatus: order.transferStatus,
+      cut: order.cut,
     },
   ]
 }
@@ -127,6 +132,20 @@ export function OrderItems({ order }: { order: Detail }) {
                     <dd className={styles.amount}>{value}</dd>
                   </Fragment>
                 ))}
+                {/* docs/gallerist-cut GC3: the line's cut, in its payout block. */}
+                {line.cut && (
+                  <>
+                    <dt className={styles.cutLabel}>My cut</dt>
+                    <dd className={styles.amount}>{formatEuro(line.cut.myCutCents)}</dd>
+                    <dt className={styles.cutLabel}>Gallerist cut, {formatCutPct(line.cut.pct)}</dt>
+                    <dd className={styles.amount}>
+                      {formatEuro(line.cut.cutCents)}
+                      <span className={styles.moneyNote}>
+                        {line.cut.galleristName} · {line.cut.text}
+                      </span>
+                    </dd>
+                  </>
+                )}
                 <dt>Payout</dt>
                 <dd>
                   <PayoutStatus paidOutAt={line.paidOutAt} transferStatus={line.transferStatus} />

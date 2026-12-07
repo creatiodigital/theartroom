@@ -162,7 +162,7 @@ test('"Where we ship" opens over checkout, and picking a country fills the form'
 
   // Nothing behind the modal was disturbed.
   await expect(page.locator('#fullName')).toHaveValue('John Doe')
-  await expect(page.getByText('Spain')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Spain', exact: true })).toBeVisible()
 })
 
 test('"Where we ship" on a phone: the bar under the list leads to every country', async ({

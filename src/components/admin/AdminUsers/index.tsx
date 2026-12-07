@@ -3,9 +3,11 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { EnvelopeSimple, Plus, Star } from '@phosphor-icons/react'
+import { EnvelopeSimple, Plus, Star, UsersThree } from '@phosphor-icons/react'
 
 import { AddArtistModal } from '@/components/admin/AddArtistModal'
+import { fetchAssignChoices, makeGallerist } from '@/components/admin/gallerists/galleristsApi'
+import { ReassignModal, type ReassignTarget } from '@/components/admin/gallerists/ReassignModal'
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { Callout } from '@/components/admin/ui/Callout'
@@ -49,7 +51,7 @@ const typeLabel = (userType: string | undefined) =>
     curator: 'Curator',
   })[userType ?? ''] || userType
 
-const fullName = (user: TUser) => `${user.name} ${user.lastName}`.trim()
+const fullName = (user: Pick<TUser, 'name' | 'lastName'>) => `${user.name} ${user.lastName}`.trim()
 
 const usersCount = (n: number) => `${n} ${n === 1 ? 'user' : 'users'}`
 
@@ -88,6 +90,41 @@ export const AdminUsers = () => {
   // from `actionError`, which belongs to the invite / delete dialogs, so one
   // error never shows twice. Cleared when the next row action starts.
   const [rowError, setRowError] = useState('')
+  // docs/gallerists G6: Managed by… (one artist) and the gallerists it can go to.
+  const [managing, setManaging] = useState<TUser | null>(null)
+  const [galleristTargets, setGalleristTargets] = useState<ReassignTarget[]>([])
+  // Make gallerist… (owner, 2026-12-04): an artist already in the gallery gets the role now.
+  const [makingGallerist, setMakingGallerist] = useState<TUser | null>(null)
+  const [makingBusy, setMakingBusy] = useState(false)
+
+  const confirmMakeGallerist = useCallback(async () => {
+    if (!makingGallerist) return
+    setMakingBusy(true)
+    setActionError('')
+    const failed = await makeGallerist(makingGallerist.id)
+    setMakingBusy(false)
+    if (failed) {
+      setActionError(failed)
+      return
+    }
+    setActionSuccess(
+      `${fullName(makingGallerist)} is now a gallerist. Assign them artists from Gallerists.`,
+    )
+    setMakingGallerist(null)
+    refetch()
+  }, [makingGallerist, refetch])
+
+  const openManagedBy = useCallback(async (user: TUser) => {
+    const choices = await fetchAssignChoices()
+    setGalleristTargets(
+      (choices?.gallerists ?? []).map((g) => ({
+        id: g.id,
+        name: g.invited ? `${g.name} (invited)` : g.name,
+        cutEnabled: g.cutEnabled,
+      })),
+    )
+    setManaging(user)
+  }, [])
 
   useEffect(() => {
     if (!actionSuccess) return
@@ -164,7 +201,8 @@ export const AdminUsers = () => {
         // A full load, not a client push: becoming another user must start the
         // whole page over (session, store, caches), and this admin page must
         // never re-render as "impersonating" — admin pages end impersonations.
-        window.location.assign('/dashboard')
+        // A gallerist's home is her gallerist pages (docs/gallerists).
+        window.location.assign(user.galleristStatus === 'active' ? '/gallerist' : '/dashboard')
       }
     },
     [startImpersonation],
@@ -369,6 +407,31 @@ export const AdminUsers = () => {
                         },
                       })
                     }
+                    // docs/gallerists G6: who manages this artist (never a gallerist's own role).
+                    const isGallerist =
+                      user.galleristStatus === 'active' || user.galleristStatus === 'invited'
+                    if (user.userType === 'artist' && !isGallerist) {
+                      account.push({
+                        id: 'managed-by',
+                        label: 'Managed by…',
+                        onSelect: () => {
+                          setRowError('')
+                          void openManagedBy(user)
+                        },
+                      })
+                    }
+                    // An artist already in the gallery becomes a gallerist: no invite.
+                    if (user.userType === 'artist' && !user.galleristStatus) {
+                      account.push({
+                        id: 'make-gallerist',
+                        label: 'Make gallerist…',
+                        onSelect: () => {
+                          setRowError('')
+                          setActionError('')
+                          setMakingGallerist(user)
+                        },
+                      })
+                    }
                     // Q36 (owner): artist rows only, never yourself.
                     if (user.id !== session?.user?.id && user.userType === 'artist') {
                       account.push({
@@ -431,7 +494,16 @@ export const AdminUsers = () => {
                             </span>
                           </div>
                         </td>
-                        <td className={styles.cellType}>{typeLabel(user.userType)}</td>
+                        <td className={styles.cellType}>
+                          {typeLabel(user.userType)}
+                          {user.galleristStatus === 'active' && ' · Gallerist'}
+                          {user.galleristStatus === 'invited' && ' · Gallerist (invited)'}
+                          {user.managedBy && (
+                            <span className={styles.managed}>
+                              Managed by {user.managedBy.name} {user.managedBy.lastName}
+                            </span>
+                          )}
+                        </td>
                         <td className={styles.cellProfile}>
                           <PublishState published={!!user.published} />
                         </td>
@@ -495,6 +567,54 @@ export const AdminUsers = () => {
           onCancel={() => {
             setDeleteTarget(null)
             setConfirmText('')
+            setActionError('')
+          }}
+        />
+      )}
+
+      {managing && (
+        <ReassignModal
+          artists={[{ id: managing.id, name: fullName(managing) }]}
+          from={
+            managing.managedBy
+              ? `${managing.managedBy.name} ${managing.managedBy.lastName}`.trim()
+              : null
+          }
+          targets={galleristTargets.filter((t) => t.id !== managing.managedBy?.id)}
+          onDone={(text) => {
+            setManaging(null)
+            setActionSuccess(text)
+            refetch()
+          }}
+          onClose={() => setManaging(null)}
+        />
+      )}
+
+      {makingGallerist && (
+        <AdminConfirmModal
+          icon={UsersThree}
+          title={`Make ${fullName(makingGallerist)} a gallerist?`}
+          message={
+            <>
+              <p>
+                They keep their login and their studio, and get the gallerist pages too. There they
+                only see the artists you assign to them and the ones they add. No invite, no email.
+              </p>
+              {makingGallerist.managedBy && (
+                <p>
+                  {fullName(makingGallerist.managedBy)} manages them now: they come back to The Art
+                  Room first.
+                </p>
+              )}
+            </>
+          }
+          warning={actionError || undefined}
+          confirmLabel="Make gallerist"
+          busyLabel="Saving…"
+          busy={makingBusy}
+          onConfirm={() => void confirmMakeGallerist()}
+          onCancel={() => {
+            setMakingGallerist(null)
             setActionError('')
           }}
         />

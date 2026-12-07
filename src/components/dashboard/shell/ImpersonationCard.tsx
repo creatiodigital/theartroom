@@ -10,6 +10,8 @@ import styles from './ImpersonationCard.module.scss'
 type ImpersonationCardProps = {
   /** The impersonated user's full name. */
   name: string
+  /** Who is signed in and where changes go (useStudioImpersonation's `line`). */
+  line: string
   onStop: () => void
   /** `drawer`: the phone drawer, where Stop is 44px tall (questions.md Q7). */
   layout: 'sidebar' | 'drawer'
@@ -19,7 +21,7 @@ type ImpersonationCardProps = {
  * Replaces the old red "Viewing as … / Stop Impersonating" bar: at the top of
  * the studio menu and of the phone drawer. artist-home.dc.html (`impersonating`).
  */
-export function ImpersonationCard({ name, onStop, layout }: ImpersonationCardProps) {
+export function ImpersonationCard({ name, line, onStop, layout }: ImpersonationCardProps) {
   return (
     <div role="status" className={c(styles.card, styles[layout])}>
       <span className={styles.head}>
@@ -32,9 +34,7 @@ export function ImpersonationCard({ name, onStop, layout }: ImpersonationCardPro
           <span className={styles.name}>{name}</span>
         </span>
       </span>
-      <span className={styles.line}>
-        You’re signed in as an admin. Changes save to this account.
-      </span>
+      <span className={styles.line}>{line}</span>
       <Button
         variant="bare"
         font="dashboard"

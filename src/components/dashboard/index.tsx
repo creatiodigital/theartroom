@@ -3,12 +3,12 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useEffect, useCallback, useId, type ReactNode } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useSession } from 'next-auth/react'
 import c from 'classnames'
 
-import { Bank, Cube, Images, Plus, Receipt, User, type Icon } from '@phosphor-icons/react'
+import { Bank, Cube, Images, Plus, Receipt, User } from '@phosphor-icons/react'
 
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { Callout } from '@/components/admin/ui/Callout'
@@ -16,6 +16,8 @@ import { EmptyState } from '@/components/admin/ui/EmptyState'
 import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
 import { PublishState } from '@/components/admin/ui/PublishState'
 import { RowMenu } from '@/components/admin/ui/RowMenu'
+import { StageChip } from '@/components/admin/ui/StageChip'
+import { EditingBadge, useEditingBadges } from '@/components/gallerist/locks'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
 import { ExhibitionModal } from '@/components/ui/ExhibitionModal'
@@ -23,6 +25,8 @@ import { Modal } from '@/components/ui/Modal'
 
 import { getMySales } from '@/app/dashboard/sales/actions'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
+import { sessionRole } from '@/lib/gallerists/permissions'
+import { displayStage, isLockedStage } from '@/lib/gallerists/stages'
 import type { ArtistSaleRow } from '@/lib/artistSales/listArtistSales'
 import {
   formatLongDay,
@@ -49,21 +53,17 @@ import type { TSpaceOption } from '@/types/dashboard'
 import type { TExhibition } from '@/types/exhibition'
 
 import { spaceOptions } from './constants'
+import { ShortcutCard, type Shortcut } from './ShortcutCard'
 import { StudioMessageBox } from './StudioMessageBox'
+import { StageMoveModal } from '@/components/gallerist/StageMoveModal'
 import dashboardStyles from './DashboardLayout/DashboardLayout.module.scss'
 import styles from './Home.module.scss'
 
 /** A row of the exhibitions list: every GET /api/exhibitions row carries its featured image. */
-type HomeExhibition = TExhibition & { featuredImageUrl?: string | null }
-
-type Shortcut = {
-  href: string
-  icon: Icon
-  title: string
-  text: string
-  cta: string
-  /** Under a hairline, above the link (the Sales card): the amount and its line. */
-  figures?: { amount: string; caption: string }
+type HomeExhibition = TExhibition & {
+  featuredImageUrl?: string | null
+  /** Marked ready to publish (owner, 2026-12-04): locked until The Art Room publishes it. */
+  stage?: string
 }
 
 // The shortcut cards (artist.md §1; Sales from docs/artist-sales S2), in this
@@ -119,43 +119,6 @@ function salesShortcut(rows: ArtistSaleRow[] | null, year: number): Shortcut {
 
 const exhibitionsCount = (n: number) => (n === 1 ? '1 exhibition' : `${n} exhibitions`)
 
-/** One card: named by its title, its line read as the description. */
-function ShortcutCard({ shortcut }: { shortcut: Shortcut }) {
-  const id = useId()
-  const TileIcon = shortcut.icon
-  const figures: ReactNode = shortcut.figures && (
-    <span id={`${id}-figures`} className={styles.tileFigures}>
-      <span className={styles.tileAmount}>{shortcut.figures.amount}</span>
-      <span className={styles.tileCaption}>{shortcut.figures.caption}</span>
-    </span>
-  )
-  return (
-    <li>
-      <Link
-        href={shortcut.href}
-        className={styles.tile}
-        aria-labelledby={`${id}-title`}
-        aria-describedby={shortcut.figures ? `${id}-text ${id}-figures` : `${id}-text`}
-      >
-        <span aria-hidden className={styles.tileIcon}>
-          <TileIcon size={20} weight="light" />
-        </span>
-        <span id={`${id}-title`} className={styles.tileTitle}>
-          {shortcut.title}
-        </span>
-        <span id={`${id}-text`} className={styles.tileText}>
-          {shortcut.text}
-        </span>
-        {figures}
-        <span className={styles.tileCta}>
-          {shortcut.cta}
-          <span aria-hidden> →</span>
-        </span>
-      </Link>
-    </li>
-  )
-}
-
 export const DashboardPage = () => {
   const dispatch = useDispatch<AppDispatch>()
   const router = useRouter()
@@ -170,10 +133,22 @@ export const DashboardPage = () => {
   // Owner-guarded read: the store is global and outlives a user switch, so this
   // returns nothing rather than the previous user's exhibitions.
   const exhibitions = useSelector((state: RootState) => selectExhibitionsForUser(state, userId))
+  // docs/gallerists G3: "Maria is editing" on an exhibition someone else has open.
+  const editing = useEditingBadges(
+    'exhibition',
+    exhibitions.map((e) => e.id),
+  )
   const [deleteExhibition] = useDeleteExhibitionMutation()
 
   const [isModalShown, setIsModalShown] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
+  // Owner, 2026-12-04: Mark ready to publish / Back to draft, from a row's menu.
+  const [stageMove, setStageMove] = useState<{
+    id: string
+    title: string
+    move: 'mark-ready' | 'back-to-draft'
+    live: boolean
+  } | null>(null)
   const [deleting, setDeleting] = useState(false)
   // questions.md Q108 (d): a refused delete is said on screen (it was console only).
   const [deleteError, setDeleteError] = useState('')
@@ -234,6 +209,15 @@ export const DashboardPage = () => {
   const handleNewExhibition = useCallback(() => {
     setIsModalShown(true)
   }, [])
+
+  // The gallerist's "New exhibition" (docs/gallerists G1) lands here as the chosen artist with
+  // ?new=exhibition: open the same dialog once, and drop the flag so a reload doesn't reopen it.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('new') !== 'exhibition') return
+    setIsModalShown(true)
+    router.replace('/dashboard')
+  }, [router])
 
   const handleCreateExhibition = useCallback(
     async (mainTitle: string, customUrl: string) => {
@@ -305,6 +289,7 @@ export const DashboardPage = () => {
   const userType = session?.user?.userType
   const isAdminOrSuperAdmin = userType === 'admin' || userType === 'superAdmin'
   const showBackToAdmin = isAdminOrSuperAdmin && !isImpersonating
+  const hideSales = isImpersonating && sessionRole(session) === 'gallerist'
 
   // ── Render-only ──
   const panelTitleId = useId()
@@ -336,11 +321,15 @@ export const DashboardPage = () => {
       )}
 
       <ul className={styles.tiles}>
-        {[ARTWORKS, salesShortcut(salesRows, new Date().getFullYear()), PROFILE, PAYOUTS].map(
-          (shortcut) => (
-            <ShortcutCard key={shortcut.href} shortcut={shortcut} />
-          ),
-        )}
+        {[
+          ARTWORKS,
+          // No Sales for a gallerist viewing as one of her artists (docs/gallerists; the API refuses it).
+          ...(hideSales ? [] : [salesShortcut(salesRows, new Date().getFullYear())]),
+          PROFILE,
+          PAYOUTS,
+        ].map((shortcut) => (
+          <ShortcutCard key={shortcut.href} shortcut={shortcut} />
+        ))}
       </ul>
 
       <section aria-labelledby={panelTitleId} className={styles.panel}>
@@ -411,7 +400,15 @@ export const DashboardPage = () => {
                     </Link>
                     <span className={styles.meta}>
                       <span className={styles.space}>{space}</span>
+                      {/* With the admin (G2): the stage says why it can't be changed now. */}
+                      {ex.stage && isLockedStage(ex.stage) && (
+                        <StageChip
+                          stage={displayStage({ stage: ex.stage, published: ex.published })}
+                        />
+                      )}
                       <PublishState published={ex.published} />
+                      {/* G3: someone else (the gallerist, The Art Room) has it open. */}
+                      <EditingBadge holder={editing[ex.id]} />
                       {ex.published && ex.hasPendingChanges ? (
                         <StatusPill label="Pending changes" tone="amber" shape="tag" />
                       ) : ex.published ? (
@@ -455,6 +452,45 @@ export const DashboardPage = () => {
                               onSelect: () => handleEdit3DSpace(ex),
                             },
                           ],
+                        },
+                        // Owner, 2026-12-04: whoever prepares it hands it to The Art Room, or
+                        // takes it back. The server checks the bake (baked and checked).
+                        {
+                          items:
+                            ex.stage && isLockedStage(ex.stage)
+                              ? [
+                                  {
+                                    id: 'back-to-draft',
+                                    label: 'Back to draft…',
+                                    onSelect: () =>
+                                      setStageMove({
+                                        id: ex.id,
+                                        title: ex.mainTitle,
+                                        move: 'back-to-draft',
+                                        live: !!ex.published,
+                                      }),
+                                  },
+                                ]
+                              : [
+                                  {
+                                    id: 'mark-ready',
+                                    label: ex.published
+                                      ? 'Mark ready to re-publish…'
+                                      : 'Mark ready to publish…',
+                                    disabled: !!ex.published && !ex.hasPendingChanges,
+                                    hint:
+                                      ex.published && !ex.hasPendingChanges
+                                        ? 'No changes since it was published'
+                                        : undefined,
+                                    onSelect: () =>
+                                      setStageMove({
+                                        id: ex.id,
+                                        title: ex.mainTitle,
+                                        move: 'mark-ready',
+                                        live: !!ex.published,
+                                      }),
+                                  },
+                                ],
                         },
                         // Admins only, as before; for artists the group is empty and drops.
                         {
@@ -501,6 +537,33 @@ export const DashboardPage = () => {
         <Callout tone="red" role="alert">
           {JSON.stringify(error)}
         </Callout>
+      )}
+
+      {stageMove?.move === 'mark-ready' && (
+        <StageMoveModal
+          exhibitionId={stageMove.id}
+          move="mark-ready"
+          title={`${stageMove.live ? 'Mark ready to re-publish' : 'Mark ready to publish'}: ${stageMove.title}?`}
+          confirmLabel={stageMove.live ? 'Mark ready to re-publish' : 'Mark ready to publish'}
+          message={
+            <p>
+              The Art Room publishes it as it is now, with its bake, or sends it back with a note.{' '}
+              <strong>Until then it’s locked</strong>: move it back to draft if you need to change
+              something. Bake the room and open the baked room to check it first.
+            </p>
+          }
+          noteLabel="Message for The Art Room (optional)"
+          onClose={() => setStageMove(null)}
+        />
+      )}
+      {stageMove?.move === 'back-to-draft' && (
+        <StageMoveModal
+          exhibitionId={stageMove.id}
+          move="back-to-draft"
+          title="Move it back to draft?"
+          message="It leaves The Art Room’s list to publish and you can edit it again. Mark it ready again when it’s done."
+          onClose={() => setStageMove(null)}
+        />
       )}
 
       {deleteTarget && (

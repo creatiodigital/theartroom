@@ -1,0 +1,521 @@
+@use '@/styles/mixins' as *;
+
+// Admin › Team › Gallerists, the cuts panel (docs/gallerist-cut GC2: admin-cuts,
+// admin-cut-states). The list's people styles stay in Gallerists.module.scss.
+
+// ── Cards: 2-up on phones, as many 200px+ columns as fit above (as Payouts) ──
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+
+  @include media-up(tablet) {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+}
+
+.rates {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+
+  svg {
+    flex: 0 0 auto;
+    margin-top: 2px;
+  }
+
+  strong {
+    font-weight: var(--font-semibold);
+    color: var(--color-text-primary);
+  }
+}
+
+.ratesLink {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+// ── Toolbar ──
+.toolbar {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) 10px;
+}
+
+.search {
+  flex: 1 1 calc(var(--space-40) + var(--space-16));
+  min-width: 0;
+  max-width: calc(var(--space-80) + var(--space-5));
+  display: flex;
+}
+
+.toolbarEnd {
+  margin-left: auto;
+}
+
+// ── Table ──
+.table {
+  th.num,
+  td.num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  td {
+    vertical-align: middle;
+  }
+
+  // Holds its hidden column names, which would widen the page on phones.
+  th {
+    position: relative;
+  }
+}
+
+.strong {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}
+
+.groupRow td {
+  background: var(--color-gray-10);
+}
+
+.muted .suffix,
+.muted td {
+  color: var(--color-text-secondary);
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+// Two classes: Button's bare reset would win over one.
+.groupHead .chevron {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+
+  &:hover {
+    background: var(--color-gray-20);
+  }
+}
+
+.chevronSpace {
+  flex: 0 0 auto;
+  width: var(--space-8);
+}
+
+.avatarWrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.groupAvatar {
+  background: var(--color-white);
+  border: 1px solid var(--color-gray-20);
+}
+
+.dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-white);
+  border-radius: 50%;
+  background: var(--color-gray-35);
+}
+
+.dotOnline {
+  background: var(--color-green-70);
+}
+
+.groupTitle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.suffix {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.withoutTag {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-yellow-30);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-yellow-70);
+}
+
+// The cut switch (owner, 2026-12-07): at the end of the gallerist's row; alone on their page.
+.cutSwitch {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.cutOff {
+  color: var(--color-text-secondary);
+}
+
+.assignCell {
+  text-align: right;
+}
+
+.artistRow td:first-child {
+  padding-left: calc(var(--space-5) + var(--space-8) + var(--space-3));
+}
+
+.amberRow td {
+  background: var(--admin-amber-bg);
+}
+
+.artistName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  // Phones: the table scrolls sideways; a name never breaks letter by letter.
+  min-width: var(--space-40);
+}
+
+.smallAvatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: 50%;
+  background: var(--color-gray-20);
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}
+
+.past {
+  font-weight: var(--font-regular);
+  color: var(--color-text-secondary);
+}
+
+.table .sinceLine {
+  padding: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  text-align: left;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--color-black);
+    text-decoration: underline;
+  }
+}
+
+// ── The cut: button, "No cut set", the field ──
+.cutButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-8);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-gray-35);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-black);
+
+  svg {
+    color: var(--color-text-secondary);
+  }
+
+  &:hover {
+    border-color: var(--color-dark-surface);
+  }
+
+  @include media-down(tablet) {
+    min-height: 44px;
+  }
+}
+
+.noCut {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.noCutTag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-yellow-30);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-yellow-70);
+  white-space: nowrap;
+}
+
+.noCut .setCut {
+  white-space: nowrap;
+}
+
+.field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.inputWrap {
+  position: relative;
+  width: calc(var(--space-18) + var(--space-6));
+}
+
+.input {
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 var(--space-6) 0 var(--space-3);
+  border: 2px solid var(--color-dark-surface);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  text-align: right;
+  color: var(--color-black);
+  font-variant-numeric: tabular-nums;
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-red-50);
+  }
+
+  @include media-down(tablet) {
+    height: 44px;
+  }
+}
+
+.pctSuffix {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.fieldError {
+  font-size: var(--text-xs);
+  color: var(--color-red-50);
+  white-space: nowrap;
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+// ── The live example under the row being edited ──
+.exampleRow td {
+  padding-top: 0;
+  border-top: 0;
+  padding-left: calc(var(--space-5) + var(--space-8) + var(--space-3));
+}
+
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-badge-info-bg);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-badge-info-bg) 30%, var(--color-white));
+  font-size: 13px;
+  color: var(--color-badge-info-text);
+
+  strong {
+    font-weight: var(--font-semibold);
+  }
+}
+
+.exampleTitle {
+  color: var(--color-badge-info-text);
+}
+
+.exampleLines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-8);
+  color: var(--color-text-primary);
+}
+
+// ── Under the table ──
+.below {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+// ── Dialogs ──
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  p {
+    margin: 0;
+  }
+}
+
+.compare {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-gray-20);
+  border-radius: var(--radius-md);
+  background: var(--color-gray-10);
+  font-size: 13px;
+
+  th,
+  td {
+    padding: var(--space-1) 0;
+    text-align: left;
+    font-weight: var(--font-regular);
+  }
+
+  thead th {
+    color: var(--color-text-secondary);
+  }
+
+  th + th,
+  td {
+    padding-left: var(--space-4);
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  strong {
+    font-weight: var(--font-semibold);
+  }
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  svg {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    color: var(--color-text-secondary);
+  }
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-2) 0;
+
+    & + li {
+      border-top: 1px solid var(--color-gray-20);
+    }
+  }
+
+  strong {
+    font-weight: var(--font-semibold);
+  }
+}
+
+.historyWhen {
+  color: var(--color-text-secondary);
+}
+
+.startsNote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-gray-20);
+  border-radius: var(--radius-md);
+  background: var(--color-gray-10);
+
+  svg {
+    flex: 0 0 auto;
+    margin-top: 2px;
+  }
+
+  strong {
+    font-weight: var(--font-semibold);
+  }
+}
+
+// ── The gallerist's page: the Artists section's cut and "Cut 2026" (admin-cut-states §5) ──
+.detailGot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: var(--space-18);
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    font-weight: var(--font-semibold);
+    color: var(--color-black);
+  }
+}
+
+.detailExample {
+  padding-bottom: var(--space-3);
+  list-style: none;
+}

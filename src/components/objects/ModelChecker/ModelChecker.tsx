@@ -35,6 +35,8 @@ export type UploadedModel = {
   modelBoundsCm: { h: number; w: number; d: number } | null
   modelStatus: string
   modelReadyAt: string
+  /** docs/gallerists G4: "optimized by Eduardo". */
+  modelUploadedByName: string | null
 }
 
 type BaseFacts = Omit<GlbFacts, 'bounds' | 'opened'>

@@ -1,0 +1,133 @@
+// docs/gallerists G5 (originals-artwork, originals-states): the Original received card, the
+// upload link's states, the admin's download.
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-gray-20);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+}
+
+.thumb {
+  flex: 0 0 auto;
+  width: calc(var(--space-16) + var(--space-2));
+  height: calc(var(--space-12) + var(--space-1));
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--color-gray-20);
+}
+
+.facts {
+  flex: 1 1 calc(var(--space-40) + var(--space-16));
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) / 2);
+  min-width: 0;
+}
+
+.received {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-semibold);
+  color: var(--color-green-70);
+}
+
+.name {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+  overflow-wrap: anywhere;
+}
+
+.line,
+.hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.private {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.download {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.error {
+  font-size: var(--text-xs);
+  color: var(--color-red-50);
+}
+
+.linkState,
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-gray-60);
+  border-radius: var(--radius-md);
+}
+
+// Q-G16: after a reload the link itself is gone (only its hash is stored); "New link" replaces it.
+.linkNote {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.linkText,
+.offer > span {
+  flex: 1 1 calc(var(--space-40) + var(--space-16));
+  color: var(--color-text-primary);
+
+  strong {
+    font-weight: var(--font-semibold);
+    color: var(--color-black);
+  }
+}
+
+// The link modal's body.
+.linkForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.linkIntro {
+  margin: 0;
+
+  strong {
+    font-weight: var(--font-semibold);
+    color: var(--color-black);
+  }
+}
+
+.copyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

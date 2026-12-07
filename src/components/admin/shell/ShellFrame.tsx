@@ -42,6 +42,8 @@ type ShellFrameProps = {
   topLine?: boolean
   /** Studio only: `list` 1080px, `form` 880px. */
   width?: 'list' | 'form'
+  /** The loading bar instead of the frame (an admin page while the admin still views as a gallerist). */
+  hold?: boolean
   children: ReactNode
 }
 
@@ -60,6 +62,7 @@ export function ShellFrame({
   banner,
   topLine = false,
   width,
+  hold = false,
   children,
 }: ShellFrameProps) {
   const { status: sessionStatus } = useSession()
@@ -137,7 +140,7 @@ export function ShellFrame({
     }
   }, [menuOpen])
 
-  if (sessionStatus === 'loading') {
+  if (sessionStatus === 'loading' || hold) {
     return (
       <div className={styles.loading}>
         <LoadingBar />

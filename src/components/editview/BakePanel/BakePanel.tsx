@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useSession } from 'next-auth/react'
 import { useDispatch, useSelector } from 'react-redux'
 import { CheckCircle, Cube, Warning, WarningCircle, type Icon } from '@phosphor-icons/react'
 import c from 'classnames'
@@ -15,7 +16,13 @@ import type { RootState } from '@/redux/store'
 
 import styles from './BakePanel.module.scss'
 
-type Loaded = { bake: BakeRecord | null; fingerprint?: string; artistSlug?: string }
+type Loaded = {
+  bake: BakeRecord | null
+  fingerprint?: string
+  artistSlug?: string
+  /** docs/gallerists G4: why Bake is closed at the exhibition's stage, or null. */
+  closed: string | null
+}
 
 type StatusBox = { tone: 'plain' | 'red' | 'amber' | 'green'; title: string; line?: string }
 
@@ -30,8 +37,10 @@ const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' })
 
 /**
- * The bake's status and the way into bake / review mode. Admin-only, baked spaces only
- * (the Menu decides); the server is what enforces who may bake or publish.
+ * The bake's status and the way into bake / review mode, for everyone in the editor of a baked
+ * space (owner, 2026-12-04: the artist, their gallerist as them, the admin); the server is what
+ * enforces who may bake (not while it's marked ready, admins excepted) and who publishes (admins).
+ * Not for admins: a warning that the bake runs on their own computer and can take a while.
  *
  * The editor saves with plain PUTs, so the exhibition it loaded at mount goes stale after
  * every save — its `bakeFingerprint` would still match the old room. The status is therefore
@@ -41,6 +50,8 @@ const formatDate = (iso: string) =>
 const BakePanel = () => {
   const dispatch = useDispatch()
   const url = useSelector((state: RootState) => state.exhibition.url)
+  const userType = useSession().data?.user?.userType
+  const studio = userType !== 'admin' && userType !== 'superAdmin'
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -56,6 +67,7 @@ const BakePanel = () => {
         bake: isBakeRecord(data.bake) ? data.bake : null,
         fingerprint: typeof data.bakeFingerprint === 'string' ? data.bakeFingerprint : undefined,
         artistSlug: typeof data.user?.handler === 'string' ? data.user.handler : undefined,
+        closed: typeof data.bakeClosed === 'string' ? data.bakeClosed : null,
       })
       setFailed(false)
     } catch {
@@ -87,6 +99,13 @@ const BakePanel = () => {
     box = { tone: 'amber', title: 'Out of date', line: 'The room changed since the last bake.' }
   }
   const BoxIcon = STATUS_ICON[box.tone]
+  // The studio's next step (owner, 2026-12-04): bake, open the baked room, then mark it ready.
+  const studioNext =
+    status === 'current' && bake?.reviewedAt
+      ? 'Checked. When it looks right, mark the exhibition ready to publish.'
+      : status === 'current'
+        ? 'Open the baked room to check it, then mark the exhibition ready to publish.'
+        : 'Bake it, then open the baked room to check it. When it looks right, mark the exhibition ready to publish.'
 
   // AR-169 Quick bake: the bake page at `bakequality=quick` — fewer samples, shown in that tab
   // only, never uploaded or saved (`BakeRunner`).
@@ -116,12 +135,30 @@ const BakePanel = () => {
             {box.line && <span>{box.line}</span>}
           </span>
         </div>
-        <p className={styles.review}>Review the result before publishing.</p>
+        {loaded?.closed ? (
+          <InfoLine>{loaded.closed}</InfoLine>
+        ) : (
+          <p className={styles.review}>
+            {studio ? studioNext : 'Review the result before publishing.'}
+          </p>
+        )}
+        {studio && !loaded?.closed && (
+          <div role="note" className={c(styles.status, styles.amber)}>
+            <Warning size={18} weight="light" aria-hidden className={styles.statusIcon} />
+            <span className={styles.statusText}>
+              <strong className={styles.statusTitle}>Baking takes time</strong>
+              <span>
+                It runs on your own computer: depending on its processor and graphics card, from a
+                few minutes to much longer. Keep the tab open and in front until it finishes.
+              </span>
+            </span>
+          </div>
+        )}
         <Button
           variant="bare"
           font="dashboard"
           className={styles.bake}
-          disabled={!ready}
+          disabled={!ready || !!loaded?.closed}
           onClick={() => open('bake')}
         >
           Bake

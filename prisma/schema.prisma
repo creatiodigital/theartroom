@@ -55,13 +55,241 @@ model User {
   stripeAccountId          String?
   stripeOnboardingComplete Boolean @default(false)
 
+  // Gallerists (docs/gallerists, G1). A role ON TOP of the account, not a userType: a gallerist
+  // is usually also an artist, and her own artist account stays an ordinary artist (public pages,
+  // studio, sales). null = not a gallerist. Every rule about it lives in src/lib/gallerists.
+  galleristStatus GalleristStatus?
+  galleristSince  DateTime?
+  // docs/gallerists G6: when galleristStatus last changed ("Invite sent 29 Nov", "Deactivated 3 Nov").
+  galleristStatusAt DateTime?
+  // docs/gallerist-cut, the cut switch (owner, 2026-12-07). Does this gallerist get a cut of the
+  // gallery commission? Off: no sale of their artists stores a cut, and their dashboard shows
+  // nothing about sales. The admin turns it on or off at any time; sales already paid keep theirs.
+  galleristCutEnabled Boolean @default(false)
+  // docs/gallerists G6, Deactivate gallerist: sessions that signed in before this end at their next
+  // request (src/auth.ts).
+  sessionsRevokedAt DateTime?
+
+  // The gallerist who manages this artist; null = The Art Room (the admin). Artists always belong
+  // to The Art Room: this only decides which gallerist may see them and work on them.
+  managedById         String?
+  managedBy           User?     @relation("ManagedArtists", fields: [managedById], references: [id], onDelete: SetNull)
+  managedArtists      User[]    @relation("ManagedArtists")
+  // When managedById last changed, and who changed it: an admin's assignment shows as "New" on
+  // the admin's page of that gallerist for a few days; an artist she added herself never does.
+  managedSince        DateTime?
+  managedAssignedById String?
+
+  // docs/gallerist-cut GC1. This artist's cut for the gallerist who manages them: a percentage of
+  // the gallery commission on their prints, 0–100 with one decimal. null = no cut set (decision
+  // 11): never set since the artist was last assigned; every change of managedById resets it to
+  // null. Read when a buyer pays and stored on the sold line (PrintOrderItem.gallerist*), so a
+  // change applies to new sales only. Who changed it last and when, for the panel; the full story
+  // is in GalleristCutChange.
+  galleristCutPct         Float?
+  galleristCutChangedAt   DateTime?
+  galleristCutChangedById String?
+
+  // docs/gallerists G3. The last heartbeat of any signed-in page: "Active now" (the last 2 minutes)
+  // and "Last active". `editVersion` goes up with each profile form save (the stale-save check);
+  // not `updatedAt`, which background writes change too.
+  lastSeenAt  DateTime?
+  editVersion Int       @default(0)
+
   exhibitions     Exhibition[]
   artworks        Artwork[]
   presets         ArtworkPreset[]
   accounts        Account[]
   sessions        Session[]
-  printOrders     PrintOrder[]
-  printOrderItems PrintOrderItem[]
+  printOrders     PrintOrder[]     @relation("OrderArtist")
+  printOrderItems PrintOrderItem[] @relation("OrderItemArtist")
+
+  // docs/gallerist-cut GC1: as the artist, the history of their cut; as a gallerist, the sold
+  // lines that carry their cut and their paid statements.
+  galleristCutChanges GalleristCutChange[]
+  galleristCutItems   PrintOrderItem[]     @relation("OrderItemGallerist")
+  galleristCutOrders  PrintOrder[]         @relation("OrderGallerist")
+  galleristStatements GalleristStatement[]
+
+  @@index([managedById])
+}
+
+/// docs/gallerists G1. `invited` and `deactivated` are G6's (invite sent, password not set yet /
+/// access ended, artists back with the admin); G1 only ever writes `active`.
+enum GalleristStatus {
+  invited
+  active
+  deactivated
+}
+
+/// docs/gallerists G2. "Published" is not a stage: an exhibition is shown as Published when it is on
+/// the site and back at draft (publishing moves it back to draft; src/lib/gallerists/stages.ts).
+enum ExhibitionStage {
+  draft
+  submitted
+  in_production
+  ready
+}
+
+/// docs/gallerists G2: each move between stages, with its note. The status page's timeline and its
+/// "Note from …" / "Your message" cards read this. Deleted with its exhibition.
+model ExhibitionStageEvent {
+  id           String          @id @default(uuid())
+  exhibitionId String
+  exhibition   Exhibition      @relation(fields: [exhibitionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime        @default(now())
+  // "submit" | "approve" | "send-back" | "ready" | "back-to-production" | "publish"
+  kind         String
+  // The stage after it.
+  stage        ExhibitionStage
+  // The real person (no relation: the line outlives them).
+  byId         String?
+  byName       String
+  byRole       String
+  // Her message with a submit, or the admin's note.
+  note         String?
+
+  @@index([exhibitionId, createdAt])
+}
+
+/// docs/gallerists G1: who changed what, and as whom. Admin-only (Team › Audit log). No relations
+/// on purpose: the log outlives the records and the people it names (a deleted artwork, a
+/// deactivated gallerist), so it keeps their names as they were. Never updated, never deleted.
+model AuditEvent {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  // The real, signed-in person; null = the system.
+  actorId     String?
+  actorName   String
+  actorRole   String // "admin" | "gallerist" | "artist", at the time
+  // The account they were viewing as (impersonation), if any.
+  asUserId    String?
+  asUserName  String?
+  // One list in src/lib/gallerists/audit.ts, e.g. "exhibition.update", "impersonation.start".
+  action      String
+  recordType  String? // "artist" | "artwork" | "exhibition" | "gallerist"
+  recordId    String?
+  recordLabel String? // the record's name at the time
+  // What changed: field names, from → to, a note, a file name.
+  details     Json?
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([recordType, recordId, createdAt])
+}
+
+/// docs/gallerist-cut GC1: every change of an artist's cut, and every assignment, move or removal
+/// that resets it (the panel's "since 4 Dec · was 15%" and Cut history). Append-only. The gallerist
+/// and the person are kept by id and name, without relations, so the history outlives their accounts
+/// (like AuditEvent).
+model GalleristCutChange {
+  id            String   @id @default(uuid())
+  artistId      String
+  artist        User     @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  at            DateTime @default(now())
+  // The gallerist managing the artist from then on; null = The Art Room (no cut).
+  galleristId   String?
+  galleristName String?
+  // The cut before and after; null = no cut set.
+  oldPct        Float?
+  newPct        Float?
+  // The real, signed-in person who made the change.
+  byId          String?
+  byName        String
+
+  @@index([artistId, at])
+}
+
+/// docs/gallerist-cut GC1/GC4: a gallerist's monthly statement, written when the admin records it
+/// paid with Mark paid (decision 12: paid by hand; recording never moves money). Before that, a
+/// month's statement is worked out from the sold lines. Its lines say exactly which cuts it paid,
+/// and which refunds it took back. Never deleted.
+model GalleristStatement {
+  id             String                   @id @default(uuid())
+  galleristId    String
+  gallerist      User                     @relation(fields: [galleristId], references: [id], onDelete: Restrict)
+  // The month whose Done cuts it pays, in Europe/Madrid (like the invoices).
+  year           Int
+  month          Int
+  currency       String                   @default("eur")
+  // The sum of its lines, refund lines (negative) included.
+  totalCents     Int
+  // From the Mark paid dialog: the day it was paid, how, the transfer reference, and the
+  // gallerist's own invoice number if they sent one (decision 17; invoicing itself isn't built).
+  paidAt         DateTime
+  method         String
+  reference      String?
+  invoiceNumber  String?
+  // Who recorded it, and when.
+  recordedAt     DateTime                 @default(now())
+  recordedById   String?
+  recordedByName String
+  lines          GalleristStatementLine[]
+
+  @@unique([galleristId, year, month, currency])
+  @@index([year, month])
+}
+
+/// One line of a paid statement: a sold line's cut, or a refund taking a paid cut back (decision 13).
+/// Exactly one of orderItemId (a cart line) or orderId (a legacy single-print order). A cut is paid
+/// once and taken back once at most (the unique pairs).
+model GalleristStatementLine {
+  id          String             @id @default(uuid())
+  statementId String
+  statement   GalleristStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  orderItemId String?
+  orderItem   PrintOrderItem?    @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  orderId     String?
+  order       PrintOrder?        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  // "cut" (the line's galleristCents) | "refund" (minus it: the sale was refunded after the cut was paid)
+  kind        String
+  cents       Int
+
+  @@unique([orderItemId, kind])
+  @@unique([orderId, kind])
+  @@index([statementId])
+}
+
+/// A one-time link that lets an artist upload an artwork's image (its master) without signing in
+/// (docs/gallerists G5): one file, one use, 7 days; a new link cancels the previous one. Only a
+/// SHA-256 of the token is stored; the token itself is in the link alone.
+model OriginalUploadLink {
+  id            String    @id @default(uuid())
+  artworkId     String
+  tokenHash     String    @unique
+  createdById   String
+  createdByName String
+  sentTo        String?
+  message       String?
+  expiresAt     DateTime
+  usedAt        DateTime?
+  canceledAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([artworkId])
+}
+
+/// docs/gallerists G3: who is editing a record right now. One row per record; a lock whose
+/// heartbeat is older than 10 minutes counts as free (src/lib/gallerists/locks.ts). No relations:
+/// a lock on a deleted record simply expires.
+model EditLock {
+  id          String   @id @default(uuid())
+  recordType  String // "artist" | "artwork" | "exhibition"
+  recordId    String
+  // The real person holding it, and whom they view as, if anyone.
+  holderId    String
+  holderName  String
+  holderRole  String
+  asUserId    String?
+  asUserName  String?
+  acquiredAt  DateTime @default(now())
+  heartbeatAt DateTime @default(now())
+  // After an admin's takeover: whom it was taken from, so their editor says "Eduardo took over".
+  takenFromId String?
+
+  @@unique([recordType, recordId])
+  @@index([holderId])
+  @@index([heartbeatAt])
 }
 
 model ArtworkPreset {
@@ -173,6 +401,13 @@ model Artwork {
   originalDpi           Int? // Image DPI from EXIF metadata
   originalFormat        String? // Original file format (JPEG, PNG, etc.)
   originalSizeBytes     Int? // Original file size in bytes
+  // docs/gallerists G5 (decision 7): a master uploaded since G5 lives in the PRIVATE bucket under
+  // `originalKey` (left out of every query: only the admin's download signs it); `originalImageUrl`
+  // stays for the masters from before, until they're moved. The card shows the rest.
+  originalKey            String?
+  originalFileName       String?
+  originalUploadedAt     DateTime?
+  originalUploadedByName String?
   textContent           String? // Fixed text content for stencil/text artworks
   // AR-182: the second-language version of `textContent`, shown in the 3D room when the
   // exhibition's second language is on. Null/empty = same as English. `textContentSecondLang`
@@ -263,6 +498,18 @@ model Artwork {
   modelBoundsCm  Json? // { h, w, d } read from the GLB on upload
   modelStatus    String    @default("none") // "none" | "ready"
   modelReadyAt   DateTime?
+  // "optimized by Eduardo, 27 Nov" on the optimized model (docs/gallerists G4).
+  modelUploadedByName String?
+  // A raw 3D scan an artist or gallerist uploaded (docs/gallerists G4). Kept in the private bucket
+  // until the admin uploads the optimized model; the room only ever shows modelUrl. "Needs
+  // optimization" = a raw scan and no optimized model newer than it. The key never leaves the
+  // server (left out of every query, src/lib/artworkFields.ts).
+  rawModelKey            String?
+  rawModelFileName       String?
+  rawModelSizeBytes      Int?
+  rawModelTriangles      Int? // counted from the file's glTF JSON on the server, for display
+  rawModelUploadedAt     DateTime?
+  rawModelUploadedByName String?
 
   // ── Selling (docs/unique-sales/README.md) ──
   // One way of selling per artwork (owner, 2026-11-25): "prints" (image works only: the print
@@ -303,6 +550,9 @@ model Artwork {
   printOrders        PrintOrder[]
   printOrderItems    PrintOrderItem[]
   limitedVariants    LimitedVariant[]
+
+  // docs/gallerists G3: up with each editor save, for the stale-save check.
+  editVersion Int @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -612,7 +862,7 @@ model PrintOrder {
   artworkId    String
   artwork      Artwork @relation(fields: [artworkId], references: [id], onDelete: Restrict)
   artistUserId String
-  artistUser   User    @relation(fields: [artistUserId], references: [id], onDelete: Restrict)
+  artistUser   User    @relation("OrderArtist", fields: [artistUserId], references: [id], onDelete: Restrict)
 
   buyerEmail      String
   buyerName       String
@@ -675,6 +925,14 @@ model PrintOrder {
   transferStatus String?
   paidOutAt      DateTime?
 
+  // docs/gallerist-cut GC1: the gallerist's cut on a legacy single-print order (no items), stored
+  // when the buyer pays, like PrintOrderItem.gallerist* (see there). Cart orders keep their cuts on
+  // their items only; these stay null on them.
+  galleristUserId String?
+  galleristUser   User?   @relation("OrderGallerist", fields: [galleristUserId], references: [id], onDelete: Restrict)
+  galleristCutPct Float?
+  galleristCents  Int?
+
   // Limited-edition fulfillment: timestamp set when the admin has
   // manually mirrored this order's edition number(s) as "sold" in TPS's
   // Manage Edition modal. Our `EditionNumber` ledger is authoritative;
@@ -693,8 +951,11 @@ model PrintOrder {
   events   PrintOrderEvent[]
   invoices Invoice[]
 
+  galleristStatementLines GalleristStatementLine[]
+
   @@index([artistUserId])
   @@index([paymentStatus, fulfillmentStatus, transferStatus])
+  @@index([galleristUserId])
 }
 
 model PrintOrderItem {
@@ -705,7 +966,7 @@ model PrintOrderItem {
   artworkId    String
   artwork      Artwork @relation(fields: [artworkId], references: [id], onDelete: Restrict)
   artistUserId String
-  artistUser   User    @relation(fields: [artistUserId], references: [id], onDelete: Restrict)
+  artistUser   User    @relation("OrderItemArtist", fields: [artistUserId], references: [id], onDelete: Restrict)
 
   printConfig Json // WizardConfig snapshot for this item
   quantity    Int  @default(1)
@@ -724,14 +985,26 @@ model PrintOrderItem {
 
   certificateUrl String? // one COA per item
 
+  // docs/gallerist-cut GC1: the gallerist's cut on this line, stored when the buyer pays
+  // (createPrintOrderFromCart) and never recomputed (decision 9): the gallerist then managing the
+  // artist, the artist's cut % then, and galleryCents × % rounded half up to the cent (Q-GC3; "you
+  // keep" is galleryCents minus it). All three null = no cut: the artist had no gallerist or no
+  // cut set. 0 % set on purpose stores 0. Restrict: a gallerist with cuts on sales can't be deleted.
+  galleristUserId String?
+  galleristUser   User?   @relation("OrderItemGallerist", fields: [galleristUserId], references: [id], onDelete: Restrict)
+  galleristCutPct Float?
+  galleristCents  Int?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  editionNumbers EditionNumber[]
+  editionNumbers          EditionNumber[]
+  galleristStatementLines GalleristStatementLine[]
 
   @@index([orderId])
   @@index([artistUserId])
   @@index([transferStatus])
+  @@index([galleristUserId])
 }
 
 // Server-side staging row for a multi-item cart checkout (AR-129). Stripe
@@ -965,6 +1238,15 @@ model Exhibition {
   sections           ExhibitionSection[]
   // Visitor feedback sent from this exhibition's 3D room (Feedback).
   feedback           Feedback[]
+
+  // docs/gallerists G2: where it is on its way to visitors, separate from `status` (current / past)
+  // and from `published` (on the site). The rules: src/lib/gallerists/stages.ts.
+  stage          ExhibitionStage        @default(draft)
+  stageChangedAt DateTime?
+  stageEvents    ExhibitionStageEvent[]
+
+  // docs/gallerists G3: up with each settings save, for the stale-save check.
+  editVersion Int @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

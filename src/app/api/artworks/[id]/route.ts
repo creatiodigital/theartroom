@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { deleteFromR2 } from '@/lib/r2'
+import { deleteFromR2, deletePrivateR2Key } from '@/lib/r2'
 import { deleteArtworkPresentationFolder } from '@/lib/printPresentation/storage'
 
 import { isAdminOrAbove, requireOwnership } from '@/lib/authUtils'
 import { isArtworkKind } from '@/lib/artwork/artworkKinds'
 import { OBJECT_PRINT_OFF, objectWriteData, parseObjectFields } from '@/lib/artwork/objectArtwork'
 import { saleModeAfterPrintSwitch } from '@/lib/artwork/saleMode'
-import { PUBLIC_ARTWORK_OMIT } from '@/lib/artworkFields'
+import { EDITOR_ONLY_FIELDS, PUBLIC_ARTWORK_OMIT } from '@/lib/artworkFields'
 import { floorArtworkIds, parseFloorLayout, withoutArtwork } from '@/lib/floor/floorLayout'
 import { saveLimitedVariants } from '@/lib/editions/saveLimitedVariants'
 import { parseIncomingVariants } from '@/lib/editions/parseIncomingVariants'
@@ -15,6 +15,22 @@ import { TPS_FRAME_TYPES, TPS_PAPERS, TPS_WINDOW_MOUNTS } from '@/lib/print-prov
 import type { PrintRecommendations, PrintRestrictions } from '@/lib/print-providers'
 import { Prisma } from '@/generated/prisma'
 import { auth } from '@/auth'
+import {
+  actorFromSession,
+  forbidden,
+  getActor,
+  lockedExhibitionError,
+  seesOwnerView,
+  withoutOriginalLocation,
+} from '@/lib/gallerists/actor'
+import { EDIT_COALESCE_MINUTES, changedFields, recordAudit } from '@/lib/gallerists/audit'
+import {
+  editLockError,
+  isRecordNotFound,
+  staleError,
+  takeEditVersion,
+} from '@/lib/gallerists/editLocks'
+import { can } from '@/lib/gallerists/permissions'
 import prisma from '@/lib/prisma'
 import { secondLanguageOf, secondTextFields } from '@/lib/roomLanguage'
 import { recordSlugChange } from '@/lib/seo/slugRedirects'
@@ -117,9 +133,8 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     // artist's cut, unannounced draft variants, and live sales counts. So fork
     // on privilege rather than bolting on `requireOwnership`, which would break
     // the dashboard and wall-view loaders that legitimately depend on it.
-    const session = await auth()
-    const privileged =
-      isAdminOrAbove(session?.user?.userType) || session?.user?.id === artwork.userId
+    // The owner, whoever views as them, or an admin (lib/gallerists/actor).
+    const privileged = seesOwnerView(actorFromSession(await auth()), artwork.userId)
 
     if (!privileged) {
       // An unpublished artist's works are hidden from the public.
@@ -227,8 +242,22 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
           ]
         : []
 
+    // The scan's and the master's details (G4, G5), left out of the public read above: the
+    // editor's own. The master's size, format and DPI too, for Original received and the print
+    // sizes (never its address: that stays the admin's download).
+    const editorDetails = await prisma.artwork.findUnique({
+      where: { id },
+      select: {
+        ...EDITOR_ONLY_FIELDS,
+        originalSizeBytes: true,
+        originalFormat: true,
+        originalDpi: true,
+      },
+    })
+
     return NextResponse.json({
       ...artwork,
+      ...editorDetails,
       textRooms,
       exhibitionIds: memberOf.map((m) => m.exhibitionId),
       // The section each show places this work in (null = no section), so the
@@ -267,6 +296,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         widthCm: true,
         depthCm: true,
         saleMode: true,
+        editVersion: true,
       },
     })
     if (!existing) return NextResponse.json({ error: 'Artwork not found' }, { status: 404 })
@@ -275,6 +305,12 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     const requesterIsAdmin = isAdminOrAbove(session?.user?.userType)
 
     const body = await request.json()
+    // docs/gallerists G3: not while someone else edits it, and not over a save made since the
+    // editor loaded it (the version it sends; the version is never a field).
+    const expectedVersion = takeEditVersion(body)
+    const editing = await editLockError(await getActor(), 'artwork', id)
+    if (editing) return editing
+    if (expectedVersion !== null && expectedVersion !== existing.editVersion) return staleError()
 
     // The type is chosen when the artwork is created. An Object never becomes another type and
     // nothing becomes an Object: an image's print sales (prices, a locked edition) must not ride
@@ -503,6 +539,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       const memberIds = new Set(rows.filter((r) => r.showOnPage).map((r) => r.exhibitionId))
       const rowByExhibition = new Map(rows.map((r) => [r.exhibitionId, r]))
 
+      const touchedExhibitions = new Set<string>()
       for (const exhibitionId of allowedIds) {
         const row = rowByExhibition.get(exhibitionId)
         if (memberIds.has(exhibitionId)) {
@@ -510,6 +547,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
           // write when it hasn't, so echoing the GET back is a true no-op.
           const next = sectionData(exhibitionId)
           if ('sectionId' in next && next.sectionId !== row?.sectionId) {
+            touchedExhibitions.add(exhibitionId)
             membershipOperations.push(
               prisma.exhibitionArtwork.update({
                 where: { exhibitionId_artworkId: { exhibitionId, artworkId: id } },
@@ -521,6 +559,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         }
         if (row) {
           // Hung but unchecked until now: keep the coordinates, add the page.
+          touchedExhibitions.add(exhibitionId)
           membershipOperations.push(
             prisma.exhibitionArtwork.update({
               where: { exhibitionId_artworkId: { exhibitionId, artworkId: id } },
@@ -529,6 +568,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
           )
         } else {
           // Brand new membership: on the page, not hung anywhere.
+          touchedExhibitions.add(exhibitionId)
           membershipOperations.push(
             prisma.exhibitionArtwork.create({
               data: { exhibitionId, artworkId: id, showOnPage: true, ...sectionData(exhibitionId) },
@@ -542,6 +582,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         if (row.wallId !== null) {
           // Still hanging in the room — keep the placement and the styling,
           // just take it off the page. This is the rare 3D-only state.
+          touchedExhibitions.add(row.exhibitionId)
           membershipOperations.push(
             prisma.exhibitionArtwork.update({
               where: {
@@ -552,6 +593,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
           )
         } else {
           // Neither on the page nor in the room: nothing left worth keeping.
+          touchedExhibitions.add(row.exhibitionId)
           membershipOperations.push(
             prisma.exhibitionArtwork.delete({
               where: {
@@ -560,6 +602,24 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
             }),
           )
         }
+      }
+
+      // docs/gallerists G2: an exhibition marked ready to publish (READY_STAGES) keeps its works as
+      // they are, whoever changes the artwork — but the admin. Nothing has been written yet.
+      if (touchedExhibitions.size > 0) {
+        const lockedTouched = await prisma.exhibition.findFirst({
+          where: { id: { in: [...touchedExhibitions] }, stage: { not: 'draft' } },
+          select: { stage: true },
+        })
+        const locked = lockedTouched
+          ? lockedExhibitionError(await getActor(), lockedTouched.stage)
+          : null
+        if (locked) return locked
+        // G3: nor one that someone else is editing.
+        const editingExhibition = await editLockError(await getActor(), 'exhibition', [
+          ...touchedExhibitions,
+        ])
+        if (editingExhibition) return editingExhibition
       }
     }
 
@@ -570,11 +630,16 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     }
 
     // Try with new fields first
+    // G3: the version again, in the write itself (a save that raced past the check above).
+    const versioned = expectedVersion !== null
+    const versionWhere = versioned ? { id, editVersion: expectedVersion } : { id }
+    const versionBump = versioned ? { editVersion: { increment: 1 } } : {}
     try {
       const artwork = await prisma.artwork.update({
-        where: { id },
+        where: versionWhere,
         data: {
           ...baseData,
+          ...versionBump,
           hiddenFromExhibition:
             body.hiddenFromExhibition === true || body.hiddenFromExhibition === 'true',
         },
@@ -610,13 +675,15 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       // line rather than below it.
       if (membershipOperations.length > 0) await prisma.$transaction(membershipOperations)
 
-      return NextResponse.json(artwork)
+      await auditArtworkUpdate(artwork, body)
+      return NextResponse.json(withoutOriginalLocation(await getActor(), artwork))
     } catch (innerError) {
+      if (versioned && isRecordNotFound(innerError)) return staleError()
       // If new field fails, try without it (fallback for schema mismatch)
       console.warn('[PUT /api/artworks/[id]] retrying without new fields:', innerError)
       const artwork = await prisma.artwork.update({
-        where: { id },
-        data: baseData,
+        where: versionWhere,
+        data: { ...baseData, ...versionBump },
       })
       await rememberOldSlug()
 
@@ -625,12 +692,31 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       // that still fails here never leaves membership changed behind it.
       if (membershipOperations.length > 0) await prisma.$transaction(membershipOperations)
 
-      return NextResponse.json(artwork)
+      await auditArtworkUpdate(artwork, body)
+      return NextResponse.json(withoutOriginalLocation(await getActor(), artwork))
     }
   } catch (error) {
     console.error('[PUT /api/artworks/[id]] error:', error)
     return NextResponse.json({ error: 'Failed to update artwork' }, { status: 500 })
   }
+}
+
+/** One "Updated" per editing session of an artwork (docs/gallerists G1): field names only. */
+async function auditArtworkUpdate(
+  artwork: { id: string; title: string },
+  body: Record<string, unknown>,
+) {
+  const fields = changedFields(body)
+  if (fields.length === 0) return
+  await recordAudit(
+    await getActor(),
+    {
+      action: 'artwork.update',
+      record: { type: 'artwork', id: artwork.id, label: artwork.title },
+      details: { fields },
+    },
+    { coalesceMinutes: EDIT_COALESCE_MINUTES },
+  )
 }
 
 // DELETE artwork (requires auth + ownership)
@@ -646,12 +732,16 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
       select: {
         id: true,
         userId: true,
+        title: true,
         imageUrl: true,
         originalImageUrl: true,
         soundUrl: true,
         videoUrl: true,
         // An Object's 3D model (docs/objects O4).
         modelUrl: true,
+        // The private bucket's: a master since G5, a raw 3D scan (docs/gallerists G4, G5).
+        originalKey: true,
+        rawModelKey: true,
         // Its extra images and videos: the rows cascade with the artwork, their files don't.
         media: { select: { url: true } },
       },
@@ -664,6 +754,11 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     // Verify ownership
     const { error: authError } = await requireOwnership(artwork.userId)
     if (authError) return authError
+    // Not a gallerist, not even as the artist (docs/gallerists; conservative, see its Questions).
+    const actor = await getActor()
+    if (!actor || !can(actor.role, 'artwork.delete')) {
+      return forbidden('Only the artist or The Art Room can delete an artwork.')
+    }
 
     // The row goes FIRST, files after. Orders reference the artwork with
     // `onDelete: Restrict`, so the delete of a work that has sold is refused —
@@ -758,6 +853,24 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     for (const { url } of artwork.media) await deleteFile(url, 'artwork media blob')
     // An Object's 3D model.
     await deleteFile(artwork.modelUrl, '3D model')
+    for (const [key, what] of [
+      [artwork.originalKey, 'private master'],
+      [artwork.rawModelKey, 'raw 3D scan'],
+    ] as const) {
+      if (!key) continue
+      try {
+        await deletePrivateR2Key(key)
+      } catch (error) {
+        console.warn(`Failed to delete ${what}:`, error)
+      }
+    }
+    // Its upload links (no relation: they would only ever answer "doesn't work anymore").
+    await prisma.originalUploadLink.deleteMany({ where: { artworkId: id } })
+
+    await recordAudit(actor, {
+      action: 'artwork.delete',
+      record: { type: 'artwork', id, label: artwork.title },
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {

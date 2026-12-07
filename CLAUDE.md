@@ -21,6 +21,9 @@ Each has a README with the owner's decisions, the design files and a build order
 - **Unique pieces** (selling originals by inquiry, separate from prints; approved 2026-11-23, build U1–U5): `docs/unique-sales/README.md` (designs in `docs/unique-sales/designs/`).
 - **Take a peek** (promotional: a looping circle that opens the unboxing video, on homepage, Prints, exhibition, artist and artwork pages and the cart; branch `feat/AR-192-promotional-videos`; build T1–T5): `docs/take-a-peek/README.md` (designs in `docs/take-a-peek/designs/`, media in `public/videos/take-a-peek/`).
 - **Artist studio: Print sales, How it works, Send us a message** (approved 2026-11-30, build S1–S4): `docs/artist-sales/README.md` (designs in `docs/artist-sales/designs/`).
+- **Gallerists: role, review flow, edit locks, production stage, private originals** (agreed 2026-12-01, designs approved as a first approach 2026-12-01, build G1–G6 on `feat/gallerists`; G7 unique-piece checkout NOT approved, conflicts with docs/unique-sales): `docs/gallerists/README.md`.
+- **Gallerists designs** (G1–G6 boards: gallerist dashboard + phone, review flow, edit locks, Admin › Gallerists, originals, 3D objects, audit log, permissions; start with `Main.dc.html`): `docs/gallerists/designs/`.
+- **Gallerist cut** (a % of the gallery commission per managed artist, set by the admin in Admin › Gallerists; My cut / Gallerist cut on sales; gallerist Sales page; prints only, counted when the order is Done; approved 2026-12-04, build GC1–GC6 on `feat/gallerist-cut` from `feat/gallerists`, GC1 needs a schema OK): `docs/gallerist-cut/README.md` (designs in `docs/gallerist-cut/designs/`).
 - **Sizes in cm or inches** (visitor switch, cm default, never by country): `docs/public-redesign/units.md`.
 - Visitor-facing rule: no rounded corners on public/room windows and buttons (`docs/public-redesign/README.md`,
   "Square corners for visitors"); admin and studio unchanged.

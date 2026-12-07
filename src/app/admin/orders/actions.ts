@@ -21,6 +21,7 @@ import { markEditionNumberSold } from '@/lib/editions/reserveEditionNumber'
 import { OFF_PLATFORM_KINDS, type OffPlatformKind } from '@/lib/orders/offPlatformKinds'
 import { REORDER_REASONS, type ReorderReason } from '@/lib/orders/reorderReasons'
 import { computeOrderPayout } from '@/lib/orders/orderPayout'
+import { orderCut, type OrderCut } from '@/lib/galleristCut/cutState'
 import { devCleanupAllowed } from '@/lib/admin/resetTestData'
 import { releaseEditionNumberForPaymentIntent } from '@/lib/editions/releaseEditionNumber'
 import { editionReleaseRefusal } from '@/lib/editions/releaseRefusal'
@@ -231,6 +232,8 @@ export type AdminOrderItem = {
    *  open editions. Mirrors the legacy single-print `edition.tpsSku` so the
    *  admin gets the same paste-ready line per cart item. */
   tpsSkus: string[]
+  /** docs/gallerist-cut GC3: the gallerist's cut stored on this line, and where it stands. */
+  cut: OrderCut | null
 }
 
 export type AdminOrderDetail = AdminOrderRow & {
@@ -243,6 +246,8 @@ export type AdminOrderDetail = AdminOrderRow & {
   productionShippingCents: number
   galleryCents: number
   customerVatCents: number
+  /** docs/gallerist-cut GC3: a legacy single-print order's cut (cart orders: on each item). */
+  cut: OrderCut | null
   /** True when the order has PrintOrderItem rows (cart order). The UI
    *  branches on this: cart → line-items table; legacy → single artwork
    *  + config block. */
@@ -254,7 +259,18 @@ export type AdminOrderDetail = AdminOrderRow & {
    *  derived from `printConfig` + the catalog. The admin pastes these
    *  into theprintspace's "Order Prints" form. */
   specs: SpecsSummary
-  /** R2 URL of the print-master image (original) the admin uploads to TPS. */
+  /**
+   * The print master the admin uploads to TPS (docs/gallerists G5): fetched with Download
+   * original, a logged 5-minute link (`POST /api/artworks/[id]/original`). Null = no master.
+   */
+  original: {
+    artworkId: string
+    fileName: string | null
+    width: number | null
+    height: number | null
+    sizeBytes: number | null
+  } | null
+  /** A work with no master: its web image, the only file there is to print from. */
   assetUrl: string | null
   /** Web-sized thumbnail for visual ID at the top of the detail page. */
   thumbnailUrl: string | null
@@ -1020,6 +1036,21 @@ export async function releaseOrphanedEditionNumber(
   return { ok: true }
 }
 
+/** docs/gallerist-cut GC3: who a line's cut went to, and the statements that paid or took it back. */
+const CUT_GALLERIST = { select: { name: true, lastName: true } } as const
+const CUT_STATEMENT_LINES = {
+  select: { kind: true, statement: { select: { year: true, month: true, paidAt: true } } },
+} as const
+
+function statementsOf(
+  lines: { kind: string; statement: { year: number; month: number; paidAt: Date } }[],
+) {
+  return {
+    paidOn: lines.find((l) => l.kind === 'cut')?.statement ?? null,
+    takenBackOn: lines.find((l) => l.kind === 'refund')?.statement ?? null,
+  }
+}
+
 export async function getOrderDetail(
   orderId: string,
 ): Promise<{ ok: true; order: AdminOrderDetail } | { ok: false; error: string }> {
@@ -1036,6 +1067,12 @@ export async function getOrderDetail(
           title: true,
           imageUrl: true,
           originalImageUrl: true,
+          // docs/gallerists G5: whether a master is in the private bucket (never sent).
+          originalKey: true,
+          originalFileName: true,
+          originalWidth: true,
+          originalHeight: true,
+          originalSizeBytes: true,
         },
       },
       artistUser: {
@@ -1049,6 +1086,8 @@ export async function getOrderDetail(
       },
       events: { orderBy: { at: 'desc' } },
       editionNumber: { include: { variant: true } },
+      galleristUser: CUT_GALLERIST,
+      galleristStatementLines: CUT_STATEMENT_LINES,
       invoices: {
         where: { type: { in: ['invoice', 'credit_note'] } },
         select: { id: true, number: true, type: true },
@@ -1059,6 +1098,8 @@ export async function getOrderDetail(
         include: {
           artwork: { select: { title: true, slug: true, imageUrl: true } },
           artistUser: { select: { name: true, lastName: true } },
+          galleristUser: CUT_GALLERIST,
+          galleristStatementLines: CUT_STATEMENT_LINES,
           editionNumbers: {
             orderBy: { number: 'asc' },
             select: {
@@ -1172,6 +1213,16 @@ export async function getOrderDetail(
         editionName: it.editionNumbers[0]?.variant.name ?? null,
         editionLabels: it.editionNumbers.map((en) => `${en.number}/${en.variant.editionSize}`),
         tpsSkus,
+        cut: orderCut({
+          galleristCents: it.galleristCents,
+          galleristCutPct: it.galleristCutPct,
+          gallerist: it.galleristUser,
+          galleryCents: it.galleryCents,
+          paidOutAt: it.paidOutAt,
+          transferStatus: it.transferStatus,
+          orderRefunded: r.paymentStatus === 'refunded',
+          ...statementsOf(it.galleristStatementLines),
+        }),
       }
     }),
   )
@@ -1229,8 +1280,30 @@ export async function getOrderDetail(
     customerVatCents: r.customerVatCents,
     isCart,
     items,
+    cut: isCart
+      ? null
+      : orderCut({
+          galleristCents: r.galleristCents,
+          galleristCutPct: r.galleristCutPct,
+          gallerist: r.galleristUser,
+          galleryCents: r.galleryCents,
+          paidOutAt: r.paidOutAt,
+          transferStatus: r.transferStatus,
+          orderRefunded: r.paymentStatus === 'refunded',
+          ...statementsOf(r.galleristStatementLines),
+        }),
     specs,
-    assetUrl: r.artwork.originalImageUrl ?? r.artwork.imageUrl ?? null,
+    original:
+      r.artwork.originalKey || r.artwork.originalImageUrl
+        ? {
+            artworkId: r.artwork.id,
+            fileName: r.artwork.originalFileName,
+            width: r.artwork.originalWidth,
+            height: r.artwork.originalHeight,
+            sizeBytes: r.artwork.originalSizeBytes,
+          }
+        : null,
+    assetUrl: r.artwork.originalKey || r.artwork.originalImageUrl ? null : r.artwork.imageUrl,
     thumbnailUrl: r.artwork.imageUrl ?? r.artwork.originalImageUrl ?? null,
     edition,
     invoice: r.invoices.find((i) => i.type === 'invoice') ?? null,

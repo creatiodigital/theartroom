@@ -540,6 +540,13 @@
   background: var(--studio-object-tile);
 }
 
+// docs/gallerists G4: a raw scan waiting for optimization (greyed by the disabled row).
+.libraryLock {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--color-gray-60);
+}
+
 .libraryText {
   display: flex;
   flex-direction: column;

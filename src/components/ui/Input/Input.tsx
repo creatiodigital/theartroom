@@ -20,9 +20,10 @@ type TInput = {
    * want — see the consistent decimal convention used throughout
    * the app: period for display, accept both period and comma on
    * input. Use `type="text"` with `inputMode="decimal"` for any
-   * numeric/decimal field.
+   * numeric/decimal field. `date` is the native day picker (a YYYY-MM-DD value), e.g. Mark
+   * paid's Paid on (docs/gallerist-cut GC4).
    */
-  type?: 'text' | 'password' | 'email' | 'tel' | 'search' | 'url'
+  type?: 'text' | 'password' | 'email' | 'tel' | 'search' | 'url' | 'date'
   /** Hint to mobile keyboards. Use `'decimal'` for any decimal field. */
   inputMode?: 'text' | 'decimal' | 'numeric' | 'tel' | 'email' | 'url' | 'search' | 'none'
   /** Controlled value. Pair with `onChange`. Omit to render uncontrolled

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 
 import { AdminDialogProvider } from '@/components/admin/shell/AdminDialogContext'
 import { ShellFrame } from '@/components/admin/shell/ShellFrame'
+import { usePresence } from '@/components/gallerist/locks/usePresence'
 
 import { StudioMenuDrawer } from './StudioMenuDrawer'
 import { StudioSidebar } from './StudioSidebar'
@@ -33,6 +34,8 @@ function StudioLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? ''
   const impersonation = useStudioImpersonation()
   useRefreshPersonAfterProfile(pathname)
+  // docs/gallerists G3: Active now.
+  usePresence()
 
   return (
     <ShellFrame

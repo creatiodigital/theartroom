@@ -7,6 +7,7 @@ import { EMAIL_BRAND } from '@/lib/emails/brand'
 import { sendCartOrderPlacedEmail } from '@/lib/emails/cartOrderPlaced'
 import type { CartOrderPlacedLine } from '@/lib/emails/cartOrderPlaced'
 import type { PendingCartItem } from '@/lib/cart/pendingCartItem'
+import { cutsAtPayment } from '@/lib/galleristCut/cutsAtPayment'
 import { captureError } from '@/lib/observability/captureError'
 import type { SpecsSummary } from '@/lib/print-providers'
 import { summarizeConfig } from '@/lib/print-providers'
@@ -172,9 +173,12 @@ export async function createPrintOrderFromCart(
       })
 
       // b. Create N PrintOrderItem rows, capturing each id alongside its
-      //    source line so limited holds bind to the right item.
+      //    source line so limited holds bind to the right item. Each line
+      //    stores the gallerist's cut as it is now, the moment the buyer paid
+      //    (docs/gallerist-cut GC1): never recomputed afterwards.
+      const cuts = await cutsAtPayment(tx, items)
       const itemBinds: Array<{ orderItemId: string; numberIds: string[]; expected: number }> = []
-      for (const line of items) {
+      for (const [index, line] of items.entries()) {
         const item = await tx.printOrderItem.create({
           data: {
             orderId: order.id,
@@ -185,6 +189,7 @@ export async function createPrintOrderFromCart(
             productionCents: line.productionCents,
             artistCents: line.artistCents,
             galleryCents: line.galleryCents,
+            ...cuts[index],
           },
         })
         if (line.editionType === 'limited' && line.editionNumberIds.length > 0) {

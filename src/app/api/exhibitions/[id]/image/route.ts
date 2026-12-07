@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server'
 import { requireOwnership } from '@/lib/authUtils'
 import { MAX_UPLOAD_SIZE } from '@/lib/imageConfig'
 import { processImage, isValidImageType } from '@/lib/imageProcessor'
+import { requireUnlockedExhibition } from '@/lib/gallerists/editLocks'
 import prisma from '@/lib/prisma'
 import { uploadToR2, deleteFromR2, buildExhibitionImageKey } from '@/lib/r2'
 
@@ -27,6 +28,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Verify user owns this exhibition
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
+    // docs/gallerists G2: not while the exhibition is marked ready to publish (READY_STAGES).
+    const locked = await requireUnlockedExhibition(id)
+    if (locked) return locked
 
     // Get the image from form data
     const formData = await request.formData()
@@ -38,7 +42,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     // Check file size
     if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ error: `File too large. Maximum size is ${MAX_FILE_SIZE / (1024 * 1024)}MB.` }, { status: 400 })
+      return NextResponse.json(
+        { error: `File too large. Maximum size is ${MAX_FILE_SIZE / (1024 * 1024)}MB.` },
+        { status: 400 },
+      )
     }
 
     // Convert to buffer
@@ -106,6 +113,9 @@ export async function DELETE(
     // Verify user owns this exhibition
     const { error: authError } = await requireOwnership(exhibition.userId)
     if (authError) return authError
+    // docs/gallerists G2: not while the exhibition is marked ready to publish (READY_STAGES).
+    const locked = await requireUnlockedExhibition(id)
+    if (locked) return locked
 
     if (!exhibition.featuredImageUrl) {
       return NextResponse.json({ message: 'No image to delete' })

@@ -54,6 +54,11 @@ type RichTextEditorProps = {
   labelledBy?: string
   describedBy?: string
   /**
+   * false: read-only (docs/gallerists G3, someone else is editing the record). The text stays
+   * selectable; typing and the toolbar are off. Default true.
+   */
+  editable?: boolean
+  /**
    * Once, the first time the editor exists (before the content sync below):
    * its HTML for the content it was created with, i.e. TipTap's own form of
    * `content`, which the sync then reports through onChange.
@@ -85,8 +90,10 @@ export const RichTextEditor = ({
   labelledBy,
   describedBy,
   onReady,
+  editable = true,
 }: RichTextEditorProps) => {
   const editor = useEditor({
+    editable,
     extensions: [
       StarterKit.configure({
         heading:
@@ -145,6 +152,11 @@ export const RichTextEditor = ({
             },
     },
   })
+
+  // The read-only switch after creation (a lock taken or given back while the page is open).
+  useEffect(() => {
+    if (editor && editor.isEditable !== editable) editor.setEditable(editable)
+  }, [editor, editable])
 
   // Subscribe to editor state so the toolbar's active markers re-render on every
   // selection / transaction — `useEditor` alone doesn't trigger React updates.
