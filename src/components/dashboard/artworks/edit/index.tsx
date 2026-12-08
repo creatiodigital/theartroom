@@ -162,7 +162,8 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     originalImageUrl: string | null
     format: string | null
     sizeBytes: number | null
-    /** docs/gallerists G5: the Original received card. */
+    /** docs/gallerists G5: the Original received card, only when the file itself is there. */
+    received: boolean
     fileName: string | null
     uploadedAt: string | null
     uploadedByName: string | null
@@ -172,6 +173,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     originalImageUrl: null,
     format: null,
     sizeBytes: null,
+    received: false,
     fileName: null,
     uploadedAt: null,
     uploadedByName: null,
@@ -245,6 +247,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
         originalImageUrl: data.originalImageUrl ?? null,
         format: data.originalFormat ?? null,
         sizeBytes: data.originalSizeBytes ?? null,
+        received: data.hasOriginal === true,
         fileName: data.originalFileName ?? null,
         uploadedAt: data.originalUploadedAt ?? null,
         uploadedByName: data.originalUploadedByName ?? null,
@@ -585,6 +588,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           originalImageUrl: result.originalImageUrl ?? null,
           format: result.originalFormat ?? null,
           sizeBytes: result.originalSizeBytes ?? null,
+          received: true,
           fileName: result.originalFileName ?? null,
           uploadedAt: result.originalUploadedAt ?? null,
           uploadedByName: result.originalUploadedByName ?? null,
@@ -612,6 +616,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           height: null,
           originalImageUrl: null,
           sizeBytes: null,
+          received: false,
           fileName: null,
           uploadedAt: null,
           uploadedByName: null,
@@ -1048,7 +1053,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           originalFormat={originalInfo.format}
           originalSizeBytes={originalInfo.sizeBytes}
           original={
-            originalInfo.width && originalInfo.height
+            originalInfo.received && originalInfo.width && originalInfo.height
               ? {
                   fileName: originalInfo.fileName,
                   width: originalInfo.width,

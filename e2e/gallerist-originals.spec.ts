@@ -121,6 +121,7 @@ test('as her artist she uploads the image: the master goes private, the web imag
   ).json()) as Record<string, unknown>
   expect(editor.originalFileName).toBe('e2e-master.png')
   expect(editor.originalSizeBytes).toBe(png.length)
+  expect(editor.hasOriginal).toBe(true)
   expect(editor).not.toHaveProperty('originalKey')
   expect(editor).not.toHaveProperty('originalImageUrl')
 })
@@ -279,4 +280,12 @@ test('removing the image removes the private master', async () => {
     select: { originalKey: true, originalFileName: true, originalWidth: true },
   })
   expect(row).toEqual({ originalKey: null, originalFileName: null, originalWidth: null })
+
+  // Pixels on the row but no file (a copied artwork): nothing was received.
+  await prisma.artwork.update({
+    where: { id: fx.managedArtworkId },
+    data: { originalWidth: 3639, originalHeight: 2426 },
+  })
+  const editor = await (await gallerist.get(`/api/artworks/${fx.managedArtworkId}`)).json()
+  expect(editor.hasOriginal).toBe(false)
 })

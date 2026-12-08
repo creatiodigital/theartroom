@@ -257,19 +257,24 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     // The scan's and the master's details (G4, G5), left out of the public read above: the
     // editor's own. The master's size, format and DPI too, for Original received and the print
     // sizes (never its address: that stays the admin's download).
-    const editorDetails = await prisma.artwork.findUnique({
+    const details = await prisma.artwork.findUnique({
       where: { id },
       select: {
         ...EDITOR_ONLY_FIELDS,
         originalSizeBytes: true,
         originalFormat: true,
         originalDpi: true,
+        originalKey: true,
+        originalImageUrl: true,
       },
     })
+    const { originalKey, originalImageUrl, ...editorDetails } = details ?? {}
 
     return NextResponse.json({
       ...artwork,
       ...editorDetails,
+      // Whether there is a file to print from: a row can know the pixels and have none.
+      hasOriginal: Boolean(originalKey || originalImageUrl),
       textRooms,
       exhibitionIds: memberOf.map((m) => m.exhibitionId),
       // The section each show places this work in (null = no section), so the
