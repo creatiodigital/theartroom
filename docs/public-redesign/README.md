@@ -47,9 +47,9 @@ recognised by the Phosphor ArrowRight in front of them (or by being a button).
 **Order print (one component, everywhere).** Every artwork that can be printed shows the same button under it,
 wherever the work appears on the public site: exhibition page, artist page, Prints page, and any future list of
 works. Outlined, 38 px high, 1 px `#1a1a1a` border, white background, Lato 12 px uppercase, letter-spacing .12em,
-`#1a1a1a`, with the header's cart icon (Phosphor ShoppingBagOpen, light, 16 px) before the words **ORDER PRINT**,
-14 px side padding, square corners. On desktop it sits on the right of the caption (title, year), vertically
-centered; on phone it sits under the caption, full width. Same link as today's Order Print. Works without a print
+`#1a1a1a`, the words **ORDER PRINT** alone, **no icon** (owner, 2026-11-12, confirmed 2026-12-07: no bag icon on
+any Order button, anywhere), 14 px side padding, square corners. On desktop it sits on the right of the caption
+(title, year), level with the top of the caption; on phone it sits under the caption, full width. Same link as today's Order Print. Works without a print
 show no button and no placeholder. Build it once as a shared component and reuse it.
 
 **Footer network icons.** Keep the brand icons the site uses today (the filled Instagram, Facebook and Pinterest
