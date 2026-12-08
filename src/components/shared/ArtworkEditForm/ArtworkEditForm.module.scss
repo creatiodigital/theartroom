@@ -446,6 +446,11 @@
   }
 }
 
+// Open editions: "Sell in one size only" and its size fields (after `.field`, whose gap it widens).
+.oneSize {
+  gap: var(--space-3);
+}
+
 .variants {
   display: flex;
   flex-direction: column;

@@ -44,6 +44,8 @@ interface StepsPanelProps {
   /** Per-artwork long-edge cm bounds, derived from file resolution +
    *  the print-lab's hardware limits. Drives the size slider's range. */
   longEdgeBounds: PrintLongEdgeBounds | null
+  /** The artist sells this work in one size (AR-198): `config.customSize`, shown, not chosen. */
+  oneSize: boolean
   onChange: (patch: Record<string, string>) => void
   onCustomSizeChange: (size: { widthCm: number; heightCm: number }) => void
   onBorderChange: (dimensionId: string, allCm: number) => void
@@ -75,6 +77,7 @@ export const StepsPanel = ({
   config,
   aspectRatio,
   longEdgeBounds,
+  oneSize,
   onChange,
   onCustomSizeChange,
   onBorderChange,
@@ -109,7 +112,11 @@ export const StepsPanel = ({
     <aside className={styles.stepsPanel}>
       <PanelHeading
         title="Configure your print"
-        intro="Printed to order. Choose the paper, the size and the frame; the price updates as you go."
+        intro={
+          oneSize
+            ? 'Printed to order. Choose the paper and the frame; the price updates as you go.'
+            : 'Printed to order. Choose the paper, the size and the frame; the price updates as you go.'
+        }
       />
       {(() => {
         // The catalog bundles a few dimensions that are read as one decision:
@@ -204,6 +211,7 @@ export const StepsPanel = ({
                     config={config}
                     aspectRatio={aspectRatio}
                     longEdgeBounds={longEdgeBounds}
+                    oneSize={oneSize}
                     optionsLocked={optionsLocked}
                     open={openSteps.has('sizeAndBorder')}
                     onToggle={toggle('sizeAndBorder')}
@@ -385,6 +393,7 @@ interface SizeAndBorderSectionProps {
   config: WizardConfig
   aspectRatio: number
   longEdgeBounds: PrintLongEdgeBounds | null
+  oneSize: boolean
   optionsLocked: boolean
   open: boolean
   onToggle: (open: boolean) => void
@@ -398,6 +407,7 @@ const SizeAndBorderSection = ({
   config,
   aspectRatio,
   longEdgeBounds,
+  oneSize,
   optionsLocked,
   open,
   onToggle,
@@ -413,15 +423,22 @@ const SizeAndBorderSection = ({
       onToggle={onToggle}
     >
       <div className={styles.stepField}>
-        <CustomSizeInputs
-          custom={size.custom}
-          aspectRatio={aspectRatio}
-          longEdgeBounds={longEdgeBounds}
-          customSize={config.customSize}
-          disabled={optionsLocked}
-          onChange={onCustomSizeChange}
-          unit={unit}
-        />
+        {oneSize ? (
+          <>
+            <p className={styles.sliderValue}>{sizeText(config, unit)}</p>
+            <p className={styles.destinationHelp}>The artist offers this work in one size.</p>
+          </>
+        ) : (
+          <CustomSizeInputs
+            custom={size.custom}
+            aspectRatio={aspectRatio}
+            longEdgeBounds={longEdgeBounds}
+            customSize={config.customSize}
+            disabled={optionsLocked}
+            onChange={onCustomSizeChange}
+            unit={unit}
+          />
+        )}
       </div>
       <BorderSlider
         dim={border}

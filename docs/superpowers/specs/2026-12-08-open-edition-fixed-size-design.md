@@ -1,6 +1,6 @@
 # Open editions: one fixed size (AR-198)
 
-**Status:** waiting for the owner's approval (2026-12-08). Nothing built yet.
+**Status:** approved by the owner and built, 2026-12-08 (3.16.3).
 
 ## Why
 

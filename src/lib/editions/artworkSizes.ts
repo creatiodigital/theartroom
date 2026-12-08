@@ -1,3 +1,4 @@
+import { getFixedPrintSize } from '@/lib/print-providers/printspace/fixedSize'
 import {
   getPrintMaxSize,
   getPrintMinSize,
@@ -11,7 +12,8 @@ import { formatDimensions, formatDimensionsRange, type Unit } from '@/lib/units/
  *
  * - `range`: what the file prints at, smallest to largest (open editions, and Inquire-only works,
  *   which are treated as open editions).
- * - `fixed`: a limited edition's live variants, one print size each.
+ * - `fixed`: a limited edition's live variants, one print size each; or the one size an open
+ *   edition is sold in, when the artist chose it (AR-198).
  *
  * Plain data so the server can work it out and the client write it in the visitor's unit.
  */
@@ -23,19 +25,23 @@ type ArtworkSizesInput = {
   editionType: string
   originalWidth: number | null
   originalHeight: number | null
+  /** The raw column: only an open edition's fixed size is read from it. */
+  printOptions: unknown
   /** The LIVE variants only (`LIVE_VARIANT_WHERE`): their print size, not the sheet. */
   variants: { widthCm: number; heightCm: number }[]
 }
 
 /**
  * A limited edition with at least one live variant → its sizes, each once (two variants on
- * different papers can share a size), smallest first. Anything else → the file's range. Null when
+ * different papers can share a size), smallest first. An open edition sold in one size → that size.
+ * Anything else → the file's range. Null when
  * there is no size to state: no pixel dimensions, or a file too small for the smallest print.
  */
 export function getArtworkSizes({
   editionType,
   originalWidth,
   originalHeight,
+  printOptions,
   variants,
 }: ArtworkSizesInput): ArtworkSizes | null {
   if (editionType === 'limited' && variants.length > 0) {
@@ -52,6 +58,8 @@ export function getArtworkSizes({
 
   if (!originalWidth || !originalHeight) return null
   const meta = { width: originalWidth, height: originalHeight }
+  const fixed = editionType === 'open' ? getFixedPrintSize(printOptions, meta) : null
+  if (fixed) return { kind: 'fixed', sizes: [fixed] }
   const min = getPrintMinSize(meta)
   const max = getPrintMaxSize(meta)
   return min && max ? { kind: 'range', min, max } : null

@@ -113,6 +113,7 @@ const savedFieldsKey = (data: ArtworkFormData): string => {
             .map(([dimension, ids]) => [dimension, [...ids].sort()]),
         )
       : null,
+    fixedLongCm: printOptions?.fixedLongCm ?? null,
     printRecommendations: printRecommendations?.paper
       ? [...printRecommendations.paper].sort()
       : null,

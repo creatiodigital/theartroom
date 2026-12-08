@@ -276,6 +276,9 @@ export type DeliveryEstimate = {
  */
 export type PrintRestrictions = {
   allowed?: Record<string, string[]>
+  /** An open edition sold in ONE size (AR-198): the print's long side in cm. Read it through
+   *  `getFixedPrintSize` (printspace/fixedSize.ts). Absent = any size in the file's range. */
+  fixedLongCm?: number
 }
 
 /**
