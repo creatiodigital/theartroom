@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useLayoutEffect, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Warning, type Icon } from '@phosphor-icons/react'
 import c from 'classnames'
@@ -23,6 +23,13 @@ type AdminConfirmModalProps = {
   confirmDisabled?: boolean
   /** Shown on the confirm button while `busy`, e.g. "Pausing…". */
   busyLabel?: string
+  /**
+   * Focus starts on the dismiss button, so Enter never confirms by accident (docs/price-lock:
+   * "Go back" before Start selling, "Cancel" before an emergency Unblock).
+   */
+  focusCancel?: boolean
+  /** The window's × top right, e.g. with no dismiss button (owner: × only, never "Close"). */
+  showClose?: boolean
   destructive?: boolean
   busy?: boolean
   /** Defaults to Warning; e.g. Play for "Resume purchases?". `null`: no icon circle (a form). */
@@ -60,6 +67,8 @@ export function AdminConfirmModal({
   confirmLabel,
   cancelLabel = 'Cancel',
   busyLabel = 'Working…',
+  focusCancel = false,
+  showClose = false,
   destructive = false,
   busy = false,
   icon: DialogIcon = Warning,
@@ -74,6 +83,12 @@ export function AdminConfirmModal({
 
   useLayoutEffect(() => hold(), [hold])
 
+  // After the window's own focus move (Modal's effect runs first: it is the child).
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (focusCancel && layer) cancelRef.current?.focus()
+  }, [focusCancel, layer])
+
   if (!layer) return null
 
   const wide = size === 'wide'
@@ -83,6 +98,7 @@ export function AdminConfirmModal({
       tone="admin"
       titleId={titleId}
       maxWidth={wide ? '760px' : undefined}
+      showClose={showClose}
       onClose={busy ? () => {} : onCancel}
     >
       <div className={c(styles.dialog, wide && styles.wide)}>
@@ -108,6 +124,7 @@ export function AdminConfirmModal({
         <div className={styles.actions}>
           {cancelLabel !== null && (
             <Button
+              ref={cancelRef}
               variant="secondary"
               font="dashboard"
               className={styles.button}

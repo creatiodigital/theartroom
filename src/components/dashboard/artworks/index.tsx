@@ -47,7 +47,9 @@ import { EditingBadge, useEditingBadges } from '@/components/gallerist/locks'
 import { Button } from '@/components/ui/Button'
 import { AddArtworkModal } from '@/components/dashboard/AddArtworkModal'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
+import { AskUsDialog } from '@/components/dashboard/StudioMessageBox/AskUsDialog'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
+import { isOnSale } from '@/lib/artwork/onSale'
 import { sessionRole } from '@/lib/gallerists/permissions'
 
 import styles from './artworks.module.scss'
@@ -115,6 +117,8 @@ type Artwork = {
    *  GET /api/artworks with the same rule the checkout enforces. Only images
    *  can ever be true. */
   sellingNow?: boolean
+  /** On sale (docs/price-lock, lib/artwork/onSale): only The Art Room deletes it (P4). */
+  editionLocked?: boolean
   // Objects (docs/objects): the size, the 3D model's state, and the
   // photo / video / reel counts GET /api/artworks adds for them.
   originalWidth?: number | null
@@ -300,6 +304,11 @@ export const ArtworkLibraryPage = () => {
   const { effectiveUser, realUser } = useEffectiveUser()
   // docs/gallerists: a gallerist never deletes an artwork (the API refuses it too).
   const canDelete = sessionRole({ user: realUser }) !== 'gallerist'
+  // docs/price-lock P4: an artist's work on sale is deleted only by The Art Room; Delete says so
+  // and offers to ask (the API refuses it too).
+  const isArtistView = sessionRole({ user: realUser }) === 'artist'
+  const [onSaleTarget, setOnSaleTarget] = useState<string | null>(null)
+  const [askMessage, setAskMessage] = useState<string | null>(null)
   const router = useRouter()
 
   const [artworks, setArtworks] = useState<Artwork[]>([])
@@ -721,7 +730,11 @@ export const ArtworkLibraryPage = () => {
                           font="dashboard"
                           className={styles.trash}
                           aria-label={`Delete ${title}`}
-                          onClick={() => handleDeleteClick(artwork.id, artwork.title || 'Artwork')}
+                          onClick={() =>
+                            isArtistView && isOnSale(artwork)
+                              ? setOnSaleTarget(artwork.title || 'Artwork')
+                              : handleDeleteClick(artwork.id, artwork.title || 'Artwork')
+                          }
                         >
                           <Trash size={16} weight="light" aria-hidden />
                         </Button>
@@ -762,6 +775,25 @@ export const ArtworkLibraryPage = () => {
           onConfirm={handleDeleteConfirm}
           onCancel={() => setDeleteTarget(null)}
         />
+      )}
+
+      {/* docs/price-lock P4. The spec's "Close" is the window's × (owner: × only, never Close). */}
+      {onSaleTarget !== null && (
+        <AdminConfirmModal
+          title="This work is on sale"
+          message="Only The Art Room can delete a work that’s on sale. Ask us if you need to."
+          cancelLabel={null}
+          showClose
+          confirmLabel="Ask us"
+          onConfirm={() => {
+            setAskMessage(`Please delete “${onSaleTarget}”.`)
+            setOnSaleTarget(null)
+          }}
+          onCancel={() => setOnSaleTarget(null)}
+        />
+      )}
+      {askMessage !== null && (
+        <AskUsDialog message={askMessage} onClose={() => setAskMessage(null)} />
       )}
 
       {unlinkTarget && (

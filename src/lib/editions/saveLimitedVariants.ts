@@ -21,6 +21,7 @@
  * Materialising edition numbers + locking the artwork happens separately
  * in the publish action — this only manages the variant rows + ledger.
  */
+import { ON_SALE_MESSAGES } from '@/lib/artwork/onSale'
 import prisma from '@/lib/prisma'
 import { getGalleryCommissionRates } from '@/lib/settings'
 import { TPS_PAPERS } from '@/lib/print-providers/printspace'
@@ -46,14 +47,25 @@ export type IncomingVariant = {
   priceCents: number
 }
 
-export type SaveVariantsResult = { ok: true } | { ok: false; error: string }
+/** A price this save set or changed, for the audit log (docs/price-lock P1). */
+export type VariantPriceChange = { variant: string; from: number | null; to: number }
+
+export type SaveVariantsResult =
+  | { ok: true; prices: VariantPriceChange[] }
+  /** 409: a lock (docs/price-lock P1); otherwise the caller's 400. */
+  | { ok: false; error: string; status?: 409 }
 
 export async function saveLimitedVariants(args: {
   artworkId: string
   artworkPixels: { widthPx: number; heightPx: number }
   variants: IncomingVariant[]
+  /**
+   * docs/price-lock P1: may the price of a size ON SALE change? The admin only (`limited.change`);
+   * the route decides from the real person's role. Default: no. Names stay editable.
+   */
+  livePriceChange?: boolean
 }): Promise<SaveVariantsResult> {
-  const { artworkId, artworkPixels, variants } = args
+  const { artworkId, artworkPixels, variants, livePriceChange = false } = args
 
   if (variants.length < 1) {
     return { ok: false, error: 'A limited edition needs at least one variant.' }
@@ -220,6 +232,10 @@ export async function saveLimitedVariants(args: {
           if (!v.name.trim()) {
             return { ok: false, error: 'A variant needs a name.' }
           }
+          // docs/price-lock P1: and its price is final, but for the admin.
+          if (v.priceCents !== prev.priceCents && !livePriceChange) {
+            return { ok: false, error: ON_SALE_MESSAGES.limitedSize, status: 409 }
+          }
         } else {
           // Unblocked: edits allowed, but edition size can never drop below
           // an already sold/reserved number.
@@ -246,6 +262,14 @@ export async function saveLimitedVariants(args: {
   if (removed.some((e) => (committedMaxByVariant.get(e.id) ?? 0) > 0)) {
     return { ok: false, error: 'A variant with sold or reserved prints cannot be removed.' }
   }
+
+  // Every price this save sets or changes (a new variant's first price too).
+  const prices: VariantPriceChange[] = validated
+    .map(({ input }) => {
+      const prev = input.id ? existingById.get(input.id) : undefined
+      return { variant: input.name.trim(), from: prev?.priceCents ?? null, to: input.priceCents }
+    })
+    .filter((change) => change.from !== change.to)
 
   await prisma.$transaction(async (tx) => {
     // Delete removed variants the guards above allowed: drafts, plus
@@ -318,5 +342,5 @@ export async function saveLimitedVariants(args: {
     }
   })
 
-  return { ok: true }
+  return { ok: true, prices }
 }

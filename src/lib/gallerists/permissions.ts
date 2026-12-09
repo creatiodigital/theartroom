@@ -51,6 +51,23 @@ export const PERMISSIONS = {
   /** Not in the matrix; conservative for a gallerist until the owner says otherwise (Questions). */
   'artwork.delete': ['admin', 'artist'],
   /**
+   * docs/price-lock P4: a work on sale (lib/artwork/onSale), deleted only by the admin, or unblocked
+   * by her so its artist can delete it.
+   */
+  'artwork.delete-on-sale': ['admin'],
+  /**
+   * docs/price-lock P1: an OPEN edition on sale, its price per print and open vs limited, and its
+   * Unblock. A gallerist for the artists she manages (also viewing as one). Never the artist: she
+   * asks (P3).
+   */
+  'price.change': ['admin', 'gallerist'],
+  /**
+   * docs/price-lock P1, "emergencies only": a published LIMITED size's price (its size and copies
+   * stay frozen, as before), a limited work's switch to open, and every limited Unblock (per size,
+   * and `unblock-edition` on a limited work).
+   */
+  'limited.change': ['admin'],
+  /**
    * Mark ready to publish, and take it back to draft (owner, 2026-12-04): whoever prepares it in the
    * studio, the artist on their own or their gallerist (as the artist), on records they may edit.
    */

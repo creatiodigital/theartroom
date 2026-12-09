@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { CheckCircle, EnvelopeSimple, PaperPlaneTilt } from '@phosphor-icons/react'
 
 import { Button } from '@/components/ui/Button'
@@ -22,21 +22,52 @@ const SEND_FAILED = 'Your message could not be sent. Please try again.'
  * "Have a question? Send us a message." (docs/artist-sales/README.md S4; studio home and How it
  * works). One text, emailed to the gallery with Reply-To = the artist; no chat, nothing stored.
  * Only for artists (the route refuses anyone else). A failed send keeps the text in the box.
+ *
+ * docs/price-lock P3, P4: also opened in a window (AskUsDialog) from "Ask to change it" and "Ask
+ * us", prefilled, the cursor at the end of the text.
  */
-export function StudioMessageBox() {
-  const titleId = useId()
+export function StudioMessageBox({
+  initialMessage = '',
+  look = 'card',
+  titleId: givenTitleId,
+}: {
+  /** Prefilled text; with it, focus goes to the end of the text once the box shows. */
+  initialMessage?: string
+  /** card: the studio pages' white card; dialog: inside a window, no card of its own. */
+  look?: 'card' | 'dialog'
+  /** The title's id, when a window is named by it. */
+  titleId?: string
+} = {}) {
+  const ownTitleId = useId()
+  const titleId = givenTitleId ?? ownTitleId
   const fieldId = useId()
   const errorId = useId()
   const { effectiveUser } = useEffectiveUser()
   const { data: user } = useGetUserQuery(effectiveUser?.id ?? '', { skip: !effectiveUser?.id })
 
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(initialMessage)
   const [submitted, setSubmitted] = useState(false)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (!user || user.userType !== 'artist') return null
+  const shown = !!user && user.userType === 'artist'
+  // The cursor at the end of a prefilled message. A frame later: a window moves focus to itself
+  // when it opens, after this box's own effects have run.
+  const fieldRef = useRef<HTMLTextAreaElement>(null)
+  const focusAtEnd = shown && initialMessage.length > 0
+  useEffect(() => {
+    if (!focusAtEnd) return
+    const frame = requestAnimationFrame(() => {
+      const field = fieldRef.current
+      if (!field) return
+      field.focus()
+      field.setSelectionRange(field.value.length, field.value.length)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focusAtEnd])
+
+  if (!user || !shown) return null
   const email = user.email
 
   const empty = message.trim().length === 0
@@ -74,7 +105,10 @@ export function StudioMessageBox() {
   }
 
   return (
-    <section aria-labelledby={titleId} className={`${page.page} ${styles.box}`}>
+    <section
+      aria-labelledby={titleId}
+      className={`${page.page} ${look === 'dialog' ? styles.inDialog : styles.box}`}
+    >
       <div className={styles.head}>
         <span aria-hidden className={styles.icon}>
           <EnvelopeSimple size={20} weight="light" />
@@ -112,6 +146,7 @@ export function StudioMessageBox() {
             Your message
           </label>
           <textarea
+            ref={fieldRef}
             id={fieldId}
             rows={3}
             className={`${page.textarea} ${styles.textarea}`}

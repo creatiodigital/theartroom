@@ -21,6 +21,7 @@
  * Standalone module (no Next/auth imports) so the route only does auth and this
  * stays directly testable — same split as `deleteLimitedVariant`.
  */
+import { ON_SALE_MESSAGES } from '@/lib/artwork/onSale'
 import prisma from '@/lib/prisma'
 import { getGalleryCommissionRates } from '@/lib/settings'
 
@@ -39,24 +40,43 @@ export type SingleVariantInput = {
   priceCents: number
 }
 
-export type SaveSingleVariantResult = { ok: true; variantId: string } | { ok: false; error: string }
+export type SaveSingleVariantResult =
+  | {
+      ok: true
+      variantId: string
+      /** The price it set or changed, for the audit log (docs/price-lock P1). */
+      price?: { variant: string; from: number | null; to: number }
+    }
+  /** 409: a lock (docs/price-lock P1); otherwise the caller's 400. */
+  | { ok: false; error: string; status?: 409 }
 
 export async function saveSingleVariant(args: {
   artworkId: string
   /** Omit to CREATE a new draft variant on this artwork. */
   variantId?: string
   input: SingleVariantInput
-  /** Admin/superAdmin. Only they may change the edition type of an artwork
-   *  that is already locked for sale — same rule the artwork PUT applies. */
-  requesterIsAdmin?: boolean
+  /**
+   * docs/price-lock P1: may an open edition ON SALE become limited here (the first variant
+   * switches it)? The admin and a gallerist (`price.change`), as in the artwork PUT. Default: no.
+   */
+  editionTypeChange?: boolean
+  /** docs/price-lock P1: may the price of a size on sale change? The admin only. Default: no. */
+  livePriceChange?: boolean
 }): Promise<SaveSingleVariantResult> {
-  const { artworkId, variantId, input, requesterIsAdmin = false } = args
+  const { artworkId, variantId, input, editionTypeChange = false, livePriceChange = false } = args
 
   // `variant` is null when we're creating. Everything downstream keys off that.
   const variant = variantId
     ? await prisma.limitedVariant.findUnique({
         where: { id: variantId },
-        select: { id: true, artworkId: true, published: true, blocked: true, editionSize: true },
+        select: {
+          id: true,
+          artworkId: true,
+          published: true,
+          blocked: true,
+          editionSize: true,
+          priceCents: true,
+        },
       })
     : null
   // Ownership by the artwork, not mere existence: the route authorises the
@@ -73,8 +93,16 @@ export async function saveSingleVariant(args: {
       variantId: variant.id,
       name: input.name,
       priceCents: input.priceCents,
+      livePriceChange,
     })
-    return res.ok ? { ok: true, variantId: variant.id } : res
+    if (!res.ok) return res
+    return {
+      ok: true,
+      variantId: variant.id,
+      ...(res.previousPriceCents !== res.priceCents && {
+        price: { variant: res.name, from: res.previousPriceCents, to: res.priceCents },
+      }),
+    }
   }
 
   const name = input.name.trim()
@@ -103,11 +131,8 @@ export async function saveSingleVariant(args: {
   // exactly the lock rule the artwork PUT applies: once an artwork is locked
   // for sale only an admin may change its edition type.
   const needsEditionTypeSwitch = artwork.editionType !== 'limited'
-  if (needsEditionTypeSwitch && artwork.editionLocked && !requesterIsAdmin) {
-    return {
-      ok: false,
-      error: 'This artwork is locked for sale. Only an admin can change its edition type.',
-    }
+  if (needsEditionTypeSwitch && artwork.editionLocked && !editionTypeChange) {
+    return { ok: false, error: ON_SALE_MESSAGES.editionType, status: 409 }
   }
 
   // Sizes must stay distinct across the edition — TPS keys edition identity on
@@ -179,7 +204,11 @@ export async function saveSingleVariant(args: {
       }
       return row
     })
-    return { ok: true, variantId: created.id }
+    return {
+      ok: true,
+      variantId: created.id,
+      price: { variant: name, from: null, to: input.priceCents },
+    }
   }
 
   const existing = variant
@@ -206,5 +235,11 @@ export async function saveSingleVariant(args: {
     }
   })
 
-  return { ok: true, variantId: existing.id }
+  return {
+    ok: true,
+    variantId: existing.id,
+    ...(existing.priceCents !== input.priceCents && {
+      price: { variant: name, from: existing.priceCents, to: input.priceCents },
+    }),
+  }
 }

@@ -36,6 +36,8 @@ test.describe('updateVariantNameAndPrice', () => {
         variantId: fx.variantId,
         name: 'Renamed In Place',
         priceCents: 42000,
+        // As the admin: a size on sale keeps its price for anyone else (docs/price-lock).
+        livePriceChange: true,
       })
       expect(res.ok, res.ok ? '' : res.error).toBe(true)
 
@@ -100,6 +102,8 @@ test.describe('updateVariantNameAndPrice', () => {
             priceCents: 42000,
           },
         ],
+        // As the admin: a size on sale keeps its price for anyone else (docs/price-lock).
+        livePriceChange: true,
       })
       expect(viaArtwork.ok, 'an untouched live variant is grandfathered').toBe(true)
 
@@ -125,6 +129,8 @@ test.describe('updateVariantNameAndPrice', () => {
             priceCents: 42000,
           },
         ],
+        // As the admin: a size on sale keeps its price for anyone else (docs/price-lock).
+        livePriceChange: true,
       })
       expect(withEditedSize.ok, 'an edited measurement is judged in full').toBe(false)
       if (!withEditedSize.ok) expect(withEditedSize.error).toMatch(/aspect ratio/i)
@@ -135,6 +141,8 @@ test.describe('updateVariantNameAndPrice', () => {
         variantId: fx.variantId,
         name: 'Saved Anyway',
         priceCents: 42000,
+        // As the admin: a size on sale keeps its price for anyone else (docs/price-lock).
+        livePriceChange: true,
       })
       expect(res.ok, res.ok ? '' : res.error).toBe(true)
 
@@ -236,6 +244,110 @@ test.describe('updateVariantNameAndPrice', () => {
       })
       expect(res.ok).toBe(false)
       if (!res.ok) expect(res.error).toMatch(/production|raise the price/i)
+    } finally {
+      await teardownLimitedFixture(fx)
+    }
+  })
+})
+
+/**
+ * docs/price-lock P1: a size on sale (published and blocked) keeps its price for everyone but the
+ * admin. The routes pass `livePriceChange` from the real person's role; here it is left out, as
+ * for an artist or a gallerist.
+ */
+test.describe('a size on sale keeps its price', () => {
+  test('a new price is refused, and nothing is written', async () => {
+    const fx = await setupLimitedFixture(3)
+    try {
+      const res = await updateVariantNameAndPrice({
+        artworkId: fx.artworkId,
+        variantId: fx.variantId,
+        name: 'Renamed With A Price',
+        priceCents: fx.artistPriceCents + 5000,
+      })
+      expect(res.ok).toBe(false)
+      if (!res.ok) {
+        expect(res.status).toBe(409)
+        expect(res.error).toMatch(/This size is on sale/)
+      }
+      const after = await prisma.limitedVariant.findUnique({
+        where: { id: fx.variantId },
+        select: { name: true, priceCents: true },
+      })
+      expect(after).toEqual({ name: 'E2E Small', priceCents: fx.artistPriceCents })
+    } finally {
+      await teardownLimitedFixture(fx)
+    }
+  })
+
+  test('its name still changes', async () => {
+    const fx = await setupLimitedFixture(3)
+    try {
+      const res = await updateVariantNameAndPrice({
+        artworkId: fx.artworkId,
+        variantId: fx.variantId,
+        name: 'Only Renamed',
+        priceCents: fx.artistPriceCents,
+      })
+      expect(res.ok, res.ok ? '' : res.error).toBe(true)
+    } finally {
+      await teardownLimitedFixture(fx)
+    }
+  })
+
+  test('a size the admin unblocked takes a new price', async () => {
+    const fx = await setupLimitedFixture(3)
+    try {
+      await prisma.limitedVariant.update({
+        where: { id: fx.variantId },
+        data: { blocked: false },
+      })
+      const res = await updateVariantNameAndPrice({
+        artworkId: fx.artworkId,
+        variantId: fx.variantId,
+        name: 'E2E Small',
+        priceCents: fx.artistPriceCents + 5000,
+      })
+      expect(res.ok, res.ok ? '' : res.error).toBe(true)
+      if (res.ok) expect(res.previousPriceCents).toBe(fx.artistPriceCents)
+    } finally {
+      await teardownLimitedFixture(fx)
+    }
+  })
+
+  test('the whole-artwork save refuses it too', async () => {
+    const fx = await setupLimitedFixture(3)
+    try {
+      const art = await prisma.artwork.findUniqueOrThrow({
+        where: { id: fx.artworkId },
+        select: { originalWidth: true, originalHeight: true },
+      })
+      const res = await saveLimitedVariants({
+        artworkId: fx.artworkId,
+        artworkPixels: {
+          widthPx: art.originalWidth as number,
+          heightPx: art.originalHeight as number,
+        },
+        variants: [
+          {
+            id: fx.variantId,
+            name: 'E2E Small',
+            paperId: 'hahnemuhle-german-etching',
+            widthCm: fx.widthCm,
+            heightCm: fx.heightCm,
+            borderCm: 3,
+            editionSize: fx.editionSize,
+            priceCents: fx.artistPriceCents + 5000,
+          },
+        ],
+      })
+      expect(res.ok).toBe(false)
+      if (!res.ok) expect(res.error).toMatch(/This size is on sale/)
+      const after = await prisma.limitedVariant.findUnique({
+        where: { id: fx.variantId },
+        select: { priceCents: true },
+      })
+      expect(after?.priceCents).toBe(fx.artistPriceCents)
     } finally {
       await teardownLimitedFixture(fx)
     }

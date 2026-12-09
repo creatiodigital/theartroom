@@ -1,14 +1,20 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-import { requireAdminOrAbove } from '@/lib/authUtils'
+import { recordUnblock } from '@/lib/artwork/priceAudit'
+import { requireOwnership } from '@/lib/authUtils'
+import { forbidden, getActor } from '@/lib/gallerists/actor'
+import { can } from '@/lib/gallerists/permissions'
 import prisma from '@/lib/prisma'
 
 /**
- * "Unblock artwork" — ADMIN / superAdmin only. Reverses the "Start
- * selling" lock so the artist can change the edition config again
- * (`editionLocked = false`). Artists never see or call this; it's the
- * deliberate override for the otherwise one-way go-live lock.
+ * "Unblock artwork". Reverses the "Start selling" lock (`editionLocked = false`): the work is no
+ * longer on sale (lib/artwork/onSale), so its artist may change its price and edition type again,
+ * or delete it (docs/price-lock P4), until it goes on sale again. Artists never call this.
+ *
+ * Who (docs/price-lock P1): an OPEN edition, the admin or a gallerist for an artist she manages
+ * (`price.change`, viewing as the artist); a LIMITED work, the admin only (`limited.change`,
+ * emergencies: the editor asks first). Logged in the audit log.
  *
  * Note: this does NOT un-publish variants or delete already-materialised
  * edition numbers — it only re-opens the config for editing. An admin
@@ -19,13 +25,31 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
   try {
     const { id } = await context.params
 
-    const { error: authError } = await requireAdminOrAbove()
-    if (authError) return authError
+    const actor = await getActor()
+    if (!actor) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const artwork = await prisma.artwork.findUnique({ where: { id }, select: { id: true } })
+    const artwork = await prisma.artwork.findUnique({
+      where: { id },
+      select: { id: true, userId: true, title: true, editionType: true },
+    })
     if (!artwork) return NextResponse.json({ error: 'Artwork not found' }, { status: 404 })
 
+    const limited = artwork.editionType === 'limited'
+    if (actor.role !== 'admin') {
+      if (limited || !can(actor.role, 'price.change')) {
+        return forbidden(
+          limited
+            ? 'Only The Art Room can unblock a limited edition.'
+            : 'Only The Art Room or your gallerist can unblock this work.',
+        )
+      }
+      // A gallerist: only for an artist she manages, viewing as them (as every studio edit).
+      const { error: authError } = await requireOwnership(artwork.userId)
+      if (authError) return authError
+    }
+
     await prisma.artwork.update({ where: { id }, data: { editionLocked: false } })
+    await recordUnblock(actor, artwork, limited ? 'Limited edition' : 'Open edition')
 
     return NextResponse.json({ ok: true })
   } catch (error) {

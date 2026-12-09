@@ -40,7 +40,8 @@ const TOPICS: Topic[] = [
     id: 'earn',
     icon: Coins,
     title: 'What you earn',
-    text: "A fixed amount for every print, agreed with you in advance: one amount per artwork, or per size for a limited edition. The paper, frame or any other choice the buyer makes never changes what you're paid.",
+    // docs/price-lock: once on sale, the price is The Art Room's to change.
+    text: "A fixed amount for every print, agreed with you in advance: one amount per artwork, or per size for a limited edition. Once a work is on sale, only we can change it, so ask us any time. The paper, frame or any other choice the buyer makes never changes what you're paid.",
   },
   {
     id: 'handle',

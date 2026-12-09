@@ -35,6 +35,7 @@ import { describeUploadFailure } from '@/lib/upload/describeUploadFailure'
 import { UploadStopped, putWithProgress } from '@/lib/upload/putWithProgress'
 
 import styles from './ArtworkEditPage.module.scss'
+import { StartSellingDialog } from './StartSellingDialog'
 
 /** One of the artist's exhibitions as the Exhibitions picker needs it. */
 type ExhibitionOption = {
@@ -138,6 +139,10 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   // `readyVariantIndex` is the per-variant publish (limited editions).
   const [showReadyModal, setShowReadyModal] = useState(false)
   const [readyVariantIndex, setReadyVariantIndex] = useState<number | null>(null)
+  // docs/price-lock P1: the admin's unblock of a limited work or size asks first (emergencies).
+  const [emergencyUnblock, setEmergencyUnblock] = useState<
+    { kind: 'work' } | { kind: 'size'; variantId: string } | null
+  >(null)
   const [publishing, setPublishing] = useState(false)
   const [formData, setFormData] = useState<ArtworkFormData>(getInitialFormData())
   // The artist's own exhibitions, for the Exhibitions checkbox section. Fetched
@@ -335,7 +340,8 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   // server-only auth + prisma chain and breaks this client component.
   const userType = session?.user?.userType
   const isAdmin = userType === 'admin' || userType === 'superAdmin'
-  const isSuperAdmin = userType === 'superAdmin'
+  // docs/price-lock: the real person's role, never the account viewed as (the API decides too).
+  const viewerRole = sessionRole(session) ?? 'artist'
 
   // "Ready to Sell" — artist confirms the artwork is good to sell. Opens a
   // confirm modal; the publish (which locks the edition config and publishes
@@ -344,13 +350,29 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     setShowReadyModal(true)
   }, [])
 
-  const confirmReadyToSell = useCallback(async () => {
+  const confirmReadyToSell = async () => {
     setPublishing(true)
     setError('')
+    // docs/price-lock: save first, so the price on sale is the one the dialog showed (once on sale,
+    // the artist can no longer save another one).
+    const sent = { key: comparableKey(formData), withFile: pendingFile !== null }
+    const outcome = await saveArtwork()
+    if (outcome !== 'saved') {
+      setPublishing(false)
+      setShowReadyModal(false)
+      if (outcome === 'failed') setFailedSave(sent)
+      return
+    }
+    setFailedSave(null)
     try {
       const res = await fetch(`/api/artworks/${artworkId}/publish-edition`, { method: 'POST' })
       if (res.ok) {
-        setFormData((prev) => ({ ...prev, editionLocked: true }))
+        // Fresh from the server, as the per-variant flow does: the save above moved the edit
+        // version, and a later Save with the old one would be refused as stale.
+        const after = await fetch(`/api/artworks/${artworkId}`).then((r) => r.json())
+        setArtwork(after)
+        setFormData(populateFormData(after))
+        setBaseline(populateFormData(after))
       } else {
         const data = await res.json().catch(() => ({}))
         setError(data.error || 'Failed to mark ready to sell.')
@@ -361,10 +383,19 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
       setPublishing(false)
       setShowReadyModal(false)
     }
-  }, [artworkId])
+  }
 
-  // Admin-only: unblock a locked artwork so its config is editable again.
-  const handleUnblock = useCallback(async () => {
+  // Unblock a work on sale (docs/price-lock P1): an open edition, the admin or a gallerist; a
+  // limited one, the admin, after the emergency confirm.
+  const handleUnblock = () => {
+    if (formData.editionType === 'limited') {
+      setEmergencyUnblock({ kind: 'work' })
+      return
+    }
+    void unblockWork()
+  }
+
+  const unblockWork = async () => {
     try {
       const res = await fetch(`/api/artworks/${artworkId}/unblock-edition`, { method: 'POST' })
       if (res.ok) {
@@ -376,11 +407,16 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     } catch {
       setError('Failed to unblock artwork.')
     }
-  }, [artworkId])
+  }
 
   // Admin-only: take a live variant off sale (`blocked: false`) so its fields
   // reopen for editing. Resuming sale is the artist's "Ready to Sell" again.
-  const handleUnblockVariant = useCallback(
+  // docs/price-lock P1: an emergency, so the editor asks first.
+  const handleUnblockVariant = useCallback((variantId: string) => {
+    setEmergencyUnblock({ kind: 'size', variantId })
+  }, [])
+
+  const unblockVariant = useCallback(
     async (variantId: string) => {
       try {
         const res = await fetch(`/api/artworks/${artworkId}/variants/${variantId}/unblock`, {
@@ -1084,7 +1120,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           onEditionTypeChange={handleEditionTypeChange}
           onVariantsChange={handleVariantsChange}
           isAdmin={isAdmin}
-          isSuperAdmin={isSuperAdmin}
+          viewerRole={viewerRole}
           onReadyToSell={handleReadyToSell}
           onUnblock={handleUnblock}
           onUnblockVariant={handleUnblockVariant}
@@ -1159,7 +1195,16 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           onCancel={() => router.push(backLink)}
         />
       )}
-      {showReadyModal && (
+      {showReadyModal && viewerRole === 'artist' && (
+        <StartSellingDialog
+          title={formData.title}
+          edition={{ kind: 'open', priceEuros: Number(formData.printPriceEuros) || 0 }}
+          busy={publishing}
+          onConfirm={confirmReadyToSell}
+          onCancel={() => setShowReadyModal(false)}
+        />
+      )}
+      {showReadyModal && viewerRole !== 'artist' && (
         <AdminConfirmModal
           title="Mark this artwork as ready to sell?"
           message="Once confirmed, the edition type and variants are locked and the artwork goes on sale. You can’t change the edition type unless an admin unblocks it. Save any pending changes first."
@@ -1170,7 +1215,42 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           onCancel={() => setShowReadyModal(false)}
         />
       )}
-      {readyVariantIndex !== null && (
+      {readyVariantIndex !== null &&
+        viewerRole === 'artist' &&
+        formData.limitedVariants[readyVariantIndex] && (
+          <StartSellingDialog
+            title={formData.title}
+            edition={{
+              kind: 'limited',
+              name: formData.limitedVariants[readyVariantIndex].name,
+              widthCm: formData.limitedVariants[readyVariantIndex].widthCm,
+              heightCm: formData.limitedVariants[readyVariantIndex].heightCm,
+              copies: formData.limitedVariants[readyVariantIndex].editionSize,
+              priceEuros: Number(formData.limitedVariants[readyVariantIndex].priceEuros) || 0,
+            }}
+            busy={publishing}
+            onConfirm={confirmReadyToSellVariant}
+            onCancel={() => setReadyVariantIndex(null)}
+          />
+        )}
+      {emergencyUnblock && (
+        <AdminConfirmModal
+          title="Unblock a limited edition?"
+          message="Buyers may already own numbered copies of this edition. Change it only in an emergency, and tell the artist."
+          cancelLabel="Cancel"
+          confirmLabel="Unblock"
+          destructive
+          focusCancel
+          onConfirm={() => {
+            const target = emergencyUnblock
+            setEmergencyUnblock(null)
+            if (target.kind === 'work') void unblockWork()
+            else void unblockVariant(target.variantId)
+          }}
+          onCancel={() => setEmergencyUnblock(null)}
+        />
+      )}
+      {readyVariantIndex !== null && viewerRole !== 'artist' && (
         <AdminConfirmModal
           title="Put this variant on sale?"
           message={`This saves your changes and puts ${

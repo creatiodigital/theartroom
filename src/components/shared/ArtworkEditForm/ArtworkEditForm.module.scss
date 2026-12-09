@@ -417,6 +417,17 @@
   &:has([aria-invalid='true']) {
     border-color: var(--color-red-50);
   }
+
+  // docs/price-lock P3: on sale, read-only for the artist, like the locked Series type beside it.
+  &:has(input:disabled) {
+    border-color: var(--color-gray-25);
+    background: var(--color-gray-15);
+  }
+}
+
+// The "Locked" tag inside a locked price field.
+.moneyLock {
+  padding-right: var(--space-3);
 }
 
 .currency {
@@ -443,6 +454,11 @@
 
   &:focus {
     outline: none;
+  }
+
+  &:disabled {
+    color: var(--color-text-secondary);
+    cursor: not-allowed;
   }
 }
 
@@ -704,4 +720,14 @@
 // An Object's In the 3D space (objects-editor.dc.html): the panel's blue edge.
 .column .spacePanel {
   border-color: var(--studio-3d-panel-border);
+}
+
+// docs/price-lock P3: "Ask to change it" after "To change it, ask us." — a text link in the help line.
+.askLink {
+  display: inline;
+  padding: 0;
+  font: inherit;
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
