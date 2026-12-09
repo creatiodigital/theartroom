@@ -3,6 +3,7 @@
 import { ColorPicker } from '@/components/ui/ColorPicker'
 import { PanelCard, SliderRow, SwitchRow } from '@/components/editorChrome'
 import { PanelGroup, SelectField } from '@/components/wallview/chrome'
+import panelGroup from '@/components/wallview/chrome/PanelGroup.module.scss'
 import styles from '@/components/wallview/RightPanel/RightPanel.module.scss'
 import type { TLightbox } from '@/lib/lightbox'
 import { PASSEPARTOUT_THICKNESS } from '@/lib/passepartoutThickness'
@@ -128,91 +129,10 @@ const PresentationSection = ({
                 disabled={disabled}
               />
             </div>
-            {/* Plastic controls */}
-            {(frameMaterial ?? 'plastic') === 'plastic' && (
-              <>
-                <ColorPicker
-                  variant="inline"
-                  name="Plastic color"
-                  textColor={frameColor!}
-                  onColorSelect={(value) => onEdit('frameColor', value)}
-                  disabled={disabled}
-                />
-                <SliderRow
-                  label="Roughness"
-                  value={(frameTextureRoughness ?? 0.6).toFixed(2)}
-                  sliderValue={frameTextureRoughness ?? 0.6}
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  onChange={(v) => onEdit('frameTextureRoughness', v)}
-                  disabled={disabled}
-                />
-              </>
-            )}
-            {/* Wood controls */}
-            {frameMaterial?.startsWith('wood') && (
-              <>
-                <SwitchRow
-                  title="Paint"
-                  checked={!!frameColor && frameColor !== '#ffffff'}
-                  onChange={(e) => onEdit('frameColor', e.target.checked ? '#000000' : '#ffffff')}
-                  disabled={disabled}
-                />
-                {frameColor && frameColor !== '#ffffff' && (
-                  <ColorPicker
-                    variant="inline"
-                    name="Wood color"
-                    textColor={frameColor}
-                    onColorSelect={(value) => onEdit('frameColor', value)}
-                    disabled={disabled}
-                  />
-                )}
-                <SliderRow
-                  label="Scale"
-                  value={(frameTextureScale ?? 2).toFixed(1)}
-                  sliderValue={frameTextureScale ?? 2}
-                  min={0.1}
-                  max={8}
-                  step={0.1}
-                  onChange={(v) => onEdit('frameTextureScale', v)}
-                  disabled={disabled}
-                />
-                <SliderRow
-                  label="Rotation"
-                  value={`${(frameTextureRotation ?? 0).toFixed(0)}°`}
-                  sliderValue={frameTextureRotation ?? 0}
-                  min={0}
-                  max={360}
-                  step={1}
-                  onChange={(v) => onEdit('frameTextureRotation', v)}
-                  disabled={disabled}
-                />
-                <SliderRow
-                  label="Roughness"
-                  value={(frameTextureRoughness ?? 0.6).toFixed(2)}
-                  sliderValue={frameTextureRoughness ?? 0.6}
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  onChange={(v) => onEdit('frameTextureRoughness', v)}
-                  disabled={disabled}
-                />
-                <SliderRow
-                  label="Details"
-                  value={(frameTextureNormalScale ?? 0.5).toFixed(2)}
-                  sliderValue={frameTextureNormalScale ?? 0.5}
-                  min={0.1}
-                  max={1}
-                  step={0.01}
-                  onChange={(v) => onEdit('frameTextureNormalScale', v)}
-                  disabled={disabled}
-                />
-              </>
-            )}
+            {/* docs/artist-guide/labels.md (GU0): width and depth first, they change the work's look
+                most; then the material's own settings. Values, ranges and handlers unchanged. */}
             <SliderRow
-              label="Size"
-              aria-label="Frame size"
+              label="Frame width"
               value={`${frameSize?.value ?? 3} cm`}
               sliderValue={frameSize?.value ?? 3}
               min={1}
@@ -227,8 +147,7 @@ const PresentationSection = ({
               disabled={disabled}
             />
             <SliderRow
-              label="Thickness"
-              aria-label="Frame thickness"
+              label="Frame depth"
               value={`${frameThickness?.value ?? 2} cm`}
               sliderValue={frameThickness?.value ?? 2}
               min={1}
@@ -242,6 +161,94 @@ const PresentationSection = ({
               }
               disabled={disabled}
             />
+            {/* Plastic controls */}
+            {(frameMaterial ?? 'plastic') === 'plastic' && (
+              <>
+                <ColorPicker
+                  variant="inline"
+                  name="Plastic color"
+                  textColor={frameColor!}
+                  onColorSelect={(value) => onEdit('frameColor', value)}
+                  disabled={disabled}
+                />
+                <SliderRow
+                  label="Finish"
+                  value={(frameTextureRoughness ?? 0.6).toFixed(2)}
+                  sliderValue={frameTextureRoughness ?? 0.6}
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  onChange={(v) => onEdit('frameTextureRoughness', v)}
+                  disabled={disabled}
+                  ends={['Glossy', 'Matte']}
+                />
+              </>
+            )}
+            {/* Wood controls */}
+            {frameMaterial?.startsWith('wood') && (
+              <>
+                {/* The wall view's group caption (PanelGroup's, as FloorInspector reuses it). */}
+                <h4 className={`${panelGroup.title} ${local.textureCaption}`}>Wood texture</h4>
+                <SwitchRow
+                  title="Paint the wood"
+                  checked={!!frameColor && frameColor !== '#ffffff'}
+                  onChange={(e) => onEdit('frameColor', e.target.checked ? '#000000' : '#ffffff')}
+                  disabled={disabled}
+                />
+                {frameColor && frameColor !== '#ffffff' && (
+                  <ColorPicker
+                    variant="inline"
+                    name="Wood color"
+                    textColor={frameColor}
+                    onColorSelect={(value) => onEdit('frameColor', value)}
+                    disabled={disabled}
+                  />
+                )}
+                <SliderRow
+                  label="Texture size"
+                  value={(frameTextureScale ?? 2).toFixed(1)}
+                  sliderValue={frameTextureScale ?? 2}
+                  min={0.1}
+                  max={8}
+                  step={0.1}
+                  onChange={(v) => onEdit('frameTextureScale', v)}
+                  disabled={disabled}
+                  ends={['Fine', 'Large']}
+                />
+                <SliderRow
+                  label="Texture direction"
+                  value={`${(frameTextureRotation ?? 0).toFixed(0)}°`}
+                  sliderValue={frameTextureRotation ?? 0}
+                  min={0}
+                  max={360}
+                  step={1}
+                  onChange={(v) => onEdit('frameTextureRotation', v)}
+                  disabled={disabled}
+                />
+                <SliderRow
+                  label="Texture depth"
+                  value={(frameTextureNormalScale ?? 0.5).toFixed(2)}
+                  sliderValue={frameTextureNormalScale ?? 0.5}
+                  min={0.1}
+                  max={1}
+                  step={0.01}
+                  onChange={(v) => onEdit('frameTextureNormalScale', v)}
+                  disabled={disabled}
+                  ends={['Subtle', 'Deep']}
+                />
+                <SliderRow
+                  label="Finish"
+                  value={(frameTextureRoughness ?? 0.6).toFixed(2)}
+                  sliderValue={frameTextureRoughness ?? 0.6}
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  onChange={(v) => onEdit('frameTextureRoughness', v)}
+                  disabled={disabled}
+                  ends={['Glossy', 'Matte']}
+                />
+              </>
+            )}
           </>
         )}
       </PanelCard>
@@ -266,8 +273,7 @@ const PresentationSection = ({
               disabled={disabled}
             />
             <SliderRow
-              label="Size"
-              aria-label="Passepartout size"
+              label="Mat width"
               value={`${passepartoutSize?.value ?? 3} cm`}
               sliderValue={passepartoutSize?.value ?? 3}
               min={1}
@@ -282,8 +288,7 @@ const PresentationSection = ({
               disabled={disabled}
             />
             <SliderRow
-              label="Thickness"
-              aria-label="Passepartout thickness"
+              label="Mat depth"
               value={`${(passepartoutThickness?.value ?? 1).toFixed(1)} cm`}
               sliderValue={passepartoutThickness?.value ?? 1}
               min={PASSEPARTOUT_THICKNESS.min}
@@ -313,8 +318,7 @@ const PresentationSection = ({
         </div>
         {showPaperBorder && !locked && (
           <SliderRow
-            label="Size"
-            aria-label="Paper border size"
+            label="Border width"
             value={`${paperBorderSize?.value ?? 0} cm`}
             sliderValue={paperBorderSize?.value ?? 0}
             min={0}
@@ -351,8 +355,7 @@ const PresentationSection = ({
               disabled={disabled}
             />
             <SliderRow
-              label="Thickness"
-              aria-label="Support thickness"
+              label="Depth from the wall"
               value={`${(supportThickness?.value ?? 2).toFixed(1)} cm`}
               sliderValue={supportThickness?.value ?? 2}
               min={0}

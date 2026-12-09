@@ -438,7 +438,7 @@ const ArtisticText = ({
               onColorSelect={(value) => handleEditArtworkText('textBorderColor', value)}
             />
             <SelectField<number>
-              label="Border offset (cm)"
+              label="Gap to the border (cm)"
               options={Array.from({ length: 36 }, (_, i) => {
                 const val = Number((0.5 + i * 0.1).toFixed(1))
                 return { label: String(val), value: val }
@@ -503,7 +503,7 @@ const ArtisticText = ({
                 }
               />
               <SelectField<number>
-                label="Offset (cm)"
+                label="Distance from the edge (cm)"
                 options={[
                   { label: '0', value: 0 },
                   { label: '1', value: 1 },

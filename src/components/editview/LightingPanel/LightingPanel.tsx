@@ -94,8 +94,8 @@ const HDRI_OPTIONS = [{ value: 'soil', label: 'Soil' }] as const
 
 const CEILING_LIGHT_OPTIONS = [
   { value: 'track', label: 'Track lamps' },
-  { value: 'plafond', label: 'Plafond lamps' },
-  { value: 'track-plafond', label: 'Track lamps + plafond lamps' },
+  { value: 'plafond', label: 'Recessed lights' },
+  { value: 'track-plafond', label: 'Track lamps + recessed lights' },
 ] as const
 
 /**
@@ -415,14 +415,15 @@ const LightingPanel = () => {
   const trackBeamControls = (
     <>
       <SliderRow
-        label="Angle"
-        aria-label="Track lamps angle"
+        label="Beam width"
+        aria-label="Track lamps beam width"
         value={`${(trackLampAngle * (180 / Math.PI)).toFixed(0)}°`}
         sliderValue={trackLampAngle}
         min={0.1}
         max={1.2}
         step={0.05}
         onChange={(v) => set('trackLampAngle', v)}
+        ends={['Narrow', 'Wide']}
       />
       {/* The light's reach (three's SpotLight distance): it fades toward it and reaches nothing
           beyond; the top is "No limit" (questions.md Q134). */}
@@ -586,7 +587,7 @@ const LightingPanel = () => {
         </AdminSelect>
 
         <SliderRow
-          label="Sky rotation"
+          label="Daylight direction"
           value={`${hdriRotation.toFixed(0)}°`}
           sliderValue={hdriRotation}
           min={0}
@@ -603,7 +604,7 @@ const LightingPanel = () => {
         />
 
         <SliderRow
-          label="Ambient intensity"
+          label="Ambient light"
           value={ambientIntensity.toFixed(2)}
           sliderValue={ambientIntensity}
           min={0}
@@ -678,13 +679,13 @@ const LightingPanel = () => {
               <>
                 <ColorPicker
                   variant="inline"
-                  name="Plafond color"
+                  name="Recessed lights color"
                   textColor={recessedLampColor}
                   onColorSelect={(color) => set('recessedLampColor', color)}
                 />
 
                 <SliderRow
-                  label="Plafond intensity"
+                  label="Recessed lights brightness"
                   value={recessedLampIntensity.toFixed(2)}
                   sliderValue={recessedLampIntensity}
                   min={0}
@@ -694,17 +695,18 @@ const LightingPanel = () => {
                 />
 
                 <SliderRow
-                  label="Plafond angle"
+                  label="Recessed lights beam width"
                   value={`${(recessedLampAngle * (180 / Math.PI)).toFixed(0)}°`}
                   sliderValue={recessedLampAngle}
                   min={0.1}
                   max={1.2}
                   step={0.05}
                   onChange={(v) => set('recessedLampAngle', v)}
+                  ends={['Narrow', 'Wide']}
                 />
 
                 <SliderRow
-                  label="Plafond distance"
+                  label="Recessed lights reach"
                   value={metres(recessedLampDistance, 1)}
                   sliderValue={recessedLampDistance}
                   min={1}

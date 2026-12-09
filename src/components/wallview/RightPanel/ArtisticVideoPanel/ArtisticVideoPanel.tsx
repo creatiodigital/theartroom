@@ -107,10 +107,11 @@ const ArtisticVideoPanel = ({ disabled }: { disabled?: boolean }) => {
           disabled={disabled}
         />
 
-        {/* Proximity Distance — only shown in proximity mode */}
+        {/* Plays within (GU0, was "Proximity distance"): the video plays while the visitor is
+            closer than this — only shown in proximity mode */}
         {videoPlayMode === 'proximity' && (
           <NumberField
-            label="Proximity distance"
+            label="Plays within"
             suffix="cm"
             value={Math.round((videoProximityDistance ?? 3) * 100)}
             min={100}
@@ -127,10 +128,10 @@ const ArtisticVideoPanel = ({ disabled }: { disabled?: boolean }) => {
           onChange={(e) => handleEditVideo('soundSpatial', e.target.checked)}
         />
 
-        {/* Sound Distance — only visible when spatial is on */}
+        {/* Heard from (GU0, was "Sound distance") — only visible when spatial is on */}
         {soundSpatial && (
           <NumberField
-            label="Sound distance"
+            label="Heard from"
             suffix="cm"
             value={Math.round((soundDistance ?? 5) * 100)}
             min={100}

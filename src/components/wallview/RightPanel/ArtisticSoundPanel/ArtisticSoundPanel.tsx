@@ -59,10 +59,10 @@ const ArtisticSoundPanel = ({ disabled }: { disabled?: boolean }) => {
           onChange={(e) => handleEditSound('soundSpatial', e.target.checked)}
         />
 
-        {/* Distance control — only visible when positional is on */}
+        {/* Heard from (GU0, was "Distance") — only visible when positional is on */}
         {soundSpatial && (
           <NumberField
-            label="Distance"
+            label="Heard from"
             suffix="cm"
             value={Math.round((soundDistance ?? 5) * 100)}
             min={100}
