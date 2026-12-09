@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clearer control names</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500&amp;family=EB+Garamond:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; padding: 48px 56px; background: #f9f9f9; font-family: Geist, -apple-system, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.45; color: #333333; display: flex; flex-direction: column; gap: 28px">
+
+<header style="display: flex; align-items: baseline; justify-content: space-between; gap: 20px">
+<h1 style="margin: 0; font-family: 'EB Garamond', Georgia, serif; font-weight: 400; font-size: 36px; color: #000000">Clearer control names</h1>
+<span style="font-size: 13px; color: #666666">Labels and end labels only. Values, ranges and behavior unchanged. Spec: docs/artist-guide/labels.md</span>
+</header>
+
+<div style="display: flex; gap: 40px; align-items: flex-start">
+
+<section style="flex: none; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #888888">Today · Frame, wood</span>
+<img src="/_blob/da8b8ff935027cab7678f6fbc76100e4" alt="Today's frame card: Material, Corner, Paint, Scale, Rotation, Roughness, Details, Size, Thickness" style="width: 333px; height: 451px; display: block; border-radius: 6px; border: 1px solid #e6e6e6">
+</section>
+
+<section style="flex: none; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #bd1622">Proposed</span>
+<div style="width: 333px; box-sizing: border-box; padding: 14px 14px 16px; background: #f5f5f5; border-radius: 10px; display: flex; flex-direction: column; gap: 14px">
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{selects}}" as="s" hint-placeholder-count="2">
+<label style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #666666">{{s.label}}</span><span style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 10px; background: #ffffff; border: 1px solid #dcdcdc; border-radius: 8px; font-size: 13px; color: #1a1a1a">{{s.value}}<svg width="12" height="12" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M212.24,100.24l-80,80a6,6,0,0,1-8.48,0l-80-80a6,6,0,0,1,8.48-8.48L128,167.51l75.76-75.75a6,6,0,0,1,8.48,8.48Z"></path></svg></span></label>
+</sc-for>
+</div>
+
+<sc-for list="{{top}}" as="r" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 13px; color: #1a1a1a; font-weight: 600">{{r.label}}</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; background: #ffffff; padding: 2px 7px; border-radius: 4px">{{r.value}}</span></div>
+<div style="position: relative; height: 4px; background: #e3e3e3; border-radius: 2px"><div style="{{r.fill}}"></div><div style="{{r.thumb}}"></div></div>
+</div>
+</sc-for>
+
+<span style="margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #666666">Wood texture</span>
+
+<div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 13px; color: #1a1a1a; font-weight: 600">Paint the wood</span><span aria-hidden="true" style="width: 36px; height: 22px; border-radius: 99px; background: #d4d4d4; position: relative"><span style="position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #ffffff"></span></span></div>
+
+<sc-for list="{{texture}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 13px; color: #1a1a1a; font-weight: 600">{{r.label}}</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; background: #ffffff; padding: 2px 7px; border-radius: 4px">{{r.value}}</span></div>
+<div style="position: relative; height: 4px; background: #e3e3e3; border-radius: 2px"><div style="{{r.fill}}"></div><div style="{{r.thumb}}"></div></div>
+<sc-if value="{{r.lo}}" hint-placeholder-val="{{ false }}"><div style="display: flex; justify-content: space-between; font-size: 11px; color: #666666"><span>{{r.lo}}</span><span>{{r.hi}}</span></div></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #888888">Everywhere else</span>
+<div style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; overflow: hidden">
+<sc-for list="{{others}}" as="o" hint-placeholder-count="14">
+<div style="display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px; align-items: baseline; padding: 8px 14px; border-bottom: 1px solid #f2f2f2; font-size: 13px">
+<span style="font-size: 11px; color: #888888">{{o.where}}</span>
+<span style="color: #888888; text-decoration: line-through">{{o.from}}</span>
+<span style="color: #000000; font-weight: 600">{{o.to}}</span>
+</div>
+</sc-for>
+</div>
+<span style="font-size: 12px; color: #777777">Shadows › Blur, Spread, Tightness: Claude Code describes what each does, then they get names.</span>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const row = (label, value, pct, lo, hi) => ({
+      label, value, lo, hi,
+      fill: 'position: absolute; left: 0; top: 0; bottom: 0; width: ' + pct + '%; background: #1a1a1a; border-radius: 2px',
+      thumb: 'position: absolute; left: ' + pct + '%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #ffffff; box-shadow: 0 0 0 1.5px #1a1a1a'
+    });
+    return {
+      selects: [{ label: 'Material', value: 'Dark wood' }, { label: 'Corner', value: 'Mitered' }],
+      top: [row('Frame width', '5 cm', 21), row('Frame depth', '2 cm', 5)],
+      texture: [
+        row('Texture size', '0.6', 6, 'Fine', 'Large'),
+        row('Texture direction', '0°', 0),
+        row('Texture depth', '0.50', 44, 'Subtle', 'Deep'),
+        row('Finish', '0.39', 39, 'Glossy', 'Matte')
+      ],
+      others: [
+        { where: 'Passepartout', from: 'Size / Thickness', to: 'Mat width / Mat depth' },
+        { where: 'Paper border', from: 'Size', to: 'Border width' },
+        { where: 'Support', from: 'Thickness', to: 'Depth from the wall' },
+        { where: 'Text', from: 'Border offset (cm)', to: 'Gap to the border (cm)' },
+        { where: 'Monogram', from: 'Offset (cm)', to: 'Distance from the text (cm)' },
+        { where: 'Video', from: 'Proximity distance', to: 'Heard from' },
+        { where: 'Sound', from: 'Distance', to: 'Heard from' },
+        { where: 'Lighting', from: 'Plafond intensity', to: 'Recessed lights brightness' },
+        { where: 'Lighting', from: 'Plafond angle', to: 'Recessed lights beam width' },
+        { where: 'Lighting', from: 'Plafond distance', to: 'Recessed lights reach' },
+        { where: 'Track lamps', from: 'Angle', to: 'Beam width' },
+        { where: 'Lighting', from: 'Sky rotation', to: 'Daylight direction' },
+        { where: 'Floor', from: 'Tile scale', to: 'Pattern size' },
+        { where: 'Floor', from: 'Floor details', to: 'Texture depth' },
+        { where: 'Floor', from: 'Reflectiveness', to: 'Shine (Matte · Glossy)' },
+        { where: 'Floor plan', from: 'Raised', to: 'Height above the floor' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
