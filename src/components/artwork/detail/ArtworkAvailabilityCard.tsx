@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/Button'
-import type { ArtworkSizes } from '@/lib/editions/artworkSizes'
+import { artworkSizesText, type ArtworkSizes } from '@/lib/editions/artworkSizes'
 import { formatDisplayPrice } from '@/lib/editions/formatDisplayPrice'
 import { editionLineText } from '@/lib/editions/editionLineText'
 import type { VariantEditionLineParts } from '@/lib/editions/variantEditionLines'
@@ -24,7 +24,8 @@ import styles from './ArtworkAvailabilityCard.module.scss'
  *   /units.md "Artwork page: the print, its sizes and its price together"; owner, 2026-11-17: "I
  *   don't want to make users guess… do not be too verbose either").
  *
- * - Open edition: "From €303" + Available; below, Smallest / Largest, "or any size in between.".
+ * - Open edition: "From €303" + Available; below, Smallest / Largest, "or any size in between."; or
+ *   just the size, when the artist sells it in one (AR-198).
  * - Limited, one size: "€284" + Available; below, the size and "Edition 3 of 30" (the copy a buyer
  *   gets).
  * - Limited, two or more: the cheapest edition in stock to the dearest, "€445–€653", as the grids
@@ -119,7 +120,7 @@ export const ArtworkPrintDetails = ({
   minPriceCents,
   editionLines = [],
 }: PrintSaleProps & {
-  /** The file's printable range: the open edition's Smallest / Largest. */
+  /** The open edition's sizes: the file's printable range, or the artist's one size. */
   sizes?: ArtworkSizes | null
 }) => {
   const { unit } = useUnits()
@@ -127,7 +128,7 @@ export const ArtworkPrintDetails = ({
   return (
     <div className={styles.card}>
       <KindLine kind={isLimited ? 'Limited edition print' : 'Open edition print'} />
-      {!isLimited && <OpenRange sizes={sizes} unit={unit} />}
+      {!isLimited && <OpenSizes sizes={sizes} unit={unit} />}
       {isLimited && editionLines.length === 1 && (
         <div className={styles.single}>
           <span className={styles.rowSize}>{sizeOf(editionLines[0], unit)}</span>
@@ -145,9 +146,13 @@ export const ArtworkPrintDetails = ({
 /** The kind of print. No cm | in after it: the footer's switch is the only one (owner, 2026-11-25). */
 const KindLine = ({ kind }: { kind: string }) => <p className={styles.kind}>{kind}</p>
 
-/** Smallest / Largest, then "or any size in between." Nothing when the file has no range. */
-const OpenRange = ({ sizes, unit }: { sizes?: ArtworkSizes | null; unit: Unit }) => {
-  if (sizes?.kind !== 'range') return null
+/** Smallest / Largest, then "or any size in between."; the one size when the artist fixed it.
+ *  Nothing when the file has no range. */
+const OpenSizes = ({ sizes, unit }: { sizes?: ArtworkSizes | null; unit: Unit }) => {
+  if (!sizes) return null
+  if (sizes.kind === 'fixed') {
+    return <span className={styles.rowSize}>{artworkSizesText(sizes, unit)}</span>
+  }
   return (
     <>
       <dl className={styles.range}>

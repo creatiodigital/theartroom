@@ -17,7 +17,7 @@ information stays small. **No underlines.** Order and Inquire behave exactly as 
   - a hairline, then the price in EB Garamond 30 with **Available** on the right (7 px green dot `#3c8a4a`, 13 px
     `#2f6b3a`; sold out / reserved states keep today's logic in the same spot, grey);
   - one line *"Limited edition of 30 · S1 · 22 × 33 cm"* (open editions: *"Open edition · …"*);
-  - **Order a print**: black, 48 px, white caps 13 px, letter-spacing .12em, the bag icon; **Inquire**: outlined,
+  - **Order a print**: black, 48 px, white caps 13 px, letter-spacing .12em, no icon; **Inquire**: outlined,
     46 px; then *"Not reserved until you pay: another collector may take it first."* 12 px `#999`.
   - Phone: the same blocks stacked under the image; the panel keeps a light `#f8f8f6` background there, and the note
     also says *"Frame, paper and size are chosen in the next step."*

@@ -13,8 +13,8 @@ line height 1.7–1.75. Phosphor **light** for UI icons.
 - **`ArrowLink`**: Phosphor `ArrowRight` (or `Cube` for "Enter 3D room") **first**, then the label; Lato 15 px,
   letter-spacing .03em, `#333`. Variant with a thin vertical divider between two links ("→ View exhibition | ⬡ Enter
   3D room").
-- **`OrderPrintButton`**: exactly as README "Order print": outlined 38 px, Lato 12 px caps .12em, ShoppingBagOpen 16 px,
-  **ORDER PRINT**; right of the caption on desktop, full width under it on phone; not rendered when the work has no
+- **`OrderPrintButton`**: exactly as README "Order print": outlined 38 px, Lato 12 px caps .12em,
+  **ORDER PRINT**, no icon; right of the caption on desktop, full width under it on phone; not rendered when the work has no
   print. Used on the exhibition, artist, Prints and artwork pages.
 - **`SectionHeading`**: centered serif caps between two hairlines with a grey count under it ("10 works") — series,
   Works, Exhibitions on the artist page. And the left-aligned variant: serif title + optional ArrowLink on the right

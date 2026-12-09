@@ -34,6 +34,7 @@
  *     unframed. Framing, glass, mounts and hanging kits are all extras a buyer
  *     adds, and every one of them is zero on an unframed print.
  */
+import { getFixedPrintSize } from '@/lib/print-providers/printspace/fixedSize'
 import { getPrintMinSize } from '@/lib/print-providers/printspace/sizeBounds'
 import { openEditionFromConfig } from '@/lib/print-providers/printspace/fromConfig'
 import { getProviderQuote } from '@/lib/print-providers/quote'
@@ -60,7 +61,6 @@ export type LiveVariant = VariantConfigInput & {
 }
 
 const DEFAULT_PROVIDER: ProviderId = 'printspace'
-
 
 /**
  * Quote with NO country, which is what makes the result destination-free: the
@@ -130,7 +130,8 @@ export function maximumPriceForLimited(
  * unframed, with no border. The smallest size is fixed by the file's
  * resolution — the short edge bottoms out at MIN_SHORT_EDGE_CM and the long
  * edge follows the artwork's aspect ratio, so it is per-artwork rather than a
- * fixed 20x20 (a square print would need a square image).
+ * fixed 20x20 (a square print would need a square image). A work the artist
+ * sells in one size (AR-198) is priced at that size.
  *
  * Null when the artwork can't be priced: no artist price, or dimensions we
  * don't know, so no printable size can be derived.
@@ -140,14 +141,17 @@ export function minimumPriceForOpen(
     printPriceCents: number | null
     originalWidth: number | null
     originalHeight: number | null
+    /** The raw column: only the fixed size is read from it. */
+    printOptions?: unknown
   },
   galleryRate: number,
   providerId: ProviderId = DEFAULT_PROVIDER,
 ): MinimumPrice | null {
-  const { printPriceCents, originalWidth, originalHeight } = artwork
+  const { printPriceCents, originalWidth, originalHeight, printOptions } = artwork
   if (printPriceCents == null || !originalWidth || !originalHeight) return null
 
-  const min = getPrintMinSize({ width: originalWidth, height: originalHeight })
+  const meta = { width: originalWidth, height: originalHeight }
+  const min = getFixedPrintSize(printOptions, meta) ?? getPrintMinSize(meta)
   if (!min) return null
 
   // The ONE "From" configuration, shared with the configurator's opening state so the two prices
@@ -175,6 +179,7 @@ export function minimumPriceForArtwork(
     printPriceCents: number | null
     originalWidth: number | null
     originalHeight: number | null
+    printOptions?: unknown
   },
   /** Both commissions; the work is priced with its own edition type's. */
   galleryRates: GalleryRates,

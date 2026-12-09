@@ -46,6 +46,8 @@ const getArtwork = cache((slug: string) =>
       originalHeight: true,
       printEnabled: true,
       printPriceCents: true,
+      // An open edition's one size, if the artist set it (AR-198).
+      printOptions: true,
       editionType: true,
       // An Object's own fields (docs/objects O5): its page is its own.
       artworkType: true,
@@ -247,7 +249,7 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
   // ARTIST's cut, the pricing INPUT, and the gallery's margin is one
   // subtraction away from it. The server needs it to cost the sale; the browser
   // must never see it.
-  const { user, limitedVariants, printPriceCents, ...artworkData } = artwork
+  const { user, limitedVariants, printPriceCents, printOptions, ...artworkData } = artwork
 
   // An Object (docs/objects O5): its own page, no print anything (Objects are not prints).
   if (artwork.artworkType === 'object') {
@@ -288,6 +290,7 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
       buildArtworkCommerce(artwork.id, {
         ...artworkData,
         printPriceCents,
+        printOptions,
         limitedVariants,
       }),
       getArtworkMedia(artwork.id),
@@ -331,7 +334,7 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
           ...artworkData,
           liveVariantCount: limitedVariants.length,
           availableNumberCount,
-          sizes: getArtworkSizes({ ...artworkData, variants: limitedVariants }),
+          sizes: getArtworkSizes({ ...artworkData, printOptions, variants: limitedVariants }),
         }}
         artist={user}
         media={media}

@@ -67,6 +67,9 @@ export type SaleArtwork = {
   printPriceCents: number | null
   originalWidth: number | null
   originalHeight: number | null
+  /** An open edition's one size, if the artist set it (AR-198). Required, so no grid's query can
+   *  forget it and show the smallest size's price. */
+  printOptions: unknown
 }
 
 export function resolveArtworkSale(
@@ -130,6 +133,7 @@ export const SALE_SELECT = {
   printPriceCents: true,
   originalWidth: true,
   originalHeight: true,
+  printOptions: true,
   limitedVariants: {
     where: LIVE_VARIANT_WHERE,
     select: {

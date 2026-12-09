@@ -159,7 +159,7 @@ export async function getPrintsCatalogPage({
   // inputs (printPriceCents, the live variants) are stripped here — the card
   // only needs the resolved sale, and the artist's cut is not public.
   const items = rows.map((row) => {
-    const { printEnabled, printPriceCents, limitedVariants, ...rest } = row
+    const { printEnabled, printPriceCents, printOptions, limitedVariants, ...rest } = row
     const sale = saleFromRow(
       {
         editionType: rest.editionType,
@@ -167,6 +167,7 @@ export async function getPrintsCatalogPage({
         originalHeight: rest.originalHeight,
         printEnabled,
         printPriceCents,
+        printOptions,
         limitedVariants,
       },
       galleryRates,

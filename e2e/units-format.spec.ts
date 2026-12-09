@@ -87,6 +87,7 @@ test.describe('artwork sizes', () => {
   const file = (originalWidth: number | null, originalHeight: number | null) => ({
     originalWidth,
     originalHeight,
+    printOptions: null,
   })
 
   test('an open edition shows the range its file prints at', () => {

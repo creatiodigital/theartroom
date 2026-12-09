@@ -27,7 +27,11 @@ import {
   isOptionVisible,
   summarizeConfig,
 } from '@/lib/print-providers'
-import { getPrintLongEdgeBounds, getPrintMinSize } from '@/lib/print-providers/printspace'
+import {
+  getFixedPrintSize,
+  getPrintLongEdgeBounds,
+  getPrintMinSize,
+} from '@/lib/print-providers/printspace'
 import { openEditionFromConfig } from '@/lib/print-providers/printspace/fromConfig'
 import { getProviderQuote } from '@/lib/print-providers/quote'
 
@@ -184,6 +188,16 @@ const OpenWizard = ({
     [artwork.originalWidthPx, artwork.originalHeightPx],
   )
 
+  // The one size the artist sells this work in, or null: any size in the range (AR-198).
+  const fixedSize = useMemo(
+    () =>
+      getFixedPrintSize(restrictions, {
+        width: artwork.originalWidthPx,
+        height: artwork.originalHeightPx,
+      }),
+    [restrictions, artwork.originalWidthPx, artwork.originalHeightPx],
+  )
+
   // Restore from URL params on mount (e.g. user came back from checkout
   // via backToWizard, which always forwards the in-flight selection in
   // the URL). A bare /print URL = fresh entry; we ignore + later wipe
@@ -198,6 +212,9 @@ const OpenWizard = ({
     urlSeed.borders !== undefined
 
   const [config, setConfig] = useState<WizardConfig>(() => {
+    // Set last, over the defaults (clamped to 150 cm) and over a cart line's or shared link's size.
+    const atFixedSize = (opened: WizardConfig): WizardConfig =>
+      fixedSize ? { ...opened, customSize: fixedSize } : opened
     if (!hasSeed) {
       // A fresh entry opens at exactly what the artwork page's "From €…" prices: unframed, the
       // smallest printable size, no border (owner, 2026-11-17; one config, fromConfig.ts).
@@ -206,21 +223,23 @@ const OpenWizard = ({
           ? { width: artwork.originalWidthPx, height: artwork.originalHeightPx }
           : null,
       )
-      return buildInitialConfig(
-        catalog,
-        aspectRatio,
-        restrictions,
-        smallest ? openEditionFromConfig(smallest) : undefined,
+      return atFixedSize(
+        buildInitialConfig(
+          catalog,
+          aspectRatio,
+          restrictions,
+          smallest ? openEditionFromConfig(smallest) : undefined,
+        ),
       )
     }
     // A URL-seeded entry (back from the cart, a shared link) keeps its seed over the defaults.
     const fresh = buildInitialConfig(catalog, aspectRatio, restrictions)
-    return {
+    return atFixedSize({
       ...fresh,
       values: { ...fresh.values, ...urlSeed.values },
       customSize: urlSeed.customSize ?? fresh.customSize,
       borders: urlSeed.borders ?? fresh.borders,
-    }
+    })
   })
 
   // Fresh entry → wipe leftovers from a prior abandoned flow so the
@@ -399,6 +418,7 @@ const OpenWizard = ({
           config={config}
           aspectRatio={aspectRatio}
           longEdgeBounds={longEdgeBounds}
+          oneSize={fixedSize !== null}
           onChange={updateConfig}
           onCustomSizeChange={updateCustomSize}
           onBorderChange={updateBorder}
@@ -450,7 +470,9 @@ const OpenWizard = ({
             artistName={artwork.artistName}
             terms={[
               'Made to order on premium archival paper (giclée or C-Type), hand-inspected and finished by a specialist fine-art print lab.',
-              'Fully configurable: choose your size, paper and framing (framed or print-only).',
+              fixedSize
+                ? 'Printed in one size, chosen by the artist. You choose the paper, border and framing (framed or print-only).'
+                : 'Fully configurable: choose your size, paper and framing (framed or print-only).',
               'Not numbered and not a limited run: available on an ongoing basis.',
               'No purchase limits: order as many as you like.',
               'Final VAT is calculated when you confirm your delivery address at checkout.',

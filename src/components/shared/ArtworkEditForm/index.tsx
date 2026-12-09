@@ -42,6 +42,7 @@ import { OriginalPanel } from '@/components/originals/OriginalPanel'
 import type { OriginalInfo } from '@/lib/originals/originalInfo'
 import { EditorPanel } from './EditorPanel'
 import { LockNote } from './LockNote'
+import { OneSizeField } from './OneSizeField'
 import { OptionChips } from './OptionChips'
 import { SectionNav } from './SectionNav'
 import { SecondTextField, type TextRoom } from './SecondTextField'
@@ -436,7 +437,10 @@ function toggleTpsRestrictionId(
   if (shouldClear) delete baseAllowed[dimensionId]
   else baseAllowed[dimensionId] = next
 
-  return Object.keys(baseAllowed).length === 0 ? null : { allowed: baseAllowed }
+  // The rest (an open edition's one size) stays as it is.
+  const { allowed: _allowed, ...rest } = current ?? {}
+  if (Object.keys(baseAllowed).length > 0) return { ...rest, allowed: baseAllowed }
+  return Object.keys(rest).length === 0 ? null : rest
 }
 
 function isTpsDimensionChecked(
@@ -1000,6 +1004,15 @@ export const ArtworkEditForm = ({
                     )}
                   </div>
 
+                  {showOpenPrintOptions && imageMeta && editionLongEdgeBounds && (
+                    <OneSizeField
+                      imageMeta={imageMeta}
+                      longEdgeBounds={editionLongEdgeBounds}
+                      restrictions={formData.printOptions}
+                      onChange={onPrintOptionsChange}
+                    />
+                  )}
+
                   {formData.editionType === 'limited' && (
                     <div className={styles.variants}>
                       <h3 className={styles.label}>Edition variants</h3>
@@ -1181,8 +1194,8 @@ export const ArtworkEditForm = ({
                                 This range is the maximum we can print sharply for{' '}
                                 <strong>this specific artwork</strong> — the higher the resolution
                                 of the file you uploaded, the bigger the max. Buyers pick any custom
-                                size in this range; the other side auto-locks to your artwork&apos;s
-                                aspect ratio.
+                                size in this range, unless you sell in one size only; the other side
+                                auto-locks to your artwork&apos;s aspect ratio.
                               </p>
                               <table className={styles.printRange}>
                                 <thead>
@@ -1809,8 +1822,9 @@ export const ArtworkEditForm = ({
             </h2>
             <p className={styles.printModalDescription}>
               Prints are sold at custom sizes, aspect-locked to your file. Buyers pick any width or
-              height within your file&apos;s allowed range, and the other side auto-locks to your
-              artwork&apos;s proportions. Prints ship at {MIN_DPI} DPI or higher.
+              height within your file&apos;s allowed range (unless you sell in one size only), and
+              the other side auto-locks to your artwork&apos;s proportions. Prints ship at {MIN_DPI}{' '}
+              DPI or higher.
             </p>
 
             {imageMeta && printMinSize && (
