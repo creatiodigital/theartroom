@@ -254,6 +254,7 @@ Visible changes not yet in the guide, added by Claude Code (CLAUDE.md "Keep the 
 Claude Design when the article is updated. Format: `date · branch · what changed · article(s)`.
 
 - 2026-12-09 · feat/AR-199-add-artist-guide · GU0 renames (`labels.md`), with the differences in Built notes GU0 and Q-G13–Q-G16 · articles 4, 5, 6, 7
+- 2026-12-09 · feat/AR-199-add-artist-guide · Price and edition lock (`docs/price-lock`, P1–P4): Check before you start selling, Ask to change it, This size is on sale, only The Art Room deletes a work on sale · introduction section 7 and "What deleting does"
 
 ## Owner's answers (2026-12-09)
 
