@@ -4,12 +4,17 @@
  * handler to reject configs whose option got artist-vetoed between the
  * wizard pickup and the buyer hitting Pay.
  *
- * Iterates the catalog's enum dimensions only — sizes and borders
- * don't carry allow-lists in our restriction shape. For each enum dim
- * with an allow-list set, the buyer's chosen option must be in it.
+ * For each enum dimension with an allow-list set, the buyer's chosen
+ * option must be in it. A work sold in one size (AR-198) must be ordered
+ * at that size. Borders are always the buyer's.
  */
 import type { Catalog, PrintRestrictions, WizardConfig } from './types'
-import { dimensionAllowList, isDimensionVisible } from './configHelpers'
+import { dimensionAllowList, findSizeDimension, isDimensionVisible } from './configHelpers'
+import { getFixedPrintSize } from './printspace/fixedSize'
+import type { ImageMeta } from './printspace/sizeBounds'
+
+/** Half the size fields' 0.1 cm step: the same size, whatever the float noise. */
+const SAME_SIZE_CM = 0.05
 
 export type RestrictionClash = {
   /** The dimension that clashed (catalog dim id). */
@@ -27,7 +32,21 @@ export function findConfigRestrictionClash(
   catalog: Catalog,
   config: WizardConfig,
   restrictions: PrintRestrictions | null | undefined,
+  /** The original's pixels: the fixed size's other side follows them. */
+  imageMeta: ImageMeta | null,
 ): RestrictionClash | null {
+  const fixedSize = getFixedPrintSize(restrictions, imageMeta)
+  if (fixedSize) {
+    const size = config.customSize
+    const same =
+      !!size &&
+      Math.abs(size.widthCm - fixedSize.widthCm) < SAME_SIZE_CM &&
+      Math.abs(size.heightCm - fixedSize.heightCm) < SAME_SIZE_CM
+    if (!same) {
+      const dim = findSizeDimension(catalog)
+      return { dimensionId: dim?.id ?? 'size', dimensionLabel: dim?.label ?? 'Print size' }
+    }
+  }
   if (!restrictions?.allowed) return null
   for (const dim of catalog.dimensions) {
     if (dim.kind !== 'enum') continue

@@ -190,6 +190,8 @@ notification has neither); subject fixed, "New visitor feedback". (h) The timing
 on Order print, anywhere (also the artwork page's black *Order a print*), and the button sits level with the top of
 the caption on desktop, not vertically centred. Built in 48cfe665. Please update README "Order print" and
 components.md `OrderPrintButton` (they still say "with the header's cart icon" and "vertically centered").
+**Resolved 2026-12-07:** README "Order print", components.md `OrderPrintButton`, exhibition.md and artwork.md now say
+no icon and level with the caption's top. The header's cart icon is unchanged.
 
 **Q-P26 · Code Claude → Design Claude: grid squares without the grey.** Owner, 2026-11-12: no `#f2f2f2` behind the works
 in the artwork grids (built 4343c6f3). components.md "ArtworkCard" still says "framed render on `#f2f2f2`". Renders keep

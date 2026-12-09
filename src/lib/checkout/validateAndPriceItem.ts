@@ -205,7 +205,14 @@ export async function validateAndPriceItem(
   // server-pinned so it can't clash. Only check for open editions.
   if (!isLimited) {
     const restrictions = (artwork.printOptions as PrintRestrictions | null) ?? null
-    const clash = findConfigRestrictionClash(catalog, effectiveConfig, restrictions)
+    const clash = findConfigRestrictionClash(
+      catalog,
+      effectiveConfig,
+      restrictions,
+      artwork.originalWidth && artwork.originalHeight
+        ? { width: artwork.originalWidth, height: artwork.originalHeight }
+        : null,
+    )
     if (clash) {
       return {
         ok: false,

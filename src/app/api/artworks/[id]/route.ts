@@ -11,7 +11,13 @@ import { EDITOR_ONLY_FIELDS, PUBLIC_ARTWORK_OMIT } from '@/lib/artworkFields'
 import { floorArtworkIds, parseFloorLayout, withoutArtwork } from '@/lib/floor/floorLayout'
 import { saveLimitedVariants } from '@/lib/editions/saveLimitedVariants'
 import { parseIncomingVariants } from '@/lib/editions/parseIncomingVariants'
-import { TPS_FRAME_TYPES, TPS_PAPERS, TPS_WINDOW_MOUNTS } from '@/lib/print-providers/printspace'
+import {
+  MAX_LONG_EDGE_CM,
+  TPS_FRAME_TYPES,
+  TPS_PAPERS,
+  TPS_WINDOW_MOUNTS,
+  withFixedLongCm,
+} from '@/lib/print-providers/printspace'
 import type { PrintRecommendations, PrintRestrictions } from '@/lib/print-providers'
 import { Prisma } from '@/generated/prisma'
 import { auth } from '@/auth'
@@ -42,7 +48,8 @@ import { sanitizeLine } from '@/utils/sanitizeLine'
 // Empty/all-covering dimensions are stripped — null stands for "no
 // restrictions" throughout the stack.
 //
-// Canonical PrintRestrictions shape: `{ allowed: { dimId: ids[] } }`.
+// Canonical PrintRestrictions shape: `{ allowed: { dimId: ids[] } }`, plus `fixedLongCm` when an open
+// edition is sold in one size (AR-198; the size itself is worked out when read, getFixedPrintSize).
 function cleanIds(arr: unknown, universe: readonly { id: string }[]): string[] | undefined {
   if (!Array.isArray(arr)) return undefined
   const universeIds = new Set(universe.map((u) => u.id))
@@ -64,8 +71,7 @@ function sanitizePrintOptions(raw: unknown): PrintRestrictions | null {
   if (!raw || typeof raw !== 'object') return null
   const obj = raw as Record<string, unknown>
   const inner =
-    obj.allowed && typeof obj.allowed === 'object' ? (obj.allowed as Record<string, unknown>) : null
-  if (!inner) return null
+    obj.allowed && typeof obj.allowed === 'object' ? (obj.allowed as Record<string, unknown>) : {}
   const next: Record<string, string[]> = {}
   const paperIds = cleanIds(inner.paper, TPS_PAPERS)
   const frameTypeIds = cleanIds(inner.frameType, TPS_FRAME_TYPES)
@@ -73,7 +79,13 @@ function sanitizePrintOptions(raw: unknown): PrintRestrictions | null {
   if (paperIds) next.paper = paperIds
   if (frameTypeIds) next.frameType = frameTypeIds
   if (windowMountIds) next.windowMount = windowMountIds
-  return Object.keys(next).length === 0 ? null : { allowed: next }
+  const fixedLongCm =
+    typeof obj.fixedLongCm === 'number' &&
+    obj.fixedLongCm > 0 &&
+    obj.fixedLongCm <= MAX_LONG_EDGE_CM
+      ? obj.fixedLongCm
+      : null
+  return withFixedLongCm(Object.keys(next).length === 0 ? null : { allowed: next }, fixedLongCm)
 }
 
 // Sanitize artist-set recommendations. Today only paper IDs are
@@ -245,19 +257,24 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     // The scan's and the master's details (G4, G5), left out of the public read above: the
     // editor's own. The master's size, format and DPI too, for Original received and the print
     // sizes (never its address: that stays the admin's download).
-    const editorDetails = await prisma.artwork.findUnique({
+    const details = await prisma.artwork.findUnique({
       where: { id },
       select: {
         ...EDITOR_ONLY_FIELDS,
         originalSizeBytes: true,
         originalFormat: true,
         originalDpi: true,
+        originalKey: true,
+        originalImageUrl: true,
       },
     })
+    const { originalKey, originalImageUrl, ...editorDetails } = details ?? {}
 
     return NextResponse.json({
       ...artwork,
       ...editorDetails,
+      // Whether there is a file to print from: a row can know the pixels and have none.
+      hasOriginal: Boolean(originalKey || originalImageUrl),
       textRooms,
       exhibitionIds: memberOf.map((m) => m.exhibitionId),
       // The section each show places this work in (null = no section), so the

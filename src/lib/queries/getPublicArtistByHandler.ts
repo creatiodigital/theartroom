@@ -122,6 +122,7 @@ export const getPublicArtistByHandler = cache(async function getPublicArtistByHa
         editionType,
         printEnabled,
         printPriceCents,
+        printOptions,
         limitedVariants,
         artworkType: _artworkType,
         ...artwork
@@ -136,6 +137,7 @@ export const getPublicArtistByHandler = cache(async function getPublicArtistByHa
             printPriceCents,
             originalWidth: artwork.originalWidth,
             originalHeight: artwork.originalHeight,
+            printOptions,
             limitedVariants,
           },
           galleryRates,

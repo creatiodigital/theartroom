@@ -113,7 +113,15 @@ function toCard(
   card: AdminSelectionRow['artwork']
   artistName: string
 } {
-  const { limitedVariants, printEnabled, printPriceCents, editionType, user, ...rest } = row
+  const {
+    limitedVariants,
+    printEnabled,
+    printPriceCents,
+    printOptions,
+    editionType,
+    user,
+    ...rest
+  } = row
   const artistName =
     rest.author?.trim() || [user.name, user.lastName].filter(Boolean).join(' ').trim()
   return {
@@ -132,6 +140,7 @@ function toCard(
               printPriceCents,
               originalWidth: rest.originalWidth,
               originalHeight: rest.originalHeight,
+              printOptions,
               limitedVariants,
             },
             galleryRates,

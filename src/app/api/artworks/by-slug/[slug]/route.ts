@@ -32,6 +32,8 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ sl
         editionType: true,
         // The artist's cut — needed to cost the sale below, never sent.
         printPriceCents: true,
+        // An open edition's one size, if the artist set it (AR-198). Never sent either.
+        printOptions: true,
         // Live variants only. This is what makes a LIMITED edition buyable —
         // it carries no artwork-level price — and without it the exhibition
         // modal hid "Order Print" on every limited work.

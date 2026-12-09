@@ -21,7 +21,7 @@ anywhere.** UI only: data, links, cart and the 3D room entry work as today.
    - Caption: the title in EB Garamond italics 19 and the year in grey below. **The artist's name is not repeated**
      on each work.
    - **Order print**, only on works with a print: an outlined button (1 px `#1a1a1a`, 38 px high, Lato 12 caps,
-     letter-spacing .12em, the same bag icon as the header cart (Phosphor ShoppingBagOpen, light) 16 px). It sits on the right of the caption on desktop and full
+     letter-spacing .12em, no icon). It sits on the right of the caption on desktop and full
      width under the caption on phone. Same link as today.
 4. **Walk through the exhibition** band, background `#f8f8f6`: heading in EB Garamond 36 (28 on phone),
    *"See the exhibition in an interactive virtual space."*, and a second black **Enter 3D room** button on the right

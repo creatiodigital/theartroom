@@ -43,6 +43,7 @@ const OPEN = {
   printPriceCents: 12_000,
   originalWidth: 4000,
   originalHeight: 3000,
+  printOptions: null,
 }
 
 const LIMITED = { ...OPEN, editionType: 'limited', printPriceCents: null }
@@ -152,6 +153,7 @@ async function expectedSaleFor(artworkId: string, galleryRates: GalleryRates) {
       printPriceCents: true,
       originalWidth: true,
       originalHeight: true,
+      printOptions: true,
       limitedVariants: {
         where: LIVE_VARIANT_WHERE,
         select: {
