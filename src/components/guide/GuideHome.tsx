@@ -1,0 +1,99 @@
+import Link from 'next/link'
+import { Cube } from '@phosphor-icons/react/dist/ssr'
+
+import { EDITOR_TOOLS } from '@/components/editview/Menu/editorTools'
+import { GUIDE_BASE, GUIDE_GROUPS, guideArticlesFor, guideToolOf } from '@/content/guide'
+import { guideOutline } from '@/content/guide/outline'
+import type { GuideViewer } from '@/content/guide/types'
+
+import { articleLine } from './articleLine'
+import { Compare, Journey, Shot, ShotFrame, type JourneyStep } from './blocks'
+import { GuideIndex, type GuideIndexCard } from './GuideIndex'
+
+import styles from './Guide.module.scss'
+
+/** The five steps on the home, each to its article once it is written (README "Articles"). */
+const JOURNEY: (JourneyStep & { slug?: string })[] = [
+  { title: 'Create', who: 'Your exhibition' },
+  { title: 'Hang', who: 'Works on the walls', slug: 'hanging-works-on-a-wall' },
+  { title: 'Light & set up', who: 'Lamps, walls, floor' },
+  { title: 'Bake', who: 'Real light and shadow', slug: 'baking-the-room' },
+  { title: 'Ready to publish', who: 'We open it to the public' },
+]
+
+/**
+ * /dashboard/guide and /gallerist/guide (designs/guide-home.dc.html): the search, "The editor
+ * shows a draft", the five steps, and the articles by group. Artists don't see the gallerist
+ * group. The "Start here" tour comes with its clip (GU6), "Tell us" with GU5.
+ */
+export function GuideHome({ viewer }: { viewer: GuideViewer }) {
+  const base = GUIDE_BASE[viewer]
+  const articles = guideArticlesFor(viewer)
+  const written = new Set(articles.map((a) => a.slug))
+
+  const cards: GuideIndexCard[] = articles.map((article) => {
+    const outline = guideOutline(article.slug)
+    const toolId = guideToolOf(article)
+    const ToolIcon = toolId ? EDITOR_TOOLS[toolId].icon : null
+    return {
+      slug: article.slug,
+      group: article.group,
+      haystack: [article.title, article.summary, ...outline.headings].join(' ').toLowerCase(),
+      card: (
+        <Link href={`${base}/${article.slug}`} className={styles.card}>
+          {article.thumb ? (
+            <ShotFrame id={article.thumb} className={styles.cardShot} />
+          ) : (
+            <span aria-hidden className={styles.cardShot} />
+          )}
+          <span className={styles.cardBody}>
+            {ToolIcon && <ToolIcon size={18} weight="light" aria-hidden />}
+            <span className={styles.cardText}>
+              <span className={styles.cardTitle}>{article.title}</span>
+              <span className={styles.meta}>{articleLine(article, outline.steps)}</span>
+            </span>
+          </span>
+        </Link>
+      ),
+    }
+  })
+
+  return (
+    <div className={styles.home}>
+      <GuideIndex groups={GUIDE_GROUPS} cards={cards}>
+        <section aria-labelledby="guide-draft" className={styles.panel}>
+          <div className={styles.panelTitles}>
+            <h2 id="guide-draft" className={styles.sectionTitle}>
+              <Cube size={20} weight="light" aria-hidden />
+              The editor shows a draft
+            </h2>
+            <p className={styles.lead}>
+              Light, shadows and colors are only real after you bake. Judge the room after baking,
+              never before.
+            </p>
+          </div>
+          <Compare>
+            <Shot id="room-draft">
+              <strong>While editing</strong> · a draft, to place things
+            </Shot>
+            <Shot id="room-baked">
+              <strong>After baking</strong> · what visitors will see
+            </Shot>
+          </Compare>
+        </section>
+
+        <section aria-labelledby="guide-journey" className={styles.group}>
+          <h2 id="guide-journey" className={styles.sectionTitle}>
+            The five steps
+          </h2>
+          <Journey
+            steps={JOURNEY.map(({ slug, ...step }) => ({
+              ...step,
+              href: slug && written.has(slug) ? `${base}/${slug}` : undefined,
+            }))}
+          />
+        </section>
+      </GuideIndex>
+    </div>
+  )
+}

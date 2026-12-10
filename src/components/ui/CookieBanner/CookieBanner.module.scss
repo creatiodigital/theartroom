@@ -83,3 +83,10 @@
 .link {
   align-self: flex-start;
 }
+
+// Never on paper (the guide's "Print or save as PDF", or any printed page).
+@media print {
+  .banner {
+    display: none;
+  }
+}

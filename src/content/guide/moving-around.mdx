@@ -1,0 +1,40 @@
+export const meta = {
+  title: 'Moving around',
+  group: 'editor',
+  audience: 'all',
+  order: 3,
+  summary: 'Walk through the room, look around, and open the tools.',
+  minutes: 1,
+  reviewed: '2026-12-09',
+  thumb: 'editor-room',
+  hero: { clip: 'moving-around' },
+  covers: [
+    'src/components/scene/controls/MainCamera/**',
+    'src/components/editview/Menu/**',
+    'src/components/editorChrome/**',
+  ],
+}
+
+<Steps>
+
+<Step title="Click the floor to walk" shot="editor-walk">
+  Click a wall to stop a step in front of it.
+</Step>
+
+<Step title="Drag to look around" shot="editor-look">
+  The room turns with the mouse.
+</Step>
+
+<Step title="Or use the keys" shot="editor-room">
+  **W A S D** or the arrow keys walk; a trackpad swipe or the mouse wheel walks forward and back.
+</Step>
+
+<Step title="Open a tool" shot="editor-toolbar">
+  Each tool opens its panel on the right. A panel with **Save** keeps nothing until you click it.
+</Step>
+
+<Step title="Leave the editor" tool="exit" shot="editor-exit">
+  Back to your studio. Changes you didn’t save are lost.
+</Step>
+
+</Steps>

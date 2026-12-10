@@ -1,0 +1,750 @@
+@use '@/styles/mixins' as *;
+
+// The artist & gallerist guide (docs/artist-guide/style.md, designs/guide-*.dc.html): the studio's
+// own look. EB Garamond titles, Geist text, Geist Mono for numbers; white cards on the page gray.
+
+.home,
+.article {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+
+  // globals.scss sizes every <p>, list and heading: the articles' Markdown reads as the guide.
+  p,
+  ul,
+  ol {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+  }
+
+  strong {
+    font-weight: var(--font-semibold);
+    color: var(--color-black);
+  }
+}
+
+.home {
+  gap: var(--space-8);
+}
+
+.article {
+  gap: var(--space-7);
+}
+
+// Two classes: the shell's `.content h1` gives page headings the dashboard font.
+:is(.home, .article) .pageTitle {
+  margin: 0;
+  font-family: var(--font-serif), var(--font-serif-fallback);
+  font-size: var(--text-2xl-mobile);
+  font-weight: var(--font-regular);
+  line-height: var(--leading-tight);
+  color: var(--color-black);
+
+  @include media-up(tablet) {
+    font-size: var(--text-3xl-mobile);
+  }
+}
+
+.lead {
+  margin: 0;
+  color: var(--color-text-secondary);
+
+  :is(.home, .article) & {
+    font-size: var(--text-md);
+  }
+}
+
+.meta {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+
+  :is(.home, .article) & {
+    font-size: var(--text-xs);
+  }
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+// ── Home ──
+
+.homeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.homeTitles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.search {
+  display: flex;
+  flex: 1 1 100%;
+  min-width: 0;
+
+  > * {
+    flex: 1 1 auto;
+  }
+
+  @include media-up(tablet) {
+    flex: 0 1 var(--space-80);
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+
+  @include media-up(tablet) {
+    padding: var(--space-6);
+  }
+}
+
+.panelTitles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  line-height: var(--leading-tight);
+  color: var(--color-black);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+
+  @include media-up(sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include media-up(lg) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  > * {
+    display: flex;
+  }
+}
+
+.card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  color: var(--color-black);
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+}
+
+// The card's picture: the shot's gray space, flush with the card's top.
+.card .cardShot {
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-bottom: 1px solid var(--color-gray-20);
+  border-radius: 0;
+  background: var(--color-gray-20);
+}
+
+.cardBody {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-4);
+}
+
+.cardText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cardTitle {
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-tight);
+}
+
+// ── An article ──
+
+.articleHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.breadcrumb {
+  display: flex;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+
+  a {
+    color: var(--color-text-secondary);
+  }
+}
+
+// Two classes: Button's bare reset would win over one.
+.toolbar .outlineButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-10);
+  padding: 0 var(--space-3);
+  background: var(--color-white);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+
+  &:hover {
+    border-color: var(--color-gray-65);
+  }
+}
+
+.hero {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+}
+
+.foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+
+  @include media-up(sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.nextCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  color: var(--color-black);
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+}
+
+.nextText {
+  display: flex;
+  flex-direction: column;
+}
+
+.nextLabel {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.nextTitle {
+  font-weight: var(--font-semibold);
+}
+
+// ── Pictures: a shot's space (gray with its name until GU2 takes it) ──
+
+.frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  min-width: 0;
+  padding: var(--space-3);
+  box-sizing: border-box;
+  background: var(--color-gray-20);
+  border: 1px solid var(--color-gray-30);
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+.slotName {
+  font-size: var(--text-xs);
+  color: var(--color-dark-text-muted);
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.caption {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+
+  @include media-up(sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// ── Steps (style.md "One article") ──
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+// The picture about 60 %, the words beside it; one column on phones.
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  break-inside: avoid;
+
+  @include media-up(tablet) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-6);
+  }
+}
+
+.stepText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--color-gray-70);
+
+  // The picture's legend: numbered as its markers (GU2).
+  ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+    counter-reset: legend;
+  }
+
+  // The number sits beside the line: the line itself stays one run of text and bold words.
+  ol > li {
+    position: relative;
+    padding-left: var(--space-7);
+    counter-increment: legend;
+
+    &::before {
+      content: counter(legend);
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--space-5);
+      height: var(--space-5);
+      border-radius: var(--radius-full);
+      background: var(--color-dark-surface);
+      font-size: var(--text-xs);
+      font-weight: var(--font-bold);
+      color: var(--color-white);
+    }
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-left: var(--space-4);
+  }
+}
+
+.stepNumber {
+  font-family: var(--font-admin-mono), var(--font-admin-mono-fallback);
+  font-size: var(--text-xs);
+  color: var(--color-dark-text-muted);
+}
+
+.stepTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  line-height: var(--leading-tight);
+  color: var(--color-black);
+
+  :is(.home, .article) & {
+    font-size: var(--text-lg);
+  }
+}
+
+// What goes under a step's picture and words, across the card.
+.stepMore {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-gray-20);
+}
+
+// The toolbar's icon and label, inline.
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  background: var(--color-gray-20);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-normal);
+  color: var(--color-black);
+  vertical-align: middle;
+}
+
+.tip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  color: var(--color-gray-80);
+  break-inside: avoid;
+}
+
+.tipIcon {
+  flex: none;
+}
+
+.tipText {
+  min-width: 0;
+}
+
+.note,
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-gray-15);
+  border-radius: var(--radius-md);
+  break-inside: avoid;
+}
+
+.noteText,
+.boxText {
+  color: var(--color-dark-surface);
+}
+
+.boxTitle {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}
+
+.boxes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+
+  @include media-up(sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// ── Article 0's facts (designs/guide-intro.dc.html) ──
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  break-inside: avoid;
+
+  @include media-up(tablet) {
+    padding: var(--space-6);
+  }
+}
+
+// A fact with a screenshot: the picture beside the words, as a step.
+.factWithShot {
+  @include media-up(tablet) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+  }
+}
+
+.factBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.factNumber {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-7);
+  height: var(--space-7);
+  border-radius: var(--radius-full);
+  background: var(--color-dark-surface);
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  color: var(--color-white);
+}
+
+.factTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  line-height: var(--leading-tight);
+  color: var(--color-black);
+
+  :is(.home, .article) & {
+    font-size: var(--text-lg);
+  }
+}
+
+// Gray tiles stand for a work until the demo's real one is shot (GU2).
+.tile {
+  flex: none;
+  width: var(--space-16);
+  height: var(--space-16);
+  background: var(--color-gray-25);
+  border-radius: var(--radius-sm);
+}
+
+.tileSmall {
+  width: var(--space-10);
+  height: var(--space-10);
+}
+
+.tileTitle {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}
+
+.tileLine {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.oneWork,
+.printSizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-gray-10);
+  border-radius: var(--radius-md);
+}
+
+.oneWorkSource,
+.printSize {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.oneWorkArrow {
+  flex: none;
+  width: var(--space-8);
+  border-top: 1px solid var(--color-gray-65);
+}
+
+.oneWorkUses {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.oneWorkUse {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.oneWorkUseText {
+  display: flex;
+  flex-direction: column;
+}
+
+.printExample {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--color-border-default);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+}
+
+// ── The journey: five numbered cells, The Art Room's own dark ──
+
+.journey {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--space-40), 1fr));
+  overflow: hidden;
+  padding: 0;
+  list-style: none;
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+}
+
+.journeyStep {
+  border-right: 1px solid var(--color-gray-20);
+
+  &:last-child {
+    border-right: 0;
+  }
+}
+
+.journeyLink {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-4);
+  box-sizing: border-box;
+  color: var(--color-black);
+  text-decoration: none;
+
+  &:is(a):hover {
+    background: var(--color-gray-10);
+  }
+}
+
+.journeyNumber {
+  font-family: var(--font-admin-mono), var(--font-admin-mono-fallback);
+  font-size: var(--text-xs);
+  color: var(--color-dark-text-muted);
+}
+
+.journeyTitle {
+  font-weight: var(--font-semibold);
+}
+
+.journeyWho {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.journeyOurs {
+  background: var(--color-dark-surface);
+
+  .journeyLink {
+    color: var(--color-white);
+  }
+
+  .journeyNumber,
+  .journeyWho {
+    color: var(--color-gray-65);
+  }
+}
+
+// ── Print or save as PDF: the article alone (the shell hides its menu, ShellFrame.module.scss) ──
+
+@media print {
+  .toolbar,
+  .foot {
+    display: none;
+  }
+
+  .article {
+    gap: var(--space-4);
+  }
+
+  .step,
+  .fact {
+    border-color: var(--color-gray-65);
+  }
+}

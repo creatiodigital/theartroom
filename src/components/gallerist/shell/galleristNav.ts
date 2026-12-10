@@ -1,4 +1,4 @@
-import { Door, House, Question, Receipt, Users } from '@phosphor-icons/react'
+import { BookOpenText, Door, House, Question, Receipt, Users } from '@phosphor-icons/react'
 
 import { isNavItemActive, type AdminNavItemDef } from '@/components/admin/shell/adminNav'
 
@@ -16,7 +16,15 @@ export const GALLERIST_NAV_ITEMS: AdminNavItemDef[] = [
   { label: 'Sales', href: GALLERIST_SALES, icon: Receipt },
 ]
 
-/** The foot's first row (permissions.dc.html). */
+/** The foot's first row: the artist & gallerist guide (docs/artist-guide), every article. */
+export const GUIDE_ITEM: AdminNavItemDef = {
+  label: 'Guide',
+  href: '/gallerist/guide',
+  icon: BookOpenText,
+  compact: true,
+}
+
+/** The foot's next row (permissions.dc.html). */
 export const PERMISSIONS_ITEM: AdminNavItemDef = {
   label: 'What gallerists can do',
   href: GALLERIST_PERMISSIONS,
