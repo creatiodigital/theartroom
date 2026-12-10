@@ -432,3 +432,42 @@ Claude Design when the article is updated. Format: `date · branch · what chang
   - Verified: every shot looked at on contact sheets and every clip on key-frame sheets. On dev and on a local
     production build (`pnpm build`, `next start`), every guide page opens with no errors of its own (only Vercel's analytics scripts, which exist only on Vercel), shots load through
     next/image, clips play and pause. `tsc`, ESLint and Prettier clean.
+- **GU3 · Help in the editor** (2026-12-10).
+  - **Help** tool (`Question`) at the toolbar's foot, after a divider (`editorTools.ts`, so `<Tool id="help">` works
+    in articles). It opens the Help panel in the tool panels' place: opening any panel closes Help, opening Help
+    closes the open panel or the Artwork panel (`dashboardSlice`, as the panels already did).
+  - Help explains what was used last (`helpTopic`): the panel last opened, the Hanging tool when turned on, the
+    Artwork panel; `editor` until then. A topic no article covers yet shows the `editor` tips (today: Lighting,
+    Walls, Windows, Floor, Benches, Panels, View, Artwork).
+  - The panel: the topic's name and "The panel (tool) you used last" (or the article's title and "Start here"), its
+    article's hero clip (click to play, as in the guide), its tips, the line "What you see here is a draft. **Bake**
+    to see the real light." (every topic but Bake: "draft until baked", owner), then "‹article›, step by step",
+    "Baking the room", and **Open the full guide**. Every link opens a new tab.
+  - Tips live in each article's `meta.help`, keyed by topic: `editor`, `hanging`, `wall`, `lighting`, `walls`,
+    `windows`, `floor`, `benches`, `panels`, `view`, `bake`, `artwork` (`types.ts`; a wrong key fails the build).
+    Each entry: `step` (the step title a **?** opens; the article's top without it) and `tips` (one line each,
+    `**bold**` for control names). Written for articles 3 (`editor`), 4 (`hanging`, `wall`) and 10 (`bake`). For
+    Claude Design: a new article adds its topics there; nothing else to wire.
+  - The editor's page reads the tips on the server (`content/guide/help.ts`) and passes them down as plain data, so
+    no article is loaded in the editor. Gallerists' links go to `/gallerist/guide`, everyone else's to
+    `/dashboard/guide`.
+  - **?** beside × in a tool panel's header (`editorChrome/HelpLink`), with the tooltip "‹article›, in the guide":
+    only where an article covers the panel, so today only Bake (to its step "Open"). The others appear by themselves
+    when their articles add `help`. The wall view's **?** sits on the "Editing wall" line (beside the title it cut
+    the exhibition's name short) and opens Hanging works on a wall.
+  - First-visit card, bottom left beside the toolbar (design's title "New here? Three things to know"; the README
+    said "New to the editor?"): three screenshots from the guide (`editor-walk`, `room-hanging-walls`,
+    `room-draft`), "Help is always in the toolbar", **Open the guide**. Closed by × or by Open the guide; remembered
+    in the browser (Q-G3, `localStorage` `tar.guide.editorIntroSeen`). Over the page, not drawn in the 3D canvas.
+    On phones: across the bottom, words only. The guide's own pictures never show it (`scripts/guide/runner.ts`).
+  - Not in the Floor plan view (the toolbar isn't there either) or the wall view, which has only its **?**.
+  - Article 3: a tip, "Stuck? **Help**, at the foot of the toolbar, has tips for the panel you used last."; reviewed
+    2026-12-10. Re-shot the six pictures that show the toolbar's foot or a header with a **?**: `editor-room`,
+    `editor-toolbar`, `bake-panel`, `bake-out-of-date`, `wall-save`, `wall-media-library`. The three clips were not
+    re-recorded: their moves are unchanged, but their toolbar has no Help yet (owner's call).
+  - Two editor tokens: `--editor-toolbar-width` (the toolbar now uses it) and `--editor-card-radius`.
+  - Verified: in real-GPU Chrome on the Guide demo, the card on a first visit, closed by ×, still closed after a
+    reload; Help following Bake, Lighting (no article yet: the general tips) and Hanging, each link's address; the
+    Bake panel's **?** (`#open`) and the wall view's. The 27 one-panel checks pass (`e2e/editor-one-panel.spec.ts`, 9
+    new for Help). `tsc`, ESLint, Prettier and `pnpm build` clean. Not seen as a gallerist (no gallerist test
+    sign-in): their links are read the same way, with `/gallerist/guide`.
