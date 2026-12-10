@@ -475,7 +475,7 @@ export function buildExhibitionBakeKey(exhibitionId: string, bakeId: string, fil
 
 /**
  * A print presentation's stored render: one file per fingerprint and size (1800 or 900 px wide),
- * under this environment's prefix — or another's, to recognise the files it stored.
+ * under this environment's prefix — or another's, to recognize the files it stored.
  */
 export function buildPresentationKey(
   artworkId: string,

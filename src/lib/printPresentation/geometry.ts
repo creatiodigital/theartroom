@@ -1,13 +1,13 @@
 import type { Look, PresentationMode } from './look'
 
 /**
- * The print-presentation studio's geometry, in metres: the piece, its frame or sheet, the shot
+ * The print-presentation studio's geometry, in meters: the piece, its frame or sheet, the shot
  * around it, and the frame's shade on the sheet. 🔒 Approved values (2026-10-28) — don't retune.
  * Refined the same day after the owner compared them with a gallery's own print photos: a thinner
- * frame, a wider paper margin, a light gray wall, the piece centred in a square of it.
+ * frame, a wider paper margin, a light gray wall, the piece centered in a square of it.
  */
 
-/** The image's long side, metres: a typical gallery print. */
+/** The image's long side, meters: a typical gallery print. */
 export const IMAGE_LONG_M = 0.5
 // Framed (open editions): the sheet straight behind the frame — no mat, just the paper's margin.
 export const FRAME_FACE_M = 0.013
@@ -80,11 +80,11 @@ export type PresentationWindow = { x: number; y: number; w: number; h: number }
 export const imageSize = (ratio: number, long = IMAGE_LONG_M): [number, number] =>
   ratio >= 1 ? [long, long / ratio] : [long * ratio, long]
 
-/** An axis-aligned rectangle by its edges, metres. */
+/** An axis-aligned rectangle by its edges, meters. */
 export type Rect = { x0: number; y0: number; x1: number; y1: number }
 
 /**
- * Where the passepartout's window meets the paper, round an `iw` × `ih` image centred on
+ * Where the passepartout's window meets the paper, round an `iw` × `ih` image centered on
  * (0, `imageY`): the image plus the strip of paper it leaves (more below a pencilled number). The
  * 45° bevel opens out from there to the board's face, one board thickness wider on every side.
  */
@@ -105,7 +105,7 @@ export function passepartoutCut(iw: number, ih: number, imageY: number, numbered
  * from the window, hides (1 − cos α) / 2 of the room's light from a point on the paper a distance d
  * from its foot, α being the elevation of the cut's top edge there (`thickness` up, d + `thickness`
  * away) — half of the frame's vertical-wall rule. The board bounces some back. A soft line of shade
- * a few millimetres wide all round the window: the board's thickness, seen ("a little line or
+ * a few millimeters wide all round the window: the board's thickness, seen ("a little line or
  * shadow around the passepartout, so I know there is some thickness there").
  */
 export function cutShade(o: {
@@ -132,7 +132,7 @@ export function cutShade(o: {
   return shade
 }
 
-/** Outer size of the piece, metres: what the camera has to fit. */
+/** Outer size of the piece, meters: what the camera has to fit. */
 export function outerSize(mode: PresentationMode, ratio: number): [number, number] {
   if (mode === 'limited') {
     const [iw, ih] = imageSize(ratio)
@@ -144,7 +144,7 @@ export function outerSize(mode: PresentationMode, ratio: number): [number, numbe
 }
 
 /**
- * How far below the piece its lowest shadow can reach on the wall, metres: the bottom edge's
+ * How far below the piece its lowest shadow can reach on the wall, meters: the bottom edge's
  * offset (how far it stands off the wall, times the key light's slope) and the soft penumbra
  * beyond it, which is about as long again and a bit more.
  */
@@ -193,7 +193,7 @@ export function shotFrame(
  * The room's ambient light on the sheet, as the frame lets it through (RGBA texels). A point on
  * the sheet a distance d from an inner wall that rises h in front of it loses
  * (1 − d / √(d² + h²)) / 2 of its ambient light to that wall (the wall's view factor) — half of it
- * right at the wall, fading within a few centimetres. The wood bounces some back. Used as the
+ * right at the wall, fading within a few centimeters. The wood bounces some back. Used as the
  * sheet's aoMap, so it dims only the ambient light; the lights' own shadows come from the shadow
  * maps.
  */
@@ -228,7 +228,7 @@ export function frameOcclusion(o: {
 
 /**
  * The limited-edition sheet's curl: 0 on the image and up to its edge, easing off the wall
- * towards the paper's edge and corners (paper never lies perfectly flat).
+ * toward the paper's edge and corners (paper never lies perfectly flat).
  */
 export function paperLift(look: Look, iw: number, ih: number): (x: number, y: number) => number {
   const pw = iw + 2 * PAPER_BORDER_M
@@ -253,8 +253,8 @@ export function paperLift(look: Look, iw: number, ih: number): (x: number, y: nu
   }
 }
 
-/** The wall a page keeps round the piece when it crops the shot to it, metres: room for the
- *  piece's shadow, which fades within a few centimetres. */
+/** The wall a page keeps round the piece when it crops the shot to it, meters: room for the
+ *  piece's shadow, which fades within a few centimeters. */
 export const CROP_WALL_M = 0.06
 
 /**
@@ -269,7 +269,7 @@ export function pieceArea(
   window: PresentationWindow,
 ): PresentationWindow {
   const [iw] = imageSize(ratio, mode === 'framed' ? FRAMED_IMAGE_LONG_M : IMAGE_LONG_M)
-  // The shot is square, so one scale serves both ways: shot widths per metre.
+  // The shot is square, so one scale serves both ways: shot widths per meter.
   const s = window.w / iw
   const face = FRAME_FACE_M - LIP_OVERLAP_M
   const [side, top, bottom] =

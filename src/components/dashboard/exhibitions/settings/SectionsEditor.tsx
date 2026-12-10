@@ -198,19 +198,19 @@ export const SectionsEditor = ({
   )
 
   useEffect(() => {
-    let cancelled = false
+    let canceled = false
     ;(async () => {
       try {
         const res = await fetch(base)
-        if (cancelled) return
+        if (canceled) return
         if (res.ok) setSections(await res.json())
         else setListError(await readError(res, 'Failed to load sections'))
       } catch {
-        if (!cancelled) setListError('Failed to load sections')
+        if (!canceled) setListError('Failed to load sections')
       }
     })()
     return () => {
-      cancelled = true
+      canceled = true
     }
   }, [base])
 

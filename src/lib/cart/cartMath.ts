@@ -8,7 +8,7 @@ type MoneyParts = Pick<
 
 /**
  * Order-insensitive stable key for a WizardConfig. Sorting the `values`
- * entries before serialising means two configs that differ only in insertion
+ * entries before serializing means two configs that differ only in insertion
  * order hash identically, so `sameLine` never creates spurious duplicates.
  * Also folds in customSize and borders so custom-size or border-only changes
  * correctly produce a new line rather than merging with an existing one.

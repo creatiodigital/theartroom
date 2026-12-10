@@ -1,7 +1,7 @@
 @use '@/styles/mixins' as *;
 
 // The Analytics page's funnel: step text · bar · numbers on one row from tablet up; the bar under
-// the text on phones. Bars are 4px-rounded at their ends and split by a 2px panel-coloured gap
+// the text on phones. Bars are 4px-rounded at their ends and split by a 2px panel-colored gap
 // (dataviz marks).
 .funnel {
   display: flex;

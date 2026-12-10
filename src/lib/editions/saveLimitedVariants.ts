@@ -18,7 +18,7 @@
  *     sold/reserved number, and a variant with such numbers can't be deleted
  *   - count between 1 and MAX_LIMITED_VARIANTS
  *
- * Materialising edition numbers + locking the artwork happens separately
+ * Materializing edition numbers + locking the artwork happens separately
  * in the publish action — this only manages the variant rows + ledger.
  */
 import { ON_SALE_MESSAGES } from '@/lib/artwork/onSale'

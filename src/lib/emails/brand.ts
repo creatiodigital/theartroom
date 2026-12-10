@@ -15,8 +15,8 @@ const SITE_URL =
 export const EMAIL_BRAND = {
   red: '#bd1622',
   ink: '#111111',
-  // Greys kept dark enough for WCAG AA on white (>= 4.5:1): bodyText/valueText
-  // ~12.6:1, muted ~7:1. Avoid lighter greys — they fail contrast.
+  // Grays kept dark enough for WCAG AA on white (>= 4.5:1): bodyText/valueText
+  // ~12.6:1, muted ~7:1. Avoid lighter grays — they fail contrast.
   bodyText: '#333333',
   muted: '#595959',
   valueText: '#333333',

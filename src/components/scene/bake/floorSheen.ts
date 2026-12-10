@@ -39,7 +39,7 @@ const SHEEN_STRENGTH = 0.5
 export const floorSheenFlag = (): number => flag('floorsheen', 1, 0, 10)
 const floorGlossFlag = (): number => flag('floorgloss', 1, 0.1, 3)
 
-/** A window as an area light: its centre, half-extents (its light along −(halfWidth × halfHeight)). */
+/** A window as an area light: its center, half-extents (its light along −(halfWidth × halfHeight)). */
 export interface SheenWindow {
   center: Vector3
   halfWidth: Vector3

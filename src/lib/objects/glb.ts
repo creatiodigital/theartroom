@@ -12,9 +12,9 @@ export const GLB_MAX_BYTES = 30 * 1024 * 1024
 const TRIANGLE_WARN = 500_000
 const TEXTURE_WARN_PX = 4096
 const TEXTURE_FAIL_PX = 8192
-/** The base rests on y = 0 and sits centred, within half a centimetre / 1 cm or 2 %. */
+/** The base rests on y = 0 and sits centered, within half a centimeter / 1 cm or 2 %. */
 const BASE_TOLERANCE_CM = 0.5
-const CENTRE_TOLERANCE = { cm: 1, ratio: 0.02 }
+const CENTER_TOLERANCE = { cm: 1, ratio: 0.02 }
 
 export type GlbCheckStatus = 'pass' | 'warn' | 'fail'
 export type GlbCheckRow = { id: string; label: string; status: GlbCheckStatus; detail: string }
@@ -39,7 +39,7 @@ export type GlbFacts = {
   extensionsUsed: string[]
   triangles: number | null
   textures: { mimeType: string; width: number | null; height: number | null }[]
-  /** World-space bounds in metres (1 unit = 1 m); null when there is nothing to draw. */
+  /** World-space bounds in meters (1 unit = 1 m); null when there is nothing to draw. */
   bounds: { min: [number, number, number]; max: [number, number, number] } | null
   /** Browser: loaded with the room's loaders and drawn. Server: read by @gltf-transform. */
   opened: { ok: boolean; error?: string; by: 'render' | 'read' }
@@ -236,16 +236,16 @@ export function checkGlb(facts: GlbFacts): GlbCheckRow[] {
 
     const cx = ((facts.bounds.min[0] + facts.bounds.max[0]) / 2) * 100
     const cz = ((facts.bounds.min[2] + facts.bounds.max[2]) / 2) * 100
-    const off = (centre: number, side: number) =>
-      Math.abs(centre) > Math.max(CENTRE_TOLERANCE.cm, CENTRE_TOLERANCE.ratio * side)
-    const offCentre = off(cx, cm.w) || off(cz, cm.d)
+    const off = (center: number, side: number) =>
+      Math.abs(center) > Math.max(CENTER_TOLERANCE.cm, CENTER_TOLERANCE.ratio * side)
+    const offCenter = off(cx, cm.w) || off(cz, cm.d)
     row(
-      'centre',
-      'Origin at the centre of the base',
-      offCentre ? 'warn' : 'pass',
-      offCentre
-        ? `The base's centre is ${round1(cx)} cm, ${round1(cz)} cm off the origin (x, z)`
-        : 'Centred',
+      'center',
+      'Origin at the center of the base',
+      offCenter ? 'warn' : 'pass',
+      offCenter
+        ? `The base's center is ${round1(cx)} cm, ${round1(cz)} cm off the origin (x, z)`
+        : 'Centered',
     )
   }
 

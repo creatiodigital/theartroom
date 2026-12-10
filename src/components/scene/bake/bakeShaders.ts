@@ -58,7 +58,7 @@ export const SPOT_FRAGMENT = /* glsl */ `
   uniform float uDirectional;
   uniform vec3 uRoomCenter;
   // 1: the light enters only through a window (the sun): the ray from the surface to the light
-  // must cross the glass rectangle (centre, half-extent axes in its plane).
+  // must cross the glass rectangle (center, half-extent axes in its plane).
   uniform float uPortal;
   uniform vec3 uPortalCenter;
   uniform vec3 uPortalU;
@@ -245,7 +245,7 @@ export const DISTANCE_VERTEX = /* glsl */ `
 export const DISTANCE_FRAGMENT = /* glsl */ `
   uniform vec3 uLightPos;
   // The sun through a window (portal): what lies beyond uOutsideAt along uOutsideNormal is
-  // outdoors and casts nothing — a floor or ceiling modelled as one rectangle over the whole
+  // outdoors and casts nothing — a floor or ceiling modeled as one rectangle over the whole
   // footprint reaches past the window wall and would otherwise shade the window.
   uniform float uOutside;
   uniform vec3 uOutsideAt;
@@ -265,7 +265,7 @@ export const FULLSCREEN_VERTEX = /* glsl */ `
   }
 `
 
-/** Fill uncovered texels from covered neighbours so bilinear sampling never reads black seams. */
+/** Fill uncovered texels from covered neighbors so bilinear sampling never reads black seams. */
 export const DILATE_FRAGMENT = /* glsl */ `
   uniform sampler2D uSource;
   uniform vec2 uTexel;
@@ -344,7 +344,7 @@ export const DIRECTION_FRAGMENT = /* glsl */ `
   }
 `
 
-/** Normalise coverage-weighted accumulation (rgb / alpha would be wrong: alpha counts writes). */
+/** Normalize coverage-weighted accumulation (rgb / alpha would be wrong: alpha counts writes). */
 export const RESOLVE_FRAGMENT = /* glsl */ `
   uniform sampler2D uSource;
   uniform float uScale;
@@ -500,7 +500,7 @@ const TRACE_GLSL = /* glsl */ `
 /**
  * Which side of a (single-plane, two-sided) receiver faces the room: the side whose rays travel
  * further before hitting anything. Behind an exterior wall rays escape (score 0); inside a closed
- * prop they stop within centimetres; into the room they fly metres. Output R: +1 / −1.
+ * prop they stop within centimeters; into the room they fly meters. Output R: +1 / −1.
  */
 export const GATHER_SIDE_FRAGMENT = /* glsl */ `
   uniform float uOffset;

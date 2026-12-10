@@ -20,7 +20,7 @@ export const PANEL_DEFAULT_COLOR = '#ffffff'
 
 export type PanelSettings = {
   enabled?: boolean
-  /** Offset from the panel's Blender position, in metres. */
+  /** Offset from the panel's Blender position, in meters. */
   x?: number
   z?: number
   /** Rotation about the panel's own center, in degrees. */
@@ -46,7 +46,7 @@ export const panelIndexOfFace = (wallId: string | null | undefined): number | nu
  *
  * Deliberately the opposite of the track lamps, which default to lit. An
  * exhibition built before panels existed has no settings for them, and it must
- * not suddenly grow a six-metre wall through the middle of the room.
+ * not suddenly grow a six-meter wall through the middle of the room.
  */
 export const isPanelEnabled = (settings?: PanelSettings): boolean => settings?.enabled ?? false
 

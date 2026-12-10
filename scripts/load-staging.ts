@@ -86,7 +86,7 @@ async function timedGet(url: string, label: string): Promise<Sample> {
 async function discover(): Promise<{ label: string; url: string }[]> {
   const targets: { label: string; url: string }[] = [
     { label: 'home', url: `${BASE}/` },
-    { label: 'prints catalogue', url: `${BASE}/prints` },
+    { label: 'prints catalog', url: `${BASE}/prints` },
     { label: 'exhibitions index', url: `${BASE}/exhibitions` },
     { label: 'artists index', url: `${BASE}/artists` },
   ]

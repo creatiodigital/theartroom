@@ -411,10 +411,10 @@ const useTouchArtwork = (
     const lens = camera as PerspectiveCamera
     const fov = ((lens.fov ?? 50) * Math.PI) / 180
     gl.getDrawingBufferSize(buffer.current)
-    const pxPerMetre = (buffer.current.y / (2 * distance * Math.tan(fov / 2))) * (lens.zoom ?? 1)
+    const pxPerMeter = (buffer.current.y / (2 * distance * Math.tan(fov / 2))) * (lens.zoom ?? 1)
     const next = pickTouchSize(
       sizeRef.current,
-      Math.max(width, height) * pxPerMetre,
+      Math.max(width, height) * pxPerMeter,
       touchCeiling(url),
     )
     if (next !== sizeRef.current) {
@@ -522,7 +522,7 @@ const useCachedTexture = (url: string, accept: (u: string) => boolean): Texture 
 }
 
 /**
- * How far the image floats above its paper sheet, in metres.
+ * How far the image floats above its paper sheet, in meters.
  *
  * The image and the paper are coplanar, so one of them has to move or they
  * z-fight. It must be the IMAGE that moves forward, never the paper backward:
@@ -530,10 +530,10 @@ const useCachedTexture = (url: string, accept: (u: string) => boolean): Texture 
  * (`layerRankById` gives the backmost item on a wall a rank of 0, so it gets no
  * lift at all), which means anything at negative z is INSIDE that surface and
  * is occluded by it. On a white wall that was invisible. On a display panel
- * painted the exhibition's wall colour it is not: the paper margin disappeared
- * and the panel's own colour showed through where the white mat should be.
+ * painted the exhibition's wall color it is not: the paper margin disappeared
+ * and the panel's own color showed through where the white mat should be.
  *
- * Matches LAYER_DEPTH_STEP — half a millimetre is below anything visible at
+ * Matches LAYER_DEPTH_STEP — half a millimeter is below anything visible at
  * gallery viewing distance, and only the relative order matters.
  */
 const IMAGE_LIFT = 0.0005
@@ -1155,7 +1155,7 @@ const Display = ({ artwork }: DisplayProps) => {
         duration < CLICK_MAX_DURATION
       ) {
         // A finger's second tap: the details. Its first tap's pending focus was
-        // already cancelled when this press came down.
+        // already canceled when this press came down.
         if (taps.touch && taps.secondTap()) {
           showInfo()
           return

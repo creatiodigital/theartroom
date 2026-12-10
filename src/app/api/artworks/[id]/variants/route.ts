@@ -17,7 +17,7 @@ import prisma from '@/lib/prisma'
  * — which also means a brand-new variant can't be blocked by an unrelated
  * variant whose geometry has drifted.
  *
- * Creates a DRAFT (`published: false`). No edition numbers are materialised;
+ * Creates a DRAFT (`published: false`). No edition numbers are materialized;
  * that still happens at "Ready to Sell". If the artwork is still typed 'open',
  * creating a variant switches it to 'limited' in the same transaction — adding
  * a variant is what declaring a limited edition MEANS, and requiring an artwork

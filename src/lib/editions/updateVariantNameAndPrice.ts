@@ -66,7 +66,7 @@ export async function updateVariantNameAndPrice(args: {
       priceCents: true,
     },
   })
-  // Ownership by the artwork, not mere existence — the route authorises the
+  // Ownership by the artwork, not mere existence — the route authorizes the
   // ARTWORK, so a variant id from someone else's artwork must not pass.
   if (!variant || variant.artworkId !== artworkId) {
     return { ok: false, error: 'Variant not found.' }

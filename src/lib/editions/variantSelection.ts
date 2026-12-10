@@ -32,7 +32,7 @@ type Stocked = Selectable & { remaining: number }
  *
  * Sold-out variants are still SHOWN — a buyer who saw a size last week should
  * learn it sold out rather than find it quietly missing, and a "Sold out" row
- * against "Edition of 100" is public evidence the cap is being honoured. They
+ * against "Edition of 100" is public evidence the cap is being honored. They
  * just cannot be selected, priced or bought, which is what this filter draws
  * the line for. The picker renders everything and disables the difference.
  */

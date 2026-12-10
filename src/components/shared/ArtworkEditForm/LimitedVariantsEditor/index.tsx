@@ -79,7 +79,7 @@ type Props = {
   /** Admin-only: take a live variant off sale to edit it (`blocked: false`). */
   onUnblockVariant?: (variantId: string) => void
   /** Put an off-sale variant on sale ("Ready to Sell"). Saves the form, then
-   *  publishes a draft (materialises its edition) or resumes a previously
+   *  publishes a draft (materializes its edition) or resumes a previously
    *  unblocked variant. */
   onReadyToSellVariant?: (index: number) => void
   /** Delete a SAVED variant on the server, at once — the artist confirms and
@@ -121,7 +121,7 @@ export const LimitedVariantsEditor = ({
   onDirtyCountChange,
 }: Props) => {
   const keyFor = (v: LimitedVariantDraft, i: number) => v.id ?? `new-${i}`
-  // A variant with nothing worth summarising still needs its fields visible.
+  // A variant with nothing worth summarizing still needs its fields visible.
   const isEmpty = (v: LimitedVariantDraft) => !v.name && !(v.widthCm > 0) && !v.priceEuros
   // Expanded state per row. Variants default collapsed to a compact summary
   // list; only empty/incomplete ones start open so required fields aren't hidden.
@@ -940,7 +940,7 @@ export const LimitedVariantsEditor = ({
                           value={variant.priceEuros ?? ''}
                           // On sale: the admin only (docs/price-lock P1); everyone else reads
                           // it. Name is editable for everyone (see above); every other field
-                          // is frozen (size + edition size are materialised).
+                          // is frozen (size + edition size are materialized).
                           disabled={variantLocked && !isAdmin}
                           placeholder="Add your price here"
                           invalid={!!errFor('price')}

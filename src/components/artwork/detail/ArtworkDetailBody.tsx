@@ -18,7 +18,7 @@ import { ArtworkPrintDetails, ArtworkPurchase } from './ArtworkAvailabilityCard'
 import { ArtworkViews, printViewTiles, VIEW_COUNT, viewAlt } from './ArtworkViews'
 import { PrintAnswers } from './PrintAnswers'
 import { usePrintWizard } from './usePrintWizard'
-import { SHOW_NEIGHBOUR_ARROWS } from './neighbourArrows'
+import { SHOW_NEIGHBOR_ARROWS } from './neighborArrows'
 import { reportImageError } from '@/lib/observability/reportImageError'
 import { PHOTO_VIEWS, type PresentationView } from '@/lib/printPresentation/record'
 import { SITE_URL } from '@/lib/siteUrl'
@@ -54,7 +54,7 @@ export type Artwork = {
   originalHeight?: number | null
   printEnabled?: boolean | null
   /** 'open' | 'limited'. Absent = treated as open, which is the pre-limited
-   *  behaviour: purchasability falls back to the artwork-level price. */
+   *  behavior: purchasability falls back to the artwork-level price. */
   editionType?: string | null
   /** Variants matching LIVE_VARIANT_WHERE. The ONLY thing that makes a limited
    *  edition buyable — it carries no artwork-level price. */
@@ -75,15 +75,15 @@ const FALLBACK_HEIGHT = 800
  * belong on a page, not in a small overlay floating over a 3D room.
  */
 /** One side of the previous/next pair — a URL and the work it leads to. */
-export type ArtworkNeighbour = {
+export type ArtworkNeighbor = {
   href: string
   title: string
 }
 
-/** The neighbouring works in the set the visitor is walking, if any. */
-export type ArtworkNeighbours = {
-  prev: ArtworkNeighbour | null
-  next: ArtworkNeighbour | null
+/** The neighboring works in the set the visitor is walking, if any. */
+export type ArtworkNeighbors = {
+  prev: ArtworkNeighbor | null
+  next: ArtworkNeighbor | null
 }
 
 export type ArtworkCommerce = {
@@ -102,7 +102,7 @@ interface ArtworkDetailBodyProps {
    * is an ordinary navigation to that artwork's URL, not a carousel. Absent
    * when there is no set, which is the common case.
    */
-  neighbours?: ArtworkNeighbours | null
+  neighbors?: ArtworkNeighbors | null
   /**
    * The work as a photo of the real print (frame or sheet), when one is current and the switch
    * is on. The 3D room's "View Details" passes it too since AR-174 (owner, 2026-11-04: show the
@@ -127,7 +127,7 @@ export const ArtworkDetailBody = ({
   artwork,
   artist,
   commerce,
-  neighbours,
+  neighbors,
   presentation,
   technique,
   surface = 'page',
@@ -194,7 +194,7 @@ export const ArtworkDetailBody = ({
     setIsInquireOpen(true)
   }
 
-  // With its photos, the grey box is a strip of the four views: the framed view, then the photos,
+  // With its photos, the gray box is a strip of the four views: the framed view, then the photos,
   // each filling the box (cover: it's the same space, owner 2026-11-20). Moved by the grid below
   // Inquire, or on phones by a swipe (native scroll-snap); otherwise the framed view alone.
   const inViews = (framed: ReactNode) =>
@@ -222,7 +222,7 @@ export const ArtworkDetailBody = ({
       framed
     )
 
-  // docs/public-redesign/artwork.md, designs/artwork-*.dc.html: the work in the grey box on the
+  // docs/public-redesign/artwork.md, designs/artwork-*.dc.html: the work in the gray box on the
   // left, the info column (320 px, sticky) on the right. The info column comes first in the DOM:
   // the <h1> leads for a screen reader; the grid places the picture first on the screen.
   return (
@@ -246,7 +246,7 @@ export const ArtworkDetailBody = ({
                 inquire={<ArtworkInquire onClick={openInquire} />}
               />
             ) : (
-              // Not for sale (or purchases paused): enquiring is the only route forward.
+              // Not for sale (or purchases paused): inquiring is the only route forward.
               <ArtworkInquire onClick={openInquire} />
             )
           }
@@ -296,7 +296,7 @@ export const ArtworkDetailBody = ({
               // sidesteps the known next/image + R2 prod issue. crossOrigin matches THREE's
               // texture request so the same browser-cache entry is reused.
               // As a photo of the print, cropped to the piece and a thin border of wall so it can be
-              // as large as the grey box allows; the image sits in its window, filling it.
+              // as large as the gray box allows; the image sits in its window, filling it.
               <PrintPresentation
                 view={presentation}
                 size="large"
@@ -326,25 +326,25 @@ export const ArtworkDetailBody = ({
           )}
 
           {/* Previous / next in the set the visitor came from: round buttons on the image's
-              edges, plain links to the neighbouring works (artwork.md "Below the work"). */}
-          {SHOW_NEIGHBOUR_ARROWS && neighbours?.prev && (
+              edges, plain links to the neighboring works (artwork.md "Below the work"). */}
+          {SHOW_NEIGHBOR_ARROWS && neighbors?.prev && (
             <Button
               variant="bare"
-              href={neighbours.prev.href}
+              href={neighbors.prev.href}
               className={c(styles.arrow, styles.arrowPrev)}
-              title={neighbours.prev.title}
-              aria-label={`Previous work: ${neighbours.prev.title}`}
+              title={neighbors.prev.title}
+              aria-label={`Previous work: ${neighbors.prev.title}`}
             >
               <CaretLeft size={18} weight="light" aria-hidden />
             </Button>
           )}
-          {SHOW_NEIGHBOUR_ARROWS && neighbours?.next && (
+          {SHOW_NEIGHBOR_ARROWS && neighbors?.next && (
             <Button
               variant="bare"
-              href={neighbours.next.href}
+              href={neighbors.next.href}
               className={c(styles.arrow, styles.arrowNext)}
-              title={neighbours.next.title}
-              aria-label={`Next work: ${neighbours.next.title}`}
+              title={neighbors.next.title}
+              aria-label={`Next work: ${neighbors.next.title}`}
             >
               <CaretRight size={18} weight="light" aria-hidden />
             </Button>

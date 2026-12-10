@@ -18,7 +18,7 @@ const STORAGE_KEY = 'artwork-type-filter'
 /**
  * Whatever came out of storage, narrowed to a filter this build understands.
  *
- * Anything unrecognised becomes 'all' rather than being trusted: a filter
+ * Anything unrecognized becomes 'all' rather than being trusted: a filter
  * removed in a later release — or an entry edited by hand — would otherwise
  * leave the library showing nothing at all, which reads as lost artworks rather
  * than as a stale preference.

@@ -5,7 +5,7 @@ import { isTrackLampVisible } from '../src/components/scene/spaces/objects/Track
 // A disabled track lamp used to stay in the scene as an unlit fixture — a lamp
 // that is decoration and nothing else. Disabling now removes it outright, so
 // this predicate is the single answer to "is this lamp in the scene at all",
-// shared by the 3D scene and by the lighting sidebar (which greys out the
+// shared by the 3D scene and by the lighting sidebar (which grays out the
 // rotation and offset sliders for a lamp that is not there).
 
 test('a lamp with no saved settings is in the scene', () => {

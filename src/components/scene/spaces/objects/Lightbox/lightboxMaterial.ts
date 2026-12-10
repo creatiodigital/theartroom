@@ -91,7 +91,7 @@ vec3 lightboxFilm( vec3 c, vec2 uv ) {
 	return mix( c, vec3( 1.0 ), ${FILM.leak.toFixed(3)} * leak );
 }
 
-// What the screen can show of it: unchanged up to 0.9, then rolled off towards white (Khronos PBR
+// What the screen can show of it: unchanged up to 0.9, then rolled off toward white (Khronos PBR
 // Neutral's highlight compression, started later): whites stay white, never clip, and a little
 // of a bright color's hue goes (0.15): near-whites keep their texture (0.8 burned them out).
 vec3 lightboxShoulder( vec3 color ) {

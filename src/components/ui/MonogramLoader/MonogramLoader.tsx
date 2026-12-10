@@ -60,7 +60,7 @@ export const MonogramLoader = ({ progress, title, note, done, className }: Monog
       <div className={styles.mark} aria-hidden="true">
         <svg className={styles.layer} viewBox="0 0 850.39 907.09">
           {MARK_PATHS.map((d) => (
-            <path key={d} d={d} className={styles.grey} />
+            <path key={d} d={d} className={styles.gray} />
           ))}
         </svg>
         <div className={styles.layer} style={{ clipPath: `inset(${top} 0 0 0)` }}>

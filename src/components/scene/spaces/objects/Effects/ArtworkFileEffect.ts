@@ -8,7 +8,7 @@ import {
 
 /**
  * ⚠️ AR-161 (the baked look) — the LAST screen effect: wherever an artwork image wrote
- * its file colour (marked by alpha ARTWORK_FILE_ALPHA in the scene render), show that colour
+ * its file color (marked by alpha ARTWORK_FILE_ALPHA in the scene render), show that color
  * exactly, undoing bloom, white balance, exposure and tone mapping for those pixels. The output
  * stage then encodes it to sRGB, so the picture on screen is the file. Antialiased edges (alpha
  * between the marker and 1) blend by the share of the pixel the image covers; the marker never

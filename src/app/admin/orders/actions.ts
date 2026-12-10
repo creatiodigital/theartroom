@@ -9,10 +9,10 @@ import {
 } from '@/lib/print-providers'
 import { TPS_PAPERS, TPS_PRINT_TYPES } from '@/lib/print-providers/printspace'
 import { loadProviderCatalog } from '@/lib/print-providers/loadCatalog'
-import { sendAdminOrderCancelledAlert } from '@/lib/emails/adminOrderCancelled'
+import { sendAdminOrderCanceledAlert } from '@/lib/emails/adminOrderCanceled'
 import { sendArtistPayoutEmail } from '@/lib/emails/artistPayout'
 import { sendInvoiceEmail } from '@/lib/emails/invoice'
-import { sendOrderCancelledEmail } from '@/lib/emails/orderCancelled'
+import { sendOrderCanceledEmail } from '@/lib/emails/orderCanceled'
 import { sendOrderDeliveredEmail } from '@/lib/emails/orderDelivered'
 import { sendOrderInProductionEmail } from '@/lib/emails/orderInProduction'
 import { sendOrderShippedEmail } from '@/lib/emails/orderShipped'
@@ -501,7 +501,7 @@ export async function listEditionSales(): Promise<
       editionSize: r.variant.editionSize,
       state: r.state,
       buyerName: order?.buyerName ?? null,
-      // Cart rows denormalise buyerEmail onto the EditionNumber; prefer the
+      // Cart rows denormalize buyerEmail onto the EditionNumber; prefer the
       // resolved order's email, fall back to the row snapshot.
       buyerEmail: order?.buyerEmail ?? r.buyerEmail ?? null,
       orderId: order?.id ?? null,
@@ -539,7 +539,7 @@ export async function listGiftableVariants(): Promise<
   const guard = await requireAdminSession()
   if (!guard.ok) return guard
 
-  // Published variants have materialised 1..N numbers; unpublished ones have
+  // Published variants have materialized 1..N numbers; unpublished ones have
   // no slots to consume. Deliberately NOT filtered on `blocked`: a paused
   // variant can still gift a copy (the pause only hides it from buyers).
   const variants = await prisma.limitedVariant.findMany({
@@ -636,7 +636,7 @@ export async function createOffPlatformOrder(input: {
   })
   if (!variant) return { ok: false, error: 'Variant not found.' }
   if (!variant.published) {
-    return { ok: false, error: 'This variant has no materialised edition numbers yet.' }
+    return { ok: false, error: 'This variant has no materialized edition numbers yet.' }
   }
 
   // Kind decides the artist fee: a gallery GIFT owes the artist their cut
@@ -771,7 +771,7 @@ export async function listOffPlatformOrders(): Promise<
 /**
  * Tick the artist fee of a gift order as paid (manual bank transfer, same
  * discipline as regular payouts). Only meaningful when the order carries a
- * fee (kind 'gift') and isn't cancelled.
+ * fee (kind 'gift') and isn't canceled.
  */
 export async function markOffPlatformArtistPaid(
   id: string,
@@ -786,7 +786,7 @@ export async function markOffPlatformArtistPaid(
   if (!order) return { ok: false, error: 'Off-platform order not found.' }
   if (order.artistCents <= 0) return { ok: false, error: 'This order carries no artist fee.' }
   if (order.artistPaidAt) return { ok: false, error: 'Already marked paid.' }
-  if (order.fulfillmentStatus === STAGE_CANCELLED) {
+  if (order.fulfillmentStatus === STAGE_CANCELED) {
     return { ok: false, error: 'This order is canceled — nothing to pay.' }
   }
 
@@ -795,14 +795,14 @@ export async function markOffPlatformArtistPaid(
 }
 
 /**
- * Hard-delete a CANCELLED gift order so failed experiments don't clutter the
- * list. Only cancelled rows whose number went back to the pool qualify (no
+ * Hard-delete a CANCELED gift order so failed experiments don't clutter the
+ * list. Only canceled rows whose number went back to the pool qualify (no
  * money ever touched an off-platform order). A gift canceled after production
  * keeps its number bound to it; deleting the order would leave that copy
  * order-less in the ledger, where Release could put the number back on sale
  * while a printed copy carrying it exists (questions.md Q24) — so refuse.
  */
-export async function deleteCancelledOffPlatformOrder(
+export async function deleteCanceledOffPlatformOrder(
   id: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const guard = await requireAdminSession()
@@ -813,7 +813,7 @@ export async function deleteCancelledOffPlatformOrder(
     select: { id: true, fulfillmentStatus: true },
   })
   if (!order) return { ok: false, error: 'Off-platform order not found.' }
-  if (order.fulfillmentStatus !== STAGE_CANCELLED) {
+  if (order.fulfillmentStatus !== STAGE_CANCELED) {
     return { ok: false, error: 'Only canceled gift orders can be deleted — cancel it first.' }
   }
   const keptNumbers = await prisma.editionNumber.count({ where: { offPlatformOrderId: id } })
@@ -853,7 +853,7 @@ export async function advanceOffPlatformOrder(
     select: { id: true, fulfillmentStatus: true },
   })
   if (!order) return { ok: false, error: 'Off-platform order not found.' }
-  if (order.fulfillmentStatus === STAGE_CANCELLED) {
+  if (order.fulfillmentStatus === STAGE_CANCELED) {
     return { ok: false, error: 'This order is canceled — no further actions.' }
   }
 
@@ -887,7 +887,7 @@ export async function updateOffPlatformTrackingUrl(
     select: { id: true, fulfillmentStatus: true },
   })
   if (!order) return { ok: false, error: 'Off-platform order not found.' }
-  if (order.fulfillmentStatus === STAGE_CANCELLED) {
+  if (order.fulfillmentStatus === STAGE_CANCELED) {
     return { ok: false, error: 'This order is canceled — no further actions.' }
   }
   if (order.fulfillmentStatus !== STAGE_SHIPPED && order.fulfillmentStatus !== STAGE_COMPLETE) {
@@ -903,7 +903,7 @@ export async function updateOffPlatformTrackingUrl(
  * Cancel an off-platform order and RELEASE its edition number(s) back to
  * available — mirror of the refund-releases-number rule on paid orders. Only
  * sensible before the print physically exists; the confirm UI carries that
- * warning, the server allows any non-cancelled stage (admin's judgement).
+ * warning, the server allows any non-canceled stage (admin's judgment).
  */
 export async function cancelOffPlatformOrder(
   id: string,
@@ -916,11 +916,11 @@ export async function cancelOffPlatformOrder(
     select: { id: true, fulfillmentStatus: true },
   })
   if (!order) return { ok: false, error: 'Off-platform order not found.' }
-  if (order.fulfillmentStatus === STAGE_CANCELLED) {
+  if (order.fulfillmentStatus === STAGE_CANCELED) {
     return { ok: false, error: 'Already canceled.' }
   }
 
-  // Cancelling is always allowed — the row must be able to record that the gift
+  // Canceling is always allowed — the row must be able to record that the gift
   // was called off. Returning the NUMBER to the pool is not: from production
   // start onward a physical print carrying that number exists, so releasing it
   // would let the same copy be sold to a buyer as well, two prints numbered
@@ -945,7 +945,7 @@ export async function cancelOffPlatformOrder(
         : []),
       prisma.offPlatformOrder.update({
         where: { id },
-        data: { fulfillmentStatus: STAGE_CANCELLED },
+        data: { fulfillmentStatus: STAGE_CANCELED },
       }),
     ])
   } catch (err) {
@@ -1330,7 +1330,7 @@ const STAGE_PLACED = 'Placed' // admin placed at TPS; payment captured
 const STAGE_STARTED = 'Started' // TPS started production
 const STAGE_SHIPPED = 'Shipped' // TPS shipped
 const STAGE_COMPLETE = 'Complete' // delivered; 14-day payout clock starts
-const STAGE_CANCELLED = 'Cancelled' // order pulled out before delivery: buyer asked to cancel, couldn't fulfill, TPS rejected the file, artist disabled prints, etc.
+const STAGE_CANCELED = 'Cancelled' // order pulled out before delivery: buyer asked to cancel, couldn't fulfill, TPS rejected the file, artist disabled prints, etc.
 // Pre-rename value of 'Cancelled' — main wrote 'Rejected' until the AR-130
 // rename and the shared dev DB can still hold such rows. Treated as terminal
 // everywhere 'Cancelled' is; never written by new code.
@@ -2092,7 +2092,7 @@ export async function refundOrder(
  * Best-effort: if the buyer's card is currently authorized (hold but
  * not captured), we try to cancel the Stripe PaymentIntent first so
  * the hold releases. Failure to cancel doesn't block the delete —
- * admin chose to delete and we honour that.
+ * admin chose to delete and we honor that.
  */
 export async function deleteOrder(
   orderId: string,
@@ -2233,7 +2233,7 @@ export async function capturePayment(
     })
     return {
       ok: false,
-      error: `Stripe capture failed: ${err instanceof Error ? err.message : String(err)}. The authorization has expired or been cancelled — the buyer was never charged. Contact them to re-order, or cancel this order. TPS has not been paid.`,
+      error: `Stripe capture failed: ${err instanceof Error ? err.message : String(err)}. The authorization has expired or been canceled — the buyer was never charged. Contact them to re-order, or cancel this order. TPS has not been paid.`,
     }
   }
 
@@ -2432,7 +2432,7 @@ export async function cancelOrder(
   }
   if (
     order.fulfillmentStatus === STAGE_COMPLETE ||
-    order.fulfillmentStatus === STAGE_CANCELLED ||
+    order.fulfillmentStatus === STAGE_CANCELED ||
     order.fulfillmentStatus === STAGE_REJECTED_LEGACY
   ) {
     return {
@@ -2464,7 +2464,7 @@ export async function cancelOrder(
   await prisma.printOrder.update({
     where: { id: order.id },
     data: {
-      fulfillmentStatus: STAGE_CANCELLED,
+      fulfillmentStatus: STAGE_CANCELED,
       ...(voided ? { paymentStatus: 'canceled' } : {}),
     },
   })
@@ -2480,7 +2480,7 @@ export async function cancelOrder(
   })
 
   // Return the edition number to the pool — only while the print was never
-  // produced (pre-production cancel). Cancelling a Started/Shipped order
+  // produced (pre-production cancel). Canceling a Started/Shipped order
   // keeps the number: a physical copy carrying it already exists. Idempotent
   // and a no-op for open editions.
   if (stageAllowsEditionRelease(order.fulfillmentStatus)) {
@@ -2495,7 +2495,7 @@ export async function cancelOrder(
     })
   }
 
-  await maybeSendBuyerTransitionEmail(order.id, STAGE_CANCELLED, { trackingUrl: null })
+  await maybeSendBuyerTransitionEmail(order.id, STAGE_CANCELED, { trackingUrl: null })
 
   const needsRefund = order.paymentStatus === 'succeeded' && !order.transferId
   return { ok: true, needsRefund }
@@ -2529,7 +2529,7 @@ async function advanceStage(
   }
   if (
     order.fulfillmentStatus === STAGE_COMPLETE ||
-    order.fulfillmentStatus === STAGE_CANCELLED ||
+    order.fulfillmentStatus === STAGE_CANCELED ||
     order.fulfillmentStatus === STAGE_REJECTED_LEGACY
   ) {
     return {
@@ -2583,7 +2583,7 @@ async function maybeSendBuyerTransitionEmail(
     newStage !== STAGE_STARTED &&
     newStage !== STAGE_SHIPPED &&
     newStage !== STAGE_COMPLETE &&
-    newStage !== STAGE_CANCELLED
+    newStage !== STAGE_CANCELED
   ) {
     return
   }
@@ -2673,7 +2673,7 @@ async function maybeSendBuyerTransitionEmail(
               artistName,
               editions,
             })
-          : await sendOrderCancelledEmail({
+          : await sendOrderCanceledEmail({
               to: order.buyerEmail,
               buyerName: order.buyerName,
               orderId: order.id,
@@ -2702,14 +2702,14 @@ async function maybeSendBuyerTransitionEmail(
     })
   }
 
-  if (newStage === STAGE_CANCELLED) {
+  if (newStage === STAGE_CANCELED) {
     const adminAlreadySent = await prisma.printOrderEvent.findFirst({
       where: { orderId, kind: 'email_sent', message: 'admin_order_cancelled' },
       select: { id: true },
     })
     if (!adminAlreadySent) {
       const siteUrl = EMAIL_BRAND.siteUrl
-      const adminRes = await sendAdminOrderCancelledAlert({
+      const adminRes = await sendAdminOrderCanceledAlert({
         orderId: order.id,
         artworkTitle: order.artwork.title ?? '',
         artistName,
@@ -2730,10 +2730,10 @@ async function maybeSendBuyerTransitionEmail(
       if (!adminRes.ok) {
         captureError(new Error(`Admin cancellation alert failed: ${adminRes.error}`), {
           flow: 'email',
-          stage: 'admin-order-cancelled-send',
+          stage: 'admin-order-canceled-send',
           extra: { orderId: order.id, error: adminRes.error },
           level: 'warning',
-          fingerprint: ['email:admin-order-cancelled-failed'],
+          fingerprint: ['email:admin-order-canceled-failed'],
         })
       }
     }

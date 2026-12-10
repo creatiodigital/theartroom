@@ -37,7 +37,7 @@ test('seedSheetForVariant preserves an existing print size as print + 2*border',
   expect(isFixedSheet(seed)).toBe(true)
 })
 
-test('seedSheetForVariant seeds whole millimetres, not the aspect lock raw float', () => {
+test('seedSheetForVariant seeds whole millimeters, not the aspect lock raw float', () => {
   // A 36 cm wide print on a 4000x2806 artwork derives 25.2665319087496 cm of
   // height; with a 7 cm border the naive sheet is 39.2665319087496, which the
   // artist then sees in an input beside a border field marked "whole cm".

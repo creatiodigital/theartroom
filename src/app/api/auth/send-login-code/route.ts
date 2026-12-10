@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, mustChangePassword: true })
     }
 
-    // Local-dev escape hatch: SKIP_LOGIN_OTP=true (only honoured outside
+    // Local-dev escape hatch: SKIP_LOGIN_OTP=true (only honored outside
     // production) bypasses the verification step entirely. Returns the
     // same shape as `mustChangePassword`-flow so the login UI signs in
     // directly, no 6-digit prompt. Staging/production ignore this flag

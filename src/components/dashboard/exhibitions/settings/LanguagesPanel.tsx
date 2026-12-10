@@ -61,15 +61,15 @@ export function LanguagesPanel({ exhibitionId, initial }: LanguagesPanelProps) {
 
   // The texts on the walls (the editor's own load: every placed work, draft included).
   useEffect(() => {
-    let cancelled = false
+    let canceled = false
     fetch(`/api/exhibition-artworks?exhibitionId=${encodeURIComponent(exhibitionId)}&mode=edit`)
       .then((response) => (response.ok ? response.json() : null))
       .then((data: PlacedRow[] | null) => {
-        if (!cancelled && Array.isArray(data)) setRows(data)
+        if (!canceled && Array.isArray(data)) setRows(data)
       })
       .catch(() => {})
     return () => {
-      cancelled = true
+      canceled = true
     }
   }, [exhibitionId])
 

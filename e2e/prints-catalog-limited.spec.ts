@@ -138,13 +138,13 @@ test.describe('prints catalog — limited editions', () => {
    *
    * LIVE_VARIANT_WHERE says published + blocked + priced. It says nothing about
    * remaining stock, so a variant whose every copy is gone still matched, and
-   * minimumPriceForLimited happily priced it. The catalogue therefore showed a
+   * minimumPriceForLimited happily priced it. The catalog therefore showed a
    * figure and an "Order Print" button for an edition the wizard would refuse —
    * the exact dead end the file header says must never exist. The artwork detail
-   * page had been correct since isEditionSoldOut landed; only the catalogue was
+   * page had been correct since isEditionSoldOut landed; only the catalog was
    * wrong. Runbook L-14/L-15.
    *
-   * A sold-out edition STAYS in the catalogue. It is the best thing on the page,
+   * A sold-out edition STAYS in the catalog. It is the best thing on the page,
    * and a buyer who saw it last week deserves to learn it sold out rather than
    * find it silently gone. It simply carries no price, which is what the grid
    * renders as "Sold out".
@@ -162,7 +162,7 @@ test.describe('prints catalog — limited editions', () => {
       await sellOut(fx.variantId)
 
       const card = await cardFor(title)
-      expect(card, 'a sold-out edition stays in the catalogue').not.toBeNull()
+      expect(card, 'a sold-out edition stays in the catalog').not.toBeNull()
       expect(
         card?.minPriceCents,
         'no price on an edition with nothing left to buy — the grid shows "Sold out"',
@@ -182,7 +182,7 @@ test.describe('prints catalog — limited editions', () => {
       })
       // reserveEditionNumber only ever takes an 'available' number, so an
       // edition held entirely by live PaymentIntents cannot be bought right
-      // now. The catalogue must agree with what checkout would do.
+      // now. The catalog must agree with what checkout would do.
       await sellOut(fx.variantId, 'reserved')
 
       expect((await cardFor(title))?.minPriceCents).toBeNull()

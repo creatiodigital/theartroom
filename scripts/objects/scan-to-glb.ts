@@ -7,17 +7,17 @@
  * Takes what scanning apps export (RealityScan, Polycam, Scaniverse…): OBJ (+ .mtl and its
  * textures), FBX, GLB / glTF, USDZ. A folder: the first model file in it.
  *
- * 1. Blender (scripts/objects/prep-scan.py): one mesh, scan debris removed, +Y up in metres, the
- *    base on y = 0 and centred on it, `--turn` degrees about the vertical so the front faces the
+ * 1. Blender (scripts/objects/prep-scan.py): one mesh, scan debris removed, +Y up in meters, the
+ *    base on y = 0 and centered on it, `--turn` degrees about the vertical so the front faces the
  *    room (counterclockwise seen from above; check the `-front.png` preview), tangents for the
  *    normal map, and three previews.
  * 2. Above `--max-triangles`, simplified (meshoptimizer) down to it.
- * 3. glTF-Transform: each material's colour and normal maps at `--texture` px (default 2048, the
+ * 3. glTF-Transform: each material's color and normal maps at `--texture` px (default 2048, the
  *    gallery's size: phones hold every texture in memory) as WebP; metallic 0 (scans are
  *    photographed surfaces); meshopt in its lossless mode. Never quantized: the checker fails
  *    KHR_mesh_quantization, and the room's loaders expect float positions.
  * 4. The same checker as the upload window (lib/objects/glb.ts, the server's facts), and the real
- *    size: phone scans (RealityScan, Polycam with LiDAR or AR tracking) are in metres, usually
+ *    size: phone scans (RealityScan, Polycam with LiDAR or AR tracking) are in meters, usually
  *    within a few per cent; check one measure against a tape before trusting it for Details.
  *
  * Needs Blender (`/Applications/Blender.app` or BLENDER=/path/to/blender).
@@ -181,7 +181,7 @@ async function main() {
     )
   }
 
-  // Textures: each material's colour and normal map, smaller, as WebP.
+  // Textures: each material's color and normal map, smaller, as WebP.
   const byName = new Map(prep.materials.map((m) => [m.name, m]))
   const textures: Texture[] = []
   for (const material of doc.getRoot().listMaterials()) {
@@ -229,7 +229,7 @@ async function main() {
       `${prep.before.nonManifoldEdges} non-manifold edges; debris removed: ${prep.removedDebrisFaces} faces`,
   )
   console.log(
-    `  textures: ${prep.materials.map((m) => `${m.name} (${[m.baseColor && 'colour', m.normal && 'normal'].filter(Boolean).join(' + ') || 'none'})`).join(', ')}`,
+    `  textures: ${prep.materials.map((m) => `${m.name} (${[m.baseColor && 'color', m.normal && 'normal'].filter(Boolean).join(' + ') || 'none'})`).join(', ')}`,
   )
   console.log('\nReal size (from the scan; check one measure against a tape)')
   console.log(`  Height ${cm?.h} cm × Width ${cm?.w} cm × Depth ${cm?.d} cm`)

@@ -76,7 +76,7 @@ function stageSentence(order: Detail, bucket: Bucket): ReactNode {
       return new Set(order.items.map((it) => it.artistName)).size > 1
         ? 'Done: delivered and every artist paid.'
         : 'Done: delivered and the artist paid.'
-    case 'cancelled':
+    case 'canceled':
       return order.paymentStatus === 'succeeded'
         ? 'Canceled after the card was charged: refund the buyer.'
         : 'Canceled. Nothing left to do.'

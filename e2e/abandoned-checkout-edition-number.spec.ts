@@ -32,7 +32,7 @@ import { cancelPaymentIntent, fixtureAddress } from './stripe-helpers'
  * string, not that abandoning a genuine checkout is harmless.
  *
  * Flat page, no WebGL. The PaymentIntent is never confirmed — that IS the
- * abandonment — and is cancelled in teardown so no hold is left on Stripe.
+ * abandonment — and is canceled in teardown so no hold is left on Stripe.
  */
 test.describe('an abandoned checkout', () => {
   test('reserves a number without advancing the edition on the page', async ({ page }) => {

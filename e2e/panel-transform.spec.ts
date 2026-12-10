@@ -70,7 +70,7 @@ test('rotation turns the panel about its own center, not the world origin', () =
 })
 
 test('a quarter turn swings a point square onto the other axis', () => {
-  // One metre in +x of the pivot, turned 90°, lands one metre in -z.
+  // One meter in +x of the pivot, turned 90°, lands one meter in -z.
   const start = [PIVOT[0] + 1, PIVOT[1], PIVOT[2]] as const
   const p = move(panelMatrix({ rotationY: 90 }, PIVOT), start)
   expect(p.x).toBeCloseTo(PIVOT[0])
@@ -165,15 +165,15 @@ test('stored position plus the panel matrix lands on the face, once', () => {
 
   // Where the front face actually is after the move: the pivot slides to
   // (0.742, 28.368) and a -90° turn swings the +X face onto +Z.
-  const faceCentre = new Vector3(3.82, 1.293, 26.368).applyMatrix4(data.panelTransform)
+  const faceCenter = new Vector3(3.82, 1.293, 26.368).applyMatrix4(data.panelTransform)
   const facing = new Vector3(1, 0, 0).transformDirection(data.panelTransform)
 
   // On the plane of the face — distance along the normal is zero.
-  const offPlane = rendered.clone().sub(faceCentre).dot(facing)
+  const offPlane = rendered.clone().sub(faceCenter).dot(facing)
   expect(Math.abs(offPlane), 'rendered artwork is not on its own panel face').toBeLessThan(1e-6)
 
   // And within the panel's footprint, not flung out on a pivot-radius arc.
-  expect(rendered.distanceTo(faceCentre)).toBeLessThan(3.3)
+  expect(rendered.distanceTo(faceCenter)).toBeLessThan(3.3)
 })
 
 test('an ordinary wall gets an identity transform', () => {

@@ -3,7 +3,7 @@
  * on its rooms' floors. Stored as one JSON value on the exhibition (`Exhibition.floorLayout`, like
  * the benches), frozen into the published snapshot for visitors, part of the bake fingerprint.
  *
- * Positions are the room's world coordinates in METRES (x, z; y up), as the 3D scene uses them.
+ * Positions are the room's world coordinates in METERS (x, z; y up), as the 3D scene uses them.
  * Turns are degrees (three.js Euler order 'YXZ': the turn about the vertical, then the tilt and the
  * lean in the item's own frame), about the item's bounding-box center.
  *

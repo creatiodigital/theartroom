@@ -162,7 +162,7 @@ export async function createCartPaymentIntent(
       const artist = variant
         ? `${variant.artwork.user.name} ${variant.artwork.user.lastName}`.trim()
         : ''
-      // Work first — that is what the buyer recognises — then the artist, then
+      // Work first — that is what the buyer recognizes — then the artist, then
       // the variant in parentheses, because a cart can hold two variants of the
       // SAME work and the title alone would not say which one went.
       const named = [work && `“${work}”`, artist && `by ${artist}`].filter(Boolean).join(' ')

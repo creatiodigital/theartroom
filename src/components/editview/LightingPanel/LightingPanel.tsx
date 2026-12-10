@@ -19,7 +19,7 @@ import {
   SliderRow,
   SwitchRow,
   ToolPanel,
-  metres,
+  meters,
   useSaveTracking,
   useSavedMoment,
 } from '@/components/editorChrome'
@@ -324,7 +324,7 @@ const LightingPanel = () => {
   }
 
   // Each lamp (NEW lamp picker, editor3d.md): the space's track lamps as one grid per room
-  // (`groupNodesByRoom` normalises the Blender naming, so `room0` becomes "Room 1"; a space with
+  // (`groupNodesByRoom` normalizes the Blender naming, so `room0` becomes "Room 1"; a space with
   // no room grouping is a single grid), then only the picked lamp's switch and sliders. How many
   // lamps exist comes from the loaded GLB, not a constant. Default: the first lamp.
   const allLamps = trackLampGroups.flatMap((group) => group.indices)
@@ -393,7 +393,7 @@ const LightingPanel = () => {
           <SliderRow
             label="Position along the track"
             aria-label={`${title} position along the track`}
-            value={metres(offset, 2)}
+            value={meters(offset, 2)}
             sliderValue={offset}
             min={-2}
             max={2}
@@ -708,7 +708,7 @@ const LightingPanel = () => {
 
                 <SliderRow
                   label="Recessed lights reach"
-                  value={metres(recessedLampDistance, 1)}
+                  value={meters(recessedLampDistance, 1)}
                   sliderValue={recessedLampDistance}
                   min={1}
                   max={20}

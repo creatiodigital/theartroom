@@ -8,7 +8,7 @@ import type { LightBaker } from './LightBaker'
 
 /**
  * Expose for the art. Khronos PBR Neutral is the identity below 0.76 (0.8 − 0.04) and only
- * compresses above it, so a print whose paper white lands at 0.76 shows its file's colours
+ * compresses above it, so a print whose paper white lands at 0.76 shows its file's colors
  * unchanged. Paper white ≈ 0.85 reflectance.
  */
 const ART_WHITE_TARGET = 0.76
@@ -47,7 +47,7 @@ export const luminance = (c: Color) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.072
 /**
  * The light on the brightest-lit artwork: every mounted lamp's direct light at 9 points across
  * each work, plus the room's bounce light (`bounce`, RGB — the lamps' direct light is summed
- * here, not in it). Its level sets the camera guard; its colour is the grey card a photographer
+ * here, not in it). Its level sets the camera guard; its color is the gray card a photographer
  * would white-balance on, so the art — not the lamp — reads neutral.
  *
  * `bounceAt`: the daylight + bounce MEASURED at a work, used instead of the room-average

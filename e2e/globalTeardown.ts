@@ -6,7 +6,7 @@ import { restoreWebhookEndpoints } from './webhook-guard'
 
 /**
  * Safety-net cleanup after the WHOLE e2e run. Per-spec `finally{}` teardown is
- * the first line of defence, but it does NOT run when a test TIMES OUT or the
+ * the first line of defense, but it does NOT run when a test TIMES OUT or the
  * worker is killed — exactly when a failing test would otherwise strand a
  * Playwright-created order on the live admin dashboard ([[feedback_e2e_no_dashboard_noise]]).
  * This guarantees zero Playwright noise regardless of how any test ended.

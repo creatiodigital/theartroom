@@ -174,7 +174,7 @@ test('a house number that also appears inside the postcode does not flip the ord
   expect(addr.address1).toBe('Calle Mayor 21')
 })
 
-test('the country code is the SHORT text — our whole catalogue is keyed on it', () => {
+test('the country code is the SHORT text — our whole catalog is keyed on it', () => {
   // supportedCountries, VAT and shipping all compare against 'ES', never 'Spain'.
   const addr = placeToAddress([c(['country'], 'Germany', 'DE')], 'Germany')
   expect(addr.countryCode).toBe('DE')
@@ -228,7 +228,7 @@ test('a street with no number is still a usable line', () => {
   expect(addr.address1).toBe('Camino de los Álamos')
 })
 
-test('an unrecognisable place falls back to the formatted address, never to empty', () => {
+test('an unrecognizable place falls back to the formatted address, never to empty', () => {
   // A plus-code or a named landmark can arrive with no route at all. Handing the
   // buyer a blank Address box after they picked a suggestion is the worst
   // outcome; the formatted string is at least something to correct.

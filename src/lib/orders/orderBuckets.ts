@@ -12,7 +12,7 @@ export type Bucket =
   | 'shipped'
   | 'delivered'
   | 'done'
-  | 'cancelled'
+  | 'canceled'
   | 'refunded'
   | 'attention'
 
@@ -24,7 +24,7 @@ export const BUCKET_ORDER: Bucket[] = [
   'shipped',
   'delivered',
   'done',
-  'cancelled',
+  'canceled',
   'refunded',
   'attention',
 ]
@@ -37,7 +37,7 @@ export function bucketOf(
 
   // 'Rejected' is the pre-rename value of 'Cancelled' (still written by main);
   // legacy rows must stay terminal, not fall through to 'attention'.
-  if (f === 'Cancelled' || f === 'Rejected') return 'cancelled'
+  if (f === 'Cancelled' || f === 'Rejected') return 'canceled'
   if (p === 'refunded') return 'refunded'
   if (p === 'failed' || p === 'canceled') return 'attention'
 
@@ -67,7 +67,7 @@ export function countByBucket(orders: AdminOrderRow[]): Record<Bucket, number> {
   return counts
 }
 
-// A captured order that was cancelled but not yet refunded: the buyer's
+// A captured order that was canceled but not yet refunded: the buyer's
 // money was already taken (`succeeded`) and `cancelOrder` leaves it that
 // way with needsRefund=true, so the gallery owes a manual refund. NOT the
 // same as a `refunded` order (paymentStatus 'refunded' = already settled).

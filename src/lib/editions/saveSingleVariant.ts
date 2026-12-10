@@ -79,7 +79,7 @@ export async function saveSingleVariant(args: {
         },
       })
     : null
-  // Ownership by the artwork, not mere existence: the route authorises the
+  // Ownership by the artwork, not mere existence: the route authorizes the
   // ARTWORK, so a variant id from someone else's artwork must not pass.
   if (variantId && (!variant || variant.artworkId !== artworkId)) {
     return { ok: false, error: 'Variant not found.' }
@@ -187,7 +187,7 @@ export async function saveSingleVariant(args: {
     priceCents: input.priceCents,
   }
 
-  // CREATE — a brand-new draft. No edition numbers are materialised here; that
+  // CREATE — a brand-new draft. No edition numbers are materialized here; that
   // happens at "Ready to Sell", same as a variant added through the full save.
   // `order` appends it after the existing rows.
   if (!variant) {

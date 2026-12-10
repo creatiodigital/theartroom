@@ -116,8 +116,8 @@ const buildReceivers = (
   restore: () => void,
 ): PreparedReceivers => {
   // Our own unwrap: writes `uv1` on the meshes, undone by `restore`.
-  const unwrap = (meshes: Mesh[], texelSize?: number, maxSize?: number, tileMetres?: number) => {
-    const atlas = buildPropAtlas(meshes, texelSize, maxSize, tileMetres)
+  const unwrap = (meshes: Mesh[], texelSize?: number, maxSize?: number, tileMeters?: number) => {
+    const atlas = buildPropAtlas(meshes, texelSize, maxSize, tileMeters)
     restores.push(atlas.restore)
     return atlas
   }
@@ -130,7 +130,7 @@ const buildReceivers = (
   const receivers: BakeReceiver[] = []
   // Plaster walls (Eduardo's maps) on our own unwrap — flat parts at true scale, 3-texel gaps —
   // instead of the model's UVs, whose charts touch: sampling at a chart's edge blended in its
-  // neighbour (a daylit window reveal → a bright sliver). Directional: the plaster's relief is
+  // neighbor (a daylit window reveal → a bright sliver). Directional: the plaster's relief is
   // shaded by where the light comes from.
   if (wall) {
     const atlas = unwrap([wall], 0.0075, 2048, PLASTER_TILE)
@@ -283,7 +283,7 @@ const buildReceivers = (
     }
   }
 
-  // AR-169 calibration clay (`?bakeclay=1`): every surface the bake lights a neutral grey — what
+  // AR-169 calibration clay (`?bakeclay=1`): every surface the bake lights a neutral gray — what
   // it bounces, and (walls, ceiling) what it shows. The artworks are only measured: left as they are.
   if (bakeClayFlag())
     for (const r of receivers) {

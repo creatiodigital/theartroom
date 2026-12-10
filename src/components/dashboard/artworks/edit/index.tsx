@@ -727,7 +727,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   // Save the whole form, then put the target variant on sale. We save first
   // because the variant may be a brand-new unsaved draft (no id yet) and the
   // save also validates every variant — an invalid form blocks the action.
-  // A never-published draft is published (materialises its edition); a
+  // A never-published draft is published (materializes its edition); a
   // previously-unblocked published variant is simply resumed (re-blocked).
   const confirmReadyToSellVariant = async () => {
     if (readyVariantIndex === null) return
@@ -758,7 +758,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
         return
       }
 
-      // Draft → publish (materialise edition). Unblocked published → block
+      // Draft → publish (materialize edition). Unblocked published → block
       // (resume sale). Both freeze the variant + lock the series type.
       const action = wasPublished ? 'block' : 'publish'
       const put = await fetch(`/api/artworks/${artworkId}/variants/${variant.id}/${action}`, {

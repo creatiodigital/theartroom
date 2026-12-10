@@ -65,7 +65,7 @@ test('blocking: not a glb, too large, validator errors, not opening, external fi
   expect(glbPasses(checkGlb({ ...good, externalUris: ['x.bin'] }))).toBe(false)
 })
 
-test('warnings never block: compression, formats, big textures, triangles, size, base, centre', () => {
+test('warnings never block: compression, formats, big textures, triangles, size, base, center', () => {
   expect(status({ ...good, extensionsUsed: [] }, 'compression')).toBe('warn')
   expect(
     status(
@@ -90,12 +90,12 @@ test('warnings never block: compression, formats, big textures, triangles, size,
     ...good,
     bounds: { min: [0.1, 0, -0.155], max: [0.48, 0.64, 0.155] },
   } as GlbFacts
-  expect(status(shifted, 'centre')).toBe('warn')
-  const inMillimetres = {
+  expect(status(shifted, 'center')).toBe('warn')
+  const inMillimeters = {
     ...good,
     bounds: { min: [-190, 0, -155], max: [190, 640, 155] },
   } as GlbFacts
-  expect(status(inMillimetres, 'realSize')).toBe('warn')
+  expect(status(inMillimeters, 'realSize')).toBe('warn')
   expect(glbPasses(checkGlb({ ...good, extensionsUsed: [], triangles: 900_000 }))).toBe(true)
 })
 

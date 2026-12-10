@@ -275,7 +275,7 @@ const patchArtBounce = (material: MeshStandardMaterial, irradiance: Color) => {
 /**
  * The artwork's own parts — image, paper, mat, frame, backing: its `Display` group. (Never "the
  * nearest ancestor with a few parts": a frameless display has too few, and that climbed into the
- * group every artwork shares, so one work's measured light went on its neighbours' mats.)
+ * group every artwork shares, so one work's measured light went on its neighbors' mats.)
  */
 const artworkGroup = (image: Object3D): Object3D => artworkDisplayOf(image) ?? image.parent ?? image
 
@@ -323,7 +323,7 @@ export const applyBakedLighting = (
 
 /**
  * AR-169 calibration clay (`?bakeclay=1`): a material that keeps its own look (the floor, the
- * fixtures, the panels) shows the clay grey instead — no texture, its shape maps kept. The undo
+ * fixtures, the panels) shows the clay gray instead — no texture, its shape maps kept. The undo
  * puts its own color and texture back.
  */
 const showClay = (material: MeshStandardMaterial) => {
@@ -459,14 +459,14 @@ const patchArtworks = (
     // card since AR-165). Left alone they took the room capture's IBL and read whiter (and bluer)
     // than the walls.
     if (images.length) {
-      const centres = images.map((image) => image.getWorldPosition(new Vector3()))
+      const centers = images.map((image) => image.getWorldPosition(new Vector3()))
       for (const card of cards) {
         const material = card.material as MeshStandardMaterial
         if (patched.has(material)) continue
         const at = card.getWorldPosition(new Vector3())
         let nearest = 0
-        centres.forEach((c, k) => {
-          if (c.distanceTo(at) < centres[nearest]!.distanceTo(at)) nearest = k
+        centers.forEach((c, k) => {
+          if (c.distanceTo(at) < centers[nearest]!.distanceTo(at)) nearest = k
         })
         const irradiance = artLight(images[nearest]!)
         if (!irradiance) continue

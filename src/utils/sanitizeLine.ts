@@ -29,7 +29,7 @@ export function sanitizeLine(value: string): string {
  * Same idea as `sanitizeLine` but preserves newlines (so multi-line
  * messages — inquiries, refund reasons, manual-payment notes — keep
  * their structure). Strips every other control character + zero-width
- * Unicode. Newlines themselves are normalised to `\n` and runs of more
+ * Unicode. Newlines themselves are normalized to `\n` and runs of more
  * than two consecutive newlines are collapsed (no infinite blank
  * lines).
  */

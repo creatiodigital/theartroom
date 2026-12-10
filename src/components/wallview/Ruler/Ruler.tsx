@@ -22,7 +22,7 @@ const RULER_THICKNESS = 24 // px
  * Draw ruler tick marks & labels onto a canvas.
  *
  * The ruler is in *screen* pixels.  We derive the "visible range" from
- * the pan/scale transform so that the tick labels show real-world metres.
+ * the pan/scale transform so that the tick labels show real-world meters.
  *
  * originCanvasPx: the canvas-space coordinate that should read as 0
  * flip: if true, values increase in the negative screen direction (for vertical: 0 at bottom)
@@ -62,26 +62,26 @@ function drawRuler(
 
   // canvasAtScreen0 is now passed in directly from the caller
 
-  // Convert canvas-space to metres, relative to the given origin
-  // flip=true means positive metres go in the negative canvas direction
-  const canvasToMetres = (cpx: number) => {
+  // Convert canvas-space to meters, relative to the given origin
+  // flip=true means positive meters go in the negative canvas direction
+  const canvasToMeters = (cpx: number) => {
     const delta = cpx - originCanvasPx
     return (flip ? -delta : delta) / WALL_SCALE
   }
 
   // Determine tick spacing based on zoom
-  const screenPxPerMetre = WALL_SCALE * scaleFactor
+  const screenPxPerMeter = WALL_SCALE * scaleFactor
   let majorSpacingM = 1
 
-  if (screenPxPerMetre < 30) {
+  if (screenPxPerMeter < 30) {
     majorSpacingM = 5
-  } else if (screenPxPerMetre < 60) {
+  } else if (screenPxPerMeter < 60) {
     majorSpacingM = 2
-  } else if (screenPxPerMetre < 120) {
+  } else if (screenPxPerMeter < 120) {
     majorSpacingM = 1
-  } else if (screenPxPerMetre < 400) {
+  } else if (screenPxPerMeter < 400) {
     majorSpacingM = 0.5
-  } else if (screenPxPerMetre < 800) {
+  } else if (screenPxPerMeter < 800) {
     majorSpacingM = 0.25
   } else {
     majorSpacingM = 0.1
@@ -89,18 +89,18 @@ function drawRuler(
 
   const minorDivisions = 5
 
-  // Find the range of metres visible on screen
+  // Find the range of meters visible on screen
   const canvasPerScreen = 1 / scaleFactor
-  const startMetres = canvasToMetres(canvasAtScreen0)
-  const endMetres = canvasToMetres(canvasAtScreen0 + length * canvasPerScreen)
-  const minM = Math.min(startMetres, endMetres)
-  const maxM = Math.max(startMetres, endMetres)
+  const startMeters = canvasToMeters(canvasAtScreen0)
+  const endMeters = canvasToMeters(canvasAtScreen0 + length * canvasPerScreen)
+  const minM = Math.min(startMeters, endMeters)
+  const maxM = Math.max(startMeters, endMeters)
 
   const firstMajor = Math.floor(minM / majorSpacingM) * majorSpacingM
   const lastMajor = Math.ceil(maxM / majorSpacingM) * majorSpacingM
 
-  // Convert metres back to screen position
-  const metresToScreen = (m: number) => {
+  // Convert meters back to screen position
+  const metersToScreen = (m: number) => {
     const canvasPx = (flip ? -m : m) * WALL_SCALE + originCanvasPx
     return (canvasPx - canvasAtScreen0) * scaleFactor
   }
@@ -111,7 +111,7 @@ function drawRuler(
 
   // Draw ticks
   for (let m = firstMajor; m <= lastMajor + majorSpacingM * 0.01; m += majorSpacingM) {
-    const screenPos = metresToScreen(m)
+    const screenPos = metersToScreen(m)
 
     // Major tick
     if (orientation === 'horizontal') {
@@ -148,7 +148,7 @@ function drawRuler(
     const minorSpacing = majorSpacingM / minorDivisions
     for (let j = 1; j < minorDivisions; j++) {
       const minorM = m + j * minorSpacing
-      const minorPos = metresToScreen(minorM)
+      const minorPos = metersToScreen(minorM)
       ctx.strokeStyle = '#666'
 
       if (orientation === 'horizontal') {
@@ -309,7 +309,7 @@ export const Ruler = () => {
         // Convert screen px to canvas-space px
         const canvasAtScreen0 = (RULER_THICKNESS - w / 2 - tx - ox) / scaleFactor + ox
         const canvasPx = canvasAtScreen0 + screenX / scaleFactor
-        // Canvas-space to metres from wall left edge
+        // Canvas-space to meters from wall left edge
         const wallLeft = ox - wallPxW / 2
         const positionM = (canvasPx - wallLeft) / WALL_SCALE
 
@@ -354,7 +354,7 @@ export const Ruler = () => {
         const screenY = e.clientY - rect.top - RULER_THICKNESS
         const canvasAtScreen0 = (RULER_THICKNESS - h / 2 - ty - ox) / scaleFactor + ox
         const canvasPx = canvasAtScreen0 + screenY / scaleFactor
-        // Canvas-space to metres from wall bottom edge (up is positive)
+        // Canvas-space to meters from wall bottom edge (up is positive)
         const wallBottom = ox + wallPxH / 2
         const positionM = (wallBottom - canvasPx) / WALL_SCALE
 

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { litLampPredicate, roomCentre } from '../src/components/scene/spaces/objects/useActiveRoom'
+import { litLampPredicate, roomCenter } from '../src/components/scene/spaces/objects/useActiveRoom'
 
 // Vienna's two rooms, as `groupNodesByRoom` returns them. Room 0 owns the two
 // connecting-corridor fixtures (6 and 7); everything else is room interior.
@@ -45,34 +45,34 @@ test('a space with one group lights every lamp', () => {
   expect(lit(2)).toBe(true)
 })
 
-// --- room centres -----------------------------------------------------------
+// --- room centers -----------------------------------------------------------
 
 const nodes = {
   // Room 0 interior: a tight cluster at z ≈ 0.
   l0: { position: { x: 0, y: 3, z: -2 } },
   l1: { position: { x: 0, y: 3, z: 2 } },
-  // The corridor pair, far up the z axis — this is what drags the centre.
+  // The corridor pair, far up the z axis — this is what drags the center.
   l6: { position: { x: -5, y: 3, z: 8 } },
   l7: { position: { x: -5, y: 3, z: 12 } },
 }
 
-test('a room centre is the mean of its lamps', () => {
-  const c = roomCentre([0, 1], nodes, 'l', [])
+test('a room center is the mean of its lamps', () => {
+  const c = roomCenter([0, 1], nodes, 'l', [])
   expect(c.x).toBeCloseTo(0)
   expect(c.z).toBeCloseTo(0)
 })
 
-test('corridor lamps are excluded from the room centre', () => {
-  // With the corridor counted, the centre is dragged to z = 5 — up the corridor
+test('corridor lamps are excluded from the room center', () => {
+  // With the corridor counted, the center is dragged to z = 5 — up the corridor
   // rather than in the room, which is what moves the switch point.
-  expect(roomCentre([0, 1, 6, 7], nodes, 'l', []).z).toBeCloseTo(5)
+  expect(roomCenter([0, 1, 6, 7], nodes, 'l', []).z).toBeCloseTo(5)
   // Excluded, it stays where the room actually is.
-  expect(roomCentre([0, 1, 6, 7], nodes, 'l', [6, 7]).z).toBeCloseTo(0)
+  expect(roomCenter([0, 1, 6, 7], nodes, 'l', [6, 7]).z).toBeCloseTo(0)
 })
 
 test('a room of only corridor lamps does not collapse to the origin silently', () => {
   // Degenerate, but it must not produce NaN and poison every distance test.
-  const c = roomCentre([6, 7], nodes, 'l', [6, 7])
+  const c = roomCenter([6, 7], nodes, 'l', [6, 7])
   expect(Number.isNaN(c.x)).toBe(false)
   expect(Number.isNaN(c.z)).toBe(false)
 })

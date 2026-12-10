@@ -21,13 +21,13 @@ export function useEditingBadges(type: LockRecordType, ids: string[]): Record<st
       setBadges({})
       return
     }
-    let cancelled = false
+    let canceled = false
     const load = async () => {
       try {
         const response = await fetch(`/api/locks?type=${type}&ids=${encodeURIComponent(key)}`)
         if (!response.ok) return
         const data = (await response.json()) as { badges: Record<string, LockHolder> }
-        if (!cancelled) setBadges(data.badges ?? {})
+        if (!canceled) setBadges(data.badges ?? {})
       } catch {
         // Badges are a hint; a missed refresh waits for the next.
       }
@@ -35,7 +35,7 @@ export function useEditingBadges(type: LockRecordType, ids: string[]): Record<st
     void load()
     const timer = window.setInterval(load, PRESENCE_HEARTBEAT_SECONDS * 1000)
     return () => {
-      cancelled = true
+      canceled = true
       window.clearInterval(timer)
     }
   }, [type, key])

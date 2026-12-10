@@ -19,11 +19,11 @@ const DEPTH = 0.004 // its thickness
 const triangles = (geometry: BufferGeometry) => {
   const p = geometry.getAttribute('position')
   const n = geometry.getAttribute('normal')
-  const out: { centre: Vector3; normal: Vector3; vertices: Vector3[] }[] = []
+  const out: { center: Vector3; normal: Vector3; vertices: Vector3[] }[] = []
   for (let i = 0; i < p.count; i += 3) {
     const vertices = [0, 1, 2].map((k) => new Vector3().fromBufferAttribute(p, i + k))
-    const centre = vertices.reduce((a, v) => a.add(v), new Vector3()).divideScalar(3)
-    out.push({ centre, normal: new Vector3().fromBufferAttribute(n, i), vertices })
+    const center = vertices.reduce((a, v) => a.add(v), new Vector3()).divideScalar(3)
+    out.push({ center, normal: new Vector3().fromBufferAttribute(n, i), vertices })
   }
   return out
 }
@@ -60,10 +60,10 @@ test('the window is cut through the board: its bevel faces the opening and the v
 test('every surface of the body faces out of the strip', () => {
   const { body } = createPassepartoutPiece(LENGTH, BORDER, DEPTH)
   const all = triangles(body)
-  const centre = all.reduce((a, t) => a.add(t.centre), new Vector3()).divideScalar(all.length)
+  const center = all.reduce((a, t) => a.add(t.center), new Vector3()).divideScalar(all.length)
   for (const t of all) {
     expect(windingAgrees(t)).toBe(true)
-    expect(t.centre.clone().sub(centre).dot(t.normal)).toBeGreaterThan(0)
+    expect(t.center.clone().sub(center).dot(t.normal)).toBeGreaterThan(0)
   }
 })
 

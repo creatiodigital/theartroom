@@ -2,7 +2,7 @@ import { isEmail } from '@/lib/validation'
 import { sanitizeLine, sanitizeMultiline } from '@/utils/sanitizeLine'
 
 /**
- * Validate and normalise an inquiry submission.
+ * Validate and normalize an inquiry submission.
  *
  * Extracted from the route so the rules are testable without sending mail — the
  * suite must never put a message through Resend, and the interesting cases here

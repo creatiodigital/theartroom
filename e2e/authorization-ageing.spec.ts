@@ -25,7 +25,7 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000)
 const authorized = (createdAt: Date) => ({ paymentStatus: 'authorized', createdAt })
 
 test('an order with no live hold has no countdown', () => {
-  // Captured, refunded, cancelled, still processing — none of them is holding a
+  // Captured, refunded, canceled, still processing — none of them is holding a
   // buyer's card, so none of them is running out of time.
   for (const paymentStatus of ['succeeded', 'refunded', 'canceled', 'failed', 'processing']) {
     expect(authorizationHold({ paymentStatus, createdAt: daysAgo(30) })).toBeNull()

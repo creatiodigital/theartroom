@@ -57,7 +57,7 @@ export function useFloorDrag(layout: FloorLayout | null, floorY: number) {
         Math.hypot(e.clientX - start.x, e.clientY - start.y) >= CLICK_MAX_MOVE_PX
 
       // Picked: up and down. The room's camera listens to the mouse events that follow a press
-      // (R3F's own listener is passive, so this press can't be cancelled): the one mousedown is
+      // (R3F's own listener is passive, so this press can't be canceled): the one mousedown is
       // stopped before it reaches the camera.
       const block = (e: MouseEvent) => e.stopPropagation()
       window.addEventListener('mousedown', block, { capture: true, once: true })

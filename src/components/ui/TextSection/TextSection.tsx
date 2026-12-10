@@ -4,7 +4,7 @@ import c from 'classnames'
 import styles from './TextSection.module.scss'
 
 /**
- * docs/public-redesign/components.md "TextSection": a small grey caps label on the left (360px),
+ * docs/public-redesign/components.md "TextSection": a small gray caps label on the left (360px),
  * the text on the right at the reading measure (`--measure`, readable-text.md); one column on
  * phones, the label first. About, Contact and the artwork page's About the work; the `columns`
  * variant on the exhibition page (About the exhibition) and the artist page.

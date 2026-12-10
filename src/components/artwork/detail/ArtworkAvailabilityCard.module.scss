@@ -59,7 +59,7 @@
   color: var(--public-print-kind);
 }
 
-// Open edition: "Smallest" / "Largest", the label grey, the size dark.
+// Open edition: "Smallest" / "Largest", the label gray, the size dark.
 .range {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -85,7 +85,7 @@
   color: var(--color-text-secondary);
 }
 
-// "From" small and grey: the price is the cheapest configuration.
+// "From" small and gray: the price is the cheapest configuration.
 .from {
   font-family: var(--font-sans), var(--font-sans-fallback);
   font-size: 13px;

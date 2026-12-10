@@ -56,7 +56,7 @@ interface StepsPanelProps {
   priceDelta?: (patch: Record<string, string>) => number | null
 }
 
-// The closed steps' grey lines (order-flow.md): the current choice in words.
+// The closed steps' gray lines (order-flow.md): the current choice in words.
 const labelOf = (dim: EnumDimension, config: WizardConfig) =>
   dim.options.find((option) => option.id === config.values[dim.id])?.label ?? null
 /** "30.0 × 20.0 cm", height first (the site's H × W rule), in the visitor's unit (units.md). */
@@ -90,7 +90,7 @@ export const StepsPanel = ({
   // buyer can have any combination open at once. Country isn't picked
   // here any more (lives on the checkout step), so every section
   // available is for the print configuration itself.
-  // Every section starts closed, at every width (owner, 2026-11-17): each closed header's grey line
+  // Every section starts closed, at every width (owner, 2026-11-17): each closed header's gray line
   // already says the current choice.
   const [openSteps, setOpenSteps] = useState<Set<string>>(() => new Set())
   const toggle = (key: string) => (open: boolean) => {

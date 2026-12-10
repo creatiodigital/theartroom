@@ -21,7 +21,7 @@ interface PrintsPageProps {
 }
 
 /**
- * /prints (docs/public-redesign/prints.md): a selection, not the catalogue, and the page says so
+ * /prints (docs/public-redesign/prints.md): a selection, not the catalog, and the page says so
  * (the intro line, the count, the closing band). Data, admin selection and links as before.
  */
 export const PrintsPage = ({ selection, pageContent }: PrintsPageProps) => {

@@ -206,7 +206,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
       // `orderItemId` is the line that separates the two: it is set at
       // AUTHORIZATION (bindEditionNumbersToOrderItem), when a real order takes
       // ownership. `state: 'sold'` only arrives later, at capture — so sold
-      // alone would hide an authorised order still waiting to be placed, which
+      // alone would hide an authorized order still waiting to be placed, which
       // is wrong in the opposite direction. Either condition means a buyer
       // committed; neither means someone was just playing with the wizard.
       const soldGrouped = await prisma.editionNumber.groupBy({
@@ -712,7 +712,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       await rememberOldSlug()
 
       // Reconcile limited-edition variants (draft create/update/delete).
-      // Publishing — which materialises edition numbers and locks the
+      // Publishing — which materializes edition numbers and locks the
       // artwork — is a separate explicit action (POST .../publish-edition).
       const variantPrices: PriceChange[] = []
       if (incomingVariants) {

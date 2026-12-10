@@ -3,7 +3,7 @@
  *
  * The number is in fact already allocated by the time this is shown — it is
  * reserved when the PaymentIntent is created and bound to the order. We
- * deliberately do NOT name it yet: an order can be cancelled or refunded before
+ * deliberately do NOT name it yet: an order can be canceled or refunded before
  * production and its number returned to the pool, so naming it here would
  * promise a specific copy we might not deliver. The buyer is told WHEN instead,
  * and the in-production email carries the actual number.

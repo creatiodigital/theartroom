@@ -14,7 +14,7 @@
   }
 }
 
-// One labelled section: a hairline above, 48 px of air.
+// One labeled section: a hairline above, 48 px of air.
 .row {
   padding: 48px 0;
   border-top: 1px solid var(--color-gray-30);
@@ -24,12 +24,12 @@
   }
 }
 
-.unlabelled {
+.unlabeled {
   @include media-up(lg) {
     padding-left: calc(360px + var(--space-14));
   }
 
-  // The reading measure, as a labelled section's text (TextSection's .text).
+  // The reading measure, as a labeled section's text (TextSection's .text).
   .text {
     max-width: var(--measure);
   }

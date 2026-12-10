@@ -7,7 +7,7 @@ import prisma from '@/lib/prisma'
 /**
  * "Ready to Sell" for a SINGLE limited-edition variant — the artist's
  * per-variant go-live action (replaces the old artwork-level publish for
- * limited editions). It materialises this variant's `EditionNumber` ledger
+ * limited editions). It materializes this variant's `EditionNumber` ledger
  * (1..editionSize as `available`), flips `published = true` (leaving the
  * default `blocked = true`, so it's frozen + on sale), and locks the parent
  * artwork's series type (`editionLocked = true`) — the one-way door that
@@ -56,7 +56,7 @@ export async function POST(
     }
 
     await prisma.$transaction(async (tx) => {
-      // Pre-materialise every number 1..editionSize as `available`.
+      // Pre-materialize every number 1..editionSize as `available`.
       // createMany + the @@unique([variantId, number]) makes this the
       // atomic backbone of the oversell gate.
       await tx.editionNumber.createMany({

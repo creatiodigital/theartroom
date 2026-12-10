@@ -69,7 +69,7 @@ async function main() {
     issuedAt,
     type: 'credit_note',
     correctsNumber: 'AR-07-2026-001',
-    reason: 'Order cancelled by buyer — full refund',
+    reason: 'Order canceled by buyer — full refund',
     sellerSnapshot: { ...SELLER_IDENTITY, addressLines: [...SELLER_IDENTITY.addressLines] },
     buyerSnapshot,
     totalsSnapshot: {

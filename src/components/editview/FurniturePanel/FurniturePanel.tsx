@@ -12,7 +12,7 @@ import {
   SliderRow,
   SwitchRow,
   ToolPanel,
-  metres,
+  meters,
   useSaveTracking,
   useSavedMoment,
 } from '@/components/editorChrome'
@@ -30,7 +30,7 @@ import { hideFurniturePanel } from '@/redux/slices/dashboardSlice'
 import { setBenchSettings } from '@/redux/slices/exhibitionSlice'
 import type { RootState } from '@/redux/store'
 
-/** How far a bench may be moved from the middle of its room, in metres. */
+/** How far a bench may be moved from the middle of its room, in meters. */
 const MOVE_RANGE = 15
 
 const FurniturePanel = () => {
@@ -118,7 +118,7 @@ const FurniturePanel = () => {
                   <SliderRow
                     label="Across"
                     aria-label={`${who} across`}
-                    value={metres(settings?.x ?? 0, 2)}
+                    value={meters(settings?.x ?? 0, 2)}
                     sliderValue={settings?.x ?? 0}
                     min={-MOVE_RANGE}
                     max={MOVE_RANGE}
@@ -130,7 +130,7 @@ const FurniturePanel = () => {
                   <SliderRow
                     label="Depth"
                     aria-label={`${who} depth`}
-                    value={metres(settings?.z ?? 0, 2)}
+                    value={meters(settings?.z ?? 0, 2)}
                     sliderValue={settings?.z ?? 0}
                     min={-MOVE_RANGE}
                     max={MOVE_RANGE}
@@ -165,7 +165,7 @@ const FurniturePanel = () => {
           benchIndex(room, slot),
         ).filter((index) => isBenchEnabled(benchSettings?.[String(index)])).length
 
-        // Each bench a white card on the room's grey (Lighting's "All lamps" / "Each lamp").
+        // Each bench a white card on the room's gray (Lighting's "All lamps" / "Each lamp").
         return (
           <PanelSection
             key={room}

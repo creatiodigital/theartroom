@@ -53,13 +53,13 @@ const TOPICS: Topic[] = [
     id: 'editions',
     icon: 'No.',
     title: 'Limited editions',
-    text: "Each number is a single work and is sold only once. You'll see every number sold in Print sales, with its variant. If an order is cancelled before its print is made, that number goes back on sale.",
+    text: "Each number is a single work and is sold only once. You'll see every number sold in Print sales, with its variant. If an order is canceled before its print is made, that number goes back on sale.",
   },
   {
     id: 'wrong',
     icon: ArrowsClockwise,
     title: 'If something goes wrong',
-    text: "If a print arrives damaged, we remake the same copy (same edition number) at no cost to you. If the buyer prefers a refund, the sale is cancelled, so it isn't paid or listed.",
+    text: "If a print arrives damaged, we remake the same copy (same edition number) at no cost to you. If the buyer prefers a refund, the sale is canceled, so it isn't paid or listed.",
   },
   {
     id: 'privacy',

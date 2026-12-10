@@ -1,9 +1,9 @@
 @use '@/styles/mixins' as *;
 
 // docs/public-redesign/components.md "ArtworkCard", designs/exhibition-desktop.dc.html (series):
-// every work in the same 1:1 box on the render wall grey, contained; the caption under it, Order
+// every work in the same 1:1 box on the render wall gray, contained; the caption under it, Order
 // print on its right (phones too). 3 columns, 2 on tablets, 1 on phones (owner,
-// 2026-11-12: never two on a phone). Equal boxes keep each row's image centres and captions on one
+// 2026-11-12: never two on a phone). Equal boxes keep each row's image centers and captions on one
 // line (e2e/artwork-grid-alignment.spec.ts).
 .grid {
   display: grid;
@@ -60,10 +60,10 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  // No grey behind a print photo (owner, 2026-11-12): its render already has its wall.
+  // No gray behind a print photo (owner, 2026-11-12): its render already has its wall.
 }
 
-// A plain image (no print photo, or one that failed to load): on the render-wall grey, inset so the
+// A plain image (no print photo, or one that failed to load): on the render-wall gray, inset so the
 // work has a margin all round (owner, 2026-11-12). `:has` so a render that falls back to the plain
 // image gets it too.
 .imageWrapper:has(.imageBox) {
@@ -121,7 +121,7 @@
 .info {
   display: flex;
   justify-content: space-between;
-  // Order print level with the top of the caption, not centred on it (owner, 2026-11-12).
+  // Order print level with the top of the caption, not centered on it (owner, 2026-11-12).
   align-items: flex-start;
   gap: var(--space-4);
   padding-top: 14px;
@@ -155,7 +155,7 @@
 }
 
 // A <p>: size and line height pinned (globals.scss gives every <p> 16–18px). The drawn #888 is
-// 3.5:1 on white; the secondary grey passes.
+// 3.5:1 on white; the secondary gray passes.
 .year {
   margin: 0;
   font-family: var(--font-sans), var(--font-sans-fallback);

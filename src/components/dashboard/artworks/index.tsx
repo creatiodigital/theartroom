@@ -332,7 +332,7 @@ export const ArtworkLibraryPage = () => {
   // ignored) are said on screen.
   const [loadError, setLoadError] = useState(false)
   const [reorderError, setReorderError] = useState('')
-  // Lazily initialised from storage so the filter survives the remount that
+  // Lazily initialized from storage so the filter survives the remount that
   // editing an artwork causes. Safe against hydration: the first render is the
   // loading view (the header and "Loading artworks…", no type filter) on both
   // server and client, so the stored value cannot reach the DOM before hydration

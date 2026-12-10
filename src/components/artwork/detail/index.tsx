@@ -13,7 +13,7 @@ import {
   type Artwork,
   type Artist,
   type ArtworkCommerce,
-  type ArtworkNeighbours,
+  type ArtworkNeighbors,
 } from './ArtworkDetailBody'
 import styles from './ArtworkDetail.module.scss'
 
@@ -25,7 +25,7 @@ interface ArtworkDetailPageProps {
   /** Supplementary imagery. Empty for most works, and that is the normal case. */
   media?: ArtworkMediaItem[]
   /** Previous/next in the exhibition the visitor came from, when they did. */
-  neighbours?: ArtworkNeighbours | null
+  neighbors?: ArtworkNeighbors | null
   /** The work as a photo of the real print, when one is current and the switch is on. */
   presentation?: PresentationView | null
   /** Other works from the artist's page, for "More by the artist". */
@@ -37,7 +37,7 @@ export const ArtworkDetailPage = ({
   artist,
   commerce,
   media = [],
-  neighbours,
+  neighbors,
   presentation,
   more = [],
 }: ArtworkDetailPageProps) => {
@@ -49,7 +49,7 @@ export const ArtworkDetailPage = ({
           artwork={artwork}
           artist={artist}
           commerce={commerce}
-          neighbours={neighbours}
+          neighbors={neighbors}
           presentation={presentation}
           technique={artwork.technique ? <ArtworkTechnique technique={artwork.technique} /> : null}
         />

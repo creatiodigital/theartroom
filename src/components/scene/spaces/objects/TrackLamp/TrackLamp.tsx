@@ -188,7 +188,7 @@ const TrackLamp: React.FC<TrackLampProps> = ({ nodes, count }) => {
   // AR-161, the baked look (Eduardo 2026-10-21: "the bloom should come from the bulb meshes"):
   // the lens sits at the recessed discs' level (`TRACK_BULB_BAKED`), above the threshold, so it
   // glows a little as they do. Under the baked camera (exposure ~0.5) the 0.8 lens read as a
-  // grey-blue disc. Realtime only: the bake's emitters are the window glass, never a bulb.
+  // gray-blue disc. Realtime only: the bake's emitters are the window glass, never a bulb.
   const bulbEmissiveIntensity = bakedLook ? TRACK_BULB_BAKED * dimmer : 0.8
 
   // Shared materials — all track lamps reuse the same instances
@@ -287,7 +287,7 @@ const TrackLamp: React.FC<TrackLampProps> = ({ nodes, count }) => {
           aimDir = geometricAim
         } else {
           // Authored tilt present: dominant horizontal axis of the bulb's offset,
-          // rotated by the body. Ignores the small off-centre mounting offset
+          // rotated by the body. Ignores the small off-center mounting offset
           // that would otherwise skew the aim.
           const bulbLocal = bulbNode.position
           const aimAxis =
@@ -305,7 +305,7 @@ const TrackLamp: React.FC<TrackLampProps> = ({ nodes, count }) => {
       // Derived from the aim rather than configured per lamp. Vienna has 28 lamps
       // across two rooms and its config deliberately skipped the per-lamp map to
       // avoid the maintenance burden — which silently left all 28 on the 'x'
-      // default, so the 14 lamps on z-running tracks slid towards and away from
+      // default, so the 14 lamps on z-running tracks slid toward and away from
       // their wall instead of sideways along it. Deriving it reproduces Paris's
       // hand-written map exactly (14/14) and costs no config, so a new space is
       // correct the moment it loads.

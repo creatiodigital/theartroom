@@ -24,13 +24,13 @@
   }
 }
 
-// The work contained on the render-wall grey, never cropped.
+// The work contained on the render-wall gray, never cropped.
 .thumb {
   width: var(--thumb-size);
   height: var(--thumb-size);
   padding: 10%;
   background: var(--public-render-wall);
-  // The work never touches the grey: a margin all round (owner, 2026-11-12).
+  // The work never touches the gray: a margin all round (owner, 2026-11-12).
 
   @include media-down(sm) {
     width: 88px;
@@ -74,7 +74,7 @@
   color: var(--public-secondary);
 }
 
-// Small caps line; #666, not the drawn #888 (Q-P12: small greys under 4.5:1).
+// Small caps line; #666, not the drawn #888 (Q-P12: small grays under 4.5:1).
 .edition {
   margin-top: 6px;
   font-family: var(--font-sans), var(--font-sans-fallback);

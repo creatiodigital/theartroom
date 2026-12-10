@@ -23,7 +23,7 @@ type UnboxingReminderModalProps = {
  *
  * The request is a suggestion, never a condition. Transit damage is the
  * seller's risk until the buyer takes possession, so a claim without footage
- * still has to be honoured — what the images actually buy us is a same-day
+ * still has to be honored — what the images actually buy us is a same-day
  * reprint decision and a claim against the carrier.
  */
 export const UnboxingReminderModal = ({ onClose }: UnboxingReminderModalProps) => {

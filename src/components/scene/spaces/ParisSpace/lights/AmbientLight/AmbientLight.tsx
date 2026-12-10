@@ -19,7 +19,7 @@ const DEFAULT_AMBIENT_INTENSITY = 1.0
  *   - INTENSITY 1.0 both double-counts the environment's fill AND flattens the room, because
  *     a flat add compresses the difference between up-facing and down-facing surfaces — the
  *     main cue that a space reads as three-dimensional.
- *   - COLOUR #e4e8f2 is a cool blue-grey, i.e. a DAYLIGHT tint. That followed from the sky
+ *   - COLOR #e4e8f2 is a cool blue-gray, i.e. a DAYLIGHT tint. That followed from the sky
  *     that used to light the room. Against a synthetic white gallery it is a leftover.
  *
  * ⚠️ Unlike the skylight (removed the same day — `spaceConfig` already said no space had one),

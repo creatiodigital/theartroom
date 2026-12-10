@@ -1,5 +1,5 @@
 /**
- * Settle everything that hangs off a PaymentIntent Stripe has cancelled.
+ * Settle everything that hangs off a PaymentIntent Stripe has canceled.
  *
  * An uncaptured authorization dies on its own after about seven days, and
  * Stripe emits `payment_intent.canceled` when it does. Everything downstream —

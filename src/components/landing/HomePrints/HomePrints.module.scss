@@ -1,7 +1,7 @@
 @use '@/styles/mixins' as *;
 
 // docs/public-redesign/home.md §5; designs/home-desktop.dc.html / home-phone.dc.html.
-// Edge to edge on the render wall's grey (no inner panel); the content keeps the page's column.
+// Edge to edge on the render wall's gray (no inner panel); the content keeps the page's column.
 .section {
   width: 100vw;
   margin-left: calc(50% - 50vw);
@@ -34,7 +34,7 @@
   }
 
   // Tablets (owner, 2026-11-26: side by side, the print came out small and the words cramped): one
-  // column, the print over the words, in a centred reading column. No space above it, phones
+  // column, the print over the words, in a centered reading column. No space above it, phones
   // included (owner, same day): the stage's own margin around the print is enough.
   @include media-down(lg) {
     grid-template-columns: minmax(0, var(--measure));
@@ -59,7 +59,7 @@
   min-width: 0;
 
   // Tablets and phones (one column): the tallest print's shape, never taller than the square
-  // (HomePrints.tsx `phoneStageAspect`), so a landscape print has no wide band of grey above and below.
+  // (HomePrints.tsx `phoneStageAspect`), so a landscape print has no wide band of gray above and below.
   @include media-down(lg) {
     aspect-ratio: var(--phone-stage-aspect);
   }
@@ -84,7 +84,7 @@
   }
 }
 
-// The print is a link to its artwork page; it centres the print as the slide did.
+// The print is a link to its artwork page; it centers the print as the slide did.
 .slideLink {
   display: flex;
   align-items: center;
@@ -94,8 +94,8 @@
 }
 
 // One column (tablets, phones): no margin under the print (owner, 2026-11-26), the gap to the words
-// is the grid's. The print stays centred in the stage (owner, same day: at the top, a wider print
-// left all the stage's spare grey under it).
+// is the grid's. The print stays centered in the stage (owner, same day: at the top, a wider print
+// left all the stage's spare gray under it).
 @include media-down(lg) {
   .slide {
     margin-bottom: 0;

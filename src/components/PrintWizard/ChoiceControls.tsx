@@ -19,7 +19,7 @@ import styles from './ChoiceControls.module.scss'
 /**
  * The configurator's choices drawn as the order-flow designs draw them (order-flow.md "Frame"):
  * a two-way switch, photo cards, option rows with their descriptions written in, chips, and the
- * moulding as colour swatches + profile chips. All are native radios over the SAME options the
+ * moulding as color swatches + profile chips. All are native radios over the SAME options the
  * dropdown offered (the same `isOptionPickable` filter) and send the same `{ [dim.id]: id }`
  * patch: only the look changes.
  */
@@ -170,9 +170,9 @@ export function EnumChoice(props: ChoiceProps & { look: ChoiceLook }) {
   )
 }
 
-// The moulding's options are "Colour — Profile" pairs ("White — Thin"). Drawn as two choices over
-// the same option ids: a colour swatch and a profile chip; changing one keeps the other when that
-// pair exists, else takes the first pair of the new colour (or profile).
+// The moulding's options are "Color — Profile" pairs ("White — Thin"). Drawn as two choices over
+// the same option ids: a color swatch and a profile chip; changing one keeps the other when that
+// pair exists, else takes the first pair of the new color (or profile).
 const SEPARATOR = /\s+[—–-]\s+/
 const SWATCHES: Record<string, string> = {
   white: '#f2f2f2',
@@ -191,45 +191,45 @@ export function MouldingChoice(props: ChoiceProps) {
   const value = config.values[dim.id] ?? ''
 
   const pairs = options.map((option) => {
-    const [colour, profile] = option.label.split(SEPARATOR)
-    return { option, colour: colour?.trim() ?? option.label, profile: profile?.trim() ?? '' }
+    const [color, profile] = option.label.split(SEPARATOR)
+    return { option, color: color?.trim() ?? option.label, profile: profile?.trim() ?? '' }
   })
   // Labels that don't split: the plain chips, as any other choice.
   if (pairs.some((pair) => !pair.profile)) return <EnumChoice {...props} look="chips" />
 
   const current = pairs.find((pair) => pair.option.id === value)
-  const colours = [...new Set(pairs.map((pair) => pair.colour))]
+  const colors = [...new Set(pairs.map((pair) => pair.color))]
   const profiles = [
-    ...new Set(pairs.filter((pair) => pair.colour === current?.colour).map((p) => p.profile)),
+    ...new Set(pairs.filter((pair) => pair.color === current?.color).map((p) => p.profile)),
   ]
-  const pick = (colour: string, profile: string) => {
-    const exact = pairs.find((pair) => pair.colour === colour && pair.profile === profile)
-    const fallback = pairs.find((pair) => pair.colour === colour)
+  const pick = (color: string, profile: string) => {
+    const exact = pairs.find((pair) => pair.color === color && pair.profile === profile)
+    const fallback = pairs.find((pair) => pair.color === color)
     const next = exact ?? fallback
     if (next) onChange({ [dim.id]: next.option.id })
   }
 
   return (
     <Group label={dim.label}>
-      <div className={styles.swatches} role="radiogroup" aria-label={`${dim.label} colour`}>
-        {colours.map((colour) => {
-          const checked = current?.colour === colour
+      <div className={styles.swatches} role="radiogroup" aria-label={`${dim.label} color`}>
+        {colors.map((color) => {
+          const checked = current?.color === color
           return (
-            <label key={colour} className={c(styles.swatch, checked && styles.checked)}>
+            <label key={color} className={c(styles.swatch, checked && styles.checked)}>
               <input
                 type="radio"
                 className={styles.radio}
-                name={`${name}-colour`}
+                name={`${name}-color`}
                 checked={checked}
                 disabled={optionsLocked}
-                onChange={() => pick(colour, current?.profile ?? '')}
+                onChange={() => pick(color, current?.profile ?? '')}
               />
               <span
                 className={styles.swatchDot}
-                style={{ background: SWATCHES[colour.toLowerCase()] ?? 'var(--color-gray-35)' }}
+                style={{ background: SWATCHES[color.toLowerCase()] ?? 'var(--color-gray-35)' }}
                 aria-hidden
               />
-              {colour}
+              {color}
             </label>
           )
         })}
@@ -249,7 +249,7 @@ export function MouldingChoice(props: ChoiceProps) {
                 name={`${name}-profile`}
                 checked={checked}
                 disabled={optionsLocked}
-                onChange={() => pick(current?.colour ?? colours[0], profile)}
+                onChange={() => pick(current?.color ?? colors[0], profile)}
               />
               <span className={styles.optionText}>
                 <span className={styles.optionLabel}>{profile}</span>

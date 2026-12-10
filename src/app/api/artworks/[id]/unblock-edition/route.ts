@@ -16,7 +16,7 @@ import prisma from '@/lib/prisma'
  * (`price.change`, viewing as the artist); a LIMITED work, the admin only (`limited.change`,
  * emergencies: the editor asks first). Logged in the audit log.
  *
- * Note: this does NOT un-publish variants or delete already-materialised
+ * Note: this does NOT un-publish variants or delete already-materialized
  * edition numbers — it only re-opens the config for editing. An admin
  * changing a limited edition that has sold copies must reconcile the
  * ledger by hand.

@@ -121,7 +121,7 @@ test.describe('updateVariantNameAndPrice', () => {
             id: fx.variantId,
             name: 'Blocked By Geometry',
             paperId: 'hahnemuhle-german-etching',
-            // One centimetre narrower is enough to forfeit the grandfathering.
+            // One centimeter narrower is enough to forfeit the grandfathering.
             widthCm: fx.widthCm - 1,
             heightCm: fx.heightCm,
             borderCm: 3,

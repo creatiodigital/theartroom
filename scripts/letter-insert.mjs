@@ -6,7 +6,7 @@
  * every order, and nothing here names an artwork, a buyer or the lab.
  *
  * Brand system is shared with the invoice PDF (src/lib/invoices/InvoiceDocument.tsx):
- * same Lora face, same colour tokens, same wordmark/monogram assets. Body text
+ * same Lora face, same color tokens, same wordmark/monogram assets. Body text
  * is Lora rather than Manrope — this is a letter, not a document, and the serif
  * carries the warmer register.
  *

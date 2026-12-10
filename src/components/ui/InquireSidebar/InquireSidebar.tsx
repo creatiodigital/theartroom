@@ -119,7 +119,7 @@ export const InquireSidebar = ({ isOpen, onClose, artwork }: InquireSidebarProps
 
       setSubmitStatus('success')
       resetForm()
-      // GA4's recommended lead event: an enquiry about a work reached us.
+      // GA4's recommended lead event: an inquiry about a work reached us.
       track('generate_lead', { item_id: artwork.slug, lead_type: 'inquire' })
     } catch (error) {
       track('inquire_error', { item_id: artwork.slug })

@@ -8,7 +8,7 @@ import {
   PanelCard,
   SliderRow,
   ToolPanel,
-  metres,
+  meters,
   useSaveTracking,
   useSavedMoment,
 } from '@/components/editorChrome'
@@ -97,7 +97,7 @@ const CameraPanel = () => {
         />
         <SliderRow
           label="Eye level"
-          value={metres(cameraElevation, 2)}
+          value={meters(cameraElevation, 2)}
           sliderValue={cameraElevation}
           min={1.5}
           max={1.7}

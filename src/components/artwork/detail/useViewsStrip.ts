@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 /**
- * The grey box's strip of views (owner, 2026-11-20), for image works and Objects alike: picking a
+ * The gray box's strip of views (owner, 2026-11-20), for image works and Objects alike: picking a
  * view slides the box to it; on phones a swipe moves the box and the tiles follow. `count` is the
  * number of slides; with one there is no strip.
  *

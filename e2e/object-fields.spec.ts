@@ -87,7 +87,7 @@ test('media limits per type: Objects 40 photos / 6 videos, the rest 60 / 2', () 
   expect(mediaLimitsFor('image')).toEqual({ maxItems: 60, maxImages: 60, maxVideos: 2 })
 })
 
-test('media counts: images are photos; vertical or Reel-labelled videos are reels', () => {
+test('media counts: images are photos; vertical or Reel-labeled videos are reels', () => {
   expect(
     countObjectMedia([
       { kind: 'image', role: 'front' },

@@ -1,6 +1,6 @@
 import { OTHER_SEGMENT } from '@/lib/analytics/reportShape'
 
-/** A segment's colour: its position in the report's segment order, "Other" gray. */
+/** A segment's color: its position in the report's segment order, "Other" gray. */
 export function segmentColor(segment: string, segments: string[]): string {
   if (segment === OTHER_SEGMENT) return 'var(--admin-series-other)'
   const slot = segments.filter((s) => s !== OTHER_SEGMENT).indexOf(segment)

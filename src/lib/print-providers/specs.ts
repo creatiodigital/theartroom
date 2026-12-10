@@ -57,7 +57,7 @@ export function summarizeConfig(catalog: Catalog, config: WizardConfig): SpecsSu
 }
 
 /**
- * Insert the SHEET — the piece of paper the print is centred on — above the
+ * Insert the SHEET — the piece of paper the print is centered on — above the
  * print size.
  *
  * It belongs here, in the shared summary, and not in the wizard's panel where
@@ -80,7 +80,7 @@ function withSheetRow(rows: SpecsSummary, catalog: Catalog, config: WizardConfig
   const borderYCm = config.borders?.['border']?.verticalCm ?? borderXCm
   if (borderXCm <= 0 && borderYCm <= 0) return rows
 
-  // Millimetre rounding: the derivation is float work — 24.2318… + 7.884 × 2
+  // Millimeter rounding: the derivation is float work — 24.2318… + 7.884 × 2
   // lands a hair off 40 and would read "40.0" only by luck.
   const mm = (n: number) => Math.round(n * 10) / 10
   const sheetRow = {

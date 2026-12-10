@@ -13,12 +13,12 @@ import { routes } from './fixtures'
  * Two invariants the artwork card must hold at the same time, on every grid.
  *
  *   1. Dividers land on ONE continuous line across a row.
- *   2. Images are centred vertically within the shared image band.
+ *   2. Images are centered vertically within the shared image band.
  *
  * They are easy to satisfy one at a time and easy to break in pairs, which is
  * why this is a test and not a comment. `align-items: center` on the card
- * centres the image — and also centres the caption in its own row, so a short
- * caption sinks and its rule drops below its neighbour's. `align-self: end` on
+ * centers the image — and also centers the caption in its own row, so a short
+ * caption sinks and its rule drops below its neighbor's. `align-self: end` on
  * the image wrapper keeps the rules honest — and bottom-pins every image, so a
  * landscape work hangs level with the foot of a portrait one instead of beside
  * its middle.
@@ -55,7 +55,7 @@ async function readCards(page: Page): Promise<CardBox[]> {
       const cards = [...grid.children].map((card) => {
         const info = [...card.querySelectorAll('div')].find((e) => isPart(e, 'info'))
         // A print presentation (AR-167) is the piece as shown — the render, framed; its first img is
-        // the work inside the frame's window, off-centre wherever the mount is deeper at the foot.
+        // the work inside the frame's window, off-center wherever the mount is deeper at the foot.
         const img = card.querySelector('[data-print-presentation]') ?? card.querySelector('img')
         const i = img?.getBoundingClientRect()
         return {
@@ -112,25 +112,25 @@ async function assertAlignment(page: Page, where: string) {
       `${where} row ${row}: dividers must sit on one line — ${titles}`,
     ).toBeLessThanOrEqual(1)
 
-    // Only works that have loaded: an image still loading has no height to centre yet.
+    // Only works that have loaded: an image still loading has no height to center yet.
     const mids = group
       .filter((c) => c.imgTop !== null && c.imgBottom !== null && c.imgBottom - c.imgTop > 0)
       .map((c) => c.imgMid as number)
     if (mids.length > 1) {
       expect(
         spread(mids),
-        `${where} row ${row}: images must share a vertical centre — ${titles}`,
+        `${where} row ${row}: images must share a vertical center — ${titles}`,
       ).toBeLessThanOrEqual(1)
     }
   }
 }
 
-test('the exhibition grid aligns dividers and image centres', async ({ page }) => {
+test('the exhibition grid aligns dividers and image centers', async ({ page }) => {
   await page.goto(routes.exhibition())
   await assertAlignment(page, 'exhibition')
 })
 
-test('the artist grid aligns dividers and image centres', async ({ page }) => {
+test('the artist grid aligns dividers and image centers', async ({ page }) => {
   // The profile shows only FEATURED works, and featuring is optional, so the
   // artist may have none. Seed two so there is always a row to assert on.
   const seeded = await setupFeaturedFixtures(2, 'Grid Align', -900_000)
@@ -142,7 +142,7 @@ test('the artist grid aligns dividers and image centres', async ({ page }) => {
   }
 })
 
-test('the prints grid aligns dividers and image centres', async ({ page }) => {
+test('the prints grid aligns dividers and image centers', async ({ page }) => {
   // Unlike the artist/exhibition grids, /prints has no ambient inventory of its
   // own now — it renders only the gallery's curated selection (AR-140), which
   // is empty until someone curates it. Seed two so there is a row to assert on.

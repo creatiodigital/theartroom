@@ -51,7 +51,7 @@ test('a limited edition with live variants but no numbers left is sold out', () 
 
 test('sold out and unpurchasable are not the same answer', () => {
   const soldOut = { ...LIMITED_LIVE, availableNumberCount: 0 }
-  // Still purchasable by the catalogue's rule — published, priced, blocked —
+  // Still purchasable by the catalog's rule — published, priced, blocked —
   // which is precisely why the sold-out check has to exist alongside it.
   expect(isArtworkPurchasable(soldOut)).toBe(true)
   expect(isEditionSoldOut(soldOut)).toBe(true)

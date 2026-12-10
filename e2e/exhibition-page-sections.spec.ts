@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import prisma from '@/lib/prisma'
-import { SHOW_NEIGHBOUR_ARROWS } from '@/components/artwork/detail/neighbourArrows'
+import { SHOW_NEIGHBOR_ARROWS } from '@/components/artwork/detail/neighborArrows'
 
 /**
  * The public exhibition page splits its grid by section: works with no section
@@ -77,7 +77,7 @@ test('groups works under section headings in order, and arrows follow the groups
     await expect(secondRegion.getByText(loose.title!)).toHaveCount(0)
 
     // Arrows walk loose → first section → second section (while they are shown: AR-168 hid them).
-    if (SHOW_NEIGHBOUR_ARROWS) {
+    if (SHOW_NEIGHBOR_ARROWS) {
       const context = `?exhibition=${encodeURIComponent(exhibition.url)}`
       await page.goto(`/artworks/${loose.slug}${context}`)
       await expect(page.getByRole('link', { name: /^Next work:/ })).toHaveAttribute(

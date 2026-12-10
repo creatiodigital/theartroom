@@ -18,7 +18,7 @@ export const Band = ({
   heading: string
   line?: ReactNode
   action?: ReactNode
-  /** `center`: centred (the homepage's feedback band); `start`: on the left. */
+  /** `center`: centered (the homepage's feedback band); `start`: on the left. */
   align?: 'start' | 'center'
 }) => (
   // `data-band`: PageLayout drops its bottom padding when a page ends on a band.

@@ -29,7 +29,7 @@ export function checkShot(px: {
 
 /** A photo view darker than this on average drew nothing (a lost WebGL context). */
 const PHOTO_MIN_MEAN = 20
-/** A photo view with less spread than this is one flat colour: no paper, table or artwork in it. */
+/** A photo view with less spread than this is one flat color: no paper, table or artwork in it. */
 const PHOTO_MIN_SD = 1.5
 
 /**

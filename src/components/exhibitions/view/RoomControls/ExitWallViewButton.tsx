@@ -11,7 +11,7 @@ import styles from './RoomControls.module.scss'
 /**
  * While the visitor stands in Wall View (a tap on a work frames it, and every move then travels
  * over its wall), the way out a mouse and keyboard have, with no pinch (AR-178, owner, 2026-11-07:
- * "that button 'Exit Wall View' is paramount"). Labelled, top-left (visitor-wallview.md §2,
+ * "that button 'Exit Wall View' is paramount"). Labeled, top-left (visitor-wallview.md §2,
  * approved 2026-11-11); the menu stays top-right. Escape and a pinch still leave too (MainCamera);
  * a click on the empty wall does not.
  */

@@ -99,7 +99,7 @@
   --public-secondary: #555555;
   --public-muted: #888888;
   --public-render-wall: #f2f2f2; // behind every print render and the home prints section
-  // One neutral light grey for bands, panels, summary boxes and fields: the live site's
+  // One neutral light gray for bands, panels, summary boxes and fields: the live site's
   // (--color-surface-subtle), not the warm off-white the boards drew (owner, 2026-11-12).
   --public-off-white: var(--color-surface-subtle); // bands, panels, summary boxes
   --public-field: var(--color-surface-subtle); // field background
@@ -190,7 +190,7 @@
   --admin-chart-4: var(--color-gray-65);
   --admin-chart-5: #e6e6e6;
   // Analytics charts (/admin/analytics): one hue per segment, always in this order; "Other" stays
-  // gray. The dataviz reference palette's first three slots: checked as a set for colour-blind
+  // gray. The dataviz reference palette's first three slots: checked as a set for color-blind
   // separation on white (owner asked for charts he can read at a glance, 2026-11-18).
   --admin-series-1: #2a78d6;
   --admin-series-2: #eb6834;

@@ -1044,7 +1044,7 @@ export const ArtworkEditForm = ({
                               onFormChange(
                                 'printPriceEuros',
                                 // Accept both period and comma as decimal separators
-                                // (Spanish/EU users) but normalise to period — the
+                                // (Spanish/EU users) but normalize to period — the
                                 // app's display convention is always `1234.56`.
                                 e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''),
                               )

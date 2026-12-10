@@ -125,7 +125,7 @@ test('a deleted variant stays deleted after a reload', async ({ page }) => {
   }
 })
 
-test('deleting is confirmed first, and cancelling keeps the variant', async ({ page }) => {
+test('deleting is confirmed first, and canceling keeps the variant', async ({ page }) => {
   const fx = await setupLimitedFixture(3)
 
   try {
@@ -173,7 +173,7 @@ test('deleting is confirmed first, and cancelling keeps the variant', async ({ p
 
     expect(
       await prisma.limitedVariant.count({ where: { id: draft.id } }),
-      'cancelling the confirm must leave the variant alone',
+      'canceling the confirm must leave the variant alone',
     ).toBe(1)
   } finally {
     await teardownLimitedFixture(fx)

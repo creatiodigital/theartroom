@@ -14,7 +14,7 @@ import { presentationView, type PresentationView } from './record'
 export type { PresentationView }
 
 // One read of the go-live switch per request: a page can ask for presentations
-// two or three times (the work, then its neighbours' set). React's `cache()`
+// two or three times (the work, then its neighbors' set). React's `cache()`
 // is per request only — outside a render it does not memoize at all.
 const presentationsEnabled = cache(getPrintPresentationsEnabled)
 

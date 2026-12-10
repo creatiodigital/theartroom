@@ -100,7 +100,7 @@ export const FloorMirror = ({ floor, blur }: { floor: RefObject<Mesh | null>; bl
       blurPass.setSize(width, height)
     }
 
-    // The floor plane: its centre and normal (a plane geometry faces +z; the floor turns it up).
+    // The floor plane: its center and normal (a plane geometry faces +z; the floor turns it up).
     mesh.updateMatrixWorld()
     // Where the camera is this frame (its world matrix is otherwise refreshed only when it draws).
     camera.updateMatrixWorld()

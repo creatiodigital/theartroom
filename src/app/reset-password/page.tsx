@@ -99,7 +99,7 @@ const ResetPasswordForm = () => {
     }
   }
 
-  // other-screens.md "Reset password": a centred 420 px column, the shared fields and checklist, a
+  // other-screens.md "Reset password": a centered 420 px column, the shared fields and checklist, a
   // black full-width button, server errors as one red line under it; the done state in its place.
   if (success) {
     return (

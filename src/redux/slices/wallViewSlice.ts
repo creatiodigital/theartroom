@@ -58,7 +58,7 @@ const wallViewSlice = createSlice({
       state: TWallView,
       action: PayloadAction<{
         direction: 'in' | 'out'
-        // Mouse position relative to the container element, normalised 0-1
+        // Mouse position relative to the container element, normalized 0-1
         cursorXRatio: number
         cursorYRatio: number
         // Container dimensions in px

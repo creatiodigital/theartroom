@@ -24,7 +24,7 @@ export const useLampLevel = (lamps: DimmedLamps): number => {
 
 /**
  * In a baked space: the share (0.5–1) of the space's calibrated light these lamps give, per
- * the artist's dimmer. Undefined in any other space, whose lamps keep today's behaviour.
+ * the artist's dimmer. Undefined in any other space, whose lamps keep today's behavior.
  */
 export const useBakedDimmer = (lamps: DimmedLamps): number | undefined => {
   const level = useLampLevel(lamps)

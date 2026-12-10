@@ -16,10 +16,10 @@ test.use({ storageState: 'e2e/.auth/admin.json' })
 
 /**
  * The curator's screen. Its job is to make a wrong selection visible: an entry
- * that has stopped selling stays in the list, greyed, with the reason — the
+ * that has stopped selling stays in the list, grayed, with the reason — the
  * decision was to flag, never to silently un-curate.
  */
-test('a sold-out entry stays listed, greyed, with its reason', async ({ page }) => {
+test('a sold-out entry stays listed, grayed, with its reason', async ({ page }) => {
   const fx = await setupLimitedFixture(2)
   const title = `E2E Admin SoldOut ${fx.slug}`
   try {

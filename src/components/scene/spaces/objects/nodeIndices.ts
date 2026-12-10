@@ -88,7 +88,7 @@ export const groupNodesByRoom = (
   const cached = groupCache.get(nodes)?.get(prefix)
   if (cached) return cached
 
-  // Keyed by room INDEX, so the label is normalised on the way out and the
+  // Keyed by room INDEX, so the label is normalized on the way out and the
   // Blender naming convention never leaks into the UI.
   const byRoom = new Map<number | null, number[]>()
 
@@ -183,7 +183,7 @@ export const bakeWorldTransforms = (
  * it back in a second time.
  *
  * Vienna is where that bites. Its room-1 Empty sits ~20 m up the z axis, so the
- * doubling put all four of that room's wall centres beyond the far wall of the
+ * doubling put all four of that room's wall centers beyond the far wall of the
  * building — and `MainCamera`, which parks the camera 5 m along the wall normal
  * on Save & close, parked it out in the void with it.
  *

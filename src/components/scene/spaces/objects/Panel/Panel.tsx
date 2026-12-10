@@ -20,7 +20,7 @@ import {
   panelPivot,
 } from './panelSettings'
 
-/** How far the dashed outline stands off its face, in metres. Untuned. */
+/** How far the dashed outline stands off its face, in meters. Untuned. */
 const OUTLINE_LIFT = 0.004
 
 /** A face's own normal, scaled to lift its outline clear of the panel. */
@@ -55,17 +55,17 @@ const PANEL_AMBIENT_GAIN = 1.0
  */
 
 /**
- * How far the panel's box sinks into the floor, in metres.
+ * How far the panel's box sinks into the floor, in meters.
  *
  * 🔒 Being exactly flush is the BUG, not the goal. Blender authors the panel
  * base at y=0 and the floor surface is also y=0, so the box's bottom face and
  * the floor are two opaque COPLANAR surfaces. They z-fight, and because that
- * face is nearly edge-on from standing height it rasterises to precisely the
+ * face is nearly edge-on from standing height it rasterizes to precisely the
  * thin band of pixels at the seam — the renderer flickers between wood and
  * panel along the contact line, and a broken line there reads as a gap under a
  * hovering object. Which is exactly what it was mistaken for on 2026-09-20.
  *
- * Sinking the box a few millimetres puts its bottom face strictly below the
+ * Sinking the box a few millimeters puts its bottom face strictly below the
  * floor, where nothing competes for those pixels. The panel cannot then float
  * — you cannot see a gap under something embedded in the ground — and 3mm is
  * far below the ~1cm a visitor could notice at eye height.
@@ -147,7 +147,7 @@ const Panel: React.FC<PanelProps> = ({ i, nodes, panelRef }) => {
   const matrix = useMemo(() => panelMatrix(settings, pivot), [settings, pivot])
 
   // Driven by hand rather than by position/rotation props: the matrix is the
-  // shared artefact, and decomposing it here would be a second implementation
+  // shared artifact, and decomposing it here would be a second implementation
   // of the same transform, free to drift from the one the 2D editor uses.
   useLayoutEffect(() => {
     const group = groupRef.current
@@ -173,7 +173,7 @@ const Panel: React.FC<PanelProps> = ({ i, nodes, panelRef }) => {
       />
       {/* The placeholders are exactly coplanar with the box faces, so their
           dashed outline z-fights with the panel and loses — the edges simply
-          never appear. Nudged a few millimetres along each face's own normal.
+          never appear. Nudged a few millimeters along each face's own normal.
           Only the drawing moves: `useBoundingData` reads the node, not this. */}
       {isPlaceholdersShown && (
         <>

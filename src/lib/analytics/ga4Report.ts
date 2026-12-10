@@ -34,7 +34,7 @@ const SPLIT_DIMENSION: Record<AnalyticsSplit, string> = {
   visitor: 'newVsReturning',
 }
 
-/** Splits whose values are known in advance keep one colour per value, whatever the period. */
+/** Splits whose values are known in advance keep one color per value, whatever the period. */
 const FIXED_ORDER: Partial<Record<AnalyticsSplit, string[]>> = {
   device: ['Desktop', 'Phone', 'Tablet'],
   visitor: ['New', 'Returning'],
