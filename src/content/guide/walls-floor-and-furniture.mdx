@@ -7,6 +7,7 @@ export const meta = {
   minutes: 2,
   reviewed: '2026-12-10',
   thumb: 'benches-panel',
+  hero: { clip: 'display-panel' },
   covers: [
     'src/components/editview/WallCeilingPanel/**',
     'src/components/editview/WindowsPanel/**',
@@ -17,6 +18,7 @@ export const meta = {
   help: {
     walls: {
       step: 'Paint the walls and ceiling',
+      clip: false,
       tips: [
         'Pick a color for the **Walls** and one for the **Ceiling**.',
         '**Save** keeps them. Bake again to see them in the real light.',
@@ -24,10 +26,12 @@ export const meta = {
     },
     windows: {
       step: 'Windows and radiators',
+      clip: false,
       tips: ['One color for every **Window frame**, one for the **Radiators**. Then **Save**.'],
     },
     floor: {
       step: 'Choose the floor',
+      clip: false,
       tips: [
         '**Wood**: its type and tone. **Boards**: their width, and how they’re laid.',
         '**Save** keeps it. Bake again to see it in the real light.',
@@ -35,6 +39,7 @@ export const meta = {
     },
     benches: {
       step: 'Place benches',
+      clip: false,
       tips: [
         'Switch a bench on, pick its model, then move or turn it.',
         'Benches are baked with the room: bake again to see their shadows.',

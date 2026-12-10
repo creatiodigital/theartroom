@@ -8,10 +8,10 @@ import { guideProblems, pathspec, readGuideSources, type GuideSource } from './r
  * `pnpm guide:check` (docs/artist-guide/README.md "Keeping it current"; CLAUDE.md "Keep the guide
  * current"). Two lists:
  *
- * 1. Broken references (`references.ts`): exits 1. The e2e check refuses the same before a push.
+ * 1. Broken references (`references.ts`): exits 1, so the pre-push hook stops the push.
  * 2. Articles that may be out of date: their `covers` files changed in commits after their
- *    `reviewed` date, or have changes not committed yet. A warning, never a failure (the pre-push
- *    hook only shows it). Each with its shots and clip, to take again if their screen changed.
+ *    `reviewed` date, or have changes not committed yet. A warning, never a failure. Each with
+ *    its shots and clip, to take again if their screen changed.
  *
  * Read-only: runs git, writes nothing.
  */

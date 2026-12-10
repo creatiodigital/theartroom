@@ -60,7 +60,7 @@ export function editorHelp(viewer: GuideViewer): EditorHelp {
         article: article.title,
         href: `${home}/${article.slug}${entry.step ? `#${stepAnchor(entry.step)}` : ''}`,
         tips: entry.tips ?? [],
-        clip,
+        clip: entry.clip === false ? undefined : clip,
       }
     }
   }

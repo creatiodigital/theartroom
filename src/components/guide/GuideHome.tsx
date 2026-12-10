@@ -4,11 +4,13 @@ import { Cube } from '@phosphor-icons/react/dist/ssr'
 import { EDITOR_TOOLS } from '@/components/editview/Menu/editorTools'
 import { GUIDE_BASE, GUIDE_GROUPS, guideArticlesFor, guideToolOf } from '@/content/guide'
 import { guideOutline } from '@/content/guide/outline'
+import { GUIDE_CLIPS, isClipId } from '@/content/guide/shots'
 import type { GuideViewer } from '@/content/guide/types'
 
 import { articleLine } from './articleLine'
-import { Compare, Journey, Shot, ShotFrame, type JourneyStep } from './blocks'
+import { clipFacts, Compare, Journey, Shot, ShotFrame, type JourneyStep } from './blocks'
 import { GuideIndex, type GuideIndexCard } from './GuideIndex'
+import { GuideTour, type GuideTourChapter } from './GuideTour'
 import { TellUs } from './TellUs'
 
 import styles from './Guide.module.scss'
@@ -25,8 +27,8 @@ const JOURNEY: (JourneyStep & { slug?: string })[] = [
 /**
  * /dashboard/guide and /gallerist/guide (designs/guide-home.dc.html): the search, "The editor
  * shows a draft", the five steps, the articles by group (artists don't see the gallerist group),
- * then "Something missing or out of date? Tell us" (GU5). The "Start here" tour comes with its clip
- * (GU6).
+ * then "Something missing or out of date? Tell us" (GU5). First, "Start here": the articles'
+ * clips as one tour (GU6).
  */
 export function GuideHome({ viewer }: { viewer: GuideViewer }) {
   const base = GUIDE_BASE[viewer]
@@ -65,9 +67,27 @@ export function GuideHome({ viewer }: { viewer: GuideViewer }) {
     }
   })
 
+  // "Start here": every recorded article clip, in the guide's order, which is the journey's.
+  const tour: GuideTourChapter[] = articles.flatMap((article) => {
+    const id = article.hero?.clip
+    const facts = id ? clipFacts(id) : undefined
+    if (!id || !facts || !isClipId(id)) return []
+    return [
+      {
+        src: `/guide/clips/${id}.mp4?v=${facts.v}`,
+        poster: `/guide/clips/${id}.webp?v=${facts.v}`,
+        label: GUIDE_CLIPS[id].name,
+        title: article.title,
+        href: `${base}/${article.slug}`,
+        seconds: facts.seconds,
+      },
+    ]
+  })
+
   return (
     <div className={styles.home}>
       <GuideIndex groups={GUIDE_GROUPS} cards={cards}>
+        {tour.length > 1 && <GuideTour chapters={tour} />}
         <section aria-labelledby="guide-draft" className={styles.panel}>
           <div className={styles.panelTitles}>
             <h2 id="guide-draft" className={styles.sectionTitle}>

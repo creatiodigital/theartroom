@@ -93,11 +93,9 @@ export const GUIDE_CLIPS = {
   'moving-around': { name: 'Walking through the room' },
   'hanging-works': { name: 'A work added from the library and placed on the wall' },
   baking: { name: 'Baking the room and opening the result' },
-  lighting: {
-    name: 'Picking a track lamp and turning it',
-    waits:
-      "GU6: recorded facing the picked lamp's wall (from the room's default view its light isn't seen).",
-  },
+  lighting: { name: 'Picking a track lamp, turning it, switching it off and on' },
+  'text-on-a-wall': { name: 'A text added to a wall, written and placed' },
+  'display-panel': { name: 'A display panel switched on, moved and turned' },
 } as const satisfies Record<string, { name: string; waits?: string }>
 
 export type GuideClipId = keyof typeof GUIDE_CLIPS

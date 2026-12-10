@@ -5,16 +5,34 @@
     "seconds": 18,
     "v": "3a4a9850"
   },
+  "display-panel": {
+    "width": 1440,
+    "height": 900,
+    "seconds": 20,
+    "v": "f5a7921f"
+  },
   "hanging-works": {
     "width": 1440,
     "height": 900,
     "seconds": 19,
     "v": "703bd37c"
   },
+  "lighting": {
+    "width": 1440,
+    "height": 900,
+    "seconds": 16,
+    "v": "4b820608"
+  },
   "moving-around": {
     "width": 1440,
     "height": 900,
     "seconds": 18,
     "v": "c51f6fce"
+  },
+  "text-on-a-wall": {
+    "width": 1440,
+    "height": 900,
+    "seconds": 19,
+    "v": "5e5cb440"
   }
 }

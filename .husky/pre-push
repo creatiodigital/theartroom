@@ -5,9 +5,9 @@
 #
 # Skip with: git push --no-verify
 
-# The guide (docs/artist-guide): which articles may be out of date. A warning only, never a block;
-# broken guide references fail the e2e suite below (e2e/guide-references.spec.ts).
-pnpm --silent guide:check 2>/dev/null || true
+# The guide (docs/artist-guide): a broken reference (a picture not taken, a Help link to a missing
+# step) stops the push; articles that may be out of date are only listed.
+pnpm --silent guide:check 2>/dev/null || exit 1
 
 echo "🎭 Running Playwright e2e suite before push…"
 pnpm test:e2e

@@ -8,7 +8,13 @@ import { EDITOR_TOOLS, type EditorToolId } from '@/components/editview/Menu/edit
 import clipData from '@/content/guide/clipData.json'
 import shotData from '@/content/guide/shotData.json'
 import { stepAnchor } from '@/content/guide/anchors'
-import { GUIDE_CLIPS, GUIDE_SHOTS, isClipId, isShotId } from '@/content/guide/shots'
+import {
+  GUIDE_CLIPS,
+  GUIDE_SHOTS,
+  isClipId,
+  isShotId,
+  type GuideClipId,
+} from '@/content/guide/shots'
 import type { GuideViewer } from '@/content/guide/types'
 import {
   MAX_LONG_EDGE_CM,
@@ -25,7 +31,7 @@ import styles from './Guide.module.scss'
 
 /**
  * The guide's building blocks (docs/artist-guide/designs/building-blocks.dc.html), as the articles
- * use them: `<Steps>`, `<Step>`, `<Tool>`, `<Tip>`, `<Note>`, `<Shot>`, `<Compare>`, and article
+ * use them: `<Steps>`, `<Step>`, `<Tool>`, `<Tip>`, `<Note>`, `<Shot>`, `<Clip>`, `<Compare>`, and article
  * 0's own (`<Facts>`, `<Boxes>`, `<OneWork>`, `<PrintSizes>`, `<Journey>`). Server components.
  * A shot, clip or tool id that doesn't exist throws, so a broken reference can't pass unseen.
  */
@@ -191,6 +197,14 @@ export function Step({ title, tool, shot, n, children }: StepProps) {
       {more}
     </li>
   )
+}
+
+/**
+ * A clip in the text (building-blocks.dc.html `<Clip id="lighting" />`, GU6): its poster with a
+ * play button until pressed, then the silent loop. For a movement a step's picture can't show.
+ */
+export function Clip({ id }: { id: GuideClipId }) {
+  return <ShotFrame id={id} kind="clip" />
 }
 
 /** One line at the end of an article, only if it saves a mistake. */
@@ -422,6 +436,7 @@ export function guideComponents(viewer: GuideViewer) {
     Tool,
     Tip,
     Shot,
+    Clip,
     Compare,
     Note: (props: { for?: GuideViewer; children: ReactNode }) => (
       <Note {...props} viewer={viewer} />

@@ -8,6 +8,7 @@ import {
   type GuideArticle as Article,
 } from '@/content/guide'
 import { guideOutline } from '@/content/guide/outline'
+import { GUIDE_CLIPS, isClipId } from '@/content/guide/shots'
 import type { GuideViewer } from '@/content/guide/types'
 
 import { ShotFrame, clipFacts, guideComponents } from './blocks'
@@ -30,6 +31,9 @@ export function GuideArticle({ article, viewer }: { article: Article; viewer: Gu
   const next = readable[readable.findIndex((a) => a.slug === article.slug) + 1] ?? null
   const { Content } = article
   const heroClip = article.hero?.clip ? clipFacts(article.hero.clip) : undefined
+  // What the clip shows, in words (it may be one of the article's tasks, not all of them).
+  const heroClipName =
+    article.hero?.clip && isClipId(article.hero.clip) ? GUIDE_CLIPS[article.hero.clip].name : null
 
   return (
     <article className={styles.article} data-guide-print>
@@ -56,9 +60,9 @@ export function GuideArticle({ article, viewer }: { article: Article; viewer: Gu
             kind={article.hero.clip ? 'clip' : 'shot'}
             className={styles.hero}
           />
-          {heroClip && (
+          {heroClip && heroClipName && (
             <figcaption className={styles.caption}>
-              The whole task in {heroClip.seconds} seconds. Loops, no sound.
+              {heroClipName}, in {heroClip.seconds} seconds. Loops, no sound.
             </figcaption>
           )}
         </figure>

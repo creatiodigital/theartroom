@@ -68,6 +68,8 @@ export type GuideHelpEntry = {
   step?: string
   /** The Help panel's tips, one line each. */
   tips?: string[]
+  /** `false`: no clip in this topic's Help, when the article's clip shows another of its tasks. */
+  clip?: false
 }
 
 /** A picture the editor shows from the guide (`public/guide/…`, with its `?v=`). */

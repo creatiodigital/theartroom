@@ -8,9 +8,9 @@ import { GUIDE_HELP_TOPICS } from '@/content/guide/types'
 
 /**
  * The guide's references, read from its files (docs/artist-guide/README.md "Keeping it current"):
- * what each article uses and describes, and what is broken. Plain Node, no MDX loaded, so the e2e
- * check (`e2e/guide-references.spec.ts`, before every push) and `pnpm guide:check` share it. Run
- * from the repository's root.
+ * what each article uses and describes, and what is broken. Plain Node, no MDX loaded: `pnpm
+ * guide:check` reads it, and the pre-push hook stops a push it finds broken. Run from the
+ * repository's root.
  *
  * Loading an article already refuses a wrong group, date or help topic and an unknown shot, clip
  * or tool (`src/content/guide/index.ts`, `blocks.tsx`), so the build fails on those; tools aren't
@@ -58,7 +58,7 @@ export function readGuideSource(file: string): GuideSource {
   const meta = new Function(`return (${block[1]})`)() as Meta
   const body = source.slice((block.index ?? 0) + block[0].length)
 
-  const tags = [...body.matchAll(/<(Step|Fact|Shot)\s([^>]*)>/g)].map((m) => ({
+  const tags = [...body.matchAll(/<(Step|Fact|Shot|Clip)\s([^>]*)>/g)].map((m) => ({
     name: m[1],
     ...attrs(m[2]),
   })) as { name: string; title?: string; shot?: string; id?: string }[]
@@ -66,7 +66,7 @@ export function readGuideSource(file: string): GuideSource {
   const shots = [
     meta.thumb,
     meta.hero?.shot,
-    ...tags.map((t) => (t.name === 'Shot' ? t.id : t.shot)),
+    ...tags.filter((t) => t.name !== 'Clip').map((t) => (t.name === 'Shot' ? t.id : t.shot)),
   ].filter((id): id is string => !!id)
 
   return {
@@ -75,8 +75,16 @@ export function readGuideSource(file: string): GuideSource {
     reviewed: meta.reviewed ?? '',
     covers: meta.covers ?? [],
     shots: [...new Set(shots)],
-    clips: meta.hero?.clip ? [meta.hero.clip] : [],
-    steps: tags.filter((t) => t.name !== 'Shot' && t.title).map((t) => t.title as string),
+    clips: [
+      ...new Set(
+        [meta.hero?.clip, ...tags.filter((t) => t.name === 'Clip').map((t) => t.id)].filter(
+          (id): id is string => !!id,
+        ),
+      ),
+    ],
+    steps: tags
+      .filter((t) => (t.name === 'Step' || t.name === 'Fact') && t.title)
+      .map((t) => t.title as string),
     help: Object.entries(meta.help ?? {}).map(([topic, entry]) => ({
       topic,
       step: entry?.step ?? null,
