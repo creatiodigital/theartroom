@@ -342,3 +342,38 @@ Claude Design when the article is updated. Format: `date · branch · what chang
     Recessed lights sliders, Shadows, or the floor's Pattern size / Texture depth / Shine.
   - Verified: `tsc` and ESLint clean; no e2e or unit test reads the old names; the wall view's Look tab opened
     read-only on the dev database (Madrid, a dark wood frame), the frame card checked against `clearer-names.dc.html`.
+- **GU1 · Guide pages, text only** (2026-12-10).
+  - Packages: `@next/mdx` and `@mdx-js/loader` (Q-G1). `next.config.mjs` wraps the config in `createMDX`;
+    `src/mdx-components.tsx` is the file it requires.
+  - Articles are `src/content/guide/*.mdx`. Their metadata is an MDX export, `export const meta = {...}`, not YAML front
+    matter: YAML needs `remark-frontmatter`, one more package. Same fields as "Content as MDX files"
+    (`content/guide/types.ts`). `content/guide/index.ts` lists the articles and fails the build on a wrong group, date,
+    shot, clip or tool. "6 steps" and the search words are read from the file (`outline.ts`), so they can't drift; the
+    files are traced into the deployment for the guide's four routes.
+  - Pages: `/dashboard/guide` and `/gallerist/guide`, each with `[slug]`. Same components, `viewer` artist or gallerist
+    (`<Note for="gallerist">` shows only to gallerists). Not indexed by search engines. An article uses the narrower
+    form width.
+  - Guide is in both menus' foot (`BookOpenText`, Q-G8), before How it works / Permissions.
+  - `editorTools.ts`: the toolbar's and the wall add bar's labels, icons and tooltips, read by the editor and by
+    `<Tool>`. Every value is the same as before (compared one by one with the committed `Menu.tsx` and
+    `CreatePanel.tsx`).
+  - Building blocks (`components/guide/blocks.tsx`): `Steps`/`Step`/`StepMore`, `Tool`, `Shot`, `Compare`, `Tip`,
+    `Note`, `Facts`/`Fact`, `Boxes`/`Box`, `OneWork`, `PrintSizes`, `Journey`. Until GU2 a shot or clip is a gray box
+    with its name; an unknown id fails the build.
+  - Articles written: 0 How The Art Room works (its design is a GU1 board), 3 Moving around, 4 Hanging works on a wall,
+    10 Baking the room. Every bold control name was checked against the app. Article 3 has 5 steps, not the design's
+    3: Click the floor, Drag, Keys, Open a tool, Exit.
+  - Article 0's print sizes are computed from the app's own rules (`sizeBounds`), not typed. The smallest file for a
+    print is **2,363 px** on the short side (20 cm at 300 dpi, rounded up); the design says 2,362, which is just under.
+    Sizes show as "20.0 × 20.0 cm", the app's usual print-size format.
+  - Search: in the browser, over titles, summaries, step titles, headings and the bold control names ("snap" finds
+    Hanging works on a wall).
+  - Print or save as PDF: the studio menu and frame, the cookie banner, the breadcrumb, the Print button and the Next
+    card are hidden in print.
+  - Not yet, as planned: the 2-minute tour card (waits for its clip, GU6), "Tell us" / "Out of date? Tell us" (GU5; the
+    studio message API is artists only today, gallerists need a way first), markers on shots (GU2). The five steps
+    link only to written articles.
+  - Verified: `tsc`, ESLint and Prettier clean. As the test artist on dev, every guide page answered 200 with no console
+    errors; home, article 0, 3, 4 and 10 checked against the designs; print preview; search. An artist opening
+    `/gallerist/guide` lands on `/dashboard`. The gallerist pages were not seen as a gallerist: there is no gallerist
+    test sign-in.
