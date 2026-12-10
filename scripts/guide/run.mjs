@@ -10,7 +10,8 @@ if (kind !== 'shots' && kind !== 'clips') {
 }
 const result = spawnSync(
   'npx',
-  ['playwright', 'test', '-c', 'playwright.guide.config.ts', `guide.${kind}`],
+  // Every `*.shots.ts` file (shotKit.ts says which takes which picture), or guide.clips.ts.
+  ['playwright', 'test', '-c', 'playwright.guide.config.ts', `\\.${kind}\\.ts$`],
   { stdio: 'inherit', env: { ...process.env, GUIDE_IDS: ids.join(',') } },
 )
 process.exit(result.status ?? 1)

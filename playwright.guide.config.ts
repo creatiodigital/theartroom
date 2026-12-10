@@ -74,7 +74,7 @@ export default defineConfig({
       name: 'pictures',
       testMatch: /\.(shots|clips)\.ts$/,
       dependencies: ['demo'],
-      use: { ...chromeOnGpu, storageState: 'test-results/guide/demo-session.json' },
+      use: { ...chromeOnGpu, storageState: 'playwright/.cache/guide/demo-session.json' },
     },
   ],
 

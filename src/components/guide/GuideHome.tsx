@@ -14,11 +14,11 @@ import styles from './Guide.module.scss'
 
 /** The five steps on the home, each to its article once it is written (README "Articles"). */
 const JOURNEY: (JourneyStep & { slug?: string })[] = [
-  { title: 'Create', who: 'Your exhibition' },
+  { title: 'Create', who: 'Your exhibition', slug: 'create-an-exhibition' },
   { title: 'Hang', who: 'Works on the walls', slug: 'hanging-works-on-a-wall' },
-  { title: 'Light & set up', who: 'Lamps, walls, floor' },
+  { title: 'Light & set up', who: 'Lamps, walls, floor', slug: 'lighting' },
   { title: 'Bake', who: 'Real light and shadow', slug: 'baking-the-room' },
-  { title: 'Ready to publish', who: 'We open it to the public' },
+  { title: 'Ready to publish', who: 'We open it to the public', slug: 'ready-to-publish' },
 ]
 
 /**

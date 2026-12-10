@@ -1,0 +1,49 @@
+export const meta = {
+  title: 'Objects and the floor plan',
+  group: 'editor',
+  audience: 'all',
+  order: 8,
+  summary: 'Put sculptures and other Objects on the floor, on their own or on a pedestal.',
+  minutes: 2,
+  reviewed: '2026-12-10',
+  thumb: 'floor-pedestal',
+  tool: 'floor-plan',
+  covers: [
+    'src/components/floorview/**',
+    'src/components/objects/ObjectSpaceSection/**',
+    'src/components/dashboard/AddArtworkModal/**',
+  ],
+}
+
+<Steps>
+
+<Step title="Add the Object to your library" shot="artwork-add-object">
+In **Artworks**, **Add artwork** and choose **Object**. Then, on its page, **Upload 3D scan**.
+
+The Art Room optimizes the scan before it can be placed.
+
+</Step>
+
+<Step title="Open the floor plan" tool="floor-plan" shot="floor-view">
+  The room from above, with its walls and what stands on the floor.
+</Step>
+
+<Step title="Add an Object" shot="floor-objects">
+  **From library** lists **Your Objects**. Click one to add it in the middle of the room, or drag it
+  onto the plan.
+</Step>
+
+<Step title="Add a pedestal" shot="floor-pedestal">
+**Pedestal**, the same way. Drag an Object onto its top: it stays there and moves with it.
+
+The panel on the right moves, raises, turns and sizes what you picked.
+
+</Step>
+
+<Step title="Save & close" shot="floor-save">
+  You’re back in the room, with your Objects on the floor.
+</Step>
+
+</Steps>
+
+<Tip>Moved something on the floor? The light changed: bake again before you’re ready.</Tip>

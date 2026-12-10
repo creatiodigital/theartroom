@@ -9,7 +9,7 @@ import { expect, type BrowserContext, type Locator, type Page } from '@playwrigh
 
 import prisma from '@/lib/prisma'
 
-import { DEMO } from './demo'
+import { DEMO, DEMO_GALLERIST, type DemoAccount } from './demo'
 
 /**
  * What `pnpm guide:shots` and `pnpm guide:clips` share (playwright.guide.config.ts): the Guide
@@ -20,8 +20,19 @@ import { DEMO } from './demo'
 const ROOT = path.join(__dirname, '..', '..')
 export const SHOTS_DIR = path.join(ROOT, 'public', 'guide', 'shots')
 export const SHOT_DATA_FILE = path.join(ROOT, 'src', 'content', 'guide', 'shotData.json')
-/** The demo artist's session for one run (demo.setup.ts; playwright.guide.config.ts reads it). */
-export const DEMO_SESSION = path.join(ROOT, 'test-results', 'guide', 'demo-session.json')
+/**
+ * The demo artist's session (demo.setup.ts; playwright.guide.config.ts reads it), kept between
+ * runs in an ignored folder: Playwright empties test-results/guide at the start of each run.
+ */
+export const DEMO_SESSION = path.join(ROOT, 'playwright', '.cache', 'guide', 'demo-session.json')
+/** The demo gallerist's (gallerist.shots.ts). */
+export const GALLERIST_SESSION = path.join(
+  ROOT,
+  'playwright',
+  '.cache',
+  'guide',
+  'gallerist-session.json',
+)
 
 // ── The demo ─────────────────────────────────────────────────────────────────
 
@@ -72,13 +83,15 @@ export async function demoState(exhibitionId: string): Promise<string> {
 // ── The page ─────────────────────────────────────────────────────────────────
 
 /**
- * Non-GET requests the pictures need: signing in, the editor's own lock and presence pings, and
- * the server actions the studio pages read their data with. Everything else is refused, and each
- * run checks the demo is unchanged afterwards (`demoState`).
+ * Non-GET requests the pictures need: signing in, the editor's own lock and presence pings, the
+ * demo gallerist's View as (a cookie, and a line in the dev audit log), and the server actions the
+ * studio pages read their data with. Everything else is refused, and each run checks the demo is
+ * unchanged afterwards (`demoState`).
  */
 function allowedWrite(url: URL, headers: Record<string, string>): boolean {
   if (url.pathname.startsWith('/api/auth/')) return true
   if (url.pathname === '/api/locks' || url.pathname === '/api/presence') return true
+  if (url.pathname === '/api/admin/impersonation') return true
   return 'next-action' in headers
 }
 
@@ -110,25 +123,94 @@ export async function prepareContext(context: BrowserContext): Promise<void> {
 }
 
 /**
- * Signs in as the demo artist through the real sign-in page. The account has no usable password
+ * The demo gallerist, active and managing the demo artist (articles 12 and 13): made, or put back
+ * as it was, before each sign-in as them. Dev database only, like the rest of the runner.
+ */
+export async function ensureDemoGallerist(): Promise<void> {
+  const now = new Date()
+  const gallerist = await prisma.user.upsert({
+    where: { handler: DEMO_GALLERIST.handler },
+    create: {
+      handler: DEMO_GALLERIST.handler,
+      name: DEMO_GALLERIST.name,
+      lastName: DEMO_GALLERIST.lastName,
+      email: DEMO_GALLERIST.email,
+      biography: '',
+      userType: 'artist',
+      galleristStatus: 'active',
+      galleristSince: now,
+      galleristStatusAt: now,
+    },
+    update: {
+      name: DEMO_GALLERIST.name,
+      lastName: DEMO_GALLERIST.lastName,
+      galleristStatus: 'active',
+      galleristCutEnabled: false,
+    },
+    select: { id: true },
+  })
+  const artist = await prisma.user.findUniqueOrThrow({
+    where: { handler: DEMO.handler },
+    select: { managedById: true },
+  })
+  if (artist.managedById !== gallerist.id) {
+    await prisma.user.update({
+      where: { handler: DEMO.handler },
+      data: { managedById: gallerist.id, managedSince: now },
+    })
+  }
+}
+
+/**
+ * Frees what the demo artist still holds from earlier pictures (the editor's lock lasts 10 minutes
+ * after its last ping), so the gallerist's pages don't show "Guide is editing". Dev database only.
+ */
+export async function releaseDemoLocks(): Promise<void> {
+  const artist = await prisma.user.findUniqueOrThrow({
+    where: { handler: DEMO.handler },
+    select: { id: true },
+  })
+  await prisma.editLock.deleteMany({ where: { holderId: artist.id } })
+}
+
+/**
+ * Signs in as a demo account through the real sign-in page. The account has no usable password
  * between runs: each run sets a fresh random one first (dev database only).
  */
-export async function signInAsDemo(page: Page): Promise<void> {
+export async function signInAs(page: Page, account: DemoAccount = DEMO): Promise<void> {
   const password = randomBytes(18).toString('base64url')
   await prisma.user.update({
-    where: { handler: DEMO.handler },
+    where: { handler: account.handler },
     data: { password: await bcrypt.hash(password, 10), mustChangePassword: false },
   })
   await page.goto('/dashboard/login')
-  await page.locator('#email').fill(DEMO.email)
+  await page.locator('#email').fill(account.email)
   await page.locator('#password').fill(password)
   await page.getByRole('button', { name: /^continue$/i }).click()
-  await page.waitForURL(/\/dashboard(?!\/login)(\/|$)/, { timeout: 30_000 })
+  await page.waitForURL(/\/(dashboard|gallerist)(?!\/login)(\/|$)/, { timeout: 30_000 })
   await expect
     .poll(async () =>
       (await page.context().cookies()).some((c) => c.name.includes('session-token')),
     )
     .toBe(true)
+}
+
+/**
+ * Signs in as a demo account, or reuses its last session while it's still signed in: sign-in is
+ * limited to 8 every 15 minutes per email, and a run of a few pictures shouldn't spend one each time.
+ * The session is saved to `file` right after signing in (before any View as).
+ */
+export async function signInOnce(page: Page, account: DemoAccount, file: string): Promise<void> {
+  if (fs.existsSync(file)) {
+    const { cookies } = JSON.parse(fs.readFileSync(file, 'utf8'))
+    await page.context().addCookies(cookies)
+    await page.goto('/dashboard')
+    if (!new URL(page.url()).pathname.startsWith('/dashboard/login')) return
+    await page.context().clearCookies()
+  }
+  await signInAs(page, account)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  await page.context().storageState({ path: file })
 }
 
 // ── Saving a picture ─────────────────────────────────────────────────────────

@@ -5,7 +5,7 @@ export const meta = {
   order: 4,
   summary: 'Open a wall, add works from your library, line them up and save.',
   minutes: 2,
-  reviewed: '2026-12-09',
+  reviewed: '2026-12-10',
   thumb: 'wall-media-library',
   tool: 'hanging',
   hero: { clip: 'hanging-works' },
@@ -13,6 +13,7 @@ export const meta = {
     'src/components/wallview/**',
     'src/components/scene/spaces/objects/Placeholder/**',
     'src/components/editview/Menu/**',
+    'src/components/editview/ArtworkPanel/**',
   ],
   help: {
     hanging: {
@@ -24,6 +25,14 @@ export const meta = {
       ],
     },
     wall: {},
+    artwork: {
+      step: 'Double-click a dashed wall',
+      tips: [
+        'A work clicked in the room shows its details here.',
+        '**Edit artwork** opens it in your library, in a new tab: its title, image and prices are the same in every exhibition.',
+        'To move or resize it, open its wall: with **Hanging** on, double-click the wall.',
+      ],
+    },
   },
 }
 

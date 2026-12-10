@@ -17,7 +17,7 @@ const only = process.env.GUIDE_IDS?.split(',').filter(Boolean)
 const wanted = (id: GuideClipId) => !only || only.includes(id)
 
 /** Every id below, checked against shots.ts: a clip with no driver fails the run. */
-const DRIVEN: GuideClipId[] = ['moving-around', 'hanging-works', 'baking']
+const DRIVEN: GuideClipId[] = ['moving-around', 'hanging-works', 'baking', 'lighting']
 
 let d: Demo
 
@@ -268,4 +268,49 @@ test('baking', async ({ page, context }) => {
     await review.waitForTimeout(900)
   })
   await clip.save({ posterAt: 6 })
+})
+
+test('lighting', async ({ page }) => {
+  test.skip(!wanted('lighting'))
+  // Track lamps open, the other parts closed, as the panel opens.
+  await page.addInitScript(() => {
+    for (const key of ['section-soft-light', 'section-ceiling', 'section-window']) {
+      window.localStorage.setItem(key, '0')
+    }
+    window.localStorage.setItem('section-track-lamps', '1')
+  })
+  const hand = new Hand(page)
+  await openEditor(page, hand)
+  const panel = page.getByRole('complementary', { name: 'Lighting' })
+
+  const clip = new Recording('lighting')
+  await clip.part(page, async () => {
+    await page.waitForTimeout(800)
+    await hand.click(await Hand.center(tools(page).getByRole('button', { name: 'Lighting' })), {
+      ms: 900,
+    })
+    await panel.waitFor()
+    await page.waitForTimeout(900)
+    // Each lamp: lamp 3, picked by its number.
+    const lamp = panel.getByRole('radio', { name: /^Lamp 3,/ }).first()
+    await lamp.scrollIntoViewIfNeeded()
+    await hand.click(await Hand.center(lamp), { ms: 900 })
+    await page.waitForTimeout(800)
+    // Turn it: its slider, dragged a little each way (only in the page: never saved).
+    const turn = panel.getByRole('slider', { name: / · Lamp 3 turn$/ })
+    await turn.scrollIntoViewIfNeeded()
+    const box = (await turn.boundingBox())!
+    const value = Number(await turn.inputValue())
+    const at = (v: number) => ({
+      x: box.x + ((v + 180) / 360) * box.width,
+      y: box.y + box.height / 2,
+    })
+    await hand.drag(at(value), at(value + 45), 1600)
+    await page.waitForTimeout(700)
+    await hand.drag(at(value + 45), at(value - 30), 1800)
+    await page.waitForTimeout(900)
+    await hand.move({ x: 720, y: 40 }, 600)
+    await page.waitForTimeout(600)
+  })
+  await clip.save({ posterAt: 5 })
 })

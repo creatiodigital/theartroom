@@ -3,16 +3,30 @@ import type { ComponentType } from 'react'
 import { EDITOR_TOOLS, type EditorToolId } from '@/components/editview/Menu/editorTools'
 
 import BakingTheRoom, { meta as bakingTheRoom } from './baking-the-room.mdx'
+import CreateAnExhibition, { meta as createAnExhibition } from './create-an-exhibition.mdx'
 import HangingWorks, { meta as hangingWorks } from './hanging-works-on-a-wall.mdx'
 import HowItWorks, { meta as howItWorks } from './how-the-art-room-works.mdx'
+import Lighting, { meta as lighting } from './lighting.mdx'
 import MovingAround, { meta as movingAround } from './moving-around.mdx'
+import ObjectsAndFloor, { meta as objectsAndFloor } from './objects-and-the-floor-plan.mdx'
+import ReadyToPublish, { meta as readyToPublish } from './ready-to-publish.mdx'
 import { isClipId, isShotId } from './shots'
+import TakingToProduction, {
+  meta as takingToProduction,
+} from './taking-an-exhibition-to-production.mdx'
+import TextShapesVideoSound, {
+  meta as textShapesVideoSound,
+} from './text-shapes-video-and-sound.mdx'
+import TheView, { meta as theView } from './the-view.mdx'
 import {
   GUIDE_HELP_TOPICS,
   type GuideArticleMeta,
   type GuideGroup,
   type GuideViewer,
 } from './types'
+import WallsFloorFurniture, { meta as wallsFloorFurniture } from './walls-floor-and-furniture.mdx'
+import WorkingForArtists, { meta as workingForArtists } from './working-for-your-artists.mdx'
+import YourStudio, { meta as yourStudio } from './your-studio.mdx'
 
 export type { GuideArticleMeta, GuideGroup, GuideViewer } from './types'
 
@@ -56,9 +70,19 @@ function article(slug: string, Content: GuideContent, meta: GuideArticleMeta): G
 /** Every article, in the guide's order. A new MDX file is added here. */
 export const GUIDE_ARTICLES: readonly GuideArticle[] = [
   article('how-the-art-room-works', HowItWorks, howItWorks),
+  article('your-studio', YourStudio, yourStudio),
+  article('create-an-exhibition', CreateAnExhibition, createAnExhibition),
   article('moving-around', MovingAround, movingAround),
   article('hanging-works-on-a-wall', HangingWorks, hangingWorks),
+  article('text-shapes-video-and-sound', TextShapesVideoSound, textShapesVideoSound),
+  article('lighting', Lighting, lighting),
+  article('walls-floor-and-furniture', WallsFloorFurniture, wallsFloorFurniture),
+  article('objects-and-the-floor-plan', ObjectsAndFloor, objectsAndFloor),
+  article('the-view', TheView, theView),
   article('baking-the-room', BakingTheRoom, bakingTheRoom),
+  article('ready-to-publish', ReadyToPublish, readyToPublish),
+  article('working-for-your-artists', WorkingForArtists, workingForArtists),
+  article('taking-an-exhibition-to-production', TakingToProduction, takingToProduction),
 ].sort((a, b) => a.order - b.order)
 
 /** What a reader sees: artists never see the gallerist articles. */

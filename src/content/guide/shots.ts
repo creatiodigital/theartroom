@@ -27,7 +27,61 @@ export const GUIDE_SHOTS = {
   'bake-running': { name: 'The bake running in its own tab' },
   'bake-review': { name: 'The baked room, View baked room' },
   'home-mark-ready': { name: 'Home, an exhibition’s menu: Mark ready to publish…' },
-} as const satisfies Record<string, { name: string }>
+  // Article 1
+  'studio-menu': { name: 'The studio’s menu' },
+  'studio-home': { name: 'Home: your exhibitions' },
+  'studio-profile': { name: 'Profile' },
+  'studio-sales': { name: 'Print sales' },
+  // Article 2
+  'home-new-exhibition': { name: 'My exhibitions, New exhibition' },
+  'new-exhibition-dialog': { name: 'New Exhibition: its title and space' },
+  'exhibition-settings': { name: 'Exhibition settings' },
+  'exhibition-languages': { name: 'Languages: the second language' },
+  // Article 5
+  'wall-add-bar': { name: 'The add bar under the wall' },
+  'wall-text': { name: 'A new text: its words' },
+  'wall-text-look': { name: 'A text’s Look tab' },
+  'wall-video': { name: 'A video’s Look tab: Video properties' },
+  'wall-sound': { name: 'A sound’s Look tab' },
+  'wall-groups': { name: 'Autofocus groups: New group' },
+  // Article 6
+  'lighting-panel': { name: 'The Lighting panel' },
+  'lighting-all-lamps': { name: 'Track lamps: All lamps' },
+  'lighting-each-lamp': { name: 'Each lamp: a lamp picked, Turn and Position along the track' },
+  'lighting-ceiling': { name: 'Soft light and Ceiling lights' },
+  'lighting-window': { name: 'Window: Daylight' },
+  'lighting-save': { name: 'Unsaved changes and Save' },
+  // Article 7
+  'walls-panel': { name: 'Walls & ceiling' },
+  'windows-panel': { name: 'Windows' },
+  'floor-panel': { name: 'Floor' },
+  'benches-panel': { name: 'Benches: a bench switched on' },
+  'panels-panel': { name: 'Display panels: a panel switched on' },
+  // Article 8
+  'artwork-add-object': { name: 'Add artwork: the Object type' },
+  'floor-view': { name: 'The Floor plan' },
+  'floor-objects': {
+    name: 'Your Objects, with an Object ready',
+    waits: 'The Guide demo has no Object yet (Q-G18).',
+  },
+  'floor-pedestal': { name: 'A pedestal on the plan, and its settings' },
+  'floor-save': { name: 'Cancel, Save and Save & close on the floor' },
+  // Article 9
+  'view-panel': { name: 'The View panel' },
+  // Article 11
+  'mark-ready-dialog': { name: 'Mark ready to publish: a message for The Art Room' },
+  'home-ready': { name: 'Home: ready to publish, and Back to draft…' },
+  'home-live-pending': { name: 'Home: a live show with Pending changes' },
+  // Article 12
+  'gallerist-artists': { name: 'My artists: View as' },
+  'studio-viewing-as': { name: 'The studio, viewing as your artist' },
+  'gallerist-permissions': { name: 'What gallerists can do' },
+  'editor-locked': { name: 'The 3D editor while someone else edits' },
+  // Article 13
+  'gallerist-exhibitions': { name: 'Exhibitions: Drafts and Ready to publish' },
+  'gallerist-exhibition-status': { name: 'An exhibition: Getting it ready' },
+  'gallerist-mark-ready': { name: 'Mark ready to publish, from your pages' },
+} as const satisfies Record<string, { name: string; waits?: string }>
 
 export type GuideShotId = keyof typeof GUIDE_SHOTS
 
@@ -39,6 +93,8 @@ export const GUIDE_CLIPS = {
   'moving-around': { name: 'Walking through the room' },
   'hanging-works': { name: 'A work added from the library and placed on the wall' },
   baking: { name: 'Baking the room and opening the result' },
+  // GU6: recorded facing the picked lamp's wall (from the room's default view its light isn't seen).
+  lighting: { name: 'Picking a track lamp and turning it' },
 } as const satisfies Record<string, { name: string }>
 
 export type GuideClipId = keyof typeof GUIDE_CLIPS

@@ -1,14 +1,23 @@
-import { expect, test, type Page } from '@playwright/test'
+import { test } from '@playwright/test'
 
-import { GUIDE_SHOTS, type GuideShotId } from '@/content/guide/shots'
-
-import { demo, demoState, peek, prepareContext, saveShot, type Box, type Demo } from './runner'
+import { peek, saveShot } from './runner'
+import {
+  anyWanted,
+  openEditor as openDemoEditor,
+  rest,
+  ROOM,
+  settle,
+  tools,
+  withDemo,
+  wanted,
+} from './shotKit'
 
 /**
- * `pnpm guide:shots [ids…]`: every picture in `src/content/guide/shots.ts`, taken from the Guide
- * demo (playwright.guide.config.ts). Grouped by where they are taken, so the editor loads once per
- * group. Each driver only looks: nothing is ever saved (the runner refuses writes, and the demo is
- * checked unchanged after each group).
+ * `pnpm guide:shots [ids…]`: the pictures of articles 0, 3, 4 and 10 (GU2), taken from the Guide
+ * demo (playwright.guide.config.ts); the other articles' are in studio, editor and
+ * gallerist.shots.ts (shotKit.ts says which file takes which). Grouped by where they are taken, so
+ * the editor loads once per group. Each driver only looks: nothing is ever saved (the runner
+ * refuses writes, and the demo is checked unchanged after each group).
  *
  * Two pictures show a state the demo isn't in, through the page's own answers, never a drawing:
  * - `bake-out-of-date`: the editor's status read answers with a fingerprint that differs from the
@@ -16,71 +25,8 @@ import { demo, demoState, peek, prepareContext, saveShot, type Box, type Demo } 
  * - `wall-media-library`: six works are taken off the wall (not saved), so the library lists them.
  */
 
-const only = process.env.GUIDE_IDS?.split(',').filter(Boolean)
-const wanted = (id: GuideShotId) => !only || only.includes(id)
-const anyWanted = (ids: GuideShotId[]) => ids.some(wanted)
-
-/** Every id below, checked against shots.ts: a shot with no driver fails the run. */
-const DRIVEN: GuideShotId[] = [
-  'studio-artworks',
-  'home-mark-ready',
-  'room-draft',
-  'editor-room',
-  'editor-walk',
-  'editor-look',
-  'editor-toolbar',
-  'editor-exit',
-  'toolbar-hanging',
-  'room-hanging-walls',
-  'bake-panel',
-  'bake-out-of-date',
-  'wall-helpers',
-  'wall-size',
-  'wall-save',
-  'wall-media-library',
-  'room-baked',
-  'bake-review',
-  'bake-running',
-]
-
-/** The room without the toolbar, the title pill and the hints: the same on the editor and visit pages. */
-const ROOM: Box = { x: 120, y: 80, width: 1320, height: 620 }
-
-let d: Demo
-
-test.beforeAll(async () => {
-  const missing = Object.keys(GUIDE_SHOTS).filter((id) => !DRIVEN.includes(id as GuideShotId))
-  expect(missing, 'shots.ts ids with no driver in guide.shots.ts').toEqual([])
-  d = await demo()
-})
-
-test.beforeEach(async ({ context }) => {
-  await prepareContext(context)
-})
-
-test.afterEach(async () => {
-  expect(await demoState(d.exhibitionId), 'a picture changed the demo: re-run guide:seed').toBe(
-    d.settledAt,
-  )
-})
-
-/** Opens the demo in the editor and waits for its room. */
-async function openEditor(page: Page) {
-  await page.goto(d.editPath)
-  await tools(page).getByRole('button', { name: 'Hanging' }).waitFor({ timeout: 240_000 })
-  await page.waitForLoadState('networkidle', { timeout: 120_000 }).catch(() => {})
-  await page.waitForTimeout(4000)
-  await rest(page)
-}
-
-const tools = (page: Page) => page.getByRole('navigation', { name: 'Editor tools' })
-
-/** The mouse where it shows nothing (no hover, no walk target). */
-const rest = (page: Page) => page.mouse.move(720, 30)
-
-async function settle(page: Page, ms = 1200) {
-  await page.waitForTimeout(ms)
-}
+const demo = withDemo()
+const openEditor = (page: Parameters<typeof openDemoEditor>[0]) => openDemoEditor(page, demo())
 
 test('studio', async ({ page }) => {
   test.skip(!anyWanted(['studio-artworks', 'home-mark-ready']))
@@ -303,7 +249,7 @@ test('baked', async ({ page }) => {
   await page.route('**/bake/reviewed', (route) =>
     route.fulfill({ status: 200, json: { ok: true } }),
   )
-  await page.goto(d.editPath.replace(/\/edit$/, '/visit?review=1'))
+  await page.goto(demo().editPath.replace(/\/edit$/, '/visit?review=1'))
   await page.getByText('Baked room — exactly what visitors will see').waitFor({ timeout: 240_000 })
   await page.waitForLoadState('networkidle', { timeout: 120_000 }).catch(() => {})
   await settle(page, 4000)
@@ -316,7 +262,7 @@ test('bake running', async ({ page }) => {
   test.skip(!wanted('bake-running'))
   // A real bake of the demo, in its own tab as the Bake button opens it; it can never save (the
   // runner refuses every upload), and the tab is closed after the picture.
-  await page.goto(d.editPath.replace(/\/edit$/, '/visit?bake=1'))
+  await page.goto(demo().editPath.replace(/\/edit$/, '/visit?bake=1'))
   const message = page.getByText('Lighting the room')
   await message.waitFor({ timeout: 120_000 })
   await page.waitForTimeout(8000)

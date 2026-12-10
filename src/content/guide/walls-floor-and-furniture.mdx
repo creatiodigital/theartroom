@@ -1,0 +1,77 @@
+export const meta = {
+  title: 'Walls, floor, benches and panels',
+  group: 'editor',
+  audience: 'all',
+  order: 7,
+  summary: 'Paint the room, choose its floor, and place benches and display panels.',
+  minutes: 2,
+  reviewed: '2026-12-10',
+  thumb: 'benches-panel',
+  covers: [
+    'src/components/editview/WallCeilingPanel/**',
+    'src/components/editview/WindowsPanel/**',
+    'src/components/editview/FloorPanel/**',
+    'src/components/editview/FurniturePanel/**',
+    'src/components/editview/PanelsPanel/**',
+  ],
+  help: {
+    walls: {
+      step: 'Paint the walls and ceiling',
+      tips: [
+        'Pick a color for the **Walls** and one for the **Ceiling**.',
+        '**Save** keeps them. Bake again to see them in the real light.',
+      ],
+    },
+    windows: {
+      step: 'Windows and radiators',
+      tips: ['One color for every **Window frame**, one for the **Radiators**. Then **Save**.'],
+    },
+    floor: {
+      step: 'Choose the floor',
+      tips: [
+        '**Wood**: its type and tone. **Boards**: their width, and how they’re laid.',
+        '**Save** keeps it. Bake again to see it in the real light.',
+      ],
+    },
+    benches: {
+      step: 'Place benches',
+      tips: [
+        'Switch a bench on, pick its model, then move or turn it.',
+        'Benches are baked with the room: bake again to see their shadows.',
+      ],
+    },
+    panels: {
+      step: 'Place display panels',
+      tips: [
+        'Switch a panel on, then move or turn it. Anything hung on it moves too.',
+        'Hang works on a panel like on a wall: with **Hanging** on, double-click it.',
+      ],
+    },
+  },
+}
+
+<Steps>
+
+<Step title="Paint the walls and ceiling" tool="walls" shot="walls-panel">
+  **Walls & ceiling**: a color for the **Walls**, one for the **Ceiling**.
+</Step>
+
+<Step title="Windows and radiators" tool="windows" shot="windows-panel">
+  **Windows**: one color for every **Window frame**, one for the **Radiators**.
+</Step>
+
+<Step title="Choose the floor" tool="floor" shot="floor-panel">
+  **Floor**: the **Wood**’s type and tone, then the **Boards**: their width, and how they’re laid.
+</Step>
+
+<Step title="Place benches" tool="benches" shot="benches-panel">
+  **Benches**: switch one on, pick its model, then move it (**Across**, **Depth**) or **Turn** it.
+</Step>
+
+<Step title="Place display panels" tool="panels" shot="panels-panel">
+  **Display panels**: switch one on, then move or turn it. Works hung on it move with it.
+</Step>
+
+</Steps>
+
+<Tip>Each panel keeps nothing until you click **Save**. Then bake again: the light changed.</Tip>
