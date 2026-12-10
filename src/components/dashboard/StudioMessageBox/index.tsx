@@ -19,9 +19,22 @@ const REPLY_TIME = '[2 working days]'
 const SEND_FAILED = 'Your message could not be sent. Please try again.'
 
 /**
+ * Who may send a studio message from this page: the account it is for (the artist viewed as, or
+ * your own), when it is an artist's or an active gallerist's (the route refuses anyone else). An
+ * admin on their own account gets null. Also asked by the guide's "Tell us" (docs/artist-guide GU5).
+ */
+export function useStudioMessageSender() {
+  const { effectiveUser, isImpersonating, realUser } = useEffectiveUser()
+  const { data: user } = useGetUserQuery(effectiveUser?.id ?? '', { skip: !effectiveUser?.id })
+  // An admin viewing as a gallerist is her (`session.user`), not an impersonation.
+  const gallerist = !isImpersonating && realUser?.galleristStatus === 'active'
+  return user && (user.userType === 'artist' || gallerist) ? user : null
+}
+
+/**
  * "Have a question? Send us a message." (docs/artist-sales/README.md S4; studio home and How it
  * works). One text, emailed to the gallery with Reply-To = the artist; no chat, nothing stored.
- * Only for artists (the route refuses anyone else). A failed send keeps the text in the box.
+ * Only for artists and gallerists (useStudioMessageSender). A failed send keeps the text in the box.
  *
  * docs/price-lock P3, P4: also opened in a window (AskUsDialog) from "Ask to change it" and "Ask
  * us", prefilled, the cursor at the end of the text.
@@ -42,8 +55,7 @@ export function StudioMessageBox({
   const titleId = givenTitleId ?? ownTitleId
   const fieldId = useId()
   const errorId = useId()
-  const { effectiveUser } = useEffectiveUser()
-  const { data: user } = useGetUserQuery(effectiveUser?.id ?? '', { skip: !effectiveUser?.id })
+  const user = useStudioMessageSender()
 
   const [message, setMessage] = useState(initialMessage)
   const [submitted, setSubmitted] = useState(false)
@@ -51,11 +63,10 @@ export function StudioMessageBox({
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const shown = !!user && user.userType === 'artist'
   // The cursor at the end of a prefilled message. A frame later: a window moves focus to itself
   // when it opens, after this box's own effects have run.
   const fieldRef = useRef<HTMLTextAreaElement>(null)
-  const focusAtEnd = shown && initialMessage.length > 0
+  const focusAtEnd = !!user && initialMessage.length > 0
   useEffect(() => {
     if (!focusAtEnd) return
     const frame = requestAnimationFrame(() => {
@@ -67,7 +78,7 @@ export function StudioMessageBox({
     return () => cancelAnimationFrame(frame)
   }, [focusAtEnd])
 
-  if (!user || !shown) return null
+  if (!user) return null
   const email = user.email
 
   const empty = message.trim().length === 0

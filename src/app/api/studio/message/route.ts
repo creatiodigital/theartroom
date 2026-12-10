@@ -12,8 +12,9 @@ import {
 } from '@/lib/studioMessage/validateStudioMessage'
 
 /**
- * "Have a question? Send us a message." (docs/artist-sales/README.md, S4). Signed-in artists only;
- * under impersonation it sends as the artist and the email says who sent it. Emails the gallery
+ * "Have a question? Send us a message." (docs/artist-sales/README.md, S4). Signed-in artists, and
+ * gallerists (docs/artist-guide GU5: the guide's "Tell us" on their pages); under impersonation it
+ * sends as the artist and the email says who sent it. Emails the gallery
  * with Reply-To = the artist; nothing is stored. Safeguards as /api/feedback: same origin (403),
  * JSON (415), a size cap (413), a per-artist limit (429) counted after validation; the message is
  * never in a log, an error or a header.
@@ -42,9 +43,21 @@ export async function POST(request: NextRequest) {
 
     const artist = await prisma.user.findUnique({
       where: { id: artistId },
-      select: { name: true, lastName: true, email: true, handler: true, userType: true },
+      select: {
+        name: true,
+        lastName: true,
+        email: true,
+        handler: true,
+        userType: true,
+        galleristStatus: true,
+      },
     })
-    if (!artist || artist.userType !== 'artist') return json({ error: 'Forbidden' }, 403)
+    // A gallerist's account is usually an artist's too, but one linked from another account may
+    // not be (docs/gallerists): an active gallerist may write in either case.
+    const gallerist = artist?.galleristStatus === 'active'
+    if (!artist || (artist.userType !== 'artist' && !gallerist)) {
+      return json({ error: 'Forbidden' }, 403)
+    }
     if (!artist.email) return json({ error: 'There is no email on your account to reply to.' }, 409)
 
     const raw = await request.text()
@@ -82,6 +95,7 @@ export async function POST(request: NextRequest) {
         name: `${artist.name} ${artist.lastName}`.trim(),
         email: artist.email,
         handler: artist.handler,
+        role: gallerist ? 'gallerist' : 'artist',
       },
       // The real sender: an admin (also while viewing as a gallerist, in her studio or as her in
       // one of her artists'), or (docs/gallerists) the gallerist who manages this artist.

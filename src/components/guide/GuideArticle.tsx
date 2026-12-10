@@ -12,13 +12,15 @@ import type { GuideViewer } from '@/content/guide/types'
 
 import { ShotFrame, clipFacts, guideComponents } from './blocks'
 import { PrintButton } from './PrintButton'
+import { TellUs } from './TellUs'
 import { articleLine } from './articleLine'
 
 import styles from './Guide.module.scss'
 
 /**
  * One article (designs/guide-article.dc.html): the way back to the guide and Print, the title, the
- * line under it, the clip of the whole task, the steps, then the next article. The same page for
+ * line under it, the clip of the whole task, the steps, then the next article and "Out of date? Tell
+ * us" (GU5). The same page for
  * artists and gallerists, each in their own shell.
  */
 export function GuideArticle({ article, viewer }: { article: Article; viewer: GuideViewer }) {
@@ -64,8 +66,8 @@ export function GuideArticle({ article, viewer }: { article: Article; viewer: Gu
 
       <Content components={guideComponents(viewer)} />
 
-      {next && (
-        <div className={styles.foot}>
+      <div className={styles.foot}>
+        {next && (
           <Link href={`${base}/${next.slug}`} className={styles.nextCard}>
             <span className={styles.nextText}>
               <span className={styles.nextLabel}>Next</span>
@@ -73,8 +75,13 @@ export function GuideArticle({ article, viewer }: { article: Article; viewer: Gu
             </span>
             <ArrowRight size={18} weight="light" aria-hidden />
           </Link>
-        </div>
-      )}
+        )}
+        <TellUs
+          look="card"
+          question="Out of date?"
+          message={`About the guide article “${article.title}”: `}
+        />
+      </div>
     </article>
   )
 }

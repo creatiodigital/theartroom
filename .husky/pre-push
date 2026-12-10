@@ -4,5 +4,10 @@
 # up it'll start one on port 3001 just for the run.
 #
 # Skip with: git push --no-verify
+
+# The guide (docs/artist-guide): which articles may be out of date. A warning only, never a block;
+# broken guide references fail the e2e suite below (e2e/guide-references.spec.ts).
+pnpm --silent guide:check 2>/dev/null || true
+
 echo "🎭 Running Playwright e2e suite before push…"
 pnpm test:e2e

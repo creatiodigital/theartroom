@@ -9,6 +9,7 @@ import type { GuideViewer } from '@/content/guide/types'
 import { articleLine } from './articleLine'
 import { Compare, Journey, Shot, ShotFrame, type JourneyStep } from './blocks'
 import { GuideIndex, type GuideIndexCard } from './GuideIndex'
+import { TellUs } from './TellUs'
 
 import styles from './Guide.module.scss'
 
@@ -23,8 +24,9 @@ const JOURNEY: (JourneyStep & { slug?: string })[] = [
 
 /**
  * /dashboard/guide and /gallerist/guide (designs/guide-home.dc.html): the search, "The editor
- * shows a draft", the five steps, and the articles by group. Artists don't see the gallerist
- * group. The "Start here" tour comes with its clip (GU6), "Tell us" with GU5.
+ * shows a draft", the five steps, the articles by group (artists don't see the gallerist group),
+ * then "Something missing or out of date? Tell us" (GU5). The "Start here" tour comes with its clip
+ * (GU6).
  */
 export function GuideHome({ viewer }: { viewer: GuideViewer }) {
   const base = GUIDE_BASE[viewer]
@@ -99,6 +101,7 @@ export function GuideHome({ viewer }: { viewer: GuideViewer }) {
           />
         </section>
       </GuideIndex>
+      <TellUs look="bar" question="Something missing or out of date?" message="About the guide: " />
     </div>
   )
 }

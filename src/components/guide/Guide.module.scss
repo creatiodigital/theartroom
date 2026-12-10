@@ -237,7 +237,9 @@
 }
 
 // Two classes: Button's bare reset would win over one.
-.toolbar .outlineButton {
+.toolbar .outlineButton,
+.tellBar .outlineButton,
+.tellCard .outlineButton {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -253,6 +255,35 @@
   &:hover {
     border-color: var(--color-gray-65);
   }
+}
+
+// ── "Something missing or out of date? Tell us" (GU5) ──
+
+.tellBar,
+.tellCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+}
+
+.tellBar {
+  padding: var(--space-4) var(--space-5);
+}
+
+.tellCard {
+  padding: var(--space-3) var(--space-4);
+}
+
+.tellQuestion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .hero {
@@ -812,7 +843,8 @@
 
 @media print {
   .toolbar,
-  .foot {
+  .foot,
+  .tellBar {
     display: none;
   }
 

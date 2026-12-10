@@ -34,6 +34,7 @@
     "guide:seed": "dotenv -e .env.local -- npx tsx scripts/guide/seed.ts",
     "guide:shots": "node scripts/guide/run.mjs shots",
     "guide:clips": "node scripts/guide/run.mjs clips",
+    "guide:check": "npx tsx scripts/guide/check.ts",
     "test:e2e:install": "playwright install chromium",
     "prepare": "husky"
   },
