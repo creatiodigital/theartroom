@@ -544,3 +544,33 @@ Claude Design when the article is updated. Format: `date · branch · what chang
   - Checked: type check, ESLint, Prettier, `pnpm build`; on the production build every guide page opens as the demo
     artist and the demo gallerist with every picture loaded and no errors besides Vercel's analytics scripts (only on
     Vercel); artists don't see the gallerist articles.
+- **GU5 · Freshness** (2026-12-10).
+  - References (`scripts/guide/references.ts`, read from the files, no MDX loaded; checked before every push by
+    `e2e/guide-references.spec.ts`, in the e2e suite): every shot and clip in `shots.ts` is taken (its JSON entry and
+    its files) unless it says why it `waits`; no picture file or JSON entry left over; each Help topic in one article
+    only, its step one of the article's steps; every `covers` glob matches a file; `reviewed` a real date, not ahead;
+    every MDX file registered in `index.ts`. Already refused when an article loads, so the build fails on them: a
+    wrong group, date or help topic, an unknown shot, clip or tool. Tools aren't read by the e2e check (the editor's
+    icons don't load outside the app).
+  - `pnpm guide:check` (`scripts/guide/check.ts`, read-only): the broken references (exits 1), then each article
+    whose `covers` files changed in commits after its `reviewed` day (that day counts as reviewed), or have changes
+    not committed while it was reviewed before today, with the files, how many commits, and its shots and clip to
+    take again. The pre-push hook (`.husky/pre-push`) prints it before the e2e suite, never blocking.
+  - First run: Baking the room was out of date (GU3 added its panel's **?**, nothing its words say); checked,
+    `reviewed: 2026-12-10`. The `lighting` clip now `waits` in `shots.ts` (GU6) instead of a comment.
+  - "Something missing or out of date? Tell us" at the end of the guide home, "Out of date? Tell us" beside an
+    article's Next (also after the last article): opens the studio's message box in a window, as "Ask us" does,
+    prefilled `About the guide article “<title>”: ` (home: `About the guide: `), the cursor after it. It arrives as
+    a studio message: an email to The Art Room, Reply-To the sender. Hidden for whoever can't send one (an admin on
+    their own account).
+  - Gallerists can now send studio messages (`/api/studio/message`): an active gallerist's account is usually an
+    artist's too, but one linked from another account may not be. The email then says **Gallerist** and links Admin ›
+    Gallerists. The box's who-may-send is one hook, `useStudioMessageSender`.
+  - CLAUDE.md "Keep the guide current" already says this (the owner's file); its last line, "Until GU1–GU5 exist, do
+    step 4 for every visible change instead", no longer applies. The "Guide" line in each feature README is Claude
+    Design's.
+  - The box still shows "[2 working days]" (GU2), now also from the guide.
+  - Checked: type check, ESLint, Prettier; `e2e/guide-references.spec.ts` and `e2e/studio-message.spec.ts` (12 of 12,
+    one new: a gallerist's email); `guide:check` caught a hidden picture, a misspelled Help step and an article dated
+    back, each put back after. On dev as the demo artist and the demo gallerist: Tell us on the home and an article,
+    the window prefilled, no errors (not sent). Not seen as an admin on their own account.
