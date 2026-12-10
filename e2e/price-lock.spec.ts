@@ -128,6 +128,40 @@ test.describe('as the artist', () => {
       await cleanUp(work.id)
     }
   })
+
+  test('a limited size the admin unblocked goes back on sale from its artist (Q-P6)', async ({
+    request,
+  }) => {
+    const work = await createOpenWork(false)
+    try {
+      await prisma.artwork.update({ where: { id: work.id }, data: { editionType: 'limited' } })
+      const size = await prisma.limitedVariant.create({
+        data: {
+          artworkId: work.id,
+          name: 'E2E Small',
+          paperId: 'hahnemuhle-german-etching',
+          printTypeId: 'giclee',
+          widthCm: 36,
+          heightCm: 24.2,
+          editionSize: 25,
+          priceCents: 44400,
+          published: true,
+          blocked: false,
+          order: 0,
+        },
+        select: { id: true },
+      })
+      const res = await request.post(`/api/artworks/${work.id}/variants/${size.id}/block`)
+      expect(res.status(), await res.text()).toBe(200)
+      const after = await prisma.artwork.findUnique({
+        where: { id: work.id },
+        select: { editionLocked: true, limitedVariants: { select: { blocked: true } } },
+      })
+      expect(after).toEqual({ editionLocked: true, limitedVariants: [{ blocked: true }] })
+    } finally {
+      await cleanUp(work.id)
+    }
+  })
 })
 
 test.describe('as the admin', () => {
