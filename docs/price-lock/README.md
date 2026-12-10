@@ -114,7 +114,9 @@ once P1–P3 are live (CLAUDE.md "Keep the guide current").
 - **Q-P5** Unique pieces: deferred to their own session (owner). Not part of this work.
 - **Q-P6 · Claude Code** After the admin unblocks a limited size, its artist can't put it back on sale: the size's
   **Ready to sell** calls the size's block route, which is admin-only, so the artist sees "Failed to put variant on
-  sale." This was already the case before P1. *Meanwhile:* unchanged; the admin presses Ready to sell on that size.
+  sale." This was already the case before P1. **Owner 2026-12-10: fix it. Fixed:** the block route now accepts the
+  admin or the work's own artist (also anyone viewing as them); unblocking stays admin-only. One case added to
+  `e2e/price-lock.spec.ts`; it fails with 403 on the old route.
 
 ## Built notes (Claude Code, 2026-12-09, `feat/AR-199-add-artist-guide`)
 

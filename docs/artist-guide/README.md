@@ -308,12 +308,14 @@ Claude Design when the article is updated. Format: `date · branch · what chang
   space's own camera, 50° at 1.60 m, the same in Paris, Vienna and Madrid (`spaceLooks.ts`, `ExitTrigger.tsx`). They
   change only the editor's draft view. All three spaces are baked, so for visitors the panel does nothing today.
   *Meanwhile:* article 9 says so in one Note. Owner: hide the panel, let the baked room use these values, or keep it
-  as it is?
+  as it is? **Owner 2026-12-10: keep it as it is.** Article 9's Note stays; no clip of the panel.
 - **Q-G18 · Claude Code → owner** · Article 8 (Objects and the floor plan): the Guide demo has no Object, and Q-G12
   allows only Enriqueta Ahrensburg's works in the guide. Dev's only ready Objects (Trunk, Bust) belong to another
   artist. *Meanwhile:* `floor-objects` (Your Objects, with one ready) stays a gray box; the floor plan and pedestal
   shots are real. Does she have a sculpture or another piece with volume to add to the demo, or should the step stay
-  without its picture?
+  without its picture? **Owner 2026-12-10: copy one of hers from production.** Checked read-only the same day:
+  production has no Object at all (hers or anyone's), so there is nothing to copy; the gray box stays. Open again:
+  wait for a real Object of hers, or use dev's Trunk or Bust (another artist's, against Q-G12)?
 
 ## Questions (history)
 
@@ -537,7 +539,8 @@ Claude Design when the article is updated. Format: `date · branch · what chang
       literal "your-name" in the address preview, and no accessible name on the dialog.
     - The second-language link in a text's Text tab goes to `settings#exhibition-languages`, an anchor the page
       doesn't have (the panel's id names only its title), so it doesn't scroll to Languages.
-    - British "cancelled" in How it works (`src/components/dashboard/HowItWorks/index.tsx`).
+    - British "cancelled" in How it works (`src/components/dashboard/HowItWorks/index.tsx`). *Fixed 2026-12-10* with
+      every other British spelling in `src/`, `e2e/`, `scripts/` (owner: "DO NOT use british anywhere").
     - Home's "[2 working days]" (GU2) is still there.
     - Any unknown guide address (for an artist, a gallerist article's too) shows Page not found but answers 200, not
       404 (since GU1: the page finds the article after the response has started). Signed-in pages, `noindex`.
