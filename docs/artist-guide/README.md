@@ -303,6 +303,17 @@ Claude Design when the article is updated. Format: `date · branch · what chang
   object stacked on another one's top (gap above that top) or bottom (gap below it), with the hint "above the top" /
   "below the bottom". An object on the floor already reads **Height above the floor** (`FloorInspector.tsx`).
   *Meanwhile:* "Raised" kept. Keep it, or a name such as "Gap" (as the side faces already say)?
+- **Q-G17 · Claude Code → owner and Claude Design** · The View panel says "How visitors see the room as they walk",
+  but its **Field of view** and **Eye level** never reach visitors once a room is baked: the baked look takes the
+  space's own camera, 50° at 1.60 m, the same in Paris, Vienna and Madrid (`spaceLooks.ts`, `ExitTrigger.tsx`). They
+  change only the editor's draft view. All three spaces are baked, so for visitors the panel does nothing today.
+  *Meanwhile:* article 9 says so in one Note. Owner: hide the panel, let the baked room use these values, or keep it
+  as it is?
+- **Q-G18 · Claude Code → owner** · Article 8 (Objects and the floor plan): the Guide demo has no Object, and Q-G12
+  allows only Enriqueta Ahrensburg's works in the guide. Dev's only ready Objects (Trunk, Bust) belong to another
+  artist. *Meanwhile:* `floor-objects` (Your Objects, with one ready) stays a gray box; the floor plan and pedestal
+  shots are real. Does she have a sculpture or another piece with volume to add to the demo, or should the step stay
+  without its picture?
 
 ## Questions (history)
 
@@ -471,3 +482,65 @@ Claude Design when the article is updated. Format: `date · branch · what chang
     Bake panel's **?** (`#open`) and the wall view's. The 27 one-panel checks pass (`e2e/editor-one-panel.spec.ts`, 9
     new for Help). `tsc`, ESLint, Prettier and `pnpm build` clean. Not seen as a gallerist (no gallerist test
     sign-in): their links are read the same way, with `/gallerist/guide`.
+- **GU4 · The other articles** (2026-12-10).
+  - Ten articles, each in `src/content/guide/` and registered in `index.ts`: `your-studio` (1),
+    `create-an-exhibition` (2), `text-shapes-video-and-sound` (5), `lighting` (6), `walls-floor-and-furniture` (7),
+    `objects-and-the-floor-plan` (8), `the-view` (9), `ready-to-publish` (11), and for gallerists
+    `working-for-your-artists` (12) and `taking-an-exhibition-to-production` (13). Article 3b stays a step of article 4.
+    Every label checked in the code; at most six steps; `reviewed: 2026-12-10`.
+  - Help tips (`meta.help`) for the remaining topics: `lighting` (6), `walls`, `windows`, `floor`, `benches`, `panels`
+    (7), `view` (9), and `artwork` in article 4 (the Artwork panel: details, **Edit artwork**, move it on its wall).
+    So every tool panel now has its **?** and its own Help tips.
+  - The guide home's five steps: Create, Light & set up (article 6) and Ready to publish now link to their articles.
+  - Where the code differs from this README:
+    - Article 2: an exhibition has no dates, and its space can't be changed after it's created (the settings page
+      has no space). The settings page's button is **Save changes**; Languages saves on its own, at once.
+    - Article 5: a video's or a sound's file is uploaded in Artworks (the video's own empty state says "Upload a
+      video via the artwork library"): the wall view's View details form can't take a video file (bug below).
+    - Article 6: the lamp picker is numbered tiles, not a plan. **Soft light** shows only in the baked room (the
+      editor's draft doesn't use it), and needs no new bake (it isn't in the bake's fingerprint).
+    - Article 8: the Object's 3D model is the artist's own **Upload 3D scan** on its page, which The Art Room
+      optimizes; the Add artwork dialog still says "We turn it into a 3D model for you" (below). `floor-objects`
+      waits for an Object in the demo (Q-G18).
+    - Article 9: what visitors see once baked (Q-G17).
+    - Article 11: a live show's room stays as published until The Art Room re-publishes (the published snapshot);
+      the Languages settings are the exception, read live. Mark ready needs the bake current and checked, and a live
+      show needs pending changes.
+    - Article 12: "Active now" is the admin's panel; gallerists never see it, so the article leaves it out. A
+      gallerist can't take over an exhibition someone else is editing (only admins can).
+    - Article 13: Mark ready needs only the light baked and checked; the checklist's other lines don't block it.
+  - Pictures: 40 new shots, one waiting (`floor-objects`, `waits` in `shots.ts`: a picture that waits keeps its gray
+    box and needs no driver). The `lighting` clip has its driver (`guide.clips.ts`) but isn't in article 6: recorded
+    from the room's opening view, the picked lamp's light falls outside it, so only the panel moves. GU6 records it
+    facing that lamp's wall; article 6 has no hero until then. The drivers are split by place: `studio.shots.ts`,
+    `editor.shots.ts`, `gallerist.shots.ts`, with GU2's in `guide.shots.ts`; `shotKit.ts` lists which file takes
+    which picture and shares the hooks and helpers. `pnpm guide:shots` runs every `*.shots.ts`.
+  - Two Home pictures show a stage the demo isn't in, through Home's own list answer (`home-ready`: ready to publish;
+    `home-live-pending`: published with changes). Dialogs are opened, never confirmed; items added on a wall or the
+    floor, a bench switched on, a moved slider stay in the page.
+  - Demo gallerist (`DEMO_GALLERIST` in `scripts/guide/demo.ts`, email on `.invalid`): made, or put back, by the
+    runner before it signs in as them (`ensureDemoGallerist`, dev database: an active gallerist with no cut, managing
+    the demo artist). The runner allows View as (`/api/admin/impersonation`, a cookie and a line in the dev audit
+    log). `editor-locked` opens the editor as the demo artist in a second browser first.
+  - Sessions are kept between runs in `playwright/.cache/guide/` (ignored): sign-in allows 8 attempts every 15
+    minutes per email, and Playwright empties `test-results/guide` at each run.
+  - Seen in the app while writing and shooting, not changed (not GU4's):
+    - The wall view's View details (ArtworkEditModal) passes no video file handlers: choosing a video file there does
+      nothing. Uploading works only in Artworks.
+    - A solo artist never sees The Art Room's send-back note: the admin's dialog says they'll see it on their
+      dashboard, but the studio doesn't show it and no email is sent. Gallerists see it.
+    - A text's **Size (cm)** isn't centimeters: 16 is 4 cm on the wall (400 wall pixels per meter).
+    - The Add artwork dialog's Object text: "Want it in the 3D room too? We turn it into a 3D model for you. You can
+      ask for that later." The artwork's page asks the artist for a 3D scan.
+    - The gallerist "sent back" callout ends "then submit it again" (the button is Mark ready to publish).
+    - New Exhibition dialog: Title Case ("New Exhibition", "Exhibition Title", "URL Slug", "Create Exhibition"), the
+      literal "your-name" in the address preview, and no accessible name on the dialog.
+    - The second-language link in a text's Text tab goes to `settings#exhibition-languages`, an anchor the page
+      doesn't have (the panel's id names only its title), so it doesn't scroll to Languages.
+    - British "cancelled" in How it works (`src/components/dashboard/HowItWorks/index.tsx`).
+    - Home's "[2 working days]" (GU2) is still there.
+    - Any unknown guide address (for an artist, a gallerist article's too) shows Page not found but answers 200, not
+      404 (since GU1: the page finds the article after the response has started). Signed-in pages, `noindex`.
+  - Checked: type check, ESLint, Prettier, `pnpm build`; on the production build every guide page opens as the demo
+    artist and the demo gallerist with every picture loaded and no errors besides Vercel's analytics scripts (only on
+    Vercel); artists don't see the gallerist articles.
