@@ -545,17 +545,19 @@ Claude Design when the article is updated. Format: `date · branch · what chang
     artist and the demo gallerist with every picture loaded and no errors besides Vercel's analytics scripts (only on
     Vercel); artists don't see the gallerist articles.
 - **GU5 · Freshness** (2026-12-10).
-  - References (`scripts/guide/references.ts`, read from the files, no MDX loaded; checked before every push by
-    `e2e/guide-references.spec.ts`, in the e2e suite): every shot and clip in `shots.ts` is taken (its JSON entry and
+  - References (`scripts/guide/references.ts`, read from the files, no MDX loaded; `pnpm guide:check` in the
+    pre-push hook stops a push when one is broken; no e2e spec, owner 2026-12-10: "we already have way too many"):
+    every shot and clip in `shots.ts` is taken (its JSON entry and
     its files) unless it says why it `waits`; no picture file or JSON entry left over; each Help topic in one article
     only, its step one of the article's steps; every `covers` glob matches a file; `reviewed` a real date, not ahead;
     every MDX file registered in `index.ts`. Already refused when an article loads, so the build fails on them: a
-    wrong group, date or help topic, an unknown shot, clip or tool. Tools aren't read by the e2e check (the editor's
+    wrong group, date or help topic, an unknown shot, clip or tool. Tools aren't read by the check (the editor's
     icons don't load outside the app).
   - `pnpm guide:check` (`scripts/guide/check.ts`, read-only): the broken references (exits 1), then each article
     whose `covers` files changed in commits after its `reviewed` day (that day counts as reviewed), or have changes
     not committed while it was reviewed before today, with the files, how many commits, and its shots and clip to
-    take again. The pre-push hook (`.husky/pre-push`) prints it before the e2e suite, never blocking.
+    take again. The pre-push hook (`.husky/pre-push`) runs it before the e2e suite: broken references stop the push,
+    out-of-date articles are only listed.
   - First run: Baking the room was out of date (GU3 added its panel's **?**, nothing its words say); checked,
     `reviewed: 2026-12-10`. The `lighting` clip now `waits` in `shots.ts` (GU6) instead of a comment.
   - "Something missing or out of date? Tell us" at the end of the guide home, "Out of date? Tell us" beside an
@@ -570,7 +572,32 @@ Claude Design when the article is updated. Format: `date · branch · what chang
     step 4 for every visible change instead", no longer applies. The "Guide" line in each feature README is Claude
     Design's.
   - The box still shows "[2 working days]" (GU2), now also from the guide.
-  - Checked: type check, ESLint, Prettier; `e2e/guide-references.spec.ts` and `e2e/studio-message.spec.ts` (12 of 12,
-    one new: a gallerist's email); `guide:check` caught a hidden picture, a misspelled Help step and an article dated
+  - Checked: type check, ESLint, Prettier; `e2e/studio-message.spec.ts` (11 of 11, one new: a gallerist's email); `guide:check` caught a hidden picture, a misspelled Help step and an article dated
     back, each put back after. On dev as the demo artist and the demo gallerist: Tell us on the home and an article,
     the window prefilled, no errors (not sent). Not seen as an admin on their own account.
+- **GU6 · The remaining clips** (2026-12-10).
+  - Three new clips, each its article's hero, by `pnpm guide:clips` like GU2's (real GPU, the Guide demo, nothing
+    saved): `text-on-a-wall` (5: a text added from the add bar, written, dragged under the works, Save & close; 19 s),
+    `lighting` (6: Room 2 · Lamp 11 picked, turned, switched off and on; 16 s), `display-panel` (7: Room 1 · Panel 1
+    switched on, moved across, turned; 20 s). 7.4 MB with posters, in git like GU2's.
+  - Which lamp and which room part: a throwaway run measured what each lamp's turn, each bench and each panel changes
+    in the room's opening view. Lamp 3 (GU4's try) changes nothing there; the 25th tile lights the near works of the
+    long wall, so the clip first turns the view toward that wall (not recorded) and waits for the walking hint to go
+    (it stays where the room opened for 9 s). No bench is in that view, so article 7's clip is a display panel.
+  - A hero's caption now says what its clip shows ("A display panel switched on, moved and turned, in 20 seconds.
+    Loops, no sound."), not "The whole task": articles 5 and 7 show one of their tasks. A Help topic can leave its
+    article's clip out (`clip: false`): article 7's walls, windows, floor and benches do; panels keeps it.
+  - "Start here" on the guide home (owner 2026-12-10: the articles' own clips, one after another, no new video): the
+    card from `guide-home.dc.html`; it plays every article clip in the guide's order (walk, hang, write, light, set
+    up, bake: 1:50, "A 2-minute tour"), "2 / 6" on the picture and "Now: <article>" under the title while it plays,
+    back to its first picture at the end. A clip recorded for another article joins it by itself. Plays only when
+    pressed.
+  - `<Clip id="…" />` in the articles' blocks (building-blocks.dc.html), a clip inside the text; not used yet. The
+    reference check reads it.
+  - Kept, owner 2026-12-10: the three GU2 clips (the toolbar before Help); they're re-recorded when their screens
+    change. Waiting: The view (Q-G17) and Objects on the floor plan (Q-G18, no Object in the demo) have no clip.
+  - The text clip's text is the add bar's default 25 × 25 cm box: label size, small in the room.
+  - No e2e spec (owner 2026-12-10, "we already have way too many"): GU5's `e2e/guide-references.spec.ts` is gone;
+    the pre-push hook's `pnpm guide:check` stops a push on a broken reference instead.
+  - Checked: type check, ESLint, Prettier, `guide:check`; every clip frame by frame; on dev as the demo artist and
+    gallerist: the tour plays, moves to its next chapter by itself, the three heroes and their captions, no errors.
