@@ -239,6 +239,7 @@ const FloorPanel = () => {
     title: 'Floor',
     icon: Rows,
     tint: 'floor',
+    help: 'floor',
     onClose: handleClose,
     save: { saving, saved, onSave: handleSave, status: saveTrack.status },
   } as const

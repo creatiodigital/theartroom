@@ -127,6 +127,7 @@ const PanelsPanel = () => {
       }
       icon={Columns}
       tint="walls"
+      help="panels"
       onClose={() => dispatch(hidePanelsPanel())}
       save={{ saving, saved, onSave: handleSave, status: saveTrack.status }}
     >

@@ -123,6 +123,7 @@ const BakePanel = () => {
       description="Lights the room once, so visitors see it instantly."
       icon={Cube}
       tint="bake"
+      help="bake"
       onClose={() => dispatch(hideBakePanel())}
     >
       <div className={styles.content}>

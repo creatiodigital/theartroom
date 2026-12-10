@@ -2,13 +2,13 @@
   "bake-out-of-date": {
     "width": 1480,
     "height": 1240,
-    "v": "b758d74a",
+    "v": "a829e9a9",
     "markers": []
   },
   "bake-panel": {
     "width": 1760,
     "height": 1100,
-    "v": "7e0f94ec",
+    "v": "b33a9024",
     "markers": []
   },
   "bake-review": {
@@ -38,13 +38,13 @@
   "editor-room": {
     "width": 1760,
     "height": 1100,
-    "v": "2190d322",
+    "v": "f68cf1c5",
     "markers": []
   },
   "editor-toolbar": {
     "width": 1760,
     "height": 1100,
-    "v": "341fa1cf",
+    "v": "2f9151a7",
     "markers": []
   },
   "editor-walk": {
@@ -107,13 +107,13 @@
   "wall-media-library": {
     "width": 1760,
     "height": 1414,
-    "v": "073d2aac",
+    "v": "68c75895",
     "markers": []
   },
   "wall-save": {
     "width": 640,
     "height": 392,
-    "v": "7069b1f3",
+    "v": "f4a5c8a6",
     "markers": []
   },
   "wall-size": {

@@ -80,6 +80,7 @@ const CameraPanel = () => {
       description="How visitors see the room as they walk."
       icon={Camera}
       tint="view"
+      help="view"
       onClose={handleClose}
       save={{ saving, saved, onSave: handleSave, status: saveTrack.status }}
     >

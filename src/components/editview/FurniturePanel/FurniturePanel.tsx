@@ -80,6 +80,7 @@ const FurniturePanel = () => {
       description="Switch a bench on, pick a model, then move or turn it."
       icon={Armchair}
       tint="benches"
+      help="benches"
       onClose={() => dispatch(hideFurniturePanel())}
       save={{ saving, saved, onSave: handleSave, status: saveTrack.status }}
     >

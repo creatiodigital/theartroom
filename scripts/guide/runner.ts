@@ -90,6 +90,8 @@ export async function prepareContext(context: BrowserContext): Promise<void> {
       JSON.stringify({ analytics: false, timestamp: new Date().toISOString() }),
     )
     window.localStorage.setItem('ar-internal', '1')
+    // The editor's first-visit card (GU3) stays out of the pictures; a shot of it removes this.
+    window.localStorage.setItem('tar.guide.editorIntroSeen', '1')
     const hide = () => {
       const style = document.createElement('style')
       style.textContent = 'nextjs-portal { display: none !important; }'

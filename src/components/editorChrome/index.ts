@@ -8,6 +8,7 @@ export { SwitchRow } from './SwitchRow'
 export { ChoiceTiles } from './ChoiceTiles'
 export { InfoLine } from './InfoLine'
 export { IconTile } from './IconTile'
+export { HelpLink } from './HelpLink'
 export {
   resetSaveTracking,
   useSaveTracking,

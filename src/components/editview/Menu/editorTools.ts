@@ -11,6 +11,7 @@ import {
   Image as ImageIcon,
   Lightbulb,
   PaintRoller,
+  Question,
   Rows,
   Shapes,
   SpeakerHigh,
@@ -57,6 +58,8 @@ export const TOOLBAR_TOOLS = {
   panels: { label: 'Panels', icon: Columns, tooltip: 'Display panels' },
   view: { label: 'View', icon: Camera, tooltip: 'Camera controls' },
   bake: { label: 'Bake', icon: Cube, tooltip: 'Baked lighting' },
+  // docs/artist-guide GU3: tips for the panel used last, and the way into the guide.
+  help: { label: 'Help', icon: Question, tooltip: 'Tips for what you’re doing, and the guide' },
 } as const satisfies Record<string, EditorTool>
 
 export const HANGING_ON_TOOLTIP =

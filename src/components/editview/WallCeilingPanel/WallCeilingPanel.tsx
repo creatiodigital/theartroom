@@ -86,6 +86,7 @@ const WallCeilingPanel = () => {
       description="The paint colors of the room."
       icon={PaintRoller}
       tint="walls"
+      help="walls"
       onClose={handleClose}
       save={{ saving, saved, onSave: handleSave, status: saveTrack.status }}
     >

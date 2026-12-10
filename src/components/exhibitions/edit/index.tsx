@@ -8,6 +8,7 @@ import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 
 import { EditView } from '@/components/editview'
+import { EditorHelpProvider } from '@/components/guide/EditorHelpContext'
 import { EditorLockCover, useEditLock } from '@/components/gallerist/locks'
 import { resetSaveTracking } from '@/components/editorChrome/saveTracking'
 import { keepAsCancelPoint, needsLinkCancelPoint } from '@/components/wallview/wallBaseline'
@@ -29,6 +30,7 @@ import {
 } from '@/redux/slices/wallViewSlice'
 import { resetWizard, showWizard } from '@/redux/slices/wizardSlice'
 import type { AppDispatch, RootState } from '@/redux/store'
+import type { EditorHelp } from '@/content/guide/types'
 import type { TExhibition } from '@/types/exhibition'
 import { spaceGltfUrlSync } from '@/components/scene/spaceAsset'
 
@@ -37,6 +39,8 @@ interface ExhibitionEditPageProps {
   exhibitionSlug: string
   initialWallId?: string
   initialArtworkId?: string
+  /** The guide's tips and links for this person (docs/artist-guide GU3), read on the server. */
+  help: EditorHelp
 }
 
 export const ExhibitionEditPage = ({
@@ -44,6 +48,7 @@ export const ExhibitionEditPage = ({
   exhibitionSlug,
   initialWallId,
   initialArtworkId,
+  help,
 }: ExhibitionEditPageProps) => {
   const dispatch = useDispatch<AppDispatch>()
   const router = useRouter()
@@ -314,5 +319,9 @@ export const ExhibitionEditPage = ({
     )
   }
 
-  return <EditView />
+  return (
+    <EditorHelpProvider value={help}>
+      <EditView />
+    </EditorHelpProvider>
+  )
 }

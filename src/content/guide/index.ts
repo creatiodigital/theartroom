@@ -7,7 +7,12 @@ import HangingWorks, { meta as hangingWorks } from './hanging-works-on-a-wall.md
 import HowItWorks, { meta as howItWorks } from './how-the-art-room-works.mdx'
 import MovingAround, { meta as movingAround } from './moving-around.mdx'
 import { isClipId, isShotId } from './shots'
-import type { GuideArticleMeta, GuideGroup, GuideViewer } from './types'
+import {
+  GUIDE_HELP_TOPICS,
+  type GuideArticleMeta,
+  type GuideGroup,
+  type GuideViewer,
+} from './types'
 
 export type { GuideArticleMeta, GuideGroup, GuideViewer } from './types'
 
@@ -40,6 +45,9 @@ function article(slug: string, Content: GuideContent, meta: GuideArticleMeta): G
     meta?.hero?.shot && !isShotId(meta.hero.shot) && `hero shot "${meta.hero.shot}"`,
     meta?.hero?.clip && !isClipId(meta.hero.clip) && `hero clip "${meta.hero.clip}"`,
     meta?.tool && !(meta.tool in EDITOR_TOOLS) && `tool "${meta.tool}"`,
+    ...Object.keys(meta?.help ?? {})
+      .filter((topic) => !(GUIDE_HELP_TOPICS as readonly string[]).includes(topic))
+      .map((topic) => `help topic "${topic}"`),
   ].filter(Boolean)
   if (problems.length) throw new Error(`Guide article "${slug}": bad ${problems.join(', ')}`)
   return { ...meta, slug, Content }

@@ -27,6 +27,9 @@ import {
   hideWindowsPanel,
   showBakePanel,
   hideBakePanel,
+  showHelpPanel,
+  hideHelpPanel,
+  setHelpTopic,
 } from '@/redux/slices/dashboardSlice'
 import { showFloorView } from '@/redux/slices/floorSlice'
 import { hidePlaceholders, showPlaceholders } from '@/redux/slices/sceneSlice'
@@ -81,6 +84,7 @@ export const Menu = () => {
   const isWindowsPanelOpen = useSelector((state: RootState) => state.dashboard.isWindowsPanelOpen)
   const isBakePanelOpen = useSelector((state: RootState) => state.dashboard.isBakePanelOpen)
   const isArtworkPanelOpen = useSelector((state: RootState) => state.dashboard.isArtworkPanelOpen)
+  const isHelpPanelOpen = useSelector((state: RootState) => state.dashboard.isHelpPanelOpen)
   // A tool panel on the right: the language preview waits beside it.
   const anyPanelOpen =
     isLightingPanelOpen ||
@@ -91,7 +95,8 @@ export const Menu = () => {
     isWallCeilingPanelOpen ||
     isWindowsPanelOpen ||
     isBakePanelOpen ||
-    isArtworkPanelOpen
+    isArtworkPanelOpen ||
+    isHelpPanelOpen
   const spaceId = useSelector((state: RootState) => state.exhibition.spaceId)
 
   // Owner, 2026-12-04: everyone in the editor bakes a baked space (the server decides when).
@@ -102,6 +107,7 @@ export const Menu = () => {
       dispatch(hidePlaceholders())
     } else {
       dispatch(showPlaceholders())
+      dispatch(setHelpTopic('hanging'))
     }
   }
 
@@ -300,6 +306,13 @@ export const Menu = () => {
         {showBake && (
           <Tool {...TOOLBAR_TOOLS.bake} pressed={isBakePanelOpen} onClick={toggleBakePanel} />
         )}
+        <span aria-hidden className={styles.divider} />
+        {/* docs/artist-guide GU3: opening Help closes the open panel (the slice), as any tool. */}
+        <Tool
+          {...TOOLBAR_TOOLS.help}
+          pressed={isHelpPanelOpen}
+          onClick={() => dispatch(isHelpPanelOpen ? hideHelpPanel() : showHelpPanel())}
+        />
       </nav>
       <EditingPill />
       {/* AR-182: the 3D view's English | second-language preview (README, answers 2026-11-14): the whole room

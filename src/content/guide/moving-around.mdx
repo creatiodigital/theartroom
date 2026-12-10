@@ -5,14 +5,25 @@ export const meta = {
   order: 3,
   summary: 'Walk through the room, look around, and open the tools.',
   minutes: 1,
-  reviewed: '2026-12-09',
+  reviewed: '2026-12-10',
   thumb: 'editor-room',
   hero: { clip: 'moving-around' },
   covers: [
     'src/components/scene/controls/MainCamera/**',
     'src/components/editview/Menu/**',
     'src/components/editorChrome/**',
+    'src/components/editview/HelpPanel/**',
+    'src/components/editview/FirstVisitCard/**',
   ],
+  help: {
+    editor: {
+      tips: [
+        'Click the floor to walk, and drag to look around.',
+        'Each tool on the left opens its panel here. A panel with **Save** keeps nothing until you click it.',
+        '**Hanging** outlines the walls you can hang on: double-click one to arrange it.',
+      ],
+    },
+  },
 }
 
 <Steps>
@@ -38,3 +49,5 @@ export const meta = {
 </Step>
 
 </Steps>
+
+<Tip>Stuck? **Help**, at the foot of the toolbar, has tips for the panel you used last.</Tip>

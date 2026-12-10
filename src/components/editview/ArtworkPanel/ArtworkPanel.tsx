@@ -63,6 +63,7 @@ const ArtworkPanel = ({ presentation }: ArtworkPanelProps) => {
       description={selectedArtwork?.author}
       icon={ImageIcon}
       tint="walls"
+      help="artwork"
       onClose={() => dispatch(hideArtworkPanel())}
       footer={
         <div className={styles.actions}>

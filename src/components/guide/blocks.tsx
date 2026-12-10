@@ -7,6 +7,7 @@ import c from 'classnames'
 import { EDITOR_TOOLS, type EditorToolId } from '@/components/editview/Menu/editorTools'
 import clipData from '@/content/guide/clipData.json'
 import shotData from '@/content/guide/shotData.json'
+import { stepAnchor } from '@/content/guide/anchors'
 import { GUIDE_CLIPS, GUIDE_SHOTS, isClipId, isShotId } from '@/content/guide/shots'
 import type { GuideViewer } from '@/content/guide/types'
 import {
@@ -190,15 +191,6 @@ export function Step({ title, tool, shot, n, children }: StepProps) {
       {more}
     </li>
   )
-}
-
-/** A step's address, for links from the editor's "?" (GU3): "Double-click a dashed wall" → #double-click-a-dashed-wall. */
-export function stepAnchor(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/&/g, 'and')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
 }
 
 /** One line at the end of an article, only if it saves a mistake. */

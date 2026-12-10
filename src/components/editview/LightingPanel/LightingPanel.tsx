@@ -444,6 +444,7 @@ const LightingPanel = () => {
     description: 'How light falls on the walls and the works.',
     icon: Lightbulb,
     tint: 'lighting',
+    help: 'lighting',
     onClose: handleClose,
     save: { saving, saved, onSave: handleSave, status: saveTrack.status },
   } as const
