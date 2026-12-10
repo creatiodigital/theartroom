@@ -10,7 +10,7 @@ import {
 import { guideOutline } from '@/content/guide/outline'
 import type { GuideViewer } from '@/content/guide/types'
 
-import { ShotFrame, guideComponents } from './blocks'
+import { ShotFrame, clipFacts, guideComponents } from './blocks'
 import { PrintButton } from './PrintButton'
 import { articleLine } from './articleLine'
 
@@ -27,6 +27,7 @@ export function GuideArticle({ article, viewer }: { article: Article; viewer: Gu
   const readable = guideArticlesFor(viewer)
   const next = readable[readable.findIndex((a) => a.slug === article.slug) + 1] ?? null
   const { Content } = article
+  const heroClip = article.hero?.clip ? clipFacts(article.hero.clip) : undefined
 
   return (
     <article className={styles.article} data-guide-print>
@@ -47,11 +48,18 @@ export function GuideArticle({ article, viewer }: { article: Article; viewer: Gu
       </div>
 
       {article.hero && (
-        <ShotFrame
-          id={(article.hero.clip ?? article.hero.shot) as string}
-          kind={article.hero.clip ? 'clip' : 'shot'}
-          className={styles.hero}
-        />
+        <figure className={styles.figure}>
+          <ShotFrame
+            id={(article.hero.clip ?? article.hero.shot) as string}
+            kind={article.hero.clip ? 'clip' : 'shot'}
+            className={styles.hero}
+          />
+          {heroClip && (
+            <figcaption className={styles.caption}>
+              The whole task in {heroClip.seconds} seconds. Loops, no sound.
+            </figcaption>
+          )}
+        </figure>
       )}
 
       <Content components={guideComponents(viewer)} />

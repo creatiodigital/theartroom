@@ -42,7 +42,12 @@ export function GuideHome({ viewer }: { viewer: GuideViewer }) {
       card: (
         <Link href={`${base}/${article.slug}`} className={styles.card}>
           {article.thumb ? (
-            <ShotFrame id={article.thumb} className={styles.cardShot} />
+            <ShotFrame
+              id={article.thumb}
+              className={styles.cardShot}
+              fit="cover"
+              sizes="(max-width: 900px) 100vw, 360px"
+            />
           ) : (
             <span aria-hidden className={styles.cardShot} />
           )}

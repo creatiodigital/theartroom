@@ -1,9 +1,12 @@
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { Info, Lock } from '@phosphor-icons/react/dist/ssr'
 import c from 'classnames'
 
 import { EDITOR_TOOLS, type EditorToolId } from '@/components/editview/Menu/editorTools'
+import clipData from '@/content/guide/clipData.json'
+import shotData from '@/content/guide/shotData.json'
 import { GUIDE_CLIPS, GUIDE_SHOTS, isClipId, isShotId } from '@/content/guide/shots'
 import type { GuideViewer } from '@/content/guide/types'
 import {
@@ -16,6 +19,7 @@ import {
   getPrintMinSize,
 } from '@/lib/print-providers/printspace/sizeBounds'
 
+import { GuideClip } from './GuideClip'
 import styles from './Guide.module.scss'
 
 /**
@@ -38,22 +42,84 @@ export function Tool({ id }: { id: EditorToolId }) {
   )
 }
 
+type ShotData = { width: number; height: number; v: string; markers: { x: number; y: number }[] }
+/** Written by `pnpm guide:shots` (scripts/guide/runner.ts) next to each `public/guide/shots/<id>.webp`. */
+const SHOTS = shotData as Record<string, ShotData | undefined>
+type ClipData = { width: number; height: number; seconds: number; v: string }
+/** Written by `pnpm guide:clips` (scripts/guide/clip.ts) next to each `public/guide/clips/<id>.mp4`. */
+const CLIPS = clipData as Record<string, ClipData | undefined>
+
+/** A recorded clip's facts (its length for the hero's caption), or nothing until it is recorded. */
+export const clipFacts = (id: string): ClipData | undefined => CLIPS[id]
+
 /**
- * A picture's space. Until `pnpm guide:shots` (GU2) takes it, a gray box with its name (style.md:
- * never a drawing). `kind` "clip": a clip's space, the same until it is recorded (GU2, GU6).
+ * A picture's space: the shot `pnpm guide:shots` took, with its numbered markers placed from the
+ * page (so they stay on their control after a re-shoot), or until it exists, a gray box with its
+ * name (style.md: never a drawing). `kind` "clip": a clip's space, gray until it is recorded.
  */
 export function ShotFrame({
   id,
   kind = 'shot',
   className,
+  sizes = '(max-width: 900px) 100vw, 880px',
+  fit = 'shape',
 }: {
   id: string
   kind?: 'shot' | 'clip'
   className?: string
+  /** How wide the picture shows, for the browser to pick its size (next/image). */
+  sizes?: string
+  /**
+   * `shape`: the picture at its own shape, with its markers. `cover`: filling the frame's shape
+   * (the article cards, which line up in a grid), without markers.
+   */
+  fit?: 'shape' | 'cover'
 }) {
   const name =
     kind === 'clip' ? isClipId(id) && GUIDE_CLIPS[id].name : isShotId(id) && GUIDE_SHOTS[id].name
   if (!name) throw new Error(`Guide: no ${kind} "${id}" in src/content/guide/shots.ts`)
+  const clip = kind === 'clip' ? CLIPS[id] : undefined
+  if (clip) {
+    return (
+      <GuideClip
+        src={`/guide/clips/${id}.mp4?v=${clip.v}`}
+        poster={`/guide/clips/${id}.webp?v=${clip.v}`}
+        width={clip.width}
+        height={clip.height}
+        label={name}
+        className={className}
+      />
+    )
+  }
+  const shot = kind === 'shot' ? SHOTS[id] : undefined
+  if (shot) {
+    return (
+      <div
+        className={c(styles.frame, styles.framePicture, className)}
+        style={fit === 'shape' ? { aspectRatio: `${shot.width} / ${shot.height}` } : undefined}
+      >
+        <Image
+          src={`/guide/shots/${id}.webp?v=${shot.v}`}
+          alt={name}
+          width={shot.width}
+          height={shot.height}
+          sizes={sizes}
+          className={fit === 'shape' ? styles.picture : styles.pictureCover}
+        />
+        {fit === 'shape' &&
+          shot.markers.map((marker, i) => (
+            <span
+              key={i}
+              aria-hidden
+              className={styles.marker}
+              style={{ left: `${marker.x}%`, top: `${marker.y}%` }}
+            >
+              {i + 1}
+            </span>
+          ))}
+      </div>
+    )
+  }
   return (
     <div className={c(styles.frame, className)} role="img" aria-label={name}>
       <span className={styles.slotName}>
@@ -67,7 +133,7 @@ export function ShotFrame({
 export function Shot({ id, children }: { id: string; children?: ReactNode }) {
   return (
     <figure className={styles.figure}>
-      <ShotFrame id={id} />
+      <ShotFrame id={id} sizes="(max-width: 900px) 100vw, 440px" />
       {children && <figcaption className={styles.caption}>{children}</figcaption>}
     </figure>
   )
@@ -112,7 +178,7 @@ export function Step({ title, tool, shot, n, children }: StepProps) {
   const words = parts.filter((p) => !(isValidElement(p) && p.type === StepMore))
   return (
     <li id={stepAnchor(title)} className={styles.step}>
-      <ShotFrame id={shot} className={styles.stepShot} />
+      <ShotFrame id={shot} className={styles.stepShot} sizes="(max-width: 900px) 100vw, 540px" />
       <div className={styles.stepText}>
         <span className={styles.stepNumber}>Step {n}</span>
         <h2 className={styles.stepTitle}>
@@ -183,7 +249,9 @@ export function Fact({ title, shot, n, children }: FactProps) {
   const id = stepAnchor(title)
   return (
     <section aria-labelledby={id} className={c(styles.fact, shot && styles.factWithShot)}>
-      {shot && <ShotFrame id={shot} className={styles.factShot} />}
+      {shot && (
+        <ShotFrame id={shot} className={styles.factShot} sizes="(max-width: 900px) 100vw, 540px" />
+      )}
       <div className={styles.factBody}>
         <span aria-hidden className={styles.factNumber}>
           {n}

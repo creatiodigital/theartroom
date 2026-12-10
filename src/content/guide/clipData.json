@@ -1,0 +1,20 @@
+{
+  "baking": {
+    "width": 1440,
+    "height": 900,
+    "seconds": 18,
+    "v": "3a4a9850"
+  },
+  "hanging-works": {
+    "width": 1440,
+    "height": 900,
+    "seconds": 19,
+    "v": "703bd37c"
+  },
+  "moving-around": {
+    "width": 1440,
+    "height": 900,
+    "seconds": 18,
+    "v": "c51f6fce"
+  }
+}

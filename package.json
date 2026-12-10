@@ -31,6 +31,9 @@
     "test:e2e:cms": "E2E_PROD_BUILD=true E2E_SKIP_AUTH=1 playwright test cms-pages",
     "test:e2e:prod-build": "E2E_PROD_BUILD=true playwright test",
     "test:e2e:3d": "playwright test -c playwright.3d.config.ts",
+    "guide:seed": "dotenv -e .env.local -- npx tsx scripts/guide/seed.ts",
+    "guide:shots": "node scripts/guide/run.mjs shots",
+    "guide:clips": "node scripts/guide/run.mjs clips",
     "test:e2e:install": "playwright install chromium",
     "prepare": "husky"
   },

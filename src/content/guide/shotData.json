@@ -1,0 +1,134 @@
+{
+  "bake-out-of-date": {
+    "width": 1480,
+    "height": 1240,
+    "v": "b758d74a",
+    "markers": []
+  },
+  "bake-panel": {
+    "width": 1760,
+    "height": 1100,
+    "v": "7e0f94ec",
+    "markers": []
+  },
+  "bake-review": {
+    "width": 1760,
+    "height": 1100,
+    "v": "14c1cccc",
+    "markers": []
+  },
+  "bake-running": {
+    "width": 1440,
+    "height": 602,
+    "v": "0af9e90f",
+    "markers": []
+  },
+  "editor-exit": {
+    "width": 1280,
+    "height": 400,
+    "v": "3eb46c0a",
+    "markers": []
+  },
+  "editor-look": {
+    "width": 1760,
+    "height": 1200,
+    "v": "044d7e64",
+    "markers": []
+  },
+  "editor-room": {
+    "width": 1760,
+    "height": 1100,
+    "v": "2190d322",
+    "markers": []
+  },
+  "editor-toolbar": {
+    "width": 1760,
+    "height": 1100,
+    "v": "341fa1cf",
+    "markers": []
+  },
+  "editor-walk": {
+    "width": 1760,
+    "height": 823,
+    "v": "b001dc3d",
+    "markers": []
+  },
+  "home-mark-ready": {
+    "width": 1760,
+    "height": 601,
+    "v": "c63cd7a2",
+    "markers": []
+  },
+  "room-baked": {
+    "width": 1760,
+    "height": 827,
+    "v": "327993c9",
+    "markers": []
+  },
+  "room-draft": {
+    "width": 1760,
+    "height": 827,
+    "v": "bbed8af3",
+    "markers": []
+  },
+  "room-hanging-walls": {
+    "width": 1680,
+    "height": 1080,
+    "v": "83385cfe",
+    "markers": []
+  },
+  "studio-artworks": {
+    "width": 1760,
+    "height": 1100,
+    "v": "1459353a",
+    "markers": []
+  },
+  "toolbar-hanging": {
+    "width": 1240,
+    "height": 1240,
+    "v": "d372bf43",
+    "markers": []
+  },
+  "wall-helpers": {
+    "width": 632,
+    "height": 506,
+    "v": "96ec5053",
+    "markers": [
+      {
+        "x": 88.9,
+        "y": 54.4
+      },
+      {
+        "x": 88.9,
+        "y": 74.1
+      }
+    ]
+  },
+  "wall-media-library": {
+    "width": 1760,
+    "height": 1414,
+    "v": "073d2aac",
+    "markers": []
+  },
+  "wall-save": {
+    "width": 640,
+    "height": 392,
+    "v": "7069b1f3",
+    "markers": []
+  },
+  "wall-size": {
+    "width": 640,
+    "height": 670,
+    "v": "6fbedc2c",
+    "markers": [
+      {
+        "x": 50.2,
+        "y": 62.1
+      },
+      {
+        "x": 50.1,
+        "y": 83.6
+      }
+    ]
+  }
+}
