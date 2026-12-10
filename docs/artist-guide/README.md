@@ -377,3 +377,58 @@ Claude Design when the article is updated. Format: `date · branch · what chang
     errors; home, article 0, 3, 4 and 10 checked against the designs; print preview; search. An artist opening
     `/gallerist/guide` lands on `/dashboard`. The gallerist pages were not seen as a gallerist: there is no gallerist
     test sign-in.
+- **GU2 · Screenshots and clips** (2026-12-10).
+  - Demo works (owner's pick at the start of GU2): Q-G12's The Memory of Forms was not on dev, so it was copied once from
+    production (`.superpowers/guide-demo/copy-from-prod.ts`, not committed): production only read, through a
+    SELECT-only guard; 93 works and their 191 files (1.2 GB) duplicated under `staging/`; 0 references to a production
+    file afterwards. The spec said "copies of works already on the dev database".
+  - `pnpm guide:seed` (`scripts/guide/seed.ts`): the Guide demo artist and exhibition, rebuilt from that dev copy with
+    fixed ids, so re-running gives the same room. It leaves out empty placeholders (a work with no picture and on no
+    wall; production's show holds one, "Image 1"). Result: 92 works, all placed, its bake copied and current (the bake
+    record's fingerprint is recomputed for the copy, so no baking was needed for the seed).
+  - `pnpm guide:shots [ids…]` and `pnpm guide:clips [ids…]` (`scripts/guide/run.mjs`, `playwright.guide.config.ts`):
+    - Installed Chrome on the Mac's GPU (Metal), 1440 × 900 at 2×; a `gpu` step stops the run if WebGL is software.
+    - Dev database only (refuses production's URL). Its own `next dev` on port 3003: stop `pnpm dev` first.
+    - One sign-in per run (the login limit is 8 per 15 minutes), saved for the run's other steps.
+    - Read-only: the browser may only send GET, plus signing in, the editor's lock and presence pings and server
+      actions. After every shot and clip the demo exhibition is checked unchanged.
+    - States that would need a save are answered in the browser only: "Out of date" (the bake fingerprint), the
+      review page's "reviewed" call, the wall view's Save & close. Six works are taken off a wall for the Media
+      Library shot, never saved.
+    - `GUIDE_PEEK=1` saves a full-window picture of each state to `test-results/guide/peek/`, for checking a crop.
+  - Shots: the 19 of GU1's articles, `public/guide/shots/<id>.webp` (quality 86, at most 1,760 px wide; 1.1 MB in all).
+    One `src/content/guide/shotData.json` for all of them (size, `v` for the cache, marker points), not one JSON per
+    shot. A marker can sit on a control or beside it (`side: 'above' | 'right'…`), so it never covers a word or icon the
+    step names. `next.config.mjs` now allows `?v=` on `/guide/shots/**` (`images.localPatterns`); without it
+    next/image refuses the URL and the page fails.
+  - Clips: `moving-around` (article 3), `hanging-works` (4), `baking` (10); article 6's clip waits for its article
+    (GU4). 1440 × 900, 30 fps, about 2 Mbps H.264, 18–19 s, 2.5–4.4 MB each (12 MB with posters, in git, like the Take
+    a peek videos). Each has a WebP poster. `src/content/guide/clipData.json` holds size, seconds and `v`.
+    - Different from the spec: recorded with Chrome's screencast, not Playwright's video (sharper, and its frames are
+      timed), and encoded with a small Swift program (`scripts/guide/encode-clip.swift`, Apple's AVFoundation, built
+      on first use with `xcrun swiftc`) instead of ffmpeg: Homebrew's ffmpeg doesn't start on this Mac (missing
+      libx265), and no package was added.
+    - The cursor is drawn into the page while recording (an arrow and a ring on each click).
+    - Hanging works: before recording, one work is taken off the wall (not saved); the clip adds it back from the
+      Media Library, types its width, clicks Use image proportions and drags it into its gap. The baking clip starts a
+      bake on the demo, shows a few seconds of it, then opens the review page of the demo's existing bake; the bake is
+      stopped before it saves.
+  - On the page: `GuideClip` shows the poster with a Play button and plays only on a click (muted, looping, never on
+    its own, so reduced motion needs nothing more); the button becomes Pause and hides while playing until hovered.
+    The hero clip has a caption: "The whole task in 18 seconds. Loops, no sound." (its own length). A clip not yet recorded is still the
+    gray box.
+  - Bakes run: on the Guide demo exhibition only (owner's OK), about seven started for the bake-running shot and the
+    baking clip; every save was refused by the read-only check.
+  - Seen in the app while shooting, not changed (not GU2's):
+    - Home's "Send us a message" card shows the literal text "[2 working days]".
+    - The wall view at 1440 × 900: after Fit, the wall's left end stays under the left panel (the first column of
+      works and the Person for scale can't be seen).
+    - A work added from the Media Library arrives as a 25 × 25 cm square without its frame; the artist must type the
+      size or click Use image proportions. Article 4 doesn't say so yet.
+    - The 3D editor's hint says "Click anywhere in the room to move"; a click on the floor far off walks across the
+      whole room.
+    - The dev console warns "[texture memory] 4 duplicated source(s) wasting ~2900 MB" on the demo exhibition.
+    - The demo exhibition has no thumbnail.
+  - Verified: every shot looked at on contact sheets and every clip on key-frame sheets. On dev and on a local
+    production build (`pnpm build`, `next start`), every guide page opens with no errors of its own (only Vercel's analytics scripts, which exist only on Vercel), shots load through
+    next/image, clips play and pause. `tsc`, ESLint and Prettier clean.
