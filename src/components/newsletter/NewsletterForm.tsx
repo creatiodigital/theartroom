@@ -11,7 +11,7 @@ import { fetchOpeningToken } from '@/lib/feedback/fetchOpeningToken'
 import { EMAIL_MAX_LENGTH, isSubscribableEmail, normalizeEmail } from '@/lib/newsletter/email'
 import { NEWSLETTER_FORM } from '@/lib/newsletter/words'
 
-import { CheckYourInbox } from './CheckYourInbox'
+import { AlreadySubscribed, CheckYourInbox } from './CheckYourInbox'
 import styles from './NewsletterForm.module.scss'
 
 const INVALID = 'Please enter a valid email address.'
@@ -40,7 +40,7 @@ export const NewsletterForm = () => {
   const [honeypot, setHoneypot] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const [sentTo, setSentTo] = useState('')
+  const [answer, setAnswer] = useState<{ email: string; subscribed: boolean } | null>(null)
   const opening = useRef<Promise<Opening | null> | null>(null)
   const id = useId()
   const errorId = `${id}-error`
@@ -87,8 +87,9 @@ export const NewsletterForm = () => {
         setError(res.status === 400 ? INVALID : FAILED)
         return
       }
-      track('newsletter_subscribe', { source: 'footer' })
-      setSentTo(address)
+      const subscribed = ((await res.json()) as { subscribed?: boolean }).subscribed === true
+      if (!subscribed) track('newsletter_subscribe', { source: 'footer' })
+      setAnswer({ email: address, subscribed })
     } catch {
       opening.current = null
       setError(FAILED)
@@ -105,7 +106,7 @@ export const NewsletterForm = () => {
       </h2>
       <p className={styles.line}>{NEWSLETTER_FORM.line}</p>
 
-      {!sentTo && (
+      {!answer && (
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <Honeypot value={honeypot} onChange={setHoneypot} />
           <div className={styles.row}>
@@ -154,7 +155,12 @@ export const NewsletterForm = () => {
 
       {/* Always here, so a screen reader hears the answer when it arrives. */}
       <div role="status" className={styles.answer}>
-        {sentTo && <CheckYourInbox email={sentTo} />}
+        {answer &&
+          (answer.subscribed ? (
+            <AlreadySubscribed email={answer.email} />
+          ) : (
+            <CheckYourInbox email={answer.email} />
+          ))}
       </div>
     </section>
   )

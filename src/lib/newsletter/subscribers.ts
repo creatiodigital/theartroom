@@ -41,18 +41,18 @@ export function reportNewsletterError(stage: string, error: unknown): void {
   console.error(`Newsletter ${stage} failed:`, name, typeof code === 'string' ? code : '')
 }
 
+/** On the list: asked for, and confirmed. */
+export const isSubscribed = async (email: string): Promise<boolean> =>
+  (await prisma.newsletterSubscriber.findUnique({ where: { email }, select: { status: true } }))
+    ?.status === 'subscribed'
+
 /**
  * Someone typed this address: send it the confirmation email, unless it is already on the list or
- * has had enough of them. The caller answers the same whatever happens here, so it runs after the
- * response (`after()`): neither the words nor the time taken tell who is on the list.
+ * has had enough of them. It runs after the response (`after()`), which doesn't wait for the email.
  */
 export async function requestConfirmation(email: string, source: NewsletterSource): Promise<void> {
   try {
-    const known = await prisma.newsletterSubscriber.findUnique({
-      where: { email },
-      select: { status: true },
-    })
-    if (known?.status === 'subscribed') return
+    if (await isSubscribed(email)) return
     if (!emailsAreOff() && !(await canReceiveMail(email))) return
     if (!(await mayEmailAddress(email))) return
 
