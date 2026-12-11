@@ -110,6 +110,15 @@ test('one opening of the form sends one address, and one inbox gets one email', 
   expect(await statusOf(address('first+1'))).toBeUndefined()
 })
 
+test('tells someone already on the list, but never a robot', async ({ request }) => {
+  await add('member', 'subscribed')
+  const ask = async (body: object) =>
+    (await post(request, 'subscribe', { email: address('member'), website: '', ...body })).json()
+  expect(await ask({ token: formToken() })).toEqual({ success: true, subscribed: true })
+  expect(await ask({ token: formToken(), website: 'x' })).toEqual({ success: true })
+  expect(await statusOf(address('member'))).toBe('subscribed')
+})
+
 test('stops one visitor at 3 a minute, also from many IPv6 addresses', async ({ request }) => {
   const block = `2001:db8:${randomInt(1, 65_535).toString(16)}:${randomInt(1, 65_535).toString(16)}`
   const statuses: number[] = []
@@ -173,6 +182,13 @@ test('a person subscribes in the footer, confirms, and leaves', async ({ page, c
   await expect(page.getByRole('heading', { name: 'You’re subscribed' })).toBeVisible()
   expect(page.url()).not.toContain('token')
   expect(await statusOf(email)).toBe('subscribed')
+
+  // Once more, by someone who forgot: told so on the page, and no email claimed.
+  await page.goto('/contact')
+  await field.fill(email)
+  await field.press('Enter')
+  await expect(page.getByText('You’re already subscribed')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('Check your inbox')).toHaveCount(0)
 
   await page.goto(`/newsletter/unsubscribe?token=${token}`)
   const leave = page.getByRole('button', { name: 'Unsubscribe', exact: true })

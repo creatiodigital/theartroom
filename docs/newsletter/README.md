@@ -66,7 +66,8 @@ them to be easy to find on the site: before removing them, Claude Code checks th
   `type="email"`, `autocomplete="email"`, `inputmode="email"`, `autocapitalize="off"`, `enterkeyhint="send"`, so the
   iPhone shows the @ keyboard, offers the saved address and submits from the keyboard.
 - After submitting, the form is replaced in place by **Check your inbox** / "We've sent a link to {email}. Click it to
-  confirm." The same answer for an address already subscribed or pending (never reveal who is on the list).
+  confirm." An address already subscribed gets **You're already subscribed** / "We'll write to {email} when there's a new
+  exhibition or artist." and no email (owner, 2026-12-11; before, it got the same answer as everyone).
 - Invalid address: under the field, "Please enter a valid email address." No other errors are shown; server
   failures read "Something went wrong. Please try again."
 - No checkbox: the form's only purpose is the newsletter and its words say so (consent = the submit + the click in the
@@ -212,7 +213,7 @@ reuse the real `logo.svg` and network icons; the emails reuse `lib/emails/layout
 | File | What it shows | Step |
 |---|---|---|
 | `footer-desktop.dc.html`, `footer-phone.dc.html` | The footer with the new Newsletter band between the brand and the networks | N2 |
-| `footer-states.dc.html` | After Subscribe ("Check your inbox", same for an address already on the list) and an invalid address | N2 |
+| `footer-states.dc.html` | After Subscribe ("Check your inbox", but see N2 for an address already on the list) and an invalid address | N2 |
 | `newsletter-pages.dc.html` | You're subscribed, Unsubscribe (one button), You're unsubscribed, expired link | N2, N3 |
 | `newsletter-emails.dc.html` | The confirmation email and an issue (New exhibition), with the unsubscribe footer | N2, N5 |
 | `admin-subscribers.dc.html` | Admin › Subscribers: counts, tabs, search, selection bar, Delete… and its dialog, Export CSV | N5 |
