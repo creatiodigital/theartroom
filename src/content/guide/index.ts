@@ -4,6 +4,7 @@ import { EDITOR_TOOLS, type EditorToolId } from '@/components/editview/Menu/edit
 
 import BakingTheRoom, { meta as bakingTheRoom } from './baking-the-room.mdx'
 import CreateAnExhibition, { meta as createAnExhibition } from './create-an-exhibition.mdx'
+import ExhibitionSound, { meta as exhibitionSound } from './exhibition-sound.mdx'
 import HangingWorks, { meta as hangingWorks } from './hanging-works-on-a-wall.mdx'
 import HowItWorks, { meta as howItWorks } from './how-the-art-room-works.mdx'
 import Lighting, { meta as lighting } from './lighting.mdx'
@@ -79,6 +80,7 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
   article('walls-floor-and-furniture', WallsFloorFurniture, wallsFloorFurniture),
   article('objects-and-the-floor-plan', ObjectsAndFloor, objectsAndFloor),
   article('the-view', TheView, theView),
+  article('exhibition-sound', ExhibitionSound, exhibitionSound),
   article('baking-the-room', BakingTheRoom, bakingTheRoom),
   article('ready-to-publish', ReadyToPublish, readyToPublish),
   article('working-for-your-artists', WorkingForArtists, workingForArtists),

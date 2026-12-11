@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Newsletter pages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=EB+Garamond:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111111}a:hover{color:#000000}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; padding: 40px 48px 56px; background: #f8f8f6; font-family: Lato, sans-serif; display: flex; flex-direction: column; gap: 20px">
+<p style="margin: 0; font-size: 13px; color: #888888">Public pages, inside the site's usual header and footer (the legal-page template). Square corners.</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 12px"><span style="font-family: Lato, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #999999">1 · From the confirmation email</span>
+<div style="background: #ffffff; border: 1px solid #ececec; padding: 64px 40px; min-height: 360px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-family: 'EB Garamond', Georgia, serif; font-weight: 400; font-size: 40px; line-height: 1.1; color: #111111">You're subscribed</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #444444">Thank you. We'll write when there's a new exhibition or artist, and only then.</p><a href="#" style="display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: #111111; text-decoration: none"><svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg>See current exhibitions</a>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 12px"><span style="font-family: Lato, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #999999">2 · Unsubscribe link in any email</span>
+<div style="background: #ffffff; border: 1px solid #ececec; padding: 64px 40px; min-height: 360px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-family: 'EB Garamond', Georgia, serif; font-weight: 400; font-size: 40px; line-height: 1.1; color: #111111">Unsubscribe</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #444444">Stop emails from The Art Room to <strong style="color: #111111">ana@example.com</strong>?</p><button type="button" style="align-self: flex-start; height: 46px; padding: 0 28px; border: 0; border-radius: 0; background: #1a1a1a; color: #ffffff; font: inherit; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer">Unsubscribe</button>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 12px"><span style="font-family: Lato, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #999999">3 · After Unsubscribe</span>
+<div style="background: #ffffff; border: 1px solid #ececec; padding: 64px 40px; min-height: 360px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-family: 'EB Garamond', Georgia, serif; font-weight: 400; font-size: 40px; line-height: 1.1; color: #111111">You're unsubscribed</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #444444">You won't receive any more emails from us.</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #444444">Thank you for following the gallery. Our exhibitions stay open, whenever you'd like to visit.</p>
+<a href="#" style="display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: #111111; text-decoration: none"><svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg>See current exhibitions</a>
+
+<p style="margin: 8px 0 0; font-size: 13px; color: #888888">Changed your mind? <a href="#" style="color: #444444; text-decoration: none">Subscribe again</a></p>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 12px"><span style="font-family: Lato, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #999999">4 · Old or unknown link</span>
+<div style="background: #ffffff; border: 1px solid #ececec; padding: 64px 40px; min-height: 360px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-family: 'EB Garamond', Georgia, serif; font-weight: 400; font-size: 40px; line-height: 1.1; color: #111111">This link has expired</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #444444">Links in our emails last 7 days. To subscribe, use the form at the foot of any page.</p><a href="#" style="display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: #111111; text-decoration: none"><svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg>Go to the home page</a>
+</div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

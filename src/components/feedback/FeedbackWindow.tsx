@@ -5,7 +5,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { track } from '@/lib/analytics/track'
 import Modal from '@/components/ui/Modal/Modal'
+import { fetchOpeningToken } from '@/lib/feedback/fetchOpeningToken'
 
+import { Honeypot } from './Honeypot'
 import styles from './FeedbackWindow.module.scss'
 
 type FeedbackWindowProps = {
@@ -19,18 +21,6 @@ type FeedbackWindowProps = {
 const MIN_LENGTH = 3
 const MAX_LENGTH = 2000
 const FAILED = 'Something went wrong. Please try again.'
-
-/** The window's signed opening time (the server's bot check), asked for when it opens. */
-const fetchToken = async (): Promise<string | null> => {
-  try {
-    const res = await fetch('/api/feedback', { cache: 'no-store' })
-    if (!res.ok) return null
-    const data = (await res.json()) as { token?: unknown }
-    return typeof data.token === 'string' ? data.token : null
-  } catch {
-    return null
-  }
-}
 
 /**
  * Visitor feedback (docs/public-redesign/feedback.md; designs/feedback-band-and-window.dc.html,
@@ -50,7 +40,7 @@ export const FeedbackWindow = ({ source, exhibitionId, onClose }: FeedbackWindow
   const token = useRef<Promise<string | null> | null>(null)
 
   useEffect(() => {
-    token.current = fetchToken()
+    token.current = fetchOpeningToken()
   }, [])
 
   const handleSubmit = async (event: FormEvent) => {
@@ -66,7 +56,7 @@ export const FeedbackWindow = ({ source, exhibitionId, onClose }: FeedbackWindow
       // A token that failed to arrive is asked for once more.
       let signed = await token.current
       if (!signed) {
-        token.current = fetchToken()
+        token.current = fetchOpeningToken()
         signed = await token.current
       }
       const res = await fetch('/api/feedback', {
@@ -116,17 +106,7 @@ export const FeedbackWindow = ({ source, exhibitionId, onClose }: FeedbackWindow
             </p>
           </div>
 
-          {/* Honeypot: hidden and out of the tab order; the server drops anything that fills it. */}
-          <input
-            type="text"
-            name="website"
-            value={honeypot}
-            onChange={(e) => setHoneypot(e.target.value)}
-            className={styles.honeypot}
-            tabIndex={-1}
-            autoComplete="off"
-            aria-hidden="true"
-          />
+          <Honeypot value={honeypot} onChange={setHoneypot} />
 
           <div className={styles.field}>
             <label htmlFor="feedback-message" className="sr-only">

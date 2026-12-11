@@ -75,7 +75,7 @@ const VideoObject = ({ artwork }: VideoObjectProps) => {
   const shadowOpacity = useSelector((state: RootState) => state.exhibition.shadowOpacity ?? 0.25)
   const shadowDirection = useSelector((state: RootState) => state.exhibition.shadowDirection ?? 0.2)
   const dispatch = useDispatch()
-  const { registerVideoAudio, unregisterVideoAudio } = useSceneAudioActions()
+  const { registerVideoAudio, unregisterVideoAudio, setVideoPlaying } = useSceneAudioActions()
 
   // Refs for click detection
   const pointerDownPos = useRef<{ x: number; y: number } | null>(null)
@@ -277,6 +277,23 @@ const VideoObject = ({ artwork }: VideoObjectProps) => {
       registerVideoAudio(artwork.id, gainRef.current, vol)
     }
   }, [videoVolume, artwork.id, registerVideoAudio])
+
+  // While it is heard, the exhibition's own sound goes quieter (docs/background-sound).
+  useEffect(() => {
+    if (!video) return
+    const report = () =>
+      setVideoPlaying(
+        artwork.id,
+        !video.paused && !video.ended && !video.muted && (videoVolume ?? 1) > 0,
+      )
+    const events = ['play', 'pause', 'ended', 'volumechange'] as const
+    events.forEach((event) => video.addEventListener(event, report))
+    report()
+    return () => {
+      events.forEach((event) => video.removeEventListener(event, report))
+      setVideoPlaying(artwork.id, false)
+    }
+  }, [video, videoVolume, artwork.id, setVideoPlaying])
 
   // Reconnect graph when spatial toggle changes
   useEffect(() => {

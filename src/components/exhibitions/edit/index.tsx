@@ -184,6 +184,8 @@ export const ExhibitionEditPage = ({
         radiatorColor: exhibition.radiatorColor ?? undefined,
         // Autofocus groups
         autofocusGroups: exhibition.autofocusGroups ?? undefined,
+        // The exhibition's sound (docs/background-sound)
+        exhibitionSound: exhibition.exhibitionSound ?? null,
       }
       dispatch(setExhibition(exhibitionData))
     }

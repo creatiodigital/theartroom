@@ -4,7 +4,7 @@ import { Fragment, useState, useEffect, useCallback } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Cube } from '@phosphor-icons/react'
+import { Cube, Star } from '@phosphor-icons/react'
 import c from 'classnames'
 
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
@@ -36,6 +36,7 @@ import {
   type StageEventKind,
 } from '@/lib/gallerists/stages'
 
+import { FeaturedExhibitions } from './FeaturedExhibitions'
 import styles from './Exhibitions.module.scss'
 
 type Exhibition = {
@@ -50,6 +51,9 @@ type Exhibition = {
   hasPendingChanges: boolean
   previewEnabled: boolean
   previewToken: string | null
+  featuredImageUrl: string | null
+  /** Its place among the featured ones; null = not featured (docs/exhibition-order). */
+  featuredOrder: number | null
   // Count of ExhibitionArtwork rows with a wallId — how many works are
   // actually hung in the 3D room, independent of page membership.
   hasPlacedArtworks: number
@@ -106,6 +110,11 @@ const statusTone = (status: string) =>
       : status === 'draft'
         ? 'outline'
         : 'info'
+
+const artistOf = ({ user }: Exhibition) => `${user.name} ${user.lastName}`.trim()
+
+const spaceOf = ({ spaceId }: Exhibition) =>
+  spaceConfigs[spaceId as SpaceKey]?.displayName || spaceId
 
 const exhibitionsCount = (n: number) => `${n} ${n === 1 ? 'exhibition' : 'exhibitions'}`
 
@@ -252,6 +261,38 @@ export const ExhibitionsList = () => {
     }
   }
 
+  /** Featured on the site (docs/exhibition-order EO2): each change saves at once. */
+  const saveFeatured = async (
+    change: { action: 'feature' | 'unfeature'; id: string } | { action: 'order'; ids: string[] },
+  ) => {
+    startAction()
+    if (change.action === 'order') {
+      // Where it was dropped, before the server answers.
+      setExhibitions((all) =>
+        all.map((e) =>
+          e.featuredOrder === null ? e : { ...e, featuredOrder: change.ids.indexOf(e.id) + 1 },
+        ),
+      )
+    }
+    try {
+      const response = await fetch('/api/admin/exhibitions/featured', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(change),
+      })
+      if (response.ok) setActionSuccess('Saved.')
+      else {
+        const data: unknown = await response.json().catch(() => null)
+        setActionError(serverError(data) || "Couldn't save. Please try again.")
+      }
+    } catch (error) {
+      console.error('Failed to save the featured exhibitions:', error)
+      setActionError("Couldn't save. Please try again.")
+    }
+    // What was really saved, also after a failure.
+    await fetchExhibitions()
+  }
+
   const handleUpdatePreviewExhibition = async (exhibition: Exhibition) => {
     startAction()
     try {
@@ -372,6 +413,9 @@ export const ExhibitionsList = () => {
   )
   const stageCount = (t: StageTab) => byGallerist.filter((e) => tabOf(displayStage(e)) === t).length
   const shown = byGallerist.filter((e) => tab === 'all' || tabOf(displayStage(e)) === tab)
+  const featured = exhibitions
+    .filter((e) => e.featuredOrder !== null)
+    .sort((a, b) => (a.featuredOrder ?? 0) - (b.featuredOrder ?? 0))
 
   return (
     <div className={styles.page}>
@@ -391,6 +435,19 @@ export const ExhibitionsList = () => {
         <FeedbackBar tone="error" onDismiss={() => setActionError('')}>
           {actionError}
         </FeedbackBar>
+      )}
+
+      {listed && (
+        <FeaturedExhibitions
+          rows={featured.map((e) => ({
+            id: e.id,
+            title: e.mainTitle,
+            line: `${artistOf(e)} · ${spaceOf(e)}`,
+            imageUrl: e.featuredImageUrl,
+          }))}
+          onReorder={(ids) => void saveFeatured({ action: 'order', ids })}
+          onRemove={(id) => void saveFeatured({ action: 'unfeature', id })}
+        />
       )}
 
       <ListPanel
@@ -454,9 +511,8 @@ export const ExhibitionsList = () => {
               {shown.map((exhibition) => {
                 const baked = isBakedSpace(exhibition.spaceId)
                 const editorHref = `/exhibitions/${exhibition.user.handler}/${exhibition.url}/edit`
-                const artist = `${exhibition.user.name} ${exhibition.user.lastName}`.trim()
-                const space =
-                  spaceConfigs[exhibition.spaceId as SpaceKey]?.displayName || exhibition.spaceId
+                const artist = artistOf(exhibition)
+                const space = spaceOf(exhibition)
                 const previewActive = (!exhibition.published || baked) && exhibition.previewEnabled
                 const reviewShown = exhibition.published || exhibition.previewEnabled
                 const refusal = refusals[exhibition.id]
@@ -500,6 +556,29 @@ export const ExhibitionsList = () => {
                     onSelect: () => handlePublishAction(exhibition, 'unpublish'),
                   })
                 }
+                const isFeatured = exhibition.featuredOrder !== null
+                exhibitionItems.push(
+                  isFeatured
+                    ? {
+                        id: 'feature',
+                        label: 'Stop featuring',
+                        icon: Star,
+                        onSelect: () =>
+                          void saveFeatured({ action: 'unfeature', id: exhibition.id }),
+                      }
+                    : {
+                        id: 'feature',
+                        label: 'Feature on the site',
+                        icon: Star,
+                        hint: !exhibition.published
+                          ? 'Publish it first'
+                          : exhibition.status !== 'current'
+                            ? 'Only current exhibitions'
+                            : undefined,
+                        disabled: !exhibition.published || exhibition.status !== 'current',
+                        onSelect: () => void saveFeatured({ action: 'feature', id: exhibition.id }),
+                      },
+                )
                 // Q43: super admins only (the server needs ownership for `status`).
                 if (isSuperAdminUser) {
                   exhibitionItems.push({
@@ -628,6 +707,11 @@ export const ExhibitionsList = () => {
                         <span className={styles.meta}>
                           {artist} · {space}
                         </span>
+                        {isFeatured && (
+                          <span className={styles.featuredTag}>
+                            <StatusPill tone="amber" shape="tag" icon={Star} label="Featured" />
+                          </span>
+                        )}
                       </td>
                       <td className={styles.cellGallerist}>
                         {exhibition.user.managedBy

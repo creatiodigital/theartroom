@@ -152,6 +152,13 @@ $room-button-z: 998;
   }
 }
 
+// Under a finger: a touch screen, or a phone's width. Things to tap are at least --tap-size there.
+@mixin touch {
+  @media (pointer: coarse), (max-width: bp(md)) {
+    @content;
+  }
+}
+
 // Long text in two columns, each at most --measure; one column at 768 px and below
 // (docs/public-redesign/readable-text.md, final: owner 2026-11-19).
 @mixin reading-columns {

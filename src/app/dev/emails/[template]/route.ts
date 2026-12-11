@@ -19,6 +19,11 @@ import { renderAdminOrderCanceledEmail } from '@/lib/emails/adminOrderCanceled'
 import { renderLoginCodeEmail } from '@/lib/emails/loginCode'
 import { renderForgotPasswordEmail } from '@/lib/emails/forgotPassword'
 import { renderArtistInviteEmail, renderArtistSetPasswordEmail } from '@/lib/emails/artistInvite'
+import { renderIssueEmail } from '@/lib/emails/newsletterIssue'
+import {
+  renderNewsletterConfirmEmail,
+  renderNewsletterWelcomeEmail,
+} from '@/lib/emails/newsletterSignup'
 
 // Dev-only preview of branded emails with SAMPLE data (no DB, no real send).
 // 404 in production so it never ships to buyers.
@@ -31,6 +36,16 @@ function sampleHtml(): string {
     emailButton('View your order', 'https://theartroom.gallery/account/orders')
   return renderEmailLayout({ preheader: 'Your order is confirmed', bodyHtml: body })
 }
+
+// The newsletter's samples (docs/newsletter).
+const SAMPLE_SHOW = {
+  title: 'Sample Exhibition',
+  artist: 'John Doe',
+  dates: 'December 1, 2026 – January 15, 2027',
+  imageUrl: `${EMAIL_BRAND.siteUrl}/email/monogram@2x.png`,
+  href: '/exhibitions',
+}
+const SAMPLE_UNSUBSCRIBE = `${EMAIL_BRAND.siteUrl}/newsletter/unsubscribe?token=sample`
 
 const TEMPLATES: Record<string, () => string> = {
   sample: sampleHtml,
@@ -308,6 +323,37 @@ const TEMPLATES: Record<string, () => string> = {
       totalCents: 22990,
       currency: 'eur',
       adminOrderUrl: 'https://theartroom.gallery/admin/orders/cld4b8e1a905c7',
+    }).html,
+  'newsletter-confirm': () =>
+    renderNewsletterConfirmEmail({
+      confirmUrl: `${EMAIL_BRAND.siteUrl}/newsletter/confirm?token=sample`,
+    }).html,
+  'newsletter-welcome': () =>
+    renderNewsletterWelcomeEmail({
+      exhibitions: [SAMPLE_SHOW],
+      unsubscribeUrl: SAMPLE_UNSUBSCRIBE,
+    }).html,
+  'newsletter-issue': () =>
+    renderIssueEmail({
+      subject: 'A new exhibition',
+      preheader: 'Sample Exhibition, by John Doe.',
+      startedFrom: 'exhibition',
+      blocks: [
+        { id: '1', type: 'exhibition', facts: SAMPLE_SHOW },
+        { id: '2', type: 'text', html: '<p>Some <strong>words</strong> about the show.</p>' },
+        {
+          id: '3',
+          type: 'works',
+          facts: ['First work', 'Second work', 'Third work'].map((title, i) => ({
+            id: String(i),
+            title,
+            imageUrl: SAMPLE_SHOW.imageUrl,
+            href: '/prints',
+          })),
+        },
+      ],
+      unsubscribeUrl: SAMPLE_UNSUBSCRIBE,
+      browserUrl: `${EMAIL_BRAND.siteUrl}/newsletter/sample`,
     }).html,
   'login-code': () => renderLoginCodeEmail({ code: '482913' }).html,
   'forgot-password': () =>

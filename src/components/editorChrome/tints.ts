@@ -10,4 +10,5 @@ export type ToolTint =
   | 'benches'
   | 'view'
   | 'bake'
+  | 'sound'
   | 'help'

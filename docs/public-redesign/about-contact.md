@@ -13,7 +13,13 @@ Same pattern as the exhibition page: a small grey caps label on the left (360 px
 
 **Contact**
 - Title *Contact*, subtitle *"For inquiries, exhibitions and collaborations."*
-- Rows: **Email** (contact@theartroom.gallery in serif 30, **→ Write to us** mailto) · **Locations** (Madrid · Vienna,
-  serif 30) · **General inquiries** · **Exhibition proposals** (intro sentence, a 3-item list of what to send,
-  the review sentence, **→ Send a proposal** = mailto with subject "Exhibition proposal") · **Partnerships**.
+- Rows: **Email** (contact@theartroom.gallery in serif 30, **→ Write to us** mailto) · **Where we are** ("Online
+  exhibitions only." in serif 30, under it "We are based in Madrid and Vienna. There is no physical gallery to visit
+  or exhibit in.") · **General inquiries** · **Exhibition proposals** (intro sentence ending "All exhibitions are
+  online. Write to us with:", a 3-item list of what to send, the review sentence, **→ Send a proposal** = mailto with
+  subject "Exhibition proposal") · **Partnerships**.
+- **No physical spaces** (owner, 2026-12-11: artists keep sending proposals for our "real" spaces). *Where we are*
+  replaces the *Locations* row (Madrid · Vienna), which the boards `contact-*.dc.html` still show. The page's title is
+  "Contact The Art Room" (no "Addresses"). Anywhere else that could read as a physical gallery: "Online exhibitions
+  only. Based in Madrid and Vienna."
 - No form. Check the owner's uncommitted contact-page changes before building, so nothing of theirs is overwritten.

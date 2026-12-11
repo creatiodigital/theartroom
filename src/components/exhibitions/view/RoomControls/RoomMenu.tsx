@@ -11,6 +11,7 @@ import {
   SignOut,
   SpeakerHigh,
   SpeakerSlash,
+  Waveform,
   X,
 } from '@phosphor-icons/react'
 import c from 'classnames'
@@ -21,6 +22,8 @@ import { useSceneAudioActions, useSceneAudioState } from '@/contexts/SceneAudioC
 import { useIsTouchDevice } from '@/hooks/useIsTouchDevice'
 import type { RootState } from '@/redux/store'
 
+import { RoomSwitch } from './RoomSwitch'
+
 import styles from './RoomControls.module.scss'
 
 interface RoomMenuProps {
@@ -30,6 +33,11 @@ interface RoomMenuProps {
    * it shows before anything plays, so a visitor can mute first (Q29).
    */
   sound: boolean
+  /**
+   * The exhibition's own sound (docs/background-sound BS3), on or off, with whose it is. Absent:
+   * it has none. With both, the works' item says "Works' sound".
+   */
+  exhibitionSound?: { on: boolean; credit: string | null; onChange: (on: boolean) => void }
   /** Opens the controls guide. Left out where today's help button was not shown (no WebGL, bake). */
   onHelp?: () => void
   /** Leaves the exhibition at once (no dialog: the menu is already two clicks); in Wall View too (Q30). */
@@ -66,6 +74,7 @@ const ICON = { size: 20, weight: 'light', 'aria-hidden': true } as const
  */
 export const RoomMenu = ({
   sound,
+  exhibitionSound,
   onHelp,
   onLeave,
   onAbout,
@@ -224,6 +233,26 @@ export const RoomMenu = ({
               About this exhibition
             </Button>
           )}
+          {exhibitionSound && (
+            // The menu stays open, as with the works' sound.
+            <Button
+              variant="bare"
+              role="menuitemcheckbox"
+              aria-checked={exhibitionSound.on}
+              tabIndex={-1}
+              className={c(styles.item, exhibitionSound.credit && styles.itemTall)}
+              onClick={() => exhibitionSound.onChange(!exhibitionSound.on)}
+            >
+              <Waveform {...ICON} />
+              <span className={styles.itemText}>
+                Exhibition sound
+                {exhibitionSound.credit && (
+                  <span className={styles.itemNote}>{exhibitionSound.credit}</span>
+                )}
+              </span>
+              <RoomSwitch on={exhibitionSound.on} />
+            </Button>
+          )}
           {sound && (
             // Today's sound button: the same toggle. The menu stays open.
             <Button
@@ -235,8 +264,8 @@ export const RoomMenu = ({
               onClick={toggleMute}
             >
               {isMuted ? <SpeakerSlash {...ICON} /> : <SpeakerHigh {...ICON} />}
-              Sound
-              <span className={c(styles.switch, !isMuted && styles.switchOn)} aria-hidden />
+              {exhibitionSound ? 'Works’ sound' : 'Sound'}
+              <RoomSwitch on={!isMuted} />
             </Button>
           )}
           {onHelp && (
@@ -263,7 +292,7 @@ export const RoomMenu = ({
               Send feedback
             </Button>
           )}
-          {(sound || onHelp || onAbout || onFeedback) && (
+          {(exhibitionSound || sound || onHelp || onAbout || onFeedback) && (
             <div role="separator" className={styles.separator} />
           )}
           <Button

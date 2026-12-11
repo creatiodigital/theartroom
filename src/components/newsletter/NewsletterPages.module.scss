@@ -1,0 +1,57 @@
+// docs/newsletter N2 (designs/newsletter-pages.dc.html): the short pages behind an email's links,
+// on the legal pages' template.
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  max-width: var(--measure);
+}
+
+// <p>s: size and line height pinned (globals.scss gives every <p> 16–18px).
+.line {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.6;
+  color: var(--public-body);
+  overflow-wrap: anywhere;
+
+  strong {
+    color: var(--public-text);
+  }
+}
+
+// Two classes: outranks Button's own size rules.
+.text .button {
+  min-height: var(--space-12);
+  padding: 0 var(--space-7);
+  font-size: var(--text-xs);
+  font-weight: var(--font-regular);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+// Small and gray: "Changed your mind? Subscribe again".
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.again .againLink {
+  min-height: var(--tap-size);
+  align-items: center;
+  color: var(--public-text);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-error-text);
+}

@@ -9,7 +9,8 @@ about a full screen).
   both current and past."* The Exhibitions nav item is shown active in the wordmark red `#bd1622`.
 - **Groups:** a **Current** heading (13 px small caps, letter-spacing .16em, followed by the count in grey,
   on a 1 px `#1a1a1a` rule), then the rows. A **Past** group with the same heading and rows appears below only
-  when at least one exhibition has closed. Inside each group: newest first.
+  when at least one exhibition has closed. Order (2026-12-11, `docs/exhibition-order/README.md`): the featured ones first,
+  then the rest shuffled once a day; Past after Current.
 - **One compact row per exhibition** (no alternating left/right layout, no large images), separated by hairlines
   `#ececec`, 28 px vertical padding:
   - featured image **340 px wide, 3:2**, `object-fit: cover`;

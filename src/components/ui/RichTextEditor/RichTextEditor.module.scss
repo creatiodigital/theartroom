@@ -249,6 +249,21 @@
   }
 }
 
+// A newsletter's text block (variant="letter"): a few lines, not a page.
+.editorAdmin.letter {
+  min-height: var(--space-18);
+  padding: var(--space-3) var(--space-4);
+
+  // TipTap's own class, so not one of this file's.
+  :global(p.is-editor-empty):first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--color-text-secondary);
+    pointer-events: none;
+  }
+}
+
 // The admin shell sets every heading in its content to the dashboard font
 // (AdminLayout.module.scss, `.content h1–h6`, 0,1,1), which ties with RichText's
 // own heading rules. These (0,2,1) put back the public fonts.

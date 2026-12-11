@@ -1,6 +1,6 @@
 import { sanitizeMultiline } from '@/utils/sanitizeLine'
 
-import { isFeedbackTokenTimely } from './feedbackToken'
+import { looksLikeBot } from './botChecks'
 
 /**
  * Validate and normalize a visitor's feedback (docs/public-redesign/feedback.md), the way
@@ -47,14 +47,8 @@ export function validateFeedback(
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return INVALID
   const fields = body as Record<string, unknown>
 
-  // 1. Honeypot: an invisible, tab-skipped field no person fills.
-  if (typeof fields.website === 'string' && fields.website.trim() !== '') {
-    return { ok: false, drop: true }
-  }
-  // 2. Timing: a token this server signed when the window opened, 3 s to a day old.
-  if (!secret || !isFeedbackTokenTimely(fields.token, now, secret)) {
-    return { ok: false, drop: true }
-  }
+  // 1 and 2. The honeypot and the signed opening time.
+  if (looksLikeBot(fields, { now, secret })) return { ok: false, drop: true }
 
   if (typeof fields.message !== 'string') return INVALID
   // Sanitized BEFORE measuring, so padding with control characters can't slip past.

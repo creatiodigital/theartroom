@@ -17,6 +17,7 @@ import {
   SpeakerHigh,
   TextT,
   VideoCamera,
+  Waveform,
 } from '@phosphor-icons/react/dist/ssr'
 import type { Icon } from '@phosphor-icons/react'
 
@@ -56,6 +57,9 @@ export const TOOLBAR_TOOLS = {
   floor: { label: 'Floor', icon: Rows, tooltip: 'Floor controls' },
   benches: { label: 'Benches', icon: Armchair, tooltip: 'Furniture' },
   panels: { label: 'Panels', icon: Columns, tooltip: 'Display panels' },
+  // One sound for the whole exhibition (docs/background-sound), not the wall view's sound works:
+  // its own id (theirs is `sound`) and its own icon, so the two never look alike.
+  'exhibition-sound': { label: 'Sound', icon: Waveform, tooltip: 'Exhibition sound' },
   view: { label: 'View', icon: Camera, tooltip: 'Camera controls' },
   bake: { label: 'Bake', icon: Cube, tooltip: 'Baked lighting' },
   // docs/artist-guide GU3: tips for the panel used last, and the way into the guide.

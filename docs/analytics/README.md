@@ -17,6 +17,8 @@ Production only (`NEXT_PUBLIC_GA_MEASUREMENT_ID`), under the cookie banner's Con
   names only, and payment errors send Stripe's code only (e.g. `card_declined`).
 - **Stripe's client secret:** after 3D Secure or PayPal, Stripe puts it in the URL. The init script
   sends GA a `page_location` without it.
+- **The newsletter's links** carry a private token. The pages remove it from the URL before any script loads, and the
+  init script sends GA a `page_location` without a query on `/newsletter/*`.
 
 ### Internal traffic (you, the artists)
 
@@ -69,6 +71,7 @@ size (H × W cm).
 | `room_artwork_view` | Wall View frames a work (click or tap) | `exhibition`, `item_id` |
 | `room_artwork_details` | A work's details open (double click or double tap) | `item_id` |
 | `room_menu` | Help, About, Feedback or Leave in the menu | `action`, `exhibition` |
+| `exhibition_sound_on` / `exhibition_sound_off` | The visitor switches the exhibition's sound. Entering with it off sends nothing | `where` window/menu, `exhibition` |
 | `room_visit_end` | The visit ends (tab closed, Leave, a link) | `exhibition`, `seconds`, `works_viewed`, `details_opened`, `touch` |
 
 A phone tab that iOS kills for memory sends nothing, so a visit that ends with no `room_visit_end`
@@ -82,8 +85,17 @@ and no `room_load_abandon` may be one of those.
 | `units_change` | cm ⇄ in | `unit`, `area` (home, artwork, print_wizard…) |
 | `email_click` | Any mailto link (Contact "Write to us", "Send a proposal", footer) | `area`, `link_text` |
 | `feedback_submit` | Feedback sent (home or room) | `source` |
+| `newsletter_subscribe` | The footer form is accepted (the confirmation email is on its way) | `source` (footer) |
+| `newsletter_confirm` | "You're subscribed", after the email's link | — |
+| `newsletter_unsubscribe_view` | The Unsubscribe page, after a valid link | `issue` (the newsletter's slug) |
+| `newsletter_unsubscribe` | Its Unsubscribe button worked | `issue` |
+| `newsletter_resubscribe` | "Subscribe again" on the goodbye page | — |
+| `newsletter_link_expired` | "This link has expired" | `page` (confirm, unsubscribe) |
 | `page_not_found` | The 404 page | `missing_path`, `from` (referring site) |
 | `exception` | The error page | `description` (digest or error name), `fatal`, `page_path` |
+
+Who unsubscribes with their mail app's own button never opens a page: only Admin › Newsletter and Admin › Subscribers
+count those.
 
 GA4's automatic events stay as they are: `page_view` (also for in-app navigations),
 `scroll`, outbound `click`, `form_start`.
@@ -99,11 +111,11 @@ GA4's automatic events stay as they are: `page_view` (also for in-app navigation
    up in the list after it has happened once.
 3. **Custom dimensions** (Data display → Custom definitions → Create, scope Event) so the
    parameters show in reports: `source`, `surface`, `step`, `reason`, `option`, `choice`,
-   `exhibition`, `area`, `action`, `ship_country`, `fields`, `unit`, `app_version`.
+   `exhibition`, `area`, `action`, `ship_country`, `fields`, `unit`, `app_version`, `issue`.
    **Custom metrics** (same page): `load_ms` (milliseconds), `elapsed_ms` (milliseconds),
    `seconds` (seconds), `works_viewed`, `details_opened`, `progress_pct` (standard).
 4. **Redact the Stripe secret here too** (belt and braces). Data collection → Data streams →
-   the web stream → Redact data → URL query parameters: `payment_intent_client_secret`.
+   the web stream → Redact data → URL query parameters: `payment_intent_client_secret`, `token`, `key`.
 5. **Enhanced measurement** (same stream): keep "Page changes based on browser history
    events" on; the app's in-page navigations depend on it. "Form interactions" is mostly
    your dashboard login: switch it off if it clutters the events.

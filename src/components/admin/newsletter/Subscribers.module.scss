@@ -1,0 +1,236 @@
+@use '@/styles/mixins' as *;
+
+// /admin/subscribers — docs/newsletter/designs/admin-subscribers.dc.html.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+}
+
+// The header's secondary button (outlined), a download link: as the audit log's.
+.export {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-size);
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--color-gray-15);
+    color: var(--color-black);
+    text-decoration: none;
+  }
+
+  @include media-up(tablet) {
+    min-height: var(--space-10);
+  }
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+
+  @media (max-width: #{bp(tablet) - 0.02px}) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.filters {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  @include media-up(tablet) {
+    flex: 1 1 auto;
+  }
+}
+
+// ── The selection: how many, Delete…, Clear ──
+.selection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-gray-15);
+}
+
+.selected {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}
+
+// Two classes: Button's bare reset has one.
+.selection .delete {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-size);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-red-40);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-red-50);
+
+  &:hover {
+    background: var(--color-red-30);
+  }
+
+  @include media-up(tablet) {
+    min-height: var(--space-8);
+  }
+}
+
+.selection .clear {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-size);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+
+  &:hover {
+    color: var(--color-black);
+  }
+
+  @include media-up(tablet) {
+    min-height: var(--space-8);
+  }
+}
+
+// ── The table ──
+.table .checkHead,
+.table .actionsHead {
+  width: 1%;
+}
+
+.table .row td {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  vertical-align: middle;
+}
+
+.rowSelected {
+  background: var(--color-surface-paper);
+}
+
+.cellEmail {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+  overflow-wrap: anywhere;
+}
+
+.cellStatus {
+  white-space: nowrap;
+}
+
+.cellMeta {
+  color: var(--color-text-secondary);
+}
+
+.cellAction {
+  text-align: right;
+}
+
+// ── Pager (more than 50) ──
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--color-border-default);
+}
+
+.pagerLink {
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+
+.pagerStatus {
+  color: var(--color-text-secondary);
+}
+
+// ── Phone: each row becomes a card (same <tr>): box, email, ⋮; then status and date ──
+@media (max-width: #{bp(tablet) - 0.02px}) {
+  .table {
+    display: block;
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+
+    tbody {
+      display: block;
+    }
+
+    .row td,
+    .row td:first-child,
+    .row td:last-child {
+      padding: 0;
+      border-top: 0;
+    }
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'check email email action'
+      '. status since since';
+    align-items: center;
+    column-gap: var(--space-3);
+    padding: var(--space-2) var(--space-4) var(--space-3);
+    border-top: 1px solid var(--color-gray-20);
+
+    &:first-child {
+      border-top: 0;
+    }
+  }
+
+  .cellCheck {
+    grid-area: check;
+  }
+
+  .cellEmail {
+    grid-area: email;
+  }
+
+  .cellStatus {
+    grid-area: status;
+  }
+
+  .cellMeta {
+    grid-area: since;
+  }
+
+  .cellExtra {
+    display: none;
+  }
+
+  .cellAction {
+    grid-area: action;
+  }
+}

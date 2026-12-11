@@ -14,6 +14,7 @@ export const AUDIT_GROUPS = {
   gallerists: 'Gallerist management',
   cuts: 'Gallerist cuts',
   prices: 'Prices and unblocks',
+  newsletter: 'Newsletter',
 } as const
 
 export type AuditGroup = keyof typeof AUDIT_GROUPS
@@ -61,6 +62,10 @@ export const AUDIT_ACTIONS = {
   'exhibition.publish-changes': { label: 'Published changes', group: 'review' },
   'exhibition.room': { label: '3D room shown or hidden', group: 'review' },
   'exhibition.preview-link': { label: 'Preview link changed', group: 'review' },
+  // docs/exhibition-order EO2: the exhibitions shown first on the site.
+  'exhibition.feature': { label: 'Featured on the site', group: 'review' },
+  'exhibition.unfeature': { label: 'Stopped featuring', group: 'review' },
+  'exhibition.featureOrder': { label: 'Reordered the featured exhibitions', group: 'review' },
   // Owner, 2026-12-04: the artist or their gallerist marks it ready, or takes it back.
   'exhibition.mark-ready': { label: 'Marked ready to publish', group: 'review' },
   'exhibition.back-to-draft': { label: 'Moved back to draft', group: 'review' },
@@ -81,6 +86,11 @@ export const AUDIT_ACTIONS = {
   // and every unblock (open edition, limited work, limited size).
   'artwork.price': { label: 'Set or changed a price', group: 'prices' },
   'artwork.unblock': { label: 'Unblocked', group: 'prices' },
+
+  // docs/newsletter N5: how many, never an address.
+  'subscribers.delete': { label: 'Deleted subscribers', group: 'newsletter' },
+  'subscribers.export': { label: 'Exported the subscribers', group: 'newsletter' },
+  'newsletter.send': { label: 'Sent a newsletter', group: 'newsletter' },
 } as const satisfies Record<string, { label: string; group: AuditGroup }>
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS

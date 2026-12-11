@@ -23,6 +23,7 @@ const USED: Partial<Record<GuideHelpTopic, { label: string; icon: Icon; kind: 'p
     floor: { ...TOOLBAR_TOOLS.floor, kind: 'panel' },
     benches: { ...TOOLBAR_TOOLS.benches, kind: 'panel' },
     panels: { ...TOOLBAR_TOOLS.panels, kind: 'panel' },
+    sound: { ...TOOLBAR_TOOLS['exhibition-sound'], kind: 'panel' },
     view: { ...TOOLBAR_TOOLS.view, kind: 'panel' },
     bake: { ...TOOLBAR_TOOLS.bake, kind: 'panel' },
     artwork: { label: 'Artwork', icon: ImageIcon, kind: 'panel' },

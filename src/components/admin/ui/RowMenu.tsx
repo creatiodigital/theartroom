@@ -10,7 +10,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react'
-import { DotsThreeVertical } from '@phosphor-icons/react'
+import { DotsThreeVertical, type Icon } from '@phosphor-icons/react'
 import c from 'classnames'
 
 import { Button } from '@/components/ui/Button'
@@ -22,6 +22,8 @@ export type RowMenuItem = {
   label: string
   /** One secondary line under the label, e.g. why an item is off. */
   hint?: string
+  /** A small mark before the label. */
+  icon?: Icon
   /** danger: red text, for Delete… and the like. */
   tone?: 'danger'
   /** Still listed and focusable, but does nothing (`aria-disabled`). */
@@ -242,7 +244,10 @@ export function RowMenu({ label, groups, disabled = false, width = 190 }: RowMen
                     )}
                     onClick={() => select(item)}
                   >
-                    <span>{item.label}</span>
+                    <span className={c(item.icon && styles.marked)}>
+                      {item.icon && <item.icon size={16} weight="light" aria-hidden />}
+                      {item.label}
+                    </span>
                     {item.hint && <span className={styles.hint}>{item.hint}</span>}
                   </Button>
                 ))}

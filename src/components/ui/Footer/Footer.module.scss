@@ -1,7 +1,8 @@
 @use '@/styles/mixins' as *;
 
-// docs/public-redesign/home.md §8 (footer), the same on every screen (owner, 2026-11-13): the brand,
-// the networks, the legal links and the ©, a hairline between each, all on the left.
+// docs/public-redesign/home.md §8 and docs/newsletter N2 (footer), the same on every screen (owner,
+// 2026-11-13, 2026-12-11): the brand with the networks, the newsletter, the legal links and the ©, a
+// hairline between each, all on the left.
 .footer {
   margin-top: auto;
   flex-shrink: 0;
@@ -20,13 +21,7 @@
   }
 }
 
-// The brand, then the networks' band under it, on the left: on every screen as on phones (owner,
-// 2026-11-13: they sat on the right on desktop).
 .top {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-6);
   padding: 56px 0 0;
 
   // Phones: less air above the brand.
@@ -66,25 +61,33 @@
   font-size: 15px;
   line-height: 1.5;
   color: var(--color-text-primary);
+
+  // Tall enough for a finger; the negative margins keep the lines as close as they read.
+  @include touch {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-size);
+    margin: calc(var(--space-2) * -1) 0;
+  }
 }
 
-// Plain icons, no circles or labels, about 22px apart (README "Footer network icons"): the 44px
-// touch targets alone leave that between the glyphs.
 // The networks, as today's live site (owner, 2026-11-12: "follow legacy"): the icon, then the name
-// in caps, 12 px with 1 px letter spacing; 8 px between icon and name. A band of its own between two
-// hairlines (the one under it is the legal row's), the three networks on one line from the left,
-// 16 px apart: on every screen as on phones (owner, 2026-11-13). They fit from a 375 px phone up.
+// in caps, 12 px with 1 px letter spacing; 8 px between icon and name. Under the email, with no
+// hairline (owner, 2026-12-11), the three on one line from the left, 16 px apart: they fit from a
+// 375 px phone up.
 .social {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-start;
   align-items: center;
-  align-self: stretch;
   gap: var(--space-3) var(--space-4);
-  margin: 0;
-  padding: var(--space-6) 0;
-  border-top: 1px solid var(--color-gray-30);
+  margin: var(--space-2) 0 0;
+  padding: 0;
   list-style: none;
+
+  @include touch {
+    row-gap: 0;
+    margin-top: calc(var(--space-2) * -1);
+  }
 
   a {
     display: inline-flex;
@@ -97,6 +100,10 @@
 
     &:hover {
       opacity: 0.8;
+    }
+
+    @include touch {
+      min-height: var(--tap-size);
     }
   }
 }
@@ -136,6 +143,18 @@
     gap: var(--space-4) var(--space-8);
     justify-items: start;
   }
+
+  // Tall enough for a finger; that height is the space between the rows.
+  @include touch {
+    row-gap: 0;
+
+    a,
+    .cookieSettings {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--tap-size);
+    }
+  }
 }
 
 // Reads as one of the legal links. Two classes: Button's bare reset would win over one.
@@ -146,26 +165,11 @@
   cursor: pointer;
 }
 
-// "Sizes in cm | in" (units.md): a row of its own between the legal links and the ©, under the same
-// hairline and with the same air as the ©; the legal row's size and gray.
-.units {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--color-gray-30);
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-
 .copyright {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.5;
-  white-space: nowrap;
-  color: var(--public-muted);
+  color: var(--color-text-secondary);
   // Set apart from the legal links by a gray hairline, on every screen (owner, 2026-11-12/13).
   padding-top: var(--space-6);
   border-top: 1px solid var(--color-gray-30);

@@ -5,6 +5,35 @@ Owner's decisions, 2026-11-23. Planned with Design Claude. **Status: approved by
 Designs in `designs/`: `unique-sales-list.dc.html` (Admin › Sales › Unique pieces, interactive tabs),
 `unique-sale-record.dc.html` (one sale), `unique-availability.dc.html` (Available / Reserved / Sold everywhere), `unique-sales-tab.dc.html` (editor Sales tab).
 
+
+> **Brainstorm (owner, by voice, 2026-12-11), for the unique-pieces session, not decided yet:**
+> - Originals become the gallery's main offer; prints are the complement ("order a print of this").
+> - **One artwork, never created twice.** Its type (image, 3D object, video…) stays as today; how it's sold is two
+>   independent switches on the same editor: **Sell the original** and **Sell prints** (either, both or none). Prints
+>   work for any type: a sculpture can sell prints of a good photo of it. Replaces the "two separate records" idea above.
+> - Original sold: the work stays in exhibitions marked **Sold**; prints keep selling ("Original sold · Prints available").
+> - **Request this piece** (above €1,000, or a country not on the safe list): no payment; a short guide "How buying an
+>   original works" (we confirm it's available with the artist, get a white-glove quote from Convelio / Arta, send one
+>   final price with shipping and taxes, then you pay; answer within 1–2 days), then a contact form asking for the
+>   delivery country and city. The piece shows **Reserved** while the owner checks; back to Available if it can't ship.
+> - **Buy now** (up to €1,000, safe countries only): proposal in the chat of 2026-12-11 (card authorized, not charged,
+>   until the owner confirms; see G7 in docs/gallerists for an earlier draft of the same idea).
+> - Owner to-do: a **Stripe Radar rule** to review by hand any order over about €1,000–2,000 (prints included).
+
+> **Open direction (owner, 2026-12-09), for a dedicated session, not decided yet:** builds on the 2026-11-25 decision
+> below (separate records for the original and its prints, never mixed on one page or edit page). New: (1) the two
+> records are **linked as the same work** ("Also available as prints" / "Print of an original"), and (2) each is
+> **always marked** wherever it appears ("Original" / "Print version", owner's wording idea: a word plus an icon
+> from the app's Phosphor set), even
+> when they share title and image. (3) **Buyers** (owner: "the big issue is for the final buyer… show the original
+> piece, and an option saying you can buy a print of this too"): the original's page leads; under it a quiet card
+> **Also available as a print** links to the print version's own page (never two purchase flows on one page); the
+> print version's page says **Print of an original · See the original**; once the original is sold its page can say
+> **The original has found a home · Prints are still available**; in the 3D room the original hangs, with the same
+> link in its info panel. Affects: size on the wall (real vs reference), the
+> price lock (`docs/price-lock`, unique pieces out of scope until then), deleting, the guide's introduction, and
+> moving existing unique pieces over. Don't build anything for this until that session.
+
 ## Decision 2026-11-25 (owner): one artwork = one way of selling — supersedes "both" everywhere below
 Owner: "It's really confusing that the same artwork has a print or unique piece option. They should be separate
 objects. Either we create the unique piece (as a sculpture), or we create a print for that sculpture as a separate

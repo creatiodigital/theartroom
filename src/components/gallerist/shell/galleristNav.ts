@@ -18,7 +18,8 @@ export const GALLERIST_NAV_ITEMS: AdminNavItemDef[] = [
 
 /**
  * Under the menu, after a divider: the artist & gallerist guide (docs/artist-guide), every
- * article. A full-size row: in the foot it went unseen (owner, 2026-12-11).
+ * article, then What gallerists can do. Full-size rows: in the foot they went unseen (owner,
+ * 2026-12-11).
  */
 export const GUIDE_ITEM: AdminNavItemDef = {
   label: 'Guide',
@@ -26,12 +27,10 @@ export const GUIDE_ITEM: AdminNavItemDef = {
   icon: BookOpenText,
 }
 
-/** The foot's next row (permissions.dc.html). */
 export const PERMISSIONS_ITEM: AdminNavItemDef = {
   label: 'What gallerists can do',
   href: GALLERIST_PERMISSIONS,
   icon: Question,
-  compact: true,
 }
 
 /** Home lights on its own page only; the rest for their page and what is under it. */

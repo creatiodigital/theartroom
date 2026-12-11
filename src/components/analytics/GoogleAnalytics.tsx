@@ -70,6 +70,8 @@ export const GoogleAnalytics = () => {
             var safe = here
               .replace(/([?&])(payment_intent_client_secret|setup_intent_client_secret)=[^&#]*&?/g, '$1')
               .replace(/[?&](#|$)/, '$1');
+            // The newsletter's links carry a private token (docs/newsletter N7): never its query.
+            if (/^\\/newsletter\\//.test(window.location.pathname)) safe = here.split('?')[0];
             if (safe !== here) config.page_location = safe;
             gtag('config', '${GA_MEASUREMENT_ID}', config);
             var queued = window.__arEvents || [];
