@@ -16,12 +16,14 @@ export const GALLERIST_NAV_ITEMS: AdminNavItemDef[] = [
   { label: 'Sales', href: GALLERIST_SALES, icon: Receipt },
 ]
 
-/** The foot's first row: the artist & gallerist guide (docs/artist-guide), every article. */
+/**
+ * Under the menu, after a divider: the artist & gallerist guide (docs/artist-guide), every
+ * article. A full-size row: in the foot it went unseen (owner, 2026-12-11).
+ */
 export const GUIDE_ITEM: AdminNavItemDef = {
   label: 'Guide',
   href: '/gallerist/guide',
   icon: BookOpenText,
-  compact: true,
 }
 
 /** The foot's next row (permissions.dc.html). */
