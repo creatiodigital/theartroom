@@ -4,7 +4,7 @@ import { cleanHref, type StartedFrom } from '@/lib/newsletter/blocks'
 import type { ResolvedBlock } from '@/lib/newsletter/issueContent'
 import { escapeHtml } from '@/utils/escapeHtml'
 
-import { EMAIL_BRAND, EMAIL_COMPANY, EMAIL_ONLINE_ONLY } from './brand'
+import { EMAIL_BRAND } from './brand'
 import { emailButton, emailDivider, emailEyebrow, emailHeading, emailParagraph } from './components'
 import { renderEmailLayout } from './layout'
 
@@ -252,19 +252,20 @@ function issueText(blocks: ResolvedBlock[]): string {
     .join('\n\n')
 }
 
-const smallLink = (href: string, label: string) =>
-  `<a href="${escapeHtml(href)}" style="color:${B.ink};text-decoration:underline">${label}</a>`
+/** A link alone on its line, 44px tall: easy to tap on a phone (owner, 2026-12-11). */
+const lineLink = (href: string, label: string) =>
+  `<br><a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 24px 12px 0;font-size:14px;line-height:20px;color:${B.ink};text-decoration:underline">${label}</a>`
 
 const WHY = 'You’re receiving this because you subscribed at theartroom.gallery.'
 
-/** The small print of every email to the list: why it's received, Unsubscribe, who sends it. */
+/** The small print of every email to the list: why it's received, and Unsubscribe. */
 export const newsletterNote = (unsubscribeUrl: string, browserUrl?: string) =>
-  `${WHY} ${smallLink(unsubscribeUrl, 'Unsubscribe')}${
-    browserUrl ? ` · ${smallLink(browserUrl, 'View in your browser')}` : ''
-  }<br>${EMAIL_COMPANY} ${EMAIL_ONLINE_ONLY}`
+  `${WHY}${lineLink(unsubscribeUrl, 'Unsubscribe')}${
+    browserUrl ? lineLink(browserUrl, 'View in your browser') : ''
+  }`
 
 export const newsletterNoteText = (unsubscribeUrl: string, browserUrl?: string) =>
-  `${WHY}\nUnsubscribe: ${unsubscribeUrl}${browserUrl ? `\nView in your browser: ${browserUrl}` : ''}\n${EMAIL_COMPANY} ${EMAIL_ONLINE_ONLY}`
+  `${WHY}\nUnsubscribe: ${unsubscribeUrl}${browserUrl ? `\nView in your browser: ${browserUrl}` : ''}`
 
 export function renderIssueEmail(issue: {
   subject: string
