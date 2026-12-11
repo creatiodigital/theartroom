@@ -11,8 +11,8 @@ const EMAIL = 'contact@theartroom.gallery'
  * Contact (docs/public-redesign/about-contact.md, designs/contact-*.dc.html): the title and a serif
  * lead, then labeled rows like About: Email and Where we are as short serif values, the reading
  * paragraphs under them in Lato (smaller than the values, as the owner set them on 2026-11-10).
- * Where we are and Exhibition proposals say plainly that there is no physical gallery (owner,
- * 2026-12-11: artists kept proposing shows for "real" spaces). No form.
+ * Where we are and Exhibition proposals say plainly that the gallery is online (owner, 2026-12-11:
+ * artists kept proposing shows for "real" spaces; never in the negative). No form.
  */
 export const ContactPage = () => {
   return (
@@ -32,8 +32,7 @@ export const ContactPage = () => {
             <div className={styles.stack}>
               <span className={styles.value}>Online exhibitions only.</span>
               <p className={styles.paragraph}>
-                We are based in Madrid and Vienna. There is no physical gallery to visit or exhibit
-                in.
+                We are an online gallery based in Madrid and Vienna.
               </p>
             </div>
           </TextSection>
