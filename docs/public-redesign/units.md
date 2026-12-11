@@ -18,6 +18,11 @@ applies (visitor UI).
 edit mode (its many dimensions), the 2D wall editor, the studio, the artist dashboard, the admin. The visitor's
 saved choice never changes what an editor sees, even in the same browser.
 
+> **Owner, 2026-12-11: the footer switch is removed** ("Remove the Sizes in from the footer. Too much info on that
+> footer now"). The print wizard keeps its own switch (below), which sets the same preference for the whole site. The
+> footer row, its hairlines and the footer E2E step go; cm stays the default. Spec of the footer change:
+> `docs/newsletter/README.md` (N2).
+
 ## The switch: one, in the footer (owner 2026-11-17, replaces every earlier placement)
 "As this is a very minor feature, let's try the footer… Do not use a dropdown, as we only have 2 options." (The header
 and the soft-track switch were tried and dropped the same day.)
