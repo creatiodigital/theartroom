@@ -16,6 +16,7 @@ import {
 } from '@/lib/emails/authorizationExpiryWarning'
 import { authorizationHold } from '@/lib/orders/authorizationPolicy'
 import { formatOrderRef } from '@/lib/orders/orderRef'
+import { cleanupNewsletterList } from '@/lib/newsletter/subscribers'
 import { captureError } from '@/lib/observability/captureError'
 import { cleanupExpiredRateLimits } from '@/lib/rateLimit'
 import prisma from '@/lib/prisma'
@@ -92,6 +93,8 @@ export async function GET(req: NextRequest) {
   // Housekeeping: prune lapsed rate-limit counter rows so the table stays small.
   // Best-effort (never throws) and independent of the order-reconciliation work.
   await cleanupExpiredRateLimits()
+  // The newsletter list's: addresses never confirmed (7 days) or unsubscribed (30).
+  await cleanupNewsletterList()
 
   // 24h lookback. Stripe retries failed webhooks for up to 3 days; a 24h window
   // catches any orphan within a cron tick of it stabilising.

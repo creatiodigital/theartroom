@@ -26,6 +26,9 @@ type TInput = {
   type?: 'text' | 'password' | 'email' | 'tel' | 'search' | 'url' | 'date'
   /** Hint to mobile keyboards. Use `'decimal'` for any decimal field. */
   inputMode?: 'text' | 'decimal' | 'numeric' | 'tel' | 'email' | 'url' | 'search' | 'none'
+  /** Phone keyboards: no capital first letter (`none`), and what their Enter key says. */
+  autoCapitalize?: 'none' | 'sentences' | 'words'
+  enterKeyHint?: 'send' | 'search' | 'done' | 'next' | 'go'
   /** Controlled value. Pair with `onChange`. Omit to render uncontrolled
    *  (use `defaultValue` instead) — required for forms that rely on
    *  Chrome autofill, since React rerenders fight the autofill engine. */
@@ -84,6 +87,8 @@ const Input = ({
   size = 'regular',
   type = 'text',
   inputMode,
+  autoCapitalize,
+  enterKeyHint,
   value,
   onChange,
   defaultValue,
@@ -126,6 +131,8 @@ const Input = ({
         name={name}
         type={inputType}
         inputMode={inputMode}
+        autoCapitalize={autoCapitalize}
+        enterKeyHint={enterKeyHint}
         // size="bare" skips ALL Input styles so the consumer's
         // `inputClassName` owns the visual completely. Used by forms with
         // their own input class (e.g. wizard / checkout `.fieldInput`).

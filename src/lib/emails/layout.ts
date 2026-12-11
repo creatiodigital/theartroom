@@ -36,12 +36,21 @@ export function emailFooter(): string {
   </td></tr>`
 }
 
+// Small print under the footer, inside the same white card.
+const emailNote = (html: string) =>
+  `<tr><td style="padding:0 26px 24px;text-align:left;font-family:${B.fontStack};font-size:12px;line-height:1.6;color:${B.muted}">${html}</td></tr>`
+
 /**
  * Composes the shared chrome ({@link emailHeader} + body + {@link emailFooter})
  * into the full HTML document. Every email renders through here so the header
- * and footer stay consistent and centrally editable.
+ * and footer stay consistent and centrally editable. `noteHtml` is small print under the footer
+ * (the newsletter's: why it's received, Unsubscribe, the company).
  */
-export function renderEmailLayout(input: { preheader: string; bodyHtml: string }): string {
+export function renderEmailLayout(input: {
+  preheader: string
+  bodyHtml: string
+  noteHtml?: string
+}): string {
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -54,7 +63,7 @@ export function renderEmailLayout(input: { preheader: string; bodyHtml: string }
 <table role="presentation" width="${B.contentWidth}" cellpadding="0" cellspacing="0" style="width:${B.contentWidth}px;max-width:100%;background:#ffffff;border:1px solid ${B.hairline}">
   ${emailHeader()}
   <tr><td style="padding:28px 26px;text-align:left">${input.bodyHtml}</td></tr>
-  ${emailFooter()}
+  ${emailFooter()}${input.noteHtml ? emailNote(input.noteHtml) : ''}
 </table>
 </td></tr></table>
 </body></html>`
