@@ -1,5 +1,7 @@
 import { test, type Page } from '@playwright/test'
 
+import { DEFAULT_SOUND_SETTINGS, type ExhibitionSound } from '@/lib/exhibitionSound'
+
 import { peek, saveShot } from './runner'
 import {
   anyWanted,
@@ -316,6 +318,69 @@ test('room panels', async ({ page }) => {
     await saveShot(page, id, { area: panel })
     await on.dispatchEvent('click')
     await tools(page).getByRole('button', { name: tool, exact: true }).click()
+  }
+})
+
+/**
+ * The panel with a sound, through the page's own answer (as `bake-out-of-date`): the demo has
+ * none, and nothing is uploaded or saved.
+ */
+const DEMO_SOUND = {
+  ...DEFAULT_SOUND_SETTINGS,
+  url: 'https://guide.invalid/sound.mp3',
+  fileName: 'rain-in-the-room.mp3',
+  bytes: 7_130_000,
+  durationSec: 252,
+  credit: 'Sound: the artist, Rain (2026)',
+  rightsConfirmedBy: '',
+  rightsConfirmedAt: '',
+} satisfies ExhibitionSound
+
+test('exhibition sound, no file yet', async ({ page }) => {
+  test.skip(!wanted('sound-upload'))
+  await openEditor(page, demo())
+  await tools(page).getByRole('button', { name: 'Sound', exact: true }).click()
+  const panel = toolPanel(page, 'Exhibition sound')
+  await panel.getByRole('checkbox').check()
+  await panel.getByLabel('Credit').fill(DEMO_SOUND.credit)
+  await rest(page)
+  await settle(page)
+  await saveShot(page, 'sound-upload', { area: await panelArea(panel) })
+})
+
+test('exhibition sound', async ({ page }) => {
+  test.skip(!anyWanted(['sound-settings', 'sound-credit', 'sound-panel']))
+  await page.route('**/api/exhibitions/by-url/**', async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    await route.fulfill({ response, json: { ...body, exhibitionSound: DEMO_SOUND } })
+  })
+  await openEditor(page, demo())
+  await tools(page).getByRole('button', { name: 'Sound', exact: true }).click()
+  const panel = toolPanel(page, 'Exhibition sound')
+  await panel.getByRole('button', { name: 'Play the preview' }).waitFor()
+  await rest(page)
+  await settle(page)
+  if (wanted('sound-panel')) await saveShot(page, 'sound-panel', { area: panel })
+  if (wanted('sound-settings')) {
+    await saveShot(page, 'sound-settings', {
+      pad: 12,
+      area: await around(
+        panel.getByText('Volume', { exact: true }),
+        panel.getByRole('switch', { name: 'Loop' }).locator('..'),
+        panel.getByText(/^Lowers to a quarter/),
+      ),
+    })
+  }
+  if (wanted('sound-credit')) {
+    await saveShot(page, 'sound-credit', {
+      pad: 12,
+      area: await around(
+        panel.getByText('Credit', { exact: true }),
+        panel.getByLabel('Credit'),
+        panel.getByText('Shown in About this exhibition.'),
+      ),
+    })
   }
 })
 

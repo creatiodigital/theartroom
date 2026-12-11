@@ -13,6 +13,7 @@ import dashboardReducer, {
   showHelpPanel,
   showLightingPanel,
   showPanelsPanel,
+  showSoundPanel,
   showWallCeilingPanel,
   showWindowsPanel,
 } from '../src/redux/slices/dashboardSlice'
@@ -33,6 +34,7 @@ const TOOL_PANELS: [string, () => UnknownAction, Flag, TDashboardState['helpTopi
   ['Floor', showFloorPanel, 'isFloorPanelOpen', 'floor'],
   ['Benches', showFurniturePanel, 'isFurniturePanelOpen', 'benches'],
   ['Panels', showPanelsPanel, 'isPanelsPanelOpen', 'panels'],
+  ['Sound', showSoundPanel, 'isSoundPanelOpen', 'sound'],
   ['View', showCameraPanel, 'isCameraPanelOpen', 'view'],
   ['Bake', showBakePanel, 'isBakePanelOpen', 'bake'],
 ]

@@ -1159,6 +1159,9 @@ model Exhibition {
   // (off by default, so texts can be translated before visitors see them).
   secondLanguage        String?
   secondLanguageVisible Boolean   @default(false)
+  // docs/background-sound: the exhibition's one sound file and its settings (see
+  // src/lib/exhibitionSound). Null = none. Visitors get the published snapshot's.
+  exhibitionSound       Json?
 
   // Lighting customization (space-agnostic)
   ambientLightColor      String?  @default("#e4e8f2")

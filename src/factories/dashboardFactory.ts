@@ -12,6 +12,7 @@ export const createDashboardState = (): TDashboardState => ({
   isWindowsPanelOpen: false,
   isPanelsPanelOpen: false,
   isFurniturePanelOpen: false,
+  isSoundPanelOpen: false,
   isBakePanelOpen: false,
   isHelpPanelOpen: false,
   helpTopic: 'editor',

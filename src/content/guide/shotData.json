@@ -19,7 +19,7 @@
   "bake-panel": {
     "width": 1760,
     "height": 1100,
-    "v": "b33a9024",
+    "v": "79bfda4b",
     "markers": []
   },
   "bake-review": {
@@ -61,13 +61,13 @@
   "editor-room": {
     "width": 1760,
     "height": 1100,
-    "v": "f68cf1c5",
+    "v": "52230f4c",
     "markers": []
   },
   "editor-toolbar": {
     "width": 1760,
     "height": 1100,
-    "v": "2f9151a7",
+    "v": "f1d7835d",
     "markers": []
   },
   "editor-walk": {
@@ -295,6 +295,30 @@
     "v": "83385cfe",
     "markers": []
   },
+  "sound-credit": {
+    "width": 720,
+    "height": 512,
+    "v": "7fc99aa4",
+    "markers": []
+  },
+  "sound-panel": {
+    "width": 768,
+    "height": 1736,
+    "v": "7eac8bf0",
+    "markers": []
+  },
+  "sound-settings": {
+    "width": 720,
+    "height": 518,
+    "v": "51c1cc7b",
+    "markers": []
+  },
+  "sound-upload": {
+    "width": 768,
+    "height": 1114,
+    "v": "32bcb41d",
+    "markers": []
+  },
   "studio-artworks": {
     "width": 1760,
     "height": 1100,
@@ -344,7 +368,7 @@
   "toolbar-hanging": {
     "width": 1240,
     "height": 1240,
-    "v": "d372bf43",
+    "v": "5f1449bb",
     "markers": []
   },
   "view-panel": {

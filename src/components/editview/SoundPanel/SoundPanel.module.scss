@@ -1,0 +1,280 @@
+@use '@/styles/mixins' as *;
+
+// docs/background-sound/designs: editor-sound-panel, editor-sound-states.
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+// Two classes: Button's bare reset would win over one.
+.file .play {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  border-radius: var(--radius-full);
+  background: var(--color-dark-surface);
+  color: var(--color-white);
+
+  &:hover {
+    background: var(--color-dark-surface-raised);
+    color: var(--color-white);
+  }
+}
+
+.fileText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fileName {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--font-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-black);
+}
+
+.bar {
+  display: block;
+  height: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-gray-60);
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-dark-surface);
+}
+
+.fileNumbers {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-family: var(--font-admin-mono), var(--font-admin-mono-fallback);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.single {
+  display: grid;
+}
+
+.uploading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.uploadHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.percent {
+  flex: none;
+  font-family: var(--font-admin-mono), var(--font-admin-mono-fallback);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.note {
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+// The panel's own buttons: outlined in the file's card, dark in the upload area.
+.buttons .outline,
+.buttons .remove,
+.uploading + .outline,
+.single .outline,
+.drop .dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--space-10);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  line-height: 1.3;
+
+  @media #{$touch-room} {
+    min-height: var(--tap-size);
+  }
+}
+
+.buttons .outline,
+.buttons .remove,
+.uploading + .outline,
+.single .outline {
+  border: 1px solid var(--color-gray-60);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+
+  &:hover {
+    background: var(--color-gray-15);
+    color: var(--color-text-primary);
+  }
+}
+
+.buttons .remove,
+.buttons .remove:hover {
+  border-color: var(--color-red-40);
+  color: var(--color-red-50);
+}
+
+.drop .dark {
+  margin-top: var(--space-1);
+  background: var(--color-dark-surface);
+  color: var(--color-white);
+
+  &:hover {
+    background: var(--color-dark-surface-raised);
+    color: var(--color-white);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+.field .fieldError {
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--color-error-text);
+}
+
+.rights {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.check {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: 0;
+  // Beside the first line of the text.
+  margin-top: calc((1.45em - var(--space-4)) / 2);
+  accent-color: var(--color-dark-surface);
+  cursor: pointer;
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--color-gray-65);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.dropTitle {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}
+
+.refused {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+  color: var(--color-red-70);
+}
+
+.refusedIcon {
+  flex: none;
+}
+
+.refusedText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  span {
+    font-size: var(--text-xs);
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}
+
+.optional {
+  font-weight: var(--font-regular);
+  color: var(--color-text-secondary);
+}
+
+.field .input,
+.field .textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-gray-60);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--color-text-primary);
+
+  &::placeholder {
+    color: var(--color-text-secondary);
+  }
+
+  &:focus-visible {
+    border-color: var(--color-dark-surface);
+    outline: none;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-error-text);
+  }
+}
+
+.field .input {
+  min-height: var(--space-10);
+}
+
+.field .textarea {
+  min-height: var(--space-18);
+  resize: vertical;
+}

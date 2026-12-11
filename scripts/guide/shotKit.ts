@@ -76,6 +76,10 @@ export const DRIVEN = {
     'floor-pedestal',
     'floor-save',
     'view-panel',
+    'sound-upload',
+    'sound-settings',
+    'sound-credit',
+    'sound-panel',
   ],
   'gallerist.shots.ts': [
     'gallerist-artists',

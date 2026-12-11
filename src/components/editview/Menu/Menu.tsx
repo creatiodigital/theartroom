@@ -25,6 +25,8 @@ import {
   hideWallCeilingPanel,
   showWindowsPanel,
   hideWindowsPanel,
+  showSoundPanel,
+  hideSoundPanel,
   showBakePanel,
   hideBakePanel,
   showHelpPanel,
@@ -82,6 +84,7 @@ export const Menu = () => {
     (state: RootState) => state.dashboard.isWallCeilingPanelOpen,
   )
   const isWindowsPanelOpen = useSelector((state: RootState) => state.dashboard.isWindowsPanelOpen)
+  const isSoundPanelOpen = useSelector((state: RootState) => state.dashboard.isSoundPanelOpen)
   const isBakePanelOpen = useSelector((state: RootState) => state.dashboard.isBakePanelOpen)
   const isArtworkPanelOpen = useSelector((state: RootState) => state.dashboard.isArtworkPanelOpen)
   const isHelpPanelOpen = useSelector((state: RootState) => state.dashboard.isHelpPanelOpen)
@@ -94,6 +97,7 @@ export const Menu = () => {
     isCameraPanelOpen ||
     isWallCeilingPanelOpen ||
     isWindowsPanelOpen ||
+    isSoundPanelOpen ||
     isBakePanelOpen ||
     isArtworkPanelOpen ||
     isHelpPanelOpen
@@ -124,6 +128,7 @@ export const Menu = () => {
       if (isWindowsPanelOpen) dispatch(hideWindowsPanel())
       if (isBakePanelOpen) dispatch(hideBakePanel())
       if (isFurniturePanelOpen) dispatch(hideFurniturePanel())
+      if (isSoundPanelOpen) dispatch(hideSoundPanel())
       dispatch(showLightingPanel())
     }
   }
@@ -141,6 +146,7 @@ export const Menu = () => {
       if (isWindowsPanelOpen) dispatch(hideWindowsPanel())
       if (isBakePanelOpen) dispatch(hideBakePanel())
       if (isFurniturePanelOpen) dispatch(hideFurniturePanel())
+      if (isSoundPanelOpen) dispatch(hideSoundPanel())
       dispatch(showFloorPanel())
     }
   }
@@ -158,6 +164,7 @@ export const Menu = () => {
       if (isWindowsPanelOpen) dispatch(hideWindowsPanel())
       if (isBakePanelOpen) dispatch(hideBakePanel())
       if (isFurniturePanelOpen) dispatch(hideFurniturePanel())
+      if (isSoundPanelOpen) dispatch(hideSoundPanel())
       dispatch(showCameraPanel())
     }
   }
@@ -174,6 +181,7 @@ export const Menu = () => {
       if (isWindowsPanelOpen) dispatch(hideWindowsPanel())
       if (isBakePanelOpen) dispatch(hideBakePanel())
       if (isFurniturePanelOpen) dispatch(hideFurniturePanel())
+      if (isSoundPanelOpen) dispatch(hideSoundPanel())
       dispatch(showWallCeilingPanel())
     }
   }
@@ -190,6 +198,7 @@ export const Menu = () => {
       if (isWindowsPanelOpen) dispatch(hideWindowsPanel())
       if (isBakePanelOpen) dispatch(hideBakePanel())
       if (isFurniturePanelOpen) dispatch(hideFurniturePanel())
+      if (isSoundPanelOpen) dispatch(hideSoundPanel())
       dispatch(showPanelsPanel())
     }
   }
@@ -206,6 +215,7 @@ export const Menu = () => {
 
       if (isBakePanelOpen) dispatch(hideBakePanel())
       if (isFurniturePanelOpen) dispatch(hideFurniturePanel())
+      if (isSoundPanelOpen) dispatch(hideSoundPanel())
       dispatch(showWindowsPanel())
     }
   }
@@ -221,7 +231,24 @@ export const Menu = () => {
       if (isPanelsPanelOpen) dispatch(hidePanelsPanel())
       if (isWindowsPanelOpen) dispatch(hideWindowsPanel())
       if (isBakePanelOpen) dispatch(hideBakePanel())
+      if (isSoundPanelOpen) dispatch(hideSoundPanel())
       dispatch(showFurniturePanel())
+    }
+  }
+
+  const toggleSoundPanel = () => {
+    if (isSoundPanelOpen) {
+      dispatch(hideSoundPanel())
+    } else {
+      if (isLightingPanelOpen) dispatch(hideLightingPanel())
+      if (isFloorPanelOpen) dispatch(hideFloorPanel())
+      if (isCameraPanelOpen) dispatch(hideCameraPanel())
+      if (isWallCeilingPanelOpen) dispatch(hideWallCeilingPanel())
+      if (isPanelsPanelOpen) dispatch(hidePanelsPanel())
+      if (isWindowsPanelOpen) dispatch(hideWindowsPanel())
+      if (isFurniturePanelOpen) dispatch(hideFurniturePanel())
+      if (isBakePanelOpen) dispatch(hideBakePanel())
+      dispatch(showSoundPanel())
     }
   }
 
@@ -236,6 +263,7 @@ export const Menu = () => {
       if (isPanelsPanelOpen) dispatch(hidePanelsPanel())
       if (isWindowsPanelOpen) dispatch(hideWindowsPanel())
       if (isFurniturePanelOpen) dispatch(hideFurniturePanel())
+      if (isSoundPanelOpen) dispatch(hideSoundPanel())
       dispatch(showBakePanel())
     }
   }
@@ -300,6 +328,11 @@ export const Menu = () => {
             />
           )}
           <Tool {...TOOLBAR_TOOLS.panels} pressed={isPanelsPanelOpen} onClick={togglePanelsPanel} />
+          <Tool
+            {...TOOLBAR_TOOLS['exhibition-sound']}
+            pressed={isSoundPanelOpen}
+            onClick={toggleSoundPanel}
+          />
         </div>
         <span aria-hidden className={styles.divider} />
         <Tool {...TOOLBAR_TOOLS.view} pressed={isCameraPanelOpen} onClick={toggleCameraPanel} />

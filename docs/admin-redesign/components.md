@@ -503,7 +503,8 @@ like the real Pause switch). Logic and dialogs unchanged.
 - `ui/Toggle`: `tone?: 'default' | 'admin' | 'editor'` (`editor` = 36×22, `role="switch"`). `ui/Slider`: `aria-valuetext?`.
   `ui/ColorPicker`: `variant?: 'default' | 'row' | 'inline'` + `name` (`row`: the whole row is the label that opens today's
   picker). Defaults unchanged.
-- Tokens `--editor-*` (panel surface, shadows, tints, the attention dot).
+- Tokens `--editor-*` (panel surface, shadows, tints, the attention dot). `ToolTint` has `sound` (2026-12-11, the Exhibition
+  sound panel, `docs/background-sound/README.md`).
 - `PanelSection` (step 18-2) · a collapsible card: one head button (icon tile white closed / dark open, title, line, the main
   value in mono while closed, caret), the body only while open; its open state in localStorage under the caller's key
   (today's `section-*` keys, "1" / "0").

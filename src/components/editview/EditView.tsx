@@ -11,6 +11,7 @@ import { FurniturePanel } from '@/components/editview/FurniturePanel'
 import { HelpPanel } from '@/components/editview/HelpPanel'
 import { LightingPanel } from '@/components/editview/LightingPanel'
 import { PanelsPanel } from '@/components/editview/PanelsPanel'
+import { SoundPanel } from '@/components/editview/SoundPanel'
 import WallCeilingPanel from '@/components/editview/WallCeilingPanel/WallCeilingPanel'
 import { WindowsPanel } from '@/components/editview/WindowsPanel'
 import { ExitPrompt } from '@/components/exhibitions/ExitPrompt'
@@ -56,6 +57,9 @@ function EditView() {
   const isWindowsPanelOpen: boolean = useSelector(
     (state: RootState) => state.dashboard.isWindowsPanelOpen,
   )
+  const isSoundPanelOpen: boolean = useSelector(
+    (state: RootState) => state.dashboard.isSoundPanelOpen,
+  )
   const isBakePanelOpen: boolean = useSelector(
     (state: RootState) => state.dashboard.isBakePanelOpen,
   )
@@ -98,6 +102,7 @@ function EditView() {
 
               {isWallCeilingPanelOpen && <WallCeilingPanel />}
               {isWindowsPanelOpen && <WindowsPanel />}
+              {isSoundPanelOpen && <SoundPanel />}
               {isBakePanelOpen && <BakePanel />}
               {isHelpPanelOpen && <HelpPanel />}
               {/* docs/artist-guide GU3: once per browser, until closed. */}

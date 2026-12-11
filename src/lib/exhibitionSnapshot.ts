@@ -2,6 +2,7 @@ import { isBakedSpace } from '@/lib/bake/bakedSpaces'
 import { fingerprintRoom } from '@/lib/bake/loadBakeFingerprint'
 import { bakeGateError } from '@/lib/bake/publishGate'
 import { toPlacedRows } from '@/lib/exhibitionArtworkMapper'
+import { roomSoundOf } from '@/lib/exhibitionSound'
 import prisma from '@/lib/prisma'
 
 /**
@@ -88,7 +89,12 @@ export async function freezeExhibition(exhibitionId: string) {
   } = exhibition
 
   const snapshot = {
-    exhibition: { ...exhibitionSnapshot, bake: bakeRefusal ? null : exhibitionSnapshot.bake },
+    exhibition: {
+      ...exhibitionSnapshot,
+      bake: bakeRefusal ? null : exhibitionSnapshot.bake,
+      // Only what visitors hear: never who confirmed the rights.
+      exhibitionSound: roomSoundOf(exhibitionSnapshot.exhibitionSound),
+    },
     artworks: toPlacedRows(exhibitionArtworks).map((ea) => {
       // Omit Prisma relation/system fields — keep all curatorial data
       const {

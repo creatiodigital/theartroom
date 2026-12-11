@@ -71,6 +71,7 @@ size (H × W cm).
 | `room_artwork_view` | Wall View frames a work (click or tap) | `exhibition`, `item_id` |
 | `room_artwork_details` | A work's details open (double click or double tap) | `item_id` |
 | `room_menu` | Help, About, Feedback or Leave in the menu | `action`, `exhibition` |
+| `exhibition_sound_on` / `exhibition_sound_off` | The visitor switches the exhibition's sound. Entering with it off sends nothing | `where` window/menu, `exhibition` |
 | `room_visit_end` | The visit ends (tab closed, Leave, a link) | `exhibition`, `seconds`, `works_viewed`, `details_opened`, `touch` |
 
 A phone tab that iOS kills for memory sends nothing, so a visit that ends with no `room_visit_end`

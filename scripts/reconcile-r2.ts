@@ -36,6 +36,7 @@ import { createInterface } from 'node:readline/promises'
 import { PrismaNeon } from '@prisma/adapter-neon'
 
 import { PrismaClient } from '../src/generated/prisma/client'
+import { roomSoundOf } from '../src/lib/exhibitionSound'
 import { isPrintPresentationRecord } from '../src/lib/printPresentation/record'
 import { extractR2KeyFromUrl, deleteR2KeyDirect } from '../src/lib/r2'
 
@@ -82,8 +83,8 @@ async function collectReferencedKeys(): Promise<Set<string>> {
   // Keep this list in sync with schema.prisma — any new *Url column
   // that targets R2 needs to be added here or its files become
   // orphan candidates on the next run. Checked against the schema
-  // 2026-11-20: every file column is here (the JSON ones too —
-  // printPresentation, bake, publishedSnapshot's bake). Not files:
+  // 2026-12-11: every file column is here (the JSON ones too —
+  // printPresentation, exhibitionSound, bake, publishedSnapshot's bake and sound). Not files:
   // trackingUrl (a carrier's page), Exhibition.url, Slide.exhibitionUrl.
   const [
     artworks,
@@ -127,6 +128,8 @@ async function collectReferencedKeys(): Promise<Set<string>> {
         // AR-161 light bakes: the draft bake's maps and the published one's (the snapshot).
         bake: true,
         publishedSnapshot: true,
+        // Exhibition sound (docs/background-sound): the draft's file and the published one's.
+        exhibitionSound: true,
       },
     }),
     // A slide's own phone image beside the main one.
@@ -173,9 +176,13 @@ async function collectReferencedKeys(): Promise<Set<string>> {
     add(e.bannerUrl)
     add(e.featuredImageUrl)
     // Every map of the draft bake and of the bake visitors get (`<env>/exhibitions/{id}/bakes/…`).
-    const snapshot = e.publishedSnapshot as { exhibition?: { bake?: unknown } } | null
+    const snapshot = e.publishedSnapshot as {
+      exhibition?: { bake?: unknown; exhibitionSound?: unknown }
+    } | null
     for (const url of bakeMapUrls(e.bake)) add(url)
     for (const url of bakeMapUrls(snapshot?.exhibition?.bake)) add(url)
+    add(roomSoundOf(e.exhibitionSound)?.url)
+    add(roomSoundOf(snapshot?.exhibition?.exhibitionSound)?.url)
   }
   for (const s of slides) {
     add(s.imageUrl)

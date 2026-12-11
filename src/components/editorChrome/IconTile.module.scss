@@ -52,6 +52,11 @@
   color: var(--editor-tint-bake-icon);
 }
 
+.sound {
+  background: var(--editor-tint-sound);
+  color: var(--editor-tint-sound-icon);
+}
+
 .help {
   background: var(--editor-chip);
   color: var(--color-text-primary);
