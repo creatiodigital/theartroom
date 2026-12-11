@@ -34,8 +34,9 @@ type GalleristMenuBodyProps = {
 
 /**
  * Everything under the brand (gallerist-home.dc.html): for an admin viewing as her, the
- * impersonation card; the role switch; Home / Artists / Exhibitions, and the foot: Guide, What gallerists
- * can do, who, Log out. The studio's menu pieces and styles, so the two read as one.
+ * impersonation card; the role switch; Home / Artists / Exhibitions / Sales; Guide and What
+ * gallerists can do; and the foot: who, Log out. The studio's menu pieces and styles, so the two
+ * read as one.
  */
 export function GalleristMenuBody({ layout, onNavigate }: GalleristMenuBodyProps) {
   const pathname = usePathname() ?? ''
@@ -75,24 +76,19 @@ export function GalleristMenuBody({ layout, onNavigate }: GalleristMenuBodyProps
       <div aria-hidden className={studioStyles.divider} />
 
       <div className={studioStyles.group}>
-        <AdminNavItem
-          item={GUIDE_ITEM}
-          tone="light"
-          size={size}
-          active={isGalleristItemActive(pathname, GUIDE_ITEM.href)}
-          onNavigate={onNavigate}
-        />
+        {[GUIDE_ITEM, PERMISSIONS_ITEM].map((item) => (
+          <AdminNavItem
+            key={item.href}
+            item={item}
+            tone="light"
+            size={size}
+            active={isGalleristItemActive(pathname, item.href)}
+            onNavigate={onNavigate}
+          />
+        ))}
       </div>
 
       <div className={c(studioStyles.foot, studioStyles[layout])}>
-        <AdminNavItem
-          item={PERMISSIONS_ITEM}
-          tone="light"
-          size={size}
-          active={isGalleristItemActive(pathname, PERMISSIONS_ITEM.href)}
-          onNavigate={onNavigate}
-        />
-
         <div className={studioStyles.person}>
           {gallerist.profileImageUrl ? (
             <Image

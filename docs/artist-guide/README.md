@@ -640,3 +640,5 @@ Claude Design when the article is updated. Format: `date · branch · what chang
   - "Your studio" says so; "Working for your artists" reviewed. Re-shot: `studio-menu`, `studio-profile`,
     `studio-sales`, `exhibition-settings`, `studio-viewing-as`, `gallerist-artists`, `gallerist-permissions`,
     `gallerist-exhibitions`, `gallerist-exhibition-status`.
+  - Owner, later that day (on AR-200): **What gallerists can do** moved out of the foot too, under Guide, full-size.
+    "Working for your artists" says so; re-shot the four `gallerist-*` pictures with the menu.
