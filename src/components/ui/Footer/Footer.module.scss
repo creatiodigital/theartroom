@@ -147,7 +147,7 @@
 }
 
 // "Sizes in cm | in" (units.md): a row of its own between the legal links and the ©, under the same
-// hairline and with the same air as the ©; the legal row's size and grey.
+// hairline and with the same air as the ©; the legal row's size and gray.
 .units {
   display: flex;
   align-items: center;
@@ -166,7 +166,7 @@
   line-height: 1.5;
   white-space: nowrap;
   color: var(--public-muted);
-  // Set apart from the legal links by a grey hairline, on every screen (owner, 2026-11-12/13).
+  // Set apart from the legal links by a gray hairline, on every screen (owner, 2026-11-12/13).
   padding-top: var(--space-6);
   border-top: 1px solid var(--color-gray-30);
 }

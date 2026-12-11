@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import c from 'classnames'
 
-import type { ArtworkNeighbours } from '@/components/artwork/detail/ArtworkDetailBody'
+import type { ArtworkNeighbors } from '@/components/artwork/detail/ArtworkDetailBody'
 import { ArtworkInfoColumn } from '@/components/artwork/detail/ArtworkInfoColumn'
 import { ArtworkInquire } from '@/components/artwork/detail/ArtworkInquire'
 import {
@@ -13,7 +13,7 @@ import {
   ViewTilePhoto,
   ViewTilePicture,
 } from '@/components/artwork/detail/ArtworkViews'
-import { SHOW_NEIGHBOUR_ARROWS } from '@/components/artwork/detail/neighbourArrows'
+import { SHOW_NEIGHBOR_ARROWS } from '@/components/artwork/detail/neighborArrows'
 import { useViewsStrip } from '@/components/artwork/detail/useViewsStrip'
 import { ModelViewer } from '@/components/objects/ModelViewer'
 import { Button } from '@/components/ui/Button'
@@ -58,7 +58,7 @@ export type ObjectPhoto = {
 
 /**
  * The top of an Object's artwork page: the image artwork page (docs/objects O5b, owner 2026-11-25:
- * "The differences: a 3D viewer and a cover. The rest SHOULD BE the same"). The grey box holds the
+ * "The differences: a 3D viewer and a cover. The rest SHOULD BE the same"). The gray box holds the
  * cover, the photos (owner, 2026-11-25: "add them to the top carousel, and thumbnails on the side
  * bar"), then the 3D model when it is ready ("Make the 3D view last"); the image page's view tiles
  * switch between them, as soon as there are two. The info column is the image page's: Inquire under the year's divider,
@@ -70,7 +70,7 @@ export function ObjectDetailBody({
   artist,
   photos = [],
   technique,
-  neighbours,
+  neighbors,
   surface = 'page',
 }: {
   artwork: ObjectPageArtwork
@@ -79,7 +79,7 @@ export function ObjectDetailBody({
   photos?: ObjectPhoto[]
   /** The materials, already rendered (ArtworkTechnique); null when there are none. */
   technique: ReactNode
-  neighbours?: ArtworkNeighbours | null
+  neighbors?: ArtworkNeighbors | null
   /** `room`: inside the 3D room's overlay (no site header above it). */
   surface?: 'page' | 'room'
 }) {
@@ -226,24 +226,24 @@ export function ObjectDetailBody({
             (views[0]?.slide ?? null)
           )}
 
-          {SHOW_NEIGHBOUR_ARROWS && neighbours?.prev && (
+          {SHOW_NEIGHBOR_ARROWS && neighbors?.prev && (
             <Button
               variant="bare"
-              href={neighbours.prev.href}
+              href={neighbors.prev.href}
               className={c(detail.arrow, detail.arrowPrev)}
-              title={neighbours.prev.title}
-              aria-label={`Previous work: ${neighbours.prev.title}`}
+              title={neighbors.prev.title}
+              aria-label={`Previous work: ${neighbors.prev.title}`}
             >
               <CaretLeft size={18} weight="light" aria-hidden />
             </Button>
           )}
-          {SHOW_NEIGHBOUR_ARROWS && neighbours?.next && (
+          {SHOW_NEIGHBOR_ARROWS && neighbors?.next && (
             <Button
               variant="bare"
-              href={neighbours.next.href}
+              href={neighbors.next.href}
               className={c(detail.arrow, detail.arrowNext)}
-              title={neighbours.next.title}
-              aria-label={`Next work: ${neighbours.next.title}`}
+              title={neighbors.next.title}
+              aria-label={`Next work: ${neighbors.next.title}`}
             >
               <CaretRight size={18} weight="light" aria-hidden />
             </Button>

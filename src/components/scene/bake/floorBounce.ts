@@ -8,9 +8,9 @@ import { luminance } from './meter'
  * overall color on the walls and ceiling … just reduce its influence" — with downlights the floor
  * lights most of the ceiling and the upper walls, so a warm wood floor turned the room beige.
  * The floor itself (its texture and tint) and the room's light level are untouched; 1 is the
- * physical bounce, 0 a grey of the same brightness.
+ * physical bounce, 0 a gray of the same brightness.
  */
 export const floorBounceAlbedo = (albedo: Color, share: number): Color => {
-  const grey = luminance(albedo)
-  return new Color(grey, grey, grey).lerp(albedo, share)
+  const gray = luminance(albedo)
+  return new Color(gray, gray, gray).lerp(albedo, share)
 }

@@ -47,7 +47,7 @@ import { spaceGltfUrl } from '@/components/scene/spaceAsset'
 
 // No module-scope preload for these: drei's useKTX2.preload only sets the
 // transcoder path, never calling detectSupport(renderer). Since useLoader caches
-// by loader instance, preloading would poison the cache with an uninitialised
+// by loader instance, preloading would poison the cache with an uninitialized
 // KTX2Loader and the component then throws. The in-component useKTX2 does it right.
 
 type GLTFResult = GLTF & {

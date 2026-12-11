@@ -9,7 +9,7 @@ import { FeedbackWindow } from './FeedbackWindow'
 
 /**
  * "We'd love to hear from you" (docs/public-redesign/home.md §7, feedback.md): the homepage's
- * off-white band, centred, with Give feedback opening the feedback window.
+ * off-white band, centered, with Give feedback opening the feedback window.
  */
 export const FeedbackBand = () => {
   const [open, setOpen] = useState(false)

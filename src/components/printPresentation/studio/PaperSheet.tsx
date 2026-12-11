@@ -25,7 +25,7 @@ const PENCIL_SIZE = 0.75
 const PENCIL_COLOR = '#a2a3a4'
 
 /**
- * The limited-edition sheet: flat where the image is, its border easing off the wall towards the
+ * The limited-edition sheet: flat where the image is, its border easing off the wall toward the
  * corners (paper never lies perfectly flat). Its shadow widens and narrows with it.
  */
 const usePaperSheet = (iw: number, ih: number, look: Look) => {
@@ -44,7 +44,7 @@ const usePaperSheet = (iw: number, ih: number, look: Look) => {
 
 /**
  * The pencilled "copy/N" (no signature), just under the image's bottom-left corner: on the paper,
- * whose surface there is at `paperZ`. `imageY` is the image's centre.
+ * whose surface there is at `paperZ`. `imageY` is the image's center.
  */
 export const PencilNumber = ({
   label,
@@ -87,7 +87,7 @@ export const PencilNumber = ({
 }
 
 /**
- * The bare sheet held a few millimetres off the wall; a limited edition's carries its copy number
+ * The bare sheet held a few millimeters off the wall; a limited edition's carries its copy number
  * pencilled bottom left.
  */
 export const Limited = ({

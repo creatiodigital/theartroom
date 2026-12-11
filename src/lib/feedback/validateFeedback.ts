@@ -3,7 +3,7 @@ import { sanitizeMultiline } from '@/utils/sanitizeLine'
 import { isFeedbackTokenTimely } from './feedbackToken'
 
 /**
- * Validate and normalise a visitor's feedback (docs/public-redesign/feedback.md), the way
+ * Validate and normalize a visitor's feedback (docs/public-redesign/feedback.md), the way
  * `validateInquiry` does for inquiries: pure, so every rule is testable without storing or
  * sending anything.
  *

@@ -65,6 +65,7 @@ const WindowsPanel = () => {
       description="Window frames and radiators."
       icon={GridFour}
       tint="windows"
+      help="windows"
       onClose={() => dispatch(hideWindowsPanel())}
       save={{ saving, saved, onSave: handleSave, status: saveTrack.status }}
     >

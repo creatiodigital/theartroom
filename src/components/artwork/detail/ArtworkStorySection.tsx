@@ -6,7 +6,7 @@ import styles from './ArtworkStorySection.module.scss'
 
 /**
  * "About the work" (docs/public-redesign/artwork.md "Below the work"): the artwork's own story, as a
- * TextSection after the two columns: the small grey caps label on the left, the text on the right.
+ * TextSection after the two columns: the small gray caps label on the left, the text on the right.
  * Absent entirely when the artwork has no description, which is most of them and is not a degraded
  * state. Today's story text, unchanged.
  */

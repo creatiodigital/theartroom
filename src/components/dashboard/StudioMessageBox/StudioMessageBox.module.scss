@@ -14,6 +14,12 @@
   }
 }
 
+// docs/price-lock P3, P4: inside a window (AskUsDialog), the window is the card.
+.inDialog {
+  padding: var(--space-5);
+  padding-right: var(--space-10);
+}
+
 .head {
   display: flex;
   align-items: flex-start;

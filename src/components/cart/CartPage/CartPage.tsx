@@ -64,7 +64,7 @@ export const CartPage = () => {
             {/* Back to the wizard's first screen for the work they last added —
                 the variant picker — because that is where another edition of it
                 gets chosen. Deliberately NOT the browser's history and NOT the
-                catalogue: the useful destination after looking at your cart is
+                catalog: the useful destination after looking at your cart is
                 the list of editions you were just choosing from. No editLineId
                 and no variant param, so it opens clean rather than resuming a
                 line that is already in the cart. */}

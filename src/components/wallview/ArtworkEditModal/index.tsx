@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { sessionSeesOwnerView } from '@/lib/gallerists/permissions'
+import { sessionRole, sessionSeesOwnerView } from '@/lib/gallerists/permissions'
 import { useSession } from 'next-auth/react'
 import { useDispatch } from 'react-redux'
 
@@ -556,6 +556,8 @@ export const ArtworkEditModal = ({ artworkId }: ArtworkEditModalProps) => {
                 key={loadCount}
                 readOnly={guard.readOnly}
                 readOnlyNote={readOnlyNote}
+                // docs/price-lock: the real person's role (read-only prices for the artist).
+                viewerRole={sessionRole(session) ?? 'artist'}
                 onRichTextReady={handleRichTextReady}
                 formData={formData}
                 imageUrl={displayImageUrl}

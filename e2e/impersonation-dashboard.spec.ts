@@ -42,7 +42,7 @@ const renderedExhibitions = async (page: Page) =>
 function twoArtistsWithExhibitions() {
   return prisma.user.findMany({
     where: { userType: 'artist', exhibitions: { some: {} } },
-    select: { id: true, name: true },
+    select: { id: true, name: true, lastName: true },
     orderBy: { id: 'asc' },
     take: 2,
   })
@@ -56,9 +56,11 @@ function twoArtistsWithExhibitions() {
  * is STILL /admin/users, so asserting on the banner alone returns before the
  * navigation and every later assertion races it.
  */
-async function impersonate(page: Page, name: string) {
-  const row = page.locator('tbody tr', { hasText: name }).first()
-  await row.getByRole('button', { name: `Actions for ${name}` }).click()
+async function impersonate(page: Page, artist: { name: string; lastName: string }) {
+  const { name } = artist
+  // The button names the full name: a first name alone can match another row (an email).
+  const fullName = [artist.name, artist.lastName].filter(Boolean).join(' ')
+  await page.getByRole('button', { name: `Actions for ${fullName}`, exact: true }).click()
   const impersonateItem = page.locator('button:has-text("Impersonate")').first()
   await expect(impersonateItem).toBeEnabled()
   await impersonateItem.click()
@@ -80,7 +82,7 @@ test("an impersonated artist never sees another artist's exhibitions", async ({ 
   await page.goto('/admin/users')
   await page.waitForLoadState('networkidle')
 
-  await impersonate(page, first.name)
+  await impersonate(page, first)
   // Whatever actually renders for the first artist is the contamination to look
   // for later — more honest than guessing which of their exhibitions comes back
   // first from the DB.
@@ -97,7 +99,7 @@ test("an impersonated artist never sees another artist's exhibitions", async ({ 
   // brief window into a permanently wrong screen.
   await page.route('**/api/exhibitions?userId=*', (route) => route.abort('failed'))
 
-  await impersonate(page, second.name)
+  await impersonate(page, second)
   await expect(
     page.getByRole('heading', { level: 1, name: `Hello, ${second.name.split(' ')[0]}` }),
   ).toBeVisible()

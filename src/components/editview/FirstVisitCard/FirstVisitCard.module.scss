@@ -1,0 +1,154 @@
+@use '@/styles/mixins' as *;
+
+// docs/artist-guide GU3 (designs/editor-help.dc.html): bottom left, beside the toolbar, on the
+// panels' layer (z 2), over the room but not in it.
+.card {
+  position: fixed;
+  left: calc(var(--editor-toolbar-width) + 2 * var(--space-4));
+  bottom: var(--space-6);
+  z-index: 2;
+  width: min(
+    calc(10 * var(--space-16)),
+    calc(100vw - var(--editor-toolbar-width) - 3 * var(--space-4))
+  );
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  background: var(--color-white);
+  border-radius: var(--editor-card-radius);
+  box-shadow: var(--editor-panel-shadow);
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--color-text-primary);
+
+  // Phones: across the bottom, words only.
+  @media #{$phone-room} {
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: var(--space-2);
+    width: auto;
+  }
+}
+
+// globals.scss removes every outline: keyboard focus gets a ring back (as the panels).
+.card :is(a, button):focus-visible {
+  outline: 2px solid var(--color-black);
+  outline-offset: 2px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+// Set here: globals.scss makes every h2 serif and 22–24px.
+.title {
+  margin: 0;
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  line-height: 1.3;
+  color: var(--color-black);
+}
+
+// Two classes: Button's bare reset would win over one. 36 and 44 px, as the panels' ×.
+.head .close {
+  flex: 0 0 auto;
+  width: calc(var(--space-8) + var(--space-1));
+  height: calc(var(--space-8) + var(--space-1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+
+  @media #{$touch-room} {
+    width: calc(var(--space-10) + var(--space-1));
+    height: calc(var(--space-10) + var(--space-1));
+  }
+}
+
+.things {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media #{$phone-room} {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+}
+
+.thing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  margin-bottom: var(--space-1);
+  object-fit: cover;
+  background: var(--color-gray-20);
+  border: 1px solid var(--color-gray-20);
+  border-radius: var(--radius-md);
+
+  @media #{$phone-room} {
+    display: none;
+  }
+}
+
+.thingTitle {
+  font-weight: var(--font-semibold);
+}
+
+.thingLine {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.always {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.guide {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-10);
+  padding: 0 var(--space-4);
+  background: var(--color-dark-surface);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-semibold);
+  color: var(--color-white);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-white);
+    opacity: 0.9;
+  }
+}

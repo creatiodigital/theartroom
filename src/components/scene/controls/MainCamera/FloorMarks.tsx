@@ -82,7 +82,7 @@ const growth = (ring: Vector3, eye: Vector3) =>
 /** Just above the floor, so the ring is never lost in it. */
 const LIFT = 0.006
 // A touch over white, so after the room's tone mapping and exposure it still reads white on the
-// oak, not grey (well under the bloom's threshold: it never glows).
+// oak, not gray (well under the bloom's threshold: it never glows).
 const WHITE = new Color('#ffffff').multiplyScalar(1.4)
 
 const TAP_OPACITY = 0.9

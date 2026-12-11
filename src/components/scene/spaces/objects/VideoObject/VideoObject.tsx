@@ -27,6 +27,7 @@ import type { RootState } from '@/redux/store'
 import type { RuntimeArtwork } from '@/utils/artworkTransform'
 import { useDisposable } from '@/components/scene/spaces/objects/useDisposable'
 import { PASSEPARTOUT_THICKNESS } from '@/lib/passepartoutThickness'
+import { playsWithinMeters } from '@/lib/videoPlaysWithin'
 
 type VideoObjectProps = {
   artwork: RuntimeArtwork
@@ -121,8 +122,7 @@ const VideoObject = ({ artwork }: VideoObjectProps) => {
 
   // Play state
   const isPlayingRef = useRef(false)
-  // Minimum 4m, default 5m
-  const proximityDistance = Math.max(4, videoProximityDistance ?? 5)
+  const proximityDistance = playsWithinMeters(videoProximityDistance)
 
   // Dynamically sync loop prop ↔ video element
   useEffect(() => {

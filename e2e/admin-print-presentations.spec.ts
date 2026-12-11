@@ -104,7 +104,7 @@ const openPage = async (page: import('@playwright/test').Page) => {
 const statusOf = (page: import('@playwright/test').Page) =>
   page.locator(`[data-artwork-id="${artworkId}"] [data-status]`)
 
-/** The work's passepartout switch (labelled with its title, which this one's is "Untitled"). */
+/** The work's passepartout switch (labeled with its title, which this one's is "Untitled"). */
 const passepartoutOf = (page: import('@playwright/test').Page) =>
   page.locator(`[data-artwork-id="${artworkId}"]`).getByLabel(/^Passepartout for /)
 

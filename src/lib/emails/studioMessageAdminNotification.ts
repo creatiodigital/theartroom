@@ -24,7 +24,8 @@ const resend = new Resend(process.env.RESEND_API_KEY)
 export type StudioMessageArgs = {
   /** Sanitized, not escaped: the renderer escapes it. */
   message: string
-  artist: { name: string; email: string; handler: string | null }
+  /** Whose studio it came from; `role` gallerist: an active gallerist (docs/artist-guide GU5). */
+  artist: { name: string; email: string; handler: string | null; role?: 'artist' | 'gallerist' }
   /** The admin who sent it while viewing the studio as the artist; null when the artist did. */
   sentBy: { name: string; email: string | null; role?: 'admin' | 'gallerist' } | null
   sentAt: Date
@@ -40,6 +41,8 @@ export type StudioMessageEmail = {
 
 /** Where the admin finds the artist: the users list, filtered to artists (no page per artist). */
 export const ADMIN_ARTISTS_PATH = '/admin/users?type=artists'
+/** Where the admin finds a gallerist: Admin › Gallerists. */
+export const ADMIN_GALLERISTS_PATH = '/admin/gallerists'
 
 const madridTime = (date: Date) =>
   new Intl.DateTimeFormat('en-GB', {
@@ -54,22 +57,26 @@ const link = (href: string, label: string) =>
 /** Pure: the whole email, headers included. No side effects; safe to call from tests. */
 export function buildStudioMessageEmail(args: StudioMessageArgs): StudioMessageEmail {
   // A name reaches a header: one line, bounded.
-  const name = sanitizeLine(args.artist.name).slice(0, 120) || 'an artist'
+  const isGallerist = args.artist.role === 'gallerist'
+  const name =
+    sanitizeLine(args.artist.name).slice(0, 120) || (isGallerist ? 'a gallerist' : 'an artist')
   const when = madridTime(args.sentAt)
-  const adminUrl = `${EMAIL_BRAND.siteUrl}${ADMIN_ARTISTS_PATH}`
+  const who = isGallerist ? 'Gallerist' : 'Artist'
+  const adminUrl = `${EMAIL_BRAND.siteUrl}${isGallerist ? ADMIN_GALLERISTS_PATH : ADMIN_ARTISTS_PATH}`
+  const adminLabel = isGallerist ? 'Gallerists in the admin' : 'Artists in the admin'
   const publicUrl = args.artist.handler
     ? `${EMAIL_BRAND.siteUrl}/artists/${encodeURIComponent(args.artist.handler)}`
     : null
   const sentBy = args.sentBy
-    ? `${sanitizeLine(args.sentBy.name)}${args.sentBy.email ? ` (${args.sentBy.email})` : ''}, ${args.sentBy.role === 'gallerist' ? 'their gallerist' : 'an admin'} viewing the studio as this artist`
+    ? `${sanitizeLine(args.sentBy.name)}${args.sentBy.email ? ` (${args.sentBy.email})` : ''}, ${args.sentBy.role === 'gallerist' ? 'their gallerist' : 'an admin'} viewing ${isGallerist ? 'the gallerist pages as this gallerist' : 'the studio as this artist'}`
     : null
 
   const rows = [
-    { label: 'Artist', value: escapeHtml(name) },
+    { label: who, value: escapeHtml(name) },
     { label: 'Email', value: link(`mailto:${args.artist.email}`, args.artist.email) },
     { label: 'Sent', value: escapeHtml(when) },
     ...(sentBy ? [{ label: 'Sent by', value: escapeHtml(sentBy) }] : []),
-    { label: 'Admin', value: link(adminUrl, 'Artists in the admin') },
+    { label: 'Admin', value: link(adminUrl, adminLabel) },
     ...(publicUrl ? [{ label: 'Public page', value: link(publicUrl, publicUrl) }] : []),
   ]
 
@@ -83,7 +90,7 @@ export function buildStudioMessageEmail(args: StudioMessageArgs): StudioMessageE
   const text = [
     `Message from ${name}`,
     '',
-    `Artist: ${name}`,
+    `${who}: ${name}`,
     `Email: ${args.artist.email}`,
     `Sent: ${when}`,
     ...(sentBy ? [`Sent by: ${sentBy}`] : []),

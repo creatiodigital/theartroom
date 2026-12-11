@@ -5,7 +5,7 @@ import { emailDetailRows, emailEyebrow } from './components'
  * How a buyer is told WHICH copy of a limited edition is theirs.
  *
  * The number is allocated at payment but deliberately withheld until
- * production starts — before that an order can be cancelled or refunded and
+ * production starts — before that an order can be canceled or refunded and
  * the number returned to the pool, so naming it would promise a copy we might
  * not deliver (see EDITION_NUMBER_NOTICE_BODY). From production onward it is
  * committed, so the in-production, shipped and delivered emails all name it.
@@ -42,7 +42,7 @@ export function editionDetailRows(
 }
 
 /**
- * A labelled list of every numbered copy, for carts holding more than one.
+ * A labeled list of every numbered copy, for carts holding more than one.
  * Empty string for none or one — those are covered by `editionDetailRows`.
  */
 export function editionsListBlock(editions: EditionAssignment[]): string {

@@ -80,7 +80,7 @@ test('PNG round trip is lossless with a valid 16-bit RGB header', async () => {
   expect(Array.from(png.slice(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
   expect(String.fromCharCode(...png.slice(12, 16))).toBe('IHDR')
   expect(png[24]).toBe(16) // bit depth
-  expect(png[25]).toBe(2) // colour type RGB
+  expect(png[25]).toBe(2) // color type RGB
   const back = await decodePng16(png)
   expect(back.width).toBe(7)
   expect(back.height).toBe(5)

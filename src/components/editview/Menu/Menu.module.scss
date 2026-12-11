@@ -8,7 +8,7 @@
   top: var(--space-4);
   left: var(--space-4);
   z-index: 2;
-  width: 76px;
+  width: var(--editor-toolbar-width);
   max-height: calc(100dvh - 2 * var(--space-4));
   overflow-y: auto;
   box-sizing: border-box;
@@ -17,7 +17,7 @@
   gap: 2px;
   padding: var(--space-2) 6px;
   background: var(--editor-toolbar-surface);
-  border-radius: 14px;
+  border-radius: var(--editor-card-radius);
   box-shadow: var(--editor-toolbar-shadow);
   font-family: var(--font-dashboard), var(--font-dashboard-fallback);
 

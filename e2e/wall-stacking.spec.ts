@@ -73,7 +73,7 @@ test('an untouched shape reports the shape default, an untouched artwork does no
   expect(effectiveZOrder(text('caption'))).toBeGreaterThan(SHAPE_DEFAULT_ORDER)
 })
 
-test('an explicit zOrder of zero is honoured, not treated as absent', () => {
+test('an explicit zOrder of zero is honored, not treated as absent', () => {
   // 0 is falsy — a `||` here would silently send the shape back to -1000.
   expect(effectiveZOrder(shape('panel', 0))).toBe(0)
 })

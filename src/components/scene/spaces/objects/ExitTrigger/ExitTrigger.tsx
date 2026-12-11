@@ -25,7 +25,7 @@ import type { RootState } from '@/redux/store'
  * never fires — the corner close button still works.
  */
 
-/** How close to the wall the visitor gets before being asked, in metres.
+/** How close to the wall the visitor gets before being asked, in meters.
  *  Roughly a stride, so the prompt lands as they reach it rather than after
  *  they have already stopped against something invisible. */
 const PROMPT_DISTANCE = 1.2

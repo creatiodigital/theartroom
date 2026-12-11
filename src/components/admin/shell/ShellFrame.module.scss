@@ -127,3 +127,22 @@
 .root .onDark :is(a, button, [role='button']):focus-visible {
   outline-color: var(--color-white);
 }
+
+// The guide's "Print or save as PDF" (docs/artist-guide): the article alone on paper, no menu,
+// no top bar, no frame. Only a page holding an article (`data-guide-print`) changes.
+@media print {
+  .shell:has([data-guide-print]) {
+    background: var(--color-white);
+    border-top: 0;
+
+    .sidebarSlot,
+    .topBarSlot,
+    .drawerSlot {
+      display: none;
+    }
+
+    .content {
+      padding: 0;
+    }
+  }
+}

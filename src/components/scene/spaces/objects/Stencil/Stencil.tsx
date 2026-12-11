@@ -428,7 +428,7 @@ const Stencil = ({ artwork }: StencilProps) => {
         distance < taps.slop(CLICK_MAX_DISTANCE) &&
         duration < CLICK_MAX_DURATION
       ) {
-        // A finger's second tap: the details (its first tap's focus was cancelled on press).
+        // A finger's second tap: the details (its first tap's focus was canceled on press).
         if (taps.touch && taps.secondTap()) {
           showInfo()
           return

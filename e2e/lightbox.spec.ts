@@ -313,7 +313,7 @@ test.describe('a lightbox in the bake', () => {
     // More vivid than a print, more so at Bright.
     expect(lightboxFilm(0).saturation).toBeGreaterThan(1)
     expect(lightboxFilm(1).saturation).toBeGreaterThan(lightboxFilm(0).saturation)
-    // The light's color only lightly on the picture: Cool never turns it blue-grey.
+    // The light's color only lightly on the picture: Cool never turns it blue-gray.
     expect(Math.max(...lightboxImageTint('cool'))).toBeLessThan(1.25)
     expect(Math.min(...lightboxImageTint('warm'))).toBeGreaterThan(0.85)
     expect(lightboxImageTint('neutral')).toEqual([1, 1, 1])

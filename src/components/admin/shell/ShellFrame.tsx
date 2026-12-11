@@ -49,7 +49,7 @@ type ShellFrameProps = {
 
 /**
  * The frame of every admin and studio page: side menu (900px and up) or top
- * bar + menu drawer (below), an optional banner, and the page in a centred
+ * bar + menu drawer (below), an optional banner, and the page in a centered
  * column. Owns the session gate and the drawer (focus, inert, scroll lock).
  * AdminLayout and the studio's layout fill its slots.
  */

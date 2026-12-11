@@ -6,7 +6,7 @@ import type { WoodTexture } from '@/lib/floor/pedestals'
 /**
  * AR-169 (Eduardo 2026-10-29: "a realistic wooden texture size, no matter the thickness or size
  * of the frame"): one tile of the wood maps (diffuse, normal, roughness) covers this much board,
- * in metres — the print studio's frames (`StudioFrame`, 0.26–0.36 m). A frame's UVs are in tiles
+ * in meters — the print studio's frames (`StudioFrame`, 0.26–0.36 m). A frame's UVs are in tiles
  * of real board, so a bigger frame shows more wood, never bigger grain. `Display` scales it by the
  * artist's texture scale (1× at its default) and the texture's own width-to-height ratio.
  */

@@ -16,7 +16,7 @@ interface AboutPageProps {
 
 /**
  * About (docs/public-redesign/about-contact.md, designs/about-*.dc.html): the title and a serif
- * lead, then the editor's text as labelled sections, one per H2 (the heading is the small caps
+ * lead, then the editor's text as labeled sections, one per H2 (the heading is the small caps
  * label on the left, the text runs on the right), and the "See the work for yourself" band.
  */
 export const AboutPage = ({ content }: AboutPageProps) => {
@@ -37,7 +37,7 @@ export const AboutPage = ({ content }: AboutPageProps) => {
               </TextSection>
             ) : (
               // A later section under an empty heading has no label: it runs in the text column alone.
-              <div key={index} className={`${styles.row} ${styles.unlabelled}`}>
+              <div key={index} className={`${styles.row} ${styles.unlabeled}`}>
                 <RichText content={section.html} variant="page" className={styles.text} />
               </div>
             )

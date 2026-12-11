@@ -32,7 +32,7 @@ export async function getArtworkMedia(artworkId: string): Promise<ArtworkMediaIt
     },
   })
 
-  // `kind` is a string column; anything unrecognised is dropped rather than
+  // `kind` is a string column; anything unrecognized is dropped rather than
   // rendered as a broken element.
   return rows.flatMap((r) =>
     r.kind === 'image' || r.kind === 'video' ? [{ ...r, kind: r.kind as 'image' | 'video' }] : [],

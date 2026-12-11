@@ -13,6 +13,8 @@ export const createDashboardState = (): TDashboardState => ({
   isPanelsPanelOpen: false,
   isFurniturePanelOpen: false,
   isBakePanelOpen: false,
+  isHelpPanelOpen: false,
+  helpTopic: 'editor',
   isEditingArtwork: false,
   selectedSpace: { label: 'Paris', value: 'paris' },
 })

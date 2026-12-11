@@ -44,7 +44,7 @@ export type LoadedGlb = {
   parentOf: (name: string) => string | null
   /** World-space AABB, valid because these models use translation-only parents. */
   boxOf: (name: string) => { min: [number, number, number]; max: [number, number, number] } | null
-  /** Averaged, normalised vertex normal — which way a placeholder plane faces. */
+  /** Averaged, normalized vertex normal — which way a placeholder plane faces. */
   normalOf: (name: string) => [number, number, number] | null
   /** True when the node's mesh references a material. */
   hasMaterial: (name: string) => boolean

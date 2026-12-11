@@ -60,12 +60,12 @@ test('before Done, Done, paid', () => {
   })
 })
 
-test('refunds: cancelled before the gallerist was paid, taken back after', () => {
+test('refunds: canceled before the gallerist was paid, taken back after', () => {
   expect(orderCut(line({ orderRefunded: true }), NOW)).toMatchObject({
-    state: 'cancelled',
+    state: 'canceled',
     cutCents: 0,
     myCutCents: 6000,
-    text: 'Cancelled with the refund',
+    text: 'Canceled with the refund',
   })
   const paidOn = { year: 2026, month: 11, paidAt: new Date('2026-12-05T09:00:00Z') }
   expect(

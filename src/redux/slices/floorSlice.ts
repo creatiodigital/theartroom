@@ -19,7 +19,7 @@ type FloorState = {
 }
 
 export type FloorHelpers = {
-  /** Snap to edges, centres and walls while dragging. */
+  /** Snap to edges, centers and walls while dragging. */
   snapAlign: boolean
   /** Objects stick to a pedestal's top. */
   snapPedestals: boolean

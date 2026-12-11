@@ -10,7 +10,7 @@ import styles from './FunnelChart.module.scss'
 
 type FunnelChartProps = {
   steps: FunnelStep[]
-  /** Segments in colour order, with their colour. */
+  /** Segments in color order, with their color. */
   segments: { label: string; color: string }[]
   /** "30 days", for the comparison line. */
   periodLabel: string

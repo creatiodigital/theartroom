@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
 import { createDashboardState } from '@/factories/dashboardFactory'
+import type { GuideHelpTopic } from '@/content/guide/types'
 import type { TDashboardState, TSpaceOption } from '@/types/dashboard'
 
 // The 3D editor's panels open one at a time (editor3d.md; questions.md Q139 h). The toolbar's
@@ -16,6 +17,15 @@ const closeToolPanels = (state: TDashboardState) => {
   state.isPanelsPanelOpen = false
   state.isFurniturePanelOpen = false
   state.isBakePanelOpen = false
+  state.isHelpPanelOpen = false
+}
+
+// A panel opening takes the Help panel's place (they share it) and becomes what Help explains
+// (docs/artist-guide GU3: "the panel you used last").
+const openPanel = (state: TDashboardState, topic: GuideHelpTopic) => {
+  state.isArtworkPanelOpen = false
+  state.isHelpPanelOpen = false
+  state.helpTopic = topic
 }
 
 const dashboardSlice = createSlice({
@@ -30,6 +40,7 @@ const dashboardSlice = createSlice({
     },
     showArtworkPanel: (state: TDashboardState) => {
       closeToolPanels(state)
+      state.helpTopic = 'artwork'
       state.isArtworkPanelOpen = true
     },
     hideArtworkPanel: (state: TDashboardState) => {
@@ -42,21 +53,21 @@ const dashboardSlice = createSlice({
       state.isArtworkModalOpen = false
     },
     showLightingPanel: (state: TDashboardState) => {
-      state.isArtworkPanelOpen = false
+      openPanel(state, 'lighting')
       state.isLightingPanelOpen = true
     },
     hideLightingPanel: (state: TDashboardState) => {
       state.isLightingPanelOpen = false
     },
     showFloorPanel: (state: TDashboardState) => {
-      state.isArtworkPanelOpen = false
+      openPanel(state, 'floor')
       state.isFloorPanelOpen = true
     },
     hideFloorPanel: (state: TDashboardState) => {
       state.isFloorPanelOpen = false
     },
     showCameraPanel: (state: TDashboardState) => {
-      state.isArtworkPanelOpen = false
+      openPanel(state, 'view')
       state.isCameraPanelOpen = true
     },
     hideCameraPanel: (state: TDashboardState) => {
@@ -64,39 +75,52 @@ const dashboardSlice = createSlice({
     },
 
     showWallCeilingPanel: (state: TDashboardState) => {
-      state.isArtworkPanelOpen = false
+      openPanel(state, 'walls')
       state.isWallCeilingPanelOpen = true
     },
     hideWallCeilingPanel: (state: TDashboardState) => {
       state.isWallCeilingPanelOpen = false
     },
     showWindowsPanel: (state: TDashboardState) => {
-      state.isArtworkPanelOpen = false
+      openPanel(state, 'windows')
       state.isWindowsPanelOpen = true
     },
     hideWindowsPanel: (state: TDashboardState) => {
       state.isWindowsPanelOpen = false
     },
     showPanelsPanel: (state: TDashboardState) => {
-      state.isArtworkPanelOpen = false
+      openPanel(state, 'panels')
       state.isPanelsPanelOpen = true
     },
     hidePanelsPanel: (state: TDashboardState) => {
       state.isPanelsPanelOpen = false
     },
     showFurniturePanel: (state: TDashboardState) => {
-      state.isArtworkPanelOpen = false
+      openPanel(state, 'benches')
       state.isFurniturePanelOpen = true
     },
     hideFurniturePanel: (state: TDashboardState) => {
       state.isFurniturePanelOpen = false
     },
     showBakePanel: (state: TDashboardState) => {
-      state.isArtworkPanelOpen = false
+      openPanel(state, 'bake')
       state.isBakePanelOpen = true
     },
     hideBakePanel: (state: TDashboardState) => {
       state.isBakePanelOpen = false
+    },
+    // docs/artist-guide GU3: Help takes the place of whatever panel is open.
+    showHelpPanel: (state: TDashboardState) => {
+      closeToolPanels(state)
+      state.isArtworkPanelOpen = false
+      state.isHelpPanelOpen = true
+    },
+    hideHelpPanel: (state: TDashboardState) => {
+      state.isHelpPanelOpen = false
+    },
+    // A tool that opens no panel (Hanging) is still what Help explains next.
+    setHelpTopic: (state: TDashboardState, action: PayloadAction<GuideHelpTopic>) => {
+      state.helpTopic = action.payload
     },
     setEditingArtwork: (state: TDashboardState, action: PayloadAction<boolean>) => {
       state.isEditingArtwork = action.payload
@@ -131,6 +155,9 @@ export const {
   hideWindowsPanel,
   showBakePanel,
   hideBakePanel,
+  showHelpPanel,
+  hideHelpPanel,
+  setHelpTopic,
   setEditingArtwork,
   selectSpace,
 } = dashboardSlice.actions

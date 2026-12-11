@@ -18,7 +18,7 @@
   justify-content: center;
   min-width: var(--space-10);
   min-height: var(--space-8);
-  // Optical centring: "cm" and "in" have nothing tall, so in the font's box their letters sat
+  // Optical centering: "cm" and "in" have nothing tall, so in the font's box their letters sat
   // 1.75 px low (measured); half of this bottom padding lifts them back to the middle.
   padding: 0 var(--space-3) calc(var(--space-1) * 0.875);
   border: 0;

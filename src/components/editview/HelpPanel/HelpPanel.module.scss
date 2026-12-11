@@ -1,0 +1,91 @@
+// docs/artist-guide GU3 (designs/editor-help.dc.html): the Help panel's body and footer, inside
+// the tool panels' shell (ToolPanel).
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-weight: var(--font-semibold);
+}
+
+.note {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.clip {
+  border-radius: var(--radius-md);
+}
+
+.tips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-white);
+  border-radius: var(--radius-md);
+}
+
+.tipIcon {
+  flex: 0 0 auto;
+  // Level with the line's first letters.
+  margin-top: calc(var(--space-1) / 2);
+  color: var(--color-text-secondary);
+}
+
+// An article, in a new tab: a gray row with its arrow at the end.
+.link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: calc(var(--space-10) + var(--space-1));
+  padding: 0 var(--space-3);
+  background: var(--editor-card);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--color-gray-20);
+  }
+}
+
+// The footer's one action: the guide's home, in a new tab.
+.guide {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--space-10);
+  background: var(--color-dark-surface);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-semibold);
+  color: var(--color-white);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-white);
+    opacity: 0.9;
+  }
+}

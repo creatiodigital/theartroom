@@ -1,0 +1,41 @@
+export const meta = {
+  title: 'The view',
+  group: 'editor',
+  audience: 'all',
+  order: 9,
+  summary: 'Field of view and eye level, and what visitors see once the room is baked.',
+  minutes: 1,
+  reviewed: '2026-12-10',
+  thumb: 'view-panel',
+  tool: 'view',
+  covers: [
+    'src/components/editview/CameraPanel/**',
+    'src/components/scene/spaces/objects/ExitTrigger/**',
+  ],
+  help: {
+    view: {
+      step: 'Open',
+      tips: [
+        '**Field of view**: narrow or wide. **Eye level**: how high you look from.',
+        'A baked room always shows visitors the space’s own view: 50° at 1.60 m.',
+      ],
+    },
+  },
+}
+
+<Steps>
+
+<Step title="Open" tool="view" shot="view-panel">
+**Field of view** makes the view narrower or wider, from 40° to 60°. **Eye level** sets how high you
+look from, from 1.50 to 1.70 m.
+
+They change the room in the editor.
+
+</Step>
+
+</Steps>
+
+<Note>
+  Once a room is baked, visitors see it from the space’s own view: 50° at an eye level of 1.60 m,
+  whatever is set here.
+</Note>

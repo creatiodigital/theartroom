@@ -128,7 +128,7 @@ export async function encodePng16(
   view.setUint32(0, width)
   view.setUint32(4, height)
   ihdr[8] = 16 // bit depth
-  ihdr[9] = 2 // colour type: RGB
+  ihdr[9] = 2 // color type: RGB
   const idat = await pipe(raw, new CompressionStream('deflate'))
   const parts = [
     Uint8Array.from(SIGNATURE),

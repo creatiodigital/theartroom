@@ -6,7 +6,7 @@ import { fixtures } from './fixtures'
  * Limited-edition fixture helpers. Rather than mutate the shared OPEN
  * fixture artwork (which other specs read in parallel), these create a
  * DEDICATED throwaway limited artwork — owned by the same fixture artist —
- * publish one variant with materialised edition numbers, run the spec,
+ * publish one variant with materialized edition numbers, run the spec,
  * then delete it. Self-contained, so there's no cross-file interference.
  *
  * Cleanup is best-effort (logs, never throws) so it's safe in `finally`.

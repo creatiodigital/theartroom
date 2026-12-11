@@ -57,7 +57,7 @@ export async function deleteLimitedVariant(args: {
     const copies = committed === 1 ? 'print' : 'prints'
     const them = committed === 1 ? 'it' : 'them'
     // Say what to DO about it. A refusal with no way forward reads as a bug,
-    // and the way forward is real: cancelling or refunding a pre-production
+    // and the way forward is real: canceling or refunding a pre-production
     // order returns its number to the pool (see `stageAllowsEditionRelease`),
     // after which this variant deletes normally.
     return {

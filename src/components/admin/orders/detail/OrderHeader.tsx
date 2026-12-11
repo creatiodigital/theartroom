@@ -26,7 +26,7 @@ export function OrderHeader({ order, bucket }: OrderHeaderProps) {
   const tone =
     bucket === 'attention'
       ? 'red'
-      : bucket === 'cancelled' || bucket === 'refunded'
+      : bucket === 'canceled' || bucket === 'refunded'
         ? 'outline'
         : 'dark'
 

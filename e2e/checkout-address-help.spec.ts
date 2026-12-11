@@ -16,7 +16,7 @@ import { seedCookieConsent } from './consent-helpers'
  *
  * So the invariants (checkout works, the warning is shown, the modal works, the
  * route never leaks a key) are asserted unconditionally, and only the
- * mode-specific parts branch — each branch being the correct behaviour for that
+ * mode-specific parts branch — each branch being the correct behavior for that
  * mode. Whichever way the environment is configured, one of them is exercised.
  *
  * Reached by seeding the cart into localStorage — no wizard, so no WebGL.
@@ -69,7 +69,7 @@ test('Chrome autofill is suppressed on the address block only while WE own it', 
   await openCheckout(page)
 
   // Chrome ignores autocomplete="off", so suppression uses a token it does not
-  // recognise. It covers the whole address block, never just the street —
+  // recognize. It covers the whole address block, never just the street —
   // suppressing the street alone leaves Chrome filling city and postcode while
   // the street stays blank.
   const suffix = autocompleteEnabled ? '-search' : ''
@@ -108,7 +108,7 @@ test('the lookup route never leaks the key, and refuses unknown requests', async
   // The point of proxying at all: whatever it answers, no key ever comes back.
   expect(JSON.stringify(body)).not.toMatch(/AIza/)
 
-  // An unrecognised body is refused rather than forwarded to Google.
+  // An unrecognized body is refused rather than forwarded to Google.
   const junk = await request.post('/api/checkout/address-lookup', { data: { kind: 'nonsense' } })
   expect((await junk.json()).ok).toBe(false)
 })

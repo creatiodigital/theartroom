@@ -15,15 +15,15 @@ const WARM_WOOD = new Color(0.45, 0.347, 0.25)
 test('the bounce keeps its brightness and carries the given share of the color', () => {
   const half = floorBounceAlbedo(WARM_WOOD, 0.5)
   expect(luminance(half)).toBeCloseTo(luminance(WARM_WOOD), 5)
-  const grey = luminance(WARM_WOOD)
+  const gray = luminance(WARM_WOOD)
   for (const channel of ['r', 'g', 'b'] as const)
-    expect(half[channel] - grey).toBeCloseTo((WARM_WOOD[channel] - grey) * 0.5, 5)
+    expect(half[channel] - gray).toBeCloseTo((WARM_WOOD[channel] - gray) * 0.5, 5)
   // Still warm, only less so.
   expect(half.r / half.b).toBeGreaterThan(1)
   expect(half.r / half.b).toBeLessThan(WARM_WOOD.r / WARM_WOOD.b)
 })
 
-test('all of the color is the physical bounce; none of it a grey of the same brightness', () => {
+test('all of the color is the physical bounce; none of it a gray of the same brightness', () => {
   const all = floorBounceAlbedo(WARM_WOOD, 1)
   expect([all.r, all.g, all.b]).toEqual([WARM_WOOD.r, WARM_WOOD.g, WARM_WOOD.b])
   const none = floorBounceAlbedo(WARM_WOOD, 0)

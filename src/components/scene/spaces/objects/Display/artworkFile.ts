@@ -140,7 +140,7 @@ export const createArtworkSurfaceMaterial = (
  * The shader hooks of a lit MeshStandardMaterial shown past the screen effects (the image's
  * marker): it shows `lit` of what the room's camera makes of its light, the rest its own color.
  * With `edges`, only where it faces front (+z of the object): rounded edges and sides turn
- * towards all of the room's light (a text card's).
+ * toward all of the room's light (a text card's).
  */
 const shownPastScreenEffects = (lit: number, edges: boolean) => ({
   onBeforeCompile: (shader: WebGLProgramParametersWithUniforms) => {

@@ -31,7 +31,7 @@ type PipelineListProps = {
 /** The order pipeline (components.md, PipelineList). */
 export function PipelineList({ buckets, stageHref }: PipelineListProps) {
   const max = buckets ? Math.max(1, ...STAGES.map((s) => buckets[s.bucket])) : 1
-  const canceled = buckets?.cancelled ?? null
+  const canceled = buckets?.canceled ?? null
   const refunded = buckets?.refunded ?? null
 
   return (
@@ -59,7 +59,7 @@ export function PipelineList({ buckets, stageHref }: PipelineListProps) {
       </ol>
       <div className={styles.pills}>
         <Link
-          href={stageHref('cancelled')}
+          href={stageHref('canceled')}
           className={c(styles.pill, canceled !== null && canceled > 0 && styles.pillRed)}
         >
           Canceled · {canceled ?? '–'}

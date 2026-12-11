@@ -105,7 +105,7 @@ test.describe('getVariantEditionLines', () => {
       expect(line.soldOut).toBe(false)
       expect(line.left).toBe(2)
 
-      // Copy 2's order is cancelled and its number goes back to the pool. This
+      // Copy 2's order is canceled and its number goes back to the pool. This
       // is the case `max(sold) + 1` gets wrong — it would answer 5, while
       // reserveEditionNumber will actually hand out 2.
       await prisma.editionNumber.updateMany({

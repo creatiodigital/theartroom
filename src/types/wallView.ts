@@ -44,7 +44,7 @@ export type TGuide = {
   id: string
   wallId: string
   orientation: 'horizontal' | 'vertical'
-  position: number // metres from wall origin
+  position: number // meters from wall origin
 }
 
 export type TWallView = {

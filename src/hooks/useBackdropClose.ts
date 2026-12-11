@@ -25,11 +25,11 @@ export function useBackdropClose(onClose: () => void) {
 
   const onMouseUp = (e: MouseEvent<HTMLElement>) => {
     const from = pressedAt.current
-    const travelled = from ? Math.hypot(e.clientX - from.x, e.clientY - from.y) : Infinity
+    const traveled = from ? Math.hypot(e.clientX - from.x, e.clientY - from.y) : Infinity
     if (
       pressedOnBackdrop.current &&
       e.target === e.currentTarget &&
-      travelled <= DRAG_TOLERANCE_PX
+      traveled <= DRAG_TOLERANCE_PX
     ) {
       onClose()
     }

@@ -3,7 +3,7 @@
  *
  * The obvious implementation puts a NEXT_PUBLIC_ Maps key in the page and calls
  * Google from the browser. Every such key is readable by anyone who views
- * source, and the usual defence — HTTP referrer restrictions — is enforced by
+ * source, and the usual defense — HTTP referrer restrictions — is enforced by
  * the BROWSER. A server-side caller forges the header in one line:
  *
  *     curl -H "Referer: https://theartroom.gallery" https://maps.googleapis.com/...

@@ -108,7 +108,7 @@ export type Look = {
   barOffsets: [number, number][]
 }
 
-/** The unframed sheet's shadow is crisper than the frame's: it hangs only millimetres off the wall. */
+/** The unframed sheet's shadow is crisper than the frame's: it hangs only millimeters off the wall. */
 const SHEET_SOFTNESS = 0.5
 
 /** Small, seeded PRNG (mulberry32): the same artwork always gets the same shot. */
@@ -137,7 +137,7 @@ export function makeLook(seed: number, mode: PresentationMode, edition: number):
     softness: between(180, 300) * (mode === 'limited' ? SHEET_SOFTNESS : 1),
     standoff: mode === 'limited' ? between(0.006, 0.013) : between(0.002, 0.006),
     setBack: between(0.015, 0.025),
-    // Most corners lie nearly flat; now and then one curls a few millimetres.
+    // Most corners lie nearly flat; now and then one curls a few millimeters.
     cornerLift: [0, 0, 0, 0].map(() =>
       r() < 0.6 ? between(0, 0.0012) : between(0.0015, 0.004),
     ) as Look['cornerLift'],

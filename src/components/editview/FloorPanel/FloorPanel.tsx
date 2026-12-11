@@ -190,13 +190,14 @@ const FloorPanel = () => {
 
   const tileScaleControl = (
     <SliderRow
-      label="Tile scale"
+      label="Pattern size"
       value={(8.5 - tileScale).toFixed(2)}
       sliderValue={8.5 - tileScale}
       min={0.5}
       max={8}
       step={0.01}
       onChange={(v) => setTiling({ textureScale: 8.5 - v })}
+      ends={['Small', 'Large']}
     />
   )
 
@@ -238,6 +239,7 @@ const FloorPanel = () => {
     title: 'Floor',
     icon: Rows,
     tint: 'floor',
+    help: 'floor',
     onClose: handleClose,
     save: { saving, saved, onSave: handleSave, status: saveTrack.status },
   } as const
@@ -314,23 +316,25 @@ const FloorPanel = () => {
 
       <PanelCard level="card" title="Surface">
         <SliderRow
-          label="Reflectiveness"
+          label="Shine"
           value={floorReflectiveness.toFixed(2)}
           sliderValue={floorReflectiveness}
           min={0}
           max={1}
           step={0.01}
           onChange={(v) => set('floorReflectiveness', v)}
+          ends={['Matte', 'Glossy']}
         />
 
         <SliderRow
-          label="Floor details"
+          label="Texture depth"
           value={floorNormalScale.toFixed(2)}
           sliderValue={floorNormalScale}
           min={0}
           max={5}
           step={0.1}
           onChange={(v) => set('floorNormalScale', v)}
+          ends={['Subtle', 'Deep']}
         />
 
         <SliderRow

@@ -1,0 +1,65 @@
+export const meta = {
+  title: 'Text, shapes, video and sound',
+  group: 'editor',
+  audience: 'all',
+  order: 5,
+  summary: 'Add a wall text, a shape, a video or a sound, group works, and reuse a look.',
+  minutes: 2,
+  reviewed: '2026-12-11',
+  thumb: 'wall-add-bar',
+  hero: { clip: 'text-on-a-wall' },
+  covers: [
+    'src/components/wallview/CreatePanel/**',
+    'src/components/wallview/RightPanel/**',
+    'src/components/wallview/LeftPanel/**',
+    'src/components/wallview/hooks/useCreateArtwork.ts',
+    'src/components/shared/ArtworkEditForm/**',
+  ],
+}
+
+<Steps>
+
+<Step title="Pick what to add" shot="wall-add-bar">
+  On an open wall, under it: **Text**, **Shape**, **Video** or **Sound**. Click one to add it in the
+  middle of the wall, or drag it where you want it.
+</Step>
+
+<Step title="Write a text" tool="text" shot="wall-text">
+Type its words in the **Text** tab, on the right.
+
+With a second language, the text has a second field. Left empty, visitors read the English.
+
+</Step>
+
+<Step title="Style it" shot="wall-text-look">
+  The **Look** tab sets its font, size, colors, spacing and border. A **Shape** has its own: **Shape
+  type**, **Color** and **Opacity**.
+</Step>
+
+<Step title="Add a video" tool="video" shot="wall-video">
+Upload the video in **Artworks** first (**Add artwork**, type **Video**), then add it with **From library**.
+
+Under **Video properties**: how it plays, and **Plays within**, how close a visitor must be (400 cm at least).
+
+</Step>
+
+<Step title="Add a sound" tool="sound" shot="wall-sound">
+  Same as a video: upload it in **Artworks**, then **From library**. With **Positional sound** on,
+  it’s **Heard from** a distance you set.
+</Step>
+
+<Step title="Group works" shot="wall-groups">
+Shift-click two or more works, then **New group** under **Autofocus groups**.
+
+A visitor who clicks one work of the group sees the whole group framed.
+
+</Step>
+
+</Steps>
+
+<Tip>
+  Styled a text, a shape or a work just right? **Save as new preset** keeps its look; **Apply a
+  preset…** gives it to another.
+</Tip>
+
+<Tip>Texts, videos and sounds join your library once you save the wall.</Tip>

@@ -98,7 +98,7 @@ test('isFixedSheet requires both dimensions', () => {
   expect(isFixedSheet({})).toBe(false)
 })
 
-test('TPS constants match the observed wizard behaviour', () => {
+test('TPS constants match the observed wizard behavior', () => {
   expect(TPS_BORDER_REFERENCE_WIDTH_CM).toBe(40)
   expect(TPS_BORDER_CAP_FRACTION).toBe(0.25)
 })

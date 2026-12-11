@@ -130,12 +130,12 @@ export const moveTouch = (gesture: TouchGesture, event: TouchEvent): TouchMove =
 
     if (gesture.mode === 'two') {
       const opened = Math.abs(spread - gesture.startSpread)
-      const travelled = Math.hypot(middle.x - gesture.startX, middle.y - gesture.startY)
-      if (Math.max(opened, travelled) < TWO_FINGER_LOCK_PX) return STILL
+      const traveled = Math.hypot(middle.x - gesture.startX, middle.y - gesture.startY)
+      if (Math.max(opened, traveled) < TWO_FINGER_LOCK_PX) return STILL
       // A pinch with one finger still moves its midpoint half as far as its spread opens; two
       // fingers sliding together move their midpoint and keep their spread. Either way, `spread`
       // and `lastX`/`lastY` still hold the start, so the stretch that decided counts too.
-      gesture.mode = opened > travelled ? 'pinch' : 'held'
+      gesture.mode = opened > traveled ? 'pinch' : 'held'
     }
 
     if (gesture.mode === 'held') {

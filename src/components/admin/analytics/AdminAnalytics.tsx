@@ -54,7 +54,7 @@ type AdminAnalyticsProps = {
 }
 
 /**
- * Admin · Analytics: who visits, where they come from and how far they get towards an order, for
+ * Admin · Analytics: who visits, where they come from and how far they get toward an order, for
  * one period and split one way (filters on top scope every panel). Data: GA4, read on the server
  * (src/app/admin/analytics/report.ts). Built ahead of a design (questions.md, Q-AN1).
  */
@@ -94,7 +94,7 @@ export function AdminAnalytics({ result, range, split, commission }: AdminAnalyt
     <>
       <AdminPageHeader
         title="Analytics"
-        description="Who visits, where they come from, and how far they get towards an order."
+        description="Who visits, where they come from, and how far they get toward an order."
       />
       <div className={styles.sales}>
         <StatCard
@@ -208,7 +208,7 @@ export function AdminAnalytics({ result, range, split, commission }: AdminAnalyt
 
       <Panel
         title="The way to an order"
-        subtitle="People who reached each step. Hover a colour for its number."
+        subtitle="People who reached each step. Hover a color for its number."
       >
         <FunnelChart steps={data.funnel} segments={segments} periodLabel={periodLabel} />
       </Panel>

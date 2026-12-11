@@ -8,9 +8,9 @@ import { nearFieldReceivers } from '../src/components/scene/bake/LightBaker'
 // The near-field pass gives back the light two close surfaces exchange: each
 // texel fires short rays and adds the baked light of what they hit, reading the
 // hit's lightmap whichever side the ray struck. Since AR-163 the text cards are
-// baked — one sheet a few millimetres off the wall, front and back sharing
+// baked — one sheet a few millimeters off the wall, front and back sharing
 // texels — so the wall behind a card read its lit FRONT through its back and
-// glowed, a centimetre or two past every edge once filtered.
+// glowed, a centimeter or two past every edge once filtered.
 //
 // The invariant: a card only blocks near-field rays, like a frame. Its own light
 // stays baked, and its front still bounces into the room (the VPLs, one-sided).

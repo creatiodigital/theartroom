@@ -1,7 +1,7 @@
 @use '@/styles/mixins' as *;
 
 // The one section that escapes the page's max width. `50% - 50vw` is half the
-// distance from the container's centre to the viewport's edge, applied as a
+// distance from the container's center to the viewport's edge, applied as a
 // negative margin on both sides — so it stretches edge to edge whatever
 // container it happens to sit in, without that container needing to know.
 //
@@ -77,7 +77,7 @@
   background: var(--color-surface-subtle);
 }
 
-// A vertical video (an Object's reel): the same 3:2 slide, the video whole on the page grey, never
+// A vertical video (an Object's reel): the same 3:2 slide, the video whole on the page gray, never
 // cut (docs/objects O5b). Images keep `cover`.
 .mediaContain {
   object-fit: contain;
@@ -114,7 +114,7 @@
 }
 
 // ── The carousel, at every width ──────────────────────────────────────────
-// Five slides centred as a row: the middle one active, its neighbours peeking,
+// Five slides centered as a row: the middle one active, its neighbors peeking,
 // and an outer pair beyond the frame so a step always has something to bring
 // in. The overflow either side IS the peek.
 //
@@ -134,7 +134,7 @@
     transition: none;
   }
 
-  // Only while travelling. The frame that re-centres has the attribute removed,
+  // Only while traveling. The frame that re-centers has the attribute removed,
   // so the transform snaps back as the window shifts and the two cancel out.
   .track[data-sliding='true'] {
     transition: transform 400ms ease;
@@ -148,7 +148,7 @@
     transition: opacity 400ms ease;
   }
 
-  // Only the middle one is fully lit; the neighbours read as context.
+  // Only the middle one is fully lit; the neighbors read as context.
   .slide[data-active='true'] {
     opacity: 1;
   }
@@ -211,7 +211,7 @@
     gap: var(--space-4);
   }
 
-  // One image: centred, and not full bleed — a lone close-up spanning the whole
+  // One image: centered, and not full bleed — a lone close-up spanning the whole
   // window stops reading as a detail.
   .viewport[data-layout='single'] .slide {
     flex-basis: 60%;

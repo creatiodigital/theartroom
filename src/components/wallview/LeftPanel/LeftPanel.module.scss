@@ -42,6 +42,20 @@
   gap: 2px;
 }
 
+// docs/artist-guide GU3: the eyebrow, and the guide's ? at the panel's edge.
+.eyebrowRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+// Two classes: the link's own size would win over one. Its box overhangs the eyebrow's line, so
+// the line stays as tall as before.
+.eyebrowRow .help {
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
+}
+
 // The drawn #999 is 2.8:1 on white (as Q90).
 .eyebrow {
   font-size: 11px;
@@ -439,7 +453,7 @@
   border-radius: var(--radius-md);
 }
 
-// The group's works, overlapping, each ringed in the row's grey.
+// The group's works, overlapping, each ringed in the row's gray.
 .groupThumbs {
   flex: 0 0 auto;
   display: flex;

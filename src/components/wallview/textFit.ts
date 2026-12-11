@@ -100,7 +100,7 @@ export const wallTextFit = (
 /**
  * How much of the box a text needs so it doesn't leave it, by where it sits (pure): the spacing
  * is room inside the box, and a text may run into it. Top: the top spacing, then the text. Bottom:
- * the text, then the bottom spacing. Middle: the text and its spacing centred (ArtisticText), so
+ * the text, then the bottom spacing. Middle: the text and its spacing centered (ArtisticText), so
  * the difference between the two spacings.
  */
 export const neededHeight = (height: number, style: WallTextStyle) => {

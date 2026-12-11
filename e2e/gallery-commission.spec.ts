@@ -33,7 +33,7 @@ import { cancelPaymentIntent, fixtureAddress } from './stripe-helpers'
  *   - a failed settings read never drops prices to 0.
  *
  * In-process, against the dev DB (no browser, no WebGL). The commission is set for the length of
- * one test and put back (withGalleryCommission). Payment intents are test-mode and cancelled.
+ * one test and put back (withGalleryCommission). Payment intents are test-mode and canceled.
  */
 
 test.describe('the gallery commission setting', () => {

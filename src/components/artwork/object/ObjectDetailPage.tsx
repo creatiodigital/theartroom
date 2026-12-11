@@ -1,5 +1,5 @@
 import { ArtworkBelowTheWork } from '@/components/artwork/detail/ArtworkBelowTheWork'
-import type { ArtworkNeighbours } from '@/components/artwork/detail/ArtworkDetailBody'
+import type { ArtworkNeighbors } from '@/components/artwork/detail/ArtworkDetailBody'
 import { ArtworkTechnique } from '@/components/artwork/detail/ArtworkRichText'
 import { PageLayout } from '@/components/ui/PageLayout'
 import type { ArtworkMediaItem } from '@/lib/artwork/artworkMediaTypes'
@@ -16,7 +16,7 @@ export type ObjectPageData = ObjectPageArtwork & {
 }
 
 /**
- * An Object's artwork page: the image artwork page (docs/objects O5b): the grey box (3D model,
+ * An Object's artwork page: the image artwork page (docs/objects O5b): the gray box (3D model,
  * cover, then the photos, with their tiles in the info column; owner, 2026-11-25) and the info
  * column, then what follows every artwork, unchanged: About the work, the videos and reels in the
  * editor's order as the image page's carousel, More by the artist. Anyone can explore it fully
@@ -27,7 +27,7 @@ export type ObjectPageProps = {
   artist: { name: string; lastName: string; handler: string }
   media: ArtworkMediaItem[]
   more: PublicArtistArtwork[]
-  neighbours?: ArtworkNeighbours | null
+  neighbors?: ArtworkNeighbors | null
   /** `room`: inside the 3D room's overlay. */
   surface?: 'page' | 'room'
 }
@@ -48,7 +48,7 @@ export function ObjectPageContent({
   artist,
   media,
   more,
-  neighbours,
+  neighbors,
   surface = 'page',
 }: ObjectPageProps) {
   const photos: ObjectPhoto[] = media
@@ -68,7 +68,7 @@ export function ObjectPageContent({
         artwork={artwork}
         artist={artist}
         photos={photos}
-        neighbours={neighbours}
+        neighbors={neighbors}
         surface={surface}
         technique={
           isRichTextEmpty(artwork.technique) ? null : (

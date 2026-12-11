@@ -1,6 +1,6 @@
 /**
  * Pedestals (docs/objects "In the 3D space", objects-pedestals.dc.html): parametric, any size. The
- * catalogue of shapes and materials, and the geometry facts the floor needs (the outline at the
+ * catalog of shapes and materials, and the geometry facts the floor needs (the outline at the
  * base, the top an Object sits on). Pure and client-safe: the meshes are built from these in
  * `components/scene/floor/PedestalMesh.tsx`.
  *

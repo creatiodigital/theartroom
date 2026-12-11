@@ -6,7 +6,7 @@
  * and the floor recedes to the horizon in every single frame. With anisotropy at 1 (three's
  * default) a mipmapped texture viewed edge-on picks a mip chosen for the shorter axis, so it
  * blurs along the direction you can actually see detail in. That is why a wood floor turns to
- * mush a few metres out.
+ * mush a few meters out.
  *
  * 16 is safe to request unconditionally: three clamps it to the GPU's real limit at upload
  * (`Math.min(texture.anisotropy, capabilities.getMaxAnisotropy())`), so this needs no renderer

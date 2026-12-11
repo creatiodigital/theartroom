@@ -2,7 +2,7 @@ import styles from './SectionHeading.module.scss'
 
 /**
  * docs/public-redesign/components.md "SectionHeading": a series (or Works, Exhibitions) heading in
- * serif small caps, centred between two hairlines, the count in grey under it ("10 works").
+ * serif small caps, centered between two hairlines, the count in gray under it ("10 works").
  */
 export const SectionHeading = ({ title, count }: { title: string; count?: string }) => (
   <div className={styles.heading}>

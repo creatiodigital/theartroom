@@ -8,6 +8,7 @@ export { SwitchRow } from './SwitchRow'
 export { ChoiceTiles } from './ChoiceTiles'
 export { InfoLine } from './InfoLine'
 export { IconTile } from './IconTile'
+export { HelpLink } from './HelpLink'
 export {
   resetSaveTracking,
   useSaveTracking,
@@ -16,4 +17,4 @@ export {
 } from './saveTracking'
 export { SAVED_MOMENT_MS, useSavedMoment } from './savedMoment'
 export type { ToolTint } from './tints'
-export { metres } from './format'
+export { meters } from './format'

@@ -44,7 +44,7 @@ export const BUCKET_LABELS: Record<Bucket, string> = {
   shipped: 'Shipped',
   delivered: 'Delivered',
   done: 'Artist paid',
-  cancelled: 'Canceled',
+  canceled: 'Canceled',
   refunded: 'Refunded',
   attention: 'Needs attention',
 }
@@ -105,7 +105,7 @@ export function buildProgress(
     order.payoutAt,
   ]
 
-  if (bucket === 'cancelled') {
+  if (bucket === 'canceled') {
     const steps: ProgressStep[] = [
       { label: STEP_LABELS[0], state: 'done', when: formatStepDate(when[0]) },
     ]

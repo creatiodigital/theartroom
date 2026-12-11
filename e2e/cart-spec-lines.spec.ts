@@ -29,7 +29,7 @@ test.describe('specLines', () => {
     ])
   })
 
-  test('a framed print names the frame, then lists the rest, one labelled line each', () => {
+  test('a framed print names the frame, then lists the rest, one labeled line each', () => {
     expect(
       specLines([
         row('printType', 'Print type', 'Giclée'),

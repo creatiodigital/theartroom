@@ -273,7 +273,7 @@ test('/prints renders the selection in order, and nothing else', async ({ page }
         hasText: 'Order Print',
       }),
     ).toBeVisible()
-    // The page says what it is: a choice, not the catalogue. Without this line
+    // The page says what it is: a choice, not the catalog. Without this line
     // a buyer reads the grid as everything for sale and never looks for the
     // print on an exhibition or artist page.
     // (docs/public-redesign/prints.md: "A selection of prints from our artists. Many more works
@@ -291,7 +291,7 @@ test('/prints renders the selection in order, and nothing else', async ({ page }
       page.getByRole('banner').getByRole('link', { name: /^Cart, \d+ items?$/ }),
     ).toBeVisible()
 
-    // What DID go with the catalogue: the pager. A curated selection is one page.
+    // What DID go with the catalog: the pager. A curated selection is one page.
     await expect(page.getByRole('navigation', { name: 'Pagination' })).toHaveCount(0)
 
     // Sell it out — it must STAY, swapping its CTA for the badge.

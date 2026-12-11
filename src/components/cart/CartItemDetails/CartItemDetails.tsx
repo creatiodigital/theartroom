@@ -16,7 +16,7 @@ type Props = {
   item: CartItem
   /**
    * The square thumbnail's size in px (120 drawn). The work is contained in it on the render-wall
-   * grey, never cropped, so portrait and landscape lines take the same room. 88 px on phones.
+   * gray, never cropped, so portrait and landscape lines take the same room. 88 px on phones.
    */
   thumbHeight?: number
   /** Per-line server-revalidation error (checkout). */

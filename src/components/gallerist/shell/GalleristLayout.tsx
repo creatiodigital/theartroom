@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
 
 import { AdminDialogProvider } from '@/components/admin/shell/AdminDialogContext'
 import { ShellFrame } from '@/components/admin/shell/ShellFrame'
 import { usePresence } from '@/components/gallerist/locks/usePresence'
+import { GUIDE_ARTICLE } from '@/components/dashboard/shell/studioNav'
 import { useEffectiveUser } from '@/hooks/useEffectiveUser'
 
 import { GalleristMenuDrawer } from './GalleristMenuDrawer'
@@ -29,6 +31,7 @@ export function GalleristLayout({
   value: GalleristShellValue
   children: ReactNode
 }) {
+  const pathname = usePathname() ?? ''
   const { isImpersonating, stopImpersonation } = useEffectiveUser()
   // docs/gallerists G3: Active now.
   usePresence()
@@ -57,7 +60,8 @@ export function GalleristLayout({
         topBar={(menu) => <GalleristTopBar {...menu} />}
         drawer={(onClose) => <GalleristMenuDrawer onClose={onClose} />}
         topLine={value.adminView}
-        width="list"
+        // A guide article reads in the 880px column, as in the studio.
+        width={GUIDE_ARTICLE.test(pathname) ? 'form' : 'list'}
       >
         {children}
       </ShellFrame>

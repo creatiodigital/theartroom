@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guide building blocks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500&amp;family=EB+Garamond:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#333333}a:hover{color:#000000}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1180px; box-sizing: border-box; padding: 48px 56px; background: #f9f9f9; font-family: Geist, -apple-system, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.5; color: #333333; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; align-items: baseline; justify-content: space-between; gap: 20px">
+<h1 style="margin: 0; font-family: 'EB Garamond', Georgia, serif; font-weight: 400; font-size: 36px; color: #000000">Guide building blocks</h1>
+<span style="font-size: 13px; color: #666666">Real screens and the app's own Phosphor icons only. Nothing redrawn.</span>
+</header>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+
+<section style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<code style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #bd1622">&lt;Shot id="wall-add-bar" /&gt;</code>
+<div style="position: relative; aspect-ratio: 1280 / 645; border-radius: 6px; overflow: hidden; border: 1px solid #eeeeee"><img src="/_blob/ecad85fe6ae326131221f6d3d5ad17e8" alt="The wall view's add bar" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<span aria-hidden="true" style="position: absolute; left: 27%; top: 48%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #1a1a1a; color: #ffffff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #ffffff">1</span>
+<span aria-hidden="true" style="position: absolute; left: 44%; top: 48%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #1a1a1a; color: #ffffff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #ffffff">2</span></div>
+<span style="font-size: 13px; color: #555555">Taken by <code style="font-family: 'Geist Mono', monospace">pnpm guide:shots</code> from the demo exhibition. Markers are placed from the page, so they follow the button after a re-shoot.</span>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<code style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #bd1622">&lt;Clip id="lighting" /&gt;</code>
+<div style="position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; border: 1px solid #eeeeee"><img src="/_blob/3e0cb1762eb89a7748b07a59c36214da" alt="Clip poster: track lamps" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<span aria-hidden="true" style="position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(26,26,26,.82); color: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 256 256" fill="currentColor"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"></path></svg></span></div>
+<span style="font-size: 13px; color: #555555">A screen recording of the real editor, 10 to 20 s, silent, loops. Poster frame until played; paused for reduced motion.</span>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<code style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #bd1622">&lt;Compare a="unbaked" b="baked" /&gt;</code>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="position: relative; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; border: 1px solid #eeeeee"><img src="/_blob/21e18d20f2353b0b60979c73f37a31f3" alt="Before baking" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%"></div>
+<div data-picture-slot style="aspect-ratio: 4 / 3; border-radius: 6px; border: 1px solid #eeeeee; background: #f2f2f2; display: flex; align-items: center; justify-content: center; color: #999999; font-size: 12px">Same view, baked</div>
+</div>
+<span style="font-size: 13px; color: #555555">Two real shots of the same view. Used for baking (draft vs real), and for any setting that changes the look.</span>
+</section>
+
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+
+<section style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<code style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #bd1622">&lt;Tool id="bake" /&gt;   &lt;Tip&gt;   &lt;Note for="gallerist"&gt;</code>
+<p style="margin: 0; font-size: 15px; color: #1a1a1a">Open <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; background: #f2f2f2; border-radius: 6px; font-weight: 600; font-size: 14px"><svg width="15" height="15" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M222.72,67.9l-88-48.17a13.9,13.9,0,0,0-13.44,0l-88,48.18A14,14,0,0,0,26,80.18v95.64a14,14,0,0,0,7.28,12.27l88,48.18a13.92,13.92,0,0,0,13.44,0l88-48.18A14,14,0,0,0,230,175.82V80.18A14,14,0,0,0,222.72,67.9ZM127,30.25a2,2,0,0,1,1.92,0L212.51,76,128,122.24,43.49,76ZM39,177.57a2,2,0,0,1-1-1.75V86.66l84,46V223Zm177.92,0L134,223V132.64l84-46v89.16A2,2,0,0,1,217,177.57Z"></path></svg>Bake</span> in the toolbar.</p>
+<p style="margin: 0; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #eaeaea; border-radius: 8px; color: #444444; font-size: 13px"><svg style="flex: none" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M142,176a6,6,0,0,1-6,6,14,14,0,0,1-14-14V128a2,2,0,0,0-2-2,6,6,0,0,1,0-12,14,14,0,0,1,14,14v40a2,2,0,0,0,2,2A6,6,0,0,1,142,176ZM124,94a10,10,0,1,0-10-10A10,10,0,0,0,124,94Zm106,34A102,102,0,1,1,128,26,102.12,102.12,0,0,1,230,128Zm-12,0a90,90,0,1,0-90,90A90.1,90.1,0,0,0,218,128Z"></path></svg>A tip is one line, never more.</p>
+<p style="margin: 0; display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #f7f7f7; border-radius: 8px; color: #444444; font-size: 13px"><span style="font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #666666">Gallerists</span>Shown only to gallerists.</p>
+<span style="font-size: 12px; color: #777777">The chip reads the toolbar's own list (icon, label), so a renamed tool updates the guide by itself.</span>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<code style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #bd1622">Keeping it current: one loop, in the same PR</code>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0">
+<sc-for list="{{loop}}" as="s" hint-placeholder-count="5">
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid #f2f2f2"><span style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: #1a1a1a; color: #ffffff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{s.n}}</span><span style="flex: 1; font-weight: 600; color: #000000">{{s.title}}</span><code style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #666666">{{s.code}}</code></li>
+</sc-for>
+</ol>
+<span style="font-size: 12px; color: #777777">Rules in CLAUDE.md: "Keep the guide current" and "American English only". Broken references fail the tests.</span>
+</section>
+
+</div>
+
+<section style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<code style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #bd1622">&lt;Steps&gt; · one step = a few words + one real picture</code>
+<div style="display: flex; gap: 24px; align-items: center">
+<div style="position: relative; flex: 0 0 420px; aspect-ratio: 616 / 226; border-radius: 6px; overflow: hidden; border: 1px solid #eeeeee"><img src="/_blob/d7260f44d3202d75a5ff730531953176" alt="Size fields with the link button and Use image proportions" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></div>
+<span style="color: #555555">Explanations go next to the picture, numbered to its markers. Nothing the picture already shows is repeated in words.</span>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const steps = [
+      { title: 'You change the app', code: 'a label, a panel, a rule' },
+      { title: 'See what it touches', code: 'pnpm guide:check' },
+      { title: 'Fix the words', code: 'guide/*.mdx · reviewed:' },
+      { title: 'Re-take the pictures', code: 'pnpm guide:shots <ids>' },
+      { title: 'Say so in the PR', code: 'Guide: articles, shots, clips' }
+    ];
+    return { loop: steps.map((s, i) => Object.assign({ n: i + 1 }, s)) };
+  }
+}
+</script>
+</body>
+</html>

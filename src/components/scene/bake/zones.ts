@@ -5,7 +5,7 @@ import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
  * narrower than CORRIDOR_WIDTH) keeps standard fixtures; the exhibition rooms get the rated-up
  * general light.
  */
-// metres: circulation (Paris's corridor 2.3 m, its end vestibule 4.7 m) vs exhibition rooms (16 m).
+// meters: circulation (Paris's corridor 2.3 m, its end vestibule 4.7 m) vs exhibition rooms (16 m).
 export const CORRIDOR_WIDTH = 6
 
 /** The walls as a two-sided raycast target (their own material may be single-sided). */

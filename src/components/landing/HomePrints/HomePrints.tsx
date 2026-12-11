@@ -29,7 +29,7 @@ const shownAspect = ({ presentation: view }: HomePrintSlide) =>
 
 /**
  * The one-column stage's shape, width over height (tablets and phones; owner, 2026-11-14: less
- * empty grey above and below the print). The tallest print in the rotation fills the height inside
+ * empty gray above and below the print). The tallest print in the rotation fills the height inside
  * the slide's margin, so a list of landscape prints gets a shorter stage; never taller than the
  * square every other screen keeps, so a portrait print is no smaller than before. One column has no
  * margin under the print (owner, 2026-11-26), so only the top one counts.
@@ -40,7 +40,7 @@ const phoneStageAspect = (slides: HomePrintSlide[]) => {
 }
 
 /**
- * The homepage's Fine-art prints (docs/public-redesign/home.md §5): on the render wall's grey, a
+ * The homepage's Fine-art prints (docs/public-redesign/home.md §5): on the render wall's gray, a
  * print presentation (as on the artwork page: the piece and a thin border of wall) beside the
  * section's words and "Discover the prints". No caption under the words (owner, 2026-11-26: the
  * work's title, artist, edition and price are gone in every view); the print itself opens its page,

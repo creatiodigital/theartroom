@@ -60,7 +60,7 @@ export const bakeSeedFlag = (): number => {
   return Number.isInteger(seed) && seed > 0 ? seed : 0
 }
 
-/** Clay's albedo: Cycles' usual neutral grey for transport tests. */
+/** Clay's albedo: Cycles' usual neutral gray for transport tests. */
 export const CLAY_ALBEDO = 0.8
 
 export const bakeClayFlag = (): boolean => param('bakeclay') === '1'

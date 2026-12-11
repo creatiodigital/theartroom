@@ -99,7 +99,7 @@
   --public-secondary: #555555;
   --public-muted: #888888;
   --public-render-wall: #f2f2f2; // behind every print render and the home prints section
-  // One neutral light grey for bands, panels, summary boxes and fields: the live site's
+  // One neutral light gray for bands, panels, summary boxes and fields: the live site's
   // (--color-surface-subtle), not the warm off-white the boards drew (owner, 2026-11-12).
   --public-off-white: var(--color-surface-subtle); // bands, panels, summary boxes
   --public-field: var(--color-surface-subtle); // field background
@@ -190,7 +190,7 @@
   --admin-chart-4: var(--color-gray-65);
   --admin-chart-5: #e6e6e6;
   // Analytics charts (/admin/analytics): one hue per segment, always in this order; "Other" stays
-  // gray. The dataviz reference palette's first three slots: checked as a set for colour-blind
+  // gray. The dataviz reference palette's first three slots: checked as a set for color-blind
   // separation on white (owner asked for charts he can read at a glance, 2026-11-18).
   --admin-series-1: #2a78d6;
   --admin-series-2: #eb6834;
@@ -227,6 +227,8 @@
 
   // 3D room editor chrome (editor3d.md): the toolbar, the editing pill and the tool panels
   // floating over the room (`components/editorChrome`). Editor-only.
+  --editor-toolbar-width: 76px; // the toolbar card; what sits beside it starts after it
+  --editor-card-radius: 14px; // the toolbar, the tool panels, the first-visit card
   --editor-toolbar-surface: rgba(255, 255, 255, 0.96); // toolbar, editing pill
   --editor-panel-surface: rgba(255, 255, 255, 0.97); // the tool panels
   --editor-toolbar-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.04);

@@ -27,7 +27,7 @@ import { sanitizeLine } from '@/utils/sanitizeLine'
  * an Object (docs/objects): its photos and reels are how the artist shows the
  * piece, so its own artist manages them too.
  *
- * Modelled on /api/upload/image, which is the house pattern: ownership checked
+ * Modeled on /api/upload/image, which is the house pattern: ownership checked
  * on BOTH steps, a MIME allowlist, the declared size AND the real one, a key
  * shape bound to this specific artwork, no client-supplied URL anywhere, and
  * magic-byte validation of what actually landed.

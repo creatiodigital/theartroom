@@ -4,5 +4,10 @@
 # up it'll start one on port 3001 just for the run.
 #
 # Skip with: git push --no-verify
+
+# The guide (docs/artist-guide): a broken reference (a picture not taken, a Help link to a missing
+# step) stops the push; articles that may be out of date are only listed.
+pnpm --silent guide:check 2>/dev/null || exit 1
+
 echo "🎭 Running Playwright e2e suite before push…"
 pnpm test:e2e

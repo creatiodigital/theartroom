@@ -86,6 +86,13 @@
   color: var(--color-text-secondary);
 }
 
+// The wood frame's "Wood texture" caption (docs/artist-guide/designs/clearer-names.dc.html): a
+// little air above it, after Frame width and Frame depth. Element + class: wins over
+// PanelGroup's `.title { margin: 0 }` whatever order the two sheets load in.
+h4.textureCaption {
+  margin-top: var(--space-1);
+}
+
 // Frame, Passepartout, Paper border and Support while the lightbox is on: shown off, grayed.
 .lockedRow {
   opacity: 0.45;

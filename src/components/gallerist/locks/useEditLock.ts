@@ -141,10 +141,10 @@ export function useEditLock({
       setState({ status: 'off' })
       return
     }
-    let cancelled = false
+    let canceled = false
     setState({ status: 'loading' })
     void post(recordType, recordId, 'acquire').then((reply) => {
-      if (!cancelled) apply(reply, true)
+      if (!canceled) apply(reply, true)
     })
 
     const tick = () => {
@@ -153,7 +153,7 @@ export function useEditLock({
       const action = current === 'mine' || current === 'off' ? 'acquire' : 'peek'
       if (current === 'loading' || current === 'stage') return
       void post(recordType, recordId, action).then((reply) => {
-        if (!cancelled) apply(reply)
+        if (!canceled) apply(reply)
       })
     }
     const timer = window.setInterval(tick, LOCK_HEARTBEAT_SECONDS * 1000)
@@ -168,7 +168,7 @@ export function useEditLock({
     window.addEventListener('pagehide', onPageHide)
 
     return () => {
-      cancelled = true
+      canceled = true
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('pagehide', onPageHide)

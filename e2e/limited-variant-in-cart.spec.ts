@@ -78,7 +78,7 @@ test('a work with nothing on sale selects nothing', () => {
 
 // A sold-out variant stays VISIBLE — a buyer who saw that size last week should
 // learn it sold out, not find it quietly missing, and the row is public evidence
-// the edition cap is being honoured. It simply cannot be chosen.
+// the edition cap is being honored. It simply cannot be chosen.
 test('a sold-out edition cannot be selected', () => {
   const soldOut = { id: 'v-gone', remaining: 0 }
   const inStock = { id: 'v-left', remaining: 4 }

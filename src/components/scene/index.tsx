@@ -123,7 +123,7 @@ export const Scene = ({ hideLoader, overlay, fill = false }: SceneProps = {}) =>
   // sits at 57 — exactly ON a 0.95 bound, so a 1 fps wobble would demote a step
   // and `flipflops` could then pin it there. 0.93 rides out that wobble while
   // still catching a genuine drop. Eduardo's call: 57 on the heaviest show is
-  // acceptable, so holding resolution through it is the behaviour he wants.
+  // acceptable, so holding resolution through it is the behavior he wants.
   const performanceBounds = useCallback((refreshRate: number): [number, number] => {
     const cap = refreshRate > 0 ? refreshRate : 60
     return [cap * 0.93, cap * 0.97]

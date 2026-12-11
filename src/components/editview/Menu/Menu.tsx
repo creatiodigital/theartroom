@@ -2,20 +2,7 @@
 
 import { useId } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import {
-  Armchair,
-  ArrowLeft,
-  Camera,
-  Columns,
-  Cube,
-  FrameCorners,
-  Cylinder,
-  GridFour,
-  Lightbulb,
-  PaintRoller,
-  Rows,
-  type Icon,
-} from '@phosphor-icons/react'
+import type { Icon } from '@phosphor-icons/react'
 import c from 'classnames'
 
 import { isBakedSpace } from '@/lib/bake/bakedSpaces'
@@ -40,6 +27,9 @@ import {
   hideWindowsPanel,
   showBakePanel,
   hideBakePanel,
+  showHelpPanel,
+  hideHelpPanel,
+  setHelpTopic,
 } from '@/redux/slices/dashboardSlice'
 import { showFloorView } from '@/redux/slices/floorSlice'
 import { hidePlaceholders, showPlaceholders } from '@/redux/slices/sceneSlice'
@@ -47,6 +37,7 @@ import { resetWallView } from '@/redux/slices/wallViewSlice'
 import type { RootState } from '@/redux/store'
 
 import { EditingPill } from './EditingPill'
+import { HANGING_ON_TOOLTIP, TOOLBAR_TOOLS } from './editorTools'
 import styles from './Menu.module.scss'
 
 type ToolProps = {
@@ -93,6 +84,7 @@ export const Menu = () => {
   const isWindowsPanelOpen = useSelector((state: RootState) => state.dashboard.isWindowsPanelOpen)
   const isBakePanelOpen = useSelector((state: RootState) => state.dashboard.isBakePanelOpen)
   const isArtworkPanelOpen = useSelector((state: RootState) => state.dashboard.isArtworkPanelOpen)
+  const isHelpPanelOpen = useSelector((state: RootState) => state.dashboard.isHelpPanelOpen)
   // A tool panel on the right: the language preview waits beside it.
   const anyPanelOpen =
     isLightingPanelOpen ||
@@ -103,7 +95,8 @@ export const Menu = () => {
     isWallCeilingPanelOpen ||
     isWindowsPanelOpen ||
     isBakePanelOpen ||
-    isArtworkPanelOpen
+    isArtworkPanelOpen ||
+    isHelpPanelOpen
   const spaceId = useSelector((state: RootState) => state.exhibition.spaceId)
 
   // Owner, 2026-12-04: everyone in the editor bakes a baked space (the server decides when).
@@ -114,6 +107,7 @@ export const Menu = () => {
       dispatch(hidePlaceholders())
     } else {
       dispatch(showPlaceholders())
+      dispatch(setHelpTopic('hanging'))
     }
   }
 
@@ -261,25 +255,18 @@ export const Menu = () => {
           (MainCamera), as on the panels and the visitor's RoomMenu: the wheel scrolls the toolbar
           when it overflows (Q138) instead of walking the room, and a drag from it doesn't turn it. */}
       <nav aria-label="Editor tools" className={styles.toolbar} data-panel-overlay>
-        <Tool label="Exit" tooltip="Back to dashboard" icon={ArrowLeft} onClick={handleClose} />
+        <Tool {...TOOLBAR_TOOLS.exit} onClick={handleClose} />
         {/* Was "Spots" (owner, 2026-11-13: not clear). The dashed outlines of the walls where works
             hang; double-clicking one opens that wall to arrange it. */}
         <Tool
-          label="Hanging"
-          tooltip={
-            isPlaceholdersShown
-              ? 'Hide the hanging walls. Double-click an outlined wall to arrange its works'
-              : 'Show the hanging walls, to arrange the works on them'
-          }
-          icon={FrameCorners}
+          {...TOOLBAR_TOOLS.hanging}
+          tooltip={isPlaceholdersShown ? HANGING_ON_TOOLTIP : TOOLBAR_TOOLS.hanging.tooltip}
           pressed={isPlaceholdersShown}
           onClick={() => togglePlaceholders()}
         />
         {/* docs/objects O6: the floor's plan, to place Objects and pedestals. */}
         <Tool
-          label="Floor plan"
-          tooltip="Place Objects and pedestals on the floor"
-          icon={Cylinder}
+          {...TOOLBAR_TOOLS['floor-plan']}
           onClick={() => dispatch(showFloorView({ room: 0 }))}
         />
         <span aria-hidden className={styles.divider} />
@@ -288,69 +275,44 @@ export const Menu = () => {
             Room
           </span>
           <Tool
-            label="Lighting"
-            tooltip="Lighting controls"
-            icon={Lightbulb}
+            {...TOOLBAR_TOOLS.lighting}
             pressed={isLightingPanelOpen}
             onClick={toggleLightingPanel}
           />
           <Tool
-            label="Walls"
-            tooltip="Walls and ceiling"
-            icon={PaintRoller}
+            {...TOOLBAR_TOOLS.walls}
             pressed={isWallCeilingPanelOpen}
             onClick={toggleWallCeilingPanel}
           />
           <Tool
-            label="Windows"
-            tooltip="Windows and radiators"
-            icon={GridFour}
+            {...TOOLBAR_TOOLS.windows}
             pressed={isWindowsPanelOpen}
             onClick={toggleWindowsPanel}
           />
           {/* AR-161 (spec rule 3): a baked space has one floor — there, the panel sets only the
               boards' size and placement (AR-163). */}
-          <Tool
-            label="Floor"
-            tooltip="Floor controls"
-            icon={Rows}
-            pressed={isFloorPanelOpen}
-            onClick={toggleFloorPanel}
-          />
+          <Tool {...TOOLBAR_TOOLS.floor} pressed={isFloorPanelOpen} onClick={toggleFloorPanel} />
           {FURNITURE_PANEL_ENABLED && (
             <Tool
-              label="Benches"
-              tooltip="Furniture"
-              icon={Armchair}
+              {...TOOLBAR_TOOLS.benches}
               pressed={isFurniturePanelOpen}
               onClick={toggleFurniturePanel}
             />
           )}
-          <Tool
-            label="Panels"
-            tooltip="Display panels"
-            icon={Columns}
-            pressed={isPanelsPanelOpen}
-            onClick={togglePanelsPanel}
-          />
+          <Tool {...TOOLBAR_TOOLS.panels} pressed={isPanelsPanelOpen} onClick={togglePanelsPanel} />
         </div>
         <span aria-hidden className={styles.divider} />
-        <Tool
-          label="View"
-          tooltip="Camera controls"
-          icon={Camera}
-          pressed={isCameraPanelOpen}
-          onClick={toggleCameraPanel}
-        />
+        <Tool {...TOOLBAR_TOOLS.view} pressed={isCameraPanelOpen} onClick={toggleCameraPanel} />
         {showBake && (
-          <Tool
-            label="Bake"
-            tooltip="Baked lighting"
-            icon={Cube}
-            pressed={isBakePanelOpen}
-            onClick={toggleBakePanel}
-          />
+          <Tool {...TOOLBAR_TOOLS.bake} pressed={isBakePanelOpen} onClick={toggleBakePanel} />
         )}
+        <span aria-hidden className={styles.divider} />
+        {/* docs/artist-guide GU3: opening Help closes the open panel (the slice), as any tool. */}
+        <Tool
+          {...TOOLBAR_TOOLS.help}
+          pressed={isHelpPanelOpen}
+          onClick={() => dispatch(isHelpPanelOpen ? hideHelpPanel() : showHelpPanel())}
+        />
       </nav>
       <EditingPill />
       {/* AR-182: the 3D view's English | second-language preview (README, answers 2026-11-14): the whole room

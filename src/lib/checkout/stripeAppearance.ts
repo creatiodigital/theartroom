@@ -8,7 +8,7 @@ import type { Appearance } from '@stripe/stripe-js'
  *
  * The font is the visitor's system sans-serif: Lato is self-hosted by the site and does not reach
  * Stripe's frame, and loading it from Google Fonts there would send buyers' addresses to Google.
- * Values are literal colours: the frame cannot read the site's CSS variables.
+ * Values are literal colors: the frame cannot read the site's CSS variables.
  */
 export const STRIPE_APPEARANCE: Appearance = {
   theme: 'stripe',

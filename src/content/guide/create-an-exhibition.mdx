@@ -1,0 +1,55 @@
+export const meta = {
+  title: 'Create an exhibition',
+  group: 'getting-started',
+  audience: 'all',
+  order: 2,
+  summary: 'Name it, choose its space, then its texts and a second language.',
+  minutes: 2,
+  reviewed: '2026-12-10',
+  thumb: 'new-exhibition-dialog',
+  covers: [
+    'src/components/ui/ExhibitionModal/**',
+    'src/components/dashboard/constants.ts',
+    'src/components/dashboard/exhibitions/settings/**',
+    'src/components/dashboard/index.tsx',
+  ],
+}
+
+<Steps>
+
+<Step title="Click New exhibition" shot="home-new-exhibition">
+  On **Home**, next to **My exhibitions**.
+</Step>
+
+<Step title="Name it and choose its space" shot="new-exhibition-dialog">
+Type its **Exhibition Title** and pick a **Space**: Paris, Madrid or Vienna. Then **Create Exhibition**.
+
+<StepMore>
+  <Box label="The space">
+    It can’t be changed later. To show the same works in another space, create a new exhibition.
+  </Box>
+</StepMore>
+
+</Step>
+
+<Step title="Add its texts" shot="exhibition-settings">
+  Its name on **Home** opens its settings: a **Featured image**, a **Short description** and the
+  **Description**. **Save changes** keeps them.
+</Step>
+
+<Step title="Add a second language" shot="exhibition-languages">
+Under **Languages**, choose a **Second language**: every text in the 3D space gets a second field.
+
+Turn on **Show the language switch to visitors** once your translations are done.
+
+</Step>
+
+<Step title="Open the room" shot="studio-home">
+  **Edit 3D space**, on its row, opens the 3D editor.
+</Step>
+
+</Steps>
+
+<Tip>
+  Only the texts inside the 3D space get a second language. The rest of the site stays in English.
+</Tip>

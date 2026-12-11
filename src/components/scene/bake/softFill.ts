@@ -22,7 +22,7 @@ import { fillNearFlag, type FillField } from './fillField'
 
 /**
  * The fill's average illuminance over all directions (lux): the owner's pick (HD40, runs.md), then
- * Eduardo 2026-10-31 (white walls reading grey on Permanence): "increase the hdri intensity a
+ * Eduardo 2026-10-31 (white walls reading gray on Permanence): "increase the hdri intensity a
  * little" → 50; then 120 "much better", 180 "too much" → 120; then the even white environment at
  * 160 — the back wall as bright as the outdoor HDRI's 120 gave it, the window walls calmer; then 100, tilted
  * toward the windows (`WINDOW_FILL_TILT`) and the track lamps ×2 (Eduardo: "we cannot pretend that
@@ -82,7 +82,7 @@ let windowDirection: Vector3 | null = null
 
 /**
  * The direction daylight enters a room: every `windowGlass{i}` triangle's normal — its front face
- * as modelled, flipped by a mirroring transform, as the bake's emitters face — weighted by area.
+ * as modeled, flipped by a mirroring transform, as the bake's emitters face — weighted by area.
  * Null without windows.
  */
 export const windowFillDirection = (scene: Object3D): Vector3 | null => {

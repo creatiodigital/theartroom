@@ -17,7 +17,7 @@ export type SecondLanguage = {
    * ("also available in <name>"). README, answers 2026-11-14.
    */
   name: string
-  /** Its own name, for the visitor's switch in the room menu only, so its readers recognise it. */
+  /** Its own name, for the visitor's switch in the room menu only, so its readers recognize it. */
   nativeName: string
 }
 

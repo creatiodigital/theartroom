@@ -18,7 +18,7 @@ import { fixtures } from './fixtures'
  * AR-161: in a baked space the server shows a room to visitors only with a bake that
  * matches the room as it stands AND that an admin reviewed. Publishing is the admin's
  * call (server-enforced); the artist keeps editing. Page-only publishes and spaces
- * without baked lighting keep today's behaviour.
+ * without baked lighting keep today's behavior.
  *
  * API checks plus one flat page (the admin exhibitions list): no WebGL.
  */

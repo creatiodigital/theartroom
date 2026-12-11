@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guide style</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500&amp;family=EB+Garamond:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1960px; box-sizing: border-box; padding: 56px 64px; background: #f9f9f9; font-family: Geist, -apple-system, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.5; color: #333333; display: flex; flex-direction: column; gap: 40px">
+
+<header style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #bd1622">For every guide article</span>
+<h1 style="margin: 0; font-family: 'EB Garamond', Georgia, serif; font-weight: 400; font-size: 44px; line-height: 1.05; color: #000000">Guide style</h1>
+<p style="margin: 0; color: #666666; font-size: 16px">Show the real screen. Say only what the picture can't.</p>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700; color: #000000">1 · Words</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{words}}" as="w" hint-placeholder-count="6">
+<div style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-weight: 600; color: #000000">{{w.rule}}</span>
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 6px 10px; font-size: 13px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #1f7a45">Yes</span><span style="color: #1a1a1a">{{w.yes}}</span>
+<span style="font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #b3261e">No</span><span style="color: #888888; text-decoration: line-through">{{w.no}}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700; color: #000000">2 · Pictures</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+
+<div style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; border: 1px solid #eeeeee"><img src="/_blob/084ef1d41c41f8fe00c31d1cd28c17c7" alt="The toolbar with Hanging pressed, marked 1" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"><span aria-hidden="true" style="position: absolute; left: 13%; top: 29%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #1a1a1a; color: #ffffff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #ffffff, 0 2px 8px rgba(0,0,0,.3)">1</span></div>
+<span style="font-weight: 600; color: #000000">A real screenshot, cropped to the spot</span>
+<span style="font-size: 13px; color: #555555">Rounded 6 px, 1 px border. Numbered black markers, at most 3, each explained beside it.</span>
+</div>
+
+<div style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div data-picture-slot style="aspect-ratio: 16 / 9; border-radius: 6px; border: 1px solid #eeeeee; background: #f2f2f2; display: flex; align-items: center; justify-content: center; color: #999999; font-size: 12px">Screenshot · Bake panel</div>
+<span style="font-weight: 600; color: #000000">No shot yet? A gray box with its name</span>
+<span style="font-size: 13px; color: #555555">Never a drawing, an illustration or a made-up room. People must recognize exactly what they'll see.</span>
+</div>
+
+<div style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="aspect-ratio: 16 / 9; border-radius: 6px; border: 1px solid #eeeeee; background: #ffffff; display: flex; align-items: center; justify-content: center; gap: 22px">
+<sc-for list="{{icons}}" as="i" hint-placeholder-count="4"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: #1a1a1a"><svg width="22" height="22" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="{{i.d}}"></path></svg>{{i.label}}</span></sc-for>
+</div>
+<span style="font-weight: 600; color: #000000">The app's own icons, same weight</span>
+<span style="font-size: 13px; color: #555555">The Phosphor icon the code uses for that tool, light (fill when pressed). No new icons.</span>
+</div>
+
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; font-size: 13px">
+<div style="padding: 12px 16px; background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px"><strong style="color: #000000">Clips:</strong> 10–20 s screen recordings, silent, looping, caption under them.</div>
+<div style="padding: 12px 16px; background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px"><strong style="color: #000000">Compare:</strong> two real shots side by side, e.g. before and after baking.</div>
+<div style="padding: 12px 16px; background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px"><strong style="color: #000000">Taken from:</strong> the Guide demo exhibition only, never an artist's real show.</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700; color: #000000">3 · One article</h2>
+<div style="display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 24px; align-items: start">
+<div style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-family: 'EB Garamond', Georgia, serif; font-size: 24px; color: #000000; line-height: 1.1">Hanging works on a wall</span>
+<span style="font-size: 11px; color: #888888">6 steps · 2 min · Updated Dec 9, 2026</span>
+<div style="aspect-ratio: 16 / 7; border-radius: 6px; background: #f2f2f2; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #999999">Clip of the whole task</div>
+<sc-for list="{{anatomySteps}}" as="a" hint-placeholder-count="3">
+<div style="display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid #f0f0f0; border-radius: 6px"><div style="flex: none; width: 96px; aspect-ratio: 16 / 9; border-radius: 4px; background: #f2f2f2"></div><span style="display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 10px; color: #999999">{{a.n}}</span><span style="font-size: 12px; font-weight: 600; color: #000000">{{a.t}}</span></span></div>
+</sc-for>
+<div style="font-size: 11px; color: #555555; padding: 8px; border: 1px solid #eaeaea; border-radius: 6px">One tip line · Next article →</div>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{anatomy}}" as="r" hint-placeholder-count="7">
+<li style="display: flex; gap: 14px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid #eeeeee"><span style="flex: none; width: 150px; font-weight: 600; color: #000000">{{r.part}}</span><span style="color: #555555">{{r.rule}}</span></li>
+</sc-for>
+</ol>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700; color: #000000">4 · Look</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-family: 'EB Garamond', Georgia, serif; font-size: 30px; color: #000000; line-height: 1.1">Article title</span><span style="font-size: 12px; color: #666666">EB Garamond 40, as the studio's page titles</span></div>
+<div style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 18px; font-weight: 700; color: #000000">Step title</span><span style="font-size: 14px; color: #555555">Body, one short line.</span><span style="font-size: 12px; color: #666666">Geist 18 bold · 14 · 13 gray</span></div>
+<div style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 8px"><span style="display: flex; gap: 6px"><span style="width: 28px; height: 28px; border-radius: 6px; background: #f9f9f9; border: 1px solid #e6e6e6"></span><span style="width: 28px; height: 28px; border-radius: 6px; background: #ffffff; border: 1px solid #e6e6e6"></span><span style="width: 28px; height: 28px; border-radius: 6px; background: #f2f0ec"></span><span style="width: 28px; height: 28px; border-radius: 6px; background: #1a1a1a"></span><span style="width: 28px; height: 28px; border-radius: 6px; background: #bd1622"></span></span><span style="font-size: 12px; color: #666666">The studio's colors. Red only for the small "Start here" label.</span></div>
+<div style="background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1a1a1a">Step 3 · 5 cm · 0.39</span><span style="font-size: 12px; color: #666666">Geist Mono for step numbers and values, as the editor's value chips</span></div>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      words: [
+        { rule: 'Start with the action', yes: 'Turn on Hanging.', no: 'In order to begin hanging, you will first need to enable the Hanging tool.' },
+        { rule: 'Name controls exactly as on screen, in bold', yes: 'Click Save & close.', no: 'Click the save button to finish.' },
+        { rule: 'Say what it does for the artist, not how it works', yes: 'Finish: how shiny the frame is.', no: 'Roughness sets the microfacet distribution of the PBR material.' },
+        { rule: "Don't repeat what the picture shows", yes: 'Double-click a dashed wall.', no: 'Look at the room. You will see some walls that have a dashed line around them…' },
+        { rule: 'American English, plain words', yes: 'color, center, gray, meter', no: 'colour, centre, grey, metre' },
+        { rule: 'Honest about limits', yes: 'This view is a draft. Bake to see the real light.', no: 'What you see is what visitors get.' }
+      ],
+      icons: [
+        { label: 'Hanging', d: 'M198,80v32a6,6,0,0,1-12,0V86H160a6,6,0,0,1,0-12h32A6,6,0,0,1,198,80ZM96,170H70V144a6,6,0,0,0-12,0v32a6,6,0,0,0,6,6H96a6,6,0,0,0,0-12ZM230,56V200a14,14,0,0,1-14,14H40a14,14,0,0,1-14-14V56A14,14,0,0,1,40,42H216A14,14,0,0,1,230,56Zm-12,0a2,2,0,0,0-2-2H40a2,2,0,0,0-2,2V200a2,2,0,0,0,2,2H216a2,2,0,0,0,2-2Z' },
+        { label: 'Lighting', d: 'M174,232a6,6,0,0,1-6,6H88a6,6,0,0,1,0-12h80A6,6,0,0,1,174,232Zm40-128a85.56,85.56,0,0,1-32.88,67.64A18.23,18.23,0,0,0,174,186v6a14,14,0,0,1-14,14H96a14,14,0,0,1-14-14v-6a18,18,0,0,0-7-14.23h0a85.59,85.59,0,0,1-33-67.24C41.74,57.91,79.39,19.12,125.93,18A86,86,0,0,1,214,104Zm-12,0a74,74,0,0,0-75.79-74C86.17,31,53.78,64.34,54,104.42a73.67,73.67,0,0,0,28.4,57.87A29.92,29.92,0,0,1,94,186v6a2,2,0,0,0,2,2h64a2,2,0,0,0,2-2v-6a30.18,30.18,0,0,1,11.7-23.78A73.59,73.59,0,0,0,202,104Zm-20.08-9A55.58,55.58,0,0,0,137,50.08a6,6,0,1,0-2,11.84C152.38,64.84,167.13,79.6,170.08,97a6,6,0,0,0,5.91,5,6.87,6.87,0,0,0,1-.08A6,6,0,0,0,181.92,95Z' },
+        { label: 'Walls', d: 'M232,90H214V64a14,14,0,0,0-14-14H48A14,14,0,0,0,34,64V90H16a6,6,0,0,0,0,12H34v26a14,14,0,0,0,14,14H200a14,14,0,0,0,14-14V102h18a2,2,0,0,1,2,2v50a2,2,0,0,1-1.45,1.92l-100.4,28.68A14.06,14.06,0,0,0,122,198v34a6,6,0,0,0,12,0V198a2,2,0,0,1,1.45-1.92l100.4-28.68A14.06,14.06,0,0,0,246,154V104A14,14,0,0,0,232,90Zm-30,38a2,2,0,0,1-2,2H48a2,2,0,0,1-2-2V64a2,2,0,0,1,2-2H200a2,2,0,0,1,2,2Z' },
+        { label: 'Bake', d: 'M222.72,67.9l-88-48.17a13.9,13.9,0,0,0-13.44,0l-88,48.18A14,14,0,0,0,26,80.18v95.64a14,14,0,0,0,7.28,12.27l88,48.18a13.92,13.92,0,0,0,13.44,0l88-48.18A14,14,0,0,0,230,175.82V80.18A14,14,0,0,0,222.72,67.9ZM127,30.25a2,2,0,0,1,1.92,0L212.51,76,128,122.24,43.49,76ZM39,177.57a2,2,0,0,1-1-1.75V86.66l84,46V223Zm177.92,0L134,223V132.64l84-46v89.16A2,2,0,0,1,217,177.57Z' }
+      ],
+      anatomySteps: [{ n: 'STEP 1', t: 'Turn on Hanging' }, { n: 'STEP 2', t: 'Double-click a dashed wall' }, { n: 'STEP 3', t: 'Add a work' }],
+      anatomy: [
+        { part: 'Title', rule: 'The task, as the artist would say it: "Hanging works on a wall", not "The wall view".' },
+        { part: 'Line under it', rule: 'Steps, minutes, last updated. Nothing else.' },
+        { part: 'Clip', rule: 'The whole task, start to finish, before any words.' },
+        { part: 'Steps', rule: 'At most 6. Each one: a title of a few words, one short sentence, one picture.' },
+        { part: 'Markers', rule: 'Only when the picture has more than one thing to look at; explained next to it.' },
+        { part: 'Tip', rule: 'One line, at the end. Only if it saves a mistake.' },
+        { part: 'Next', rule: 'The article that naturally follows. Then "Out of date? Tell us".' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

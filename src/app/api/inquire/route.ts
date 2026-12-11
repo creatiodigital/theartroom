@@ -30,7 +30,7 @@ import { sendInquiryAdminNotificationEmail } from '@/lib/emails/inquiryAdminNoti
 /**
  * A real gallery receives single-digit inquiries a day. This ceiling is
  * enormous headroom for that and still a hard stop on a flood — the per-IP limit
- * alone is meaningless against a rotating pool. Modelled on the global cap that
+ * alone is meaningless against a rotating pool. Modeled on the global cap that
  * already protects the Places proxy, which is the one surface in the app that
  * was correctly bounded.
  */

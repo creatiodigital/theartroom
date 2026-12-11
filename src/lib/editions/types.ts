@@ -25,7 +25,7 @@ export type LimitedVariantDraft = {
   /** Stored cents from the DB on load (read-only here; the editor edits
    *  `priceEuros`, which is the source of truth on save). */
   priceCents?: number | null
-  /** True once published (edition numbers materialised). */
+  /** True once published (edition numbers materialized). */
   published?: boolean
   /** Per-variant lock. Only meaningful when published: true = frozen + on
    *  sale; false = an admin unblocked it (editable + paused from sale). */
@@ -35,7 +35,7 @@ export type LimitedVariantDraft = {
    *  Selling" badge but may still own real orders, so this — not the lock —
    *  is what decides whether deleting is even offered. */
   committedCount?: number
-  /** Copies a BUYER actually took: bound to an order at authorisation, or
+  /** Copies a BUYER actually took: bound to an order at authorization, or
    *  confirmed sold at capture. Excludes numbers merely claimed by a
    *  PaymentIntent — opening checkout and walking away is not a sale, and
    *  counting it as one is what made a variant with no orders read "5 sold".

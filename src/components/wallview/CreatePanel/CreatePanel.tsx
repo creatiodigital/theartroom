@@ -4,15 +4,8 @@ import { useGLTF } from '@react-three/drei'
 import { useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Mesh } from 'three'
-import {
-  FolderSimplePlus,
-  Image as ImageIcon,
-  Shapes,
-  SpeakerHigh,
-  TextT,
-  VideoCamera,
-} from '@phosphor-icons/react'
 
+import { WALL_ADD_TOOLS } from '@/components/editview/Menu/editorTools'
 import { Button } from '@/components/ui/Button'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { getSpaceConfig, type SpaceKey } from '@/components/scene/constants'
@@ -26,43 +19,13 @@ import styles from './CreatePanel.module.scss'
 import { spaceGltfUrl } from '@/components/scene/spaceAsset'
 
 // The five things to add, in today's order, with today's tooltips (wallview.md §2: the name
-// under each icon is new).
-const ADD_ITEMS = [
-  {
-    type: 'image',
-    label: 'Image',
-    icon: ImageIcon,
-    tooltip:
-      'Click to create image in the middle of the wall, or drag and drop anywhere on the wall',
-  },
-  {
-    type: 'text',
-    label: 'Text',
-    icon: TextT,
-    tooltip:
-      'Click to create text in the middle of the wall, or drag and drop anywhere on the wall',
-  },
-  {
-    type: 'shape',
-    label: 'Shape',
-    icon: Shapes,
-    tooltip: 'Click to create a decorative shape, or drag and drop anywhere on the wall',
-  },
-  {
-    type: 'video',
-    label: 'Video',
-    icon: VideoCamera,
-    tooltip:
-      'Click to create video in the middle of the wall, or drag and drop anywhere on the wall',
-  },
-  {
-    type: 'sound',
-    label: 'Sound',
-    icon: SpeakerHigh,
-    tooltip:
-      'Click to create sound in the middle of the wall, or drag and drop anywhere on the wall',
-  },
-] as const
+// under each icon is new). The list is shared with the guide (editorTools.ts).
+const ADD_ITEMS = (['image', 'text', 'shape', 'video', 'sound'] as const).map((type) => ({
+  type,
+  ...WALL_ADD_TOOLS[type],
+}))
+const LIBRARY = WALL_ADD_TOOLS['from-library']
+const LibraryIcon = LIBRARY.icon
 
 export const CreatePanel = () => {
   const [showMediaLibrary, setShowMediaLibrary] = useState(false)
@@ -109,15 +72,15 @@ export const CreatePanel = () => {
           selected (questions.md Q146 c). A drag onto the wall is no click. */}
       <div className={styles.panel} data-no-deselect="true">
         <nav aria-label="Add to the wall" className={styles.bar}>
-          <Tooltip label="Add artwork from your library" placement="top" offset={16}>
+          <Tooltip label={LIBRARY.tooltip} placement="top" offset={16}>
             <Button
               variant="bare"
               font="dashboard"
               className={styles.library}
               onClick={() => setShowMediaLibrary(!showMediaLibrary)}
             >
-              <FolderSimplePlus size={20} weight="light" aria-hidden />
-              From library
+              <LibraryIcon size={20} weight="light" aria-hidden />
+              {LIBRARY.label}
             </Button>
           </Tooltip>
           <span aria-hidden className={styles.divider} />

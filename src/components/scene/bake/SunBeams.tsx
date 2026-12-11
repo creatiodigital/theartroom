@@ -118,7 +118,7 @@ void main() {
 }
 `
 
-/** The windows' glass as the bake's sun portals (`bakeJob`): centre, inward normal, half-extents. */
+/** The windows' glass as the bake's sun portals (`bakeJob`): center, inward normal, half-extents. */
 const findWindows = (root: Mesh['parent'], elevationDeg: number, azimuthDeg: number) => {
   const windows: (WindowBeam & { area: number })[] = []
   root?.traverse((o) => {
@@ -202,7 +202,7 @@ const beamGeometry = (w: WindowBeam, floorY: number): BufferGeometry => {
     const [a, c] = [corners[face[0]!]!, corners[face[2]!]!]
     let [b, d] = [corners[face[1]!]!, corners[face[3]!]!]
     const n = b.clone().sub(a).cross(c.clone().sub(a))
-    // Outward winding: the face's normal points away from the box's centre.
+    // Outward winding: the face's normal points away from the box's center.
     if (n.dot(a.clone().sub(centroid)) < 0) [b, d] = [d, b]
     for (const p of [a, b, c, a, c, d]) positions.push(p.x, p.y, p.z)
   }

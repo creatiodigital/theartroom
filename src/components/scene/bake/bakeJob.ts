@@ -243,7 +243,7 @@ const gatherInto = (
       ),
     }),
   )
-  // Which way each emitter faces (`LightBaker.emitterTris`: its front face, as modelled).
+  // Which way each emitter faces (`LightBaker.emitterTris`: its front face, as modeled).
   console.info('[AR-169 emitters]', JSON.stringify(baker.emitterFacing()))
   // Every lamp as baked, for the closed-form tests (`bakeFlags`, phase 2).
   if (BAKE_DEBUG) console.info('[AR-169 lamps]', JSON.stringify(baker.lampTable()))
@@ -264,7 +264,7 @@ const gatherInto = (
       if ((o as Mesh).isMesh && /^windowGlass\d+$/.test(o.name)) openings.push(o as Mesh)
     })
     // Each opening's glass rectangle and its inward horizontal normal (its thinnest horizontal axis,
-    // pointing at the room centre).
+    // pointing at the room center).
     const windows = openings.map((mesh) => {
       mesh.updateMatrixWorld(true)
       mesh.geometry.computeBoundingBox()

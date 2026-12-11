@@ -97,7 +97,7 @@ const toPositive = (value: unknown, label: string, max: number, step: number): n
 }
 
 /**
- * The Object fields of a request body, validated and normalised. Only the keys the body carries
+ * The Object fields of a request body, validated and normalized. Only the keys the body carries
  * are returned (an absent key leaves the stored value as it is); `null` or '' clears a field.
  * Sizes are cm on the 0.1 cm grid every stored size uses; weight is kg to 10 g.
  *
@@ -168,7 +168,7 @@ export function objectWriteData(fields: ObjectFieldsInput, stored: StoredSize | 
 export type ObjectMediaCounts = { photos: number; videos: number; reels: number }
 
 /**
- * A reel is a vertical video (9:16) or one labelled Reel; any other video is a video. Photos are
+ * A reel is a vertical video (9:16) or one labeled Reel; any other video is a video. Photos are
  * the images (the cover is not one of them: it is the artwork's own image).
  */
 export function countObjectMedia(

@@ -6,7 +6,7 @@ import { stripe } from '@/lib/stripe/client'
 /**
  * Keep the e2e suite's Stripe traffic to itself.
  *
- * The suite authorises real test-mode PaymentIntents. Any webhook endpoint
+ * The suite authorizes real test-mode PaymentIntents. Any webhook endpoint
  * registered in the sandbox receives those events — and our staging endpoint
  * writes to the SAME database the tests assert against, so staging silently
  * becomes a second writer and races the run. It shows up as

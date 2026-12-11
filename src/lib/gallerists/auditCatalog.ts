@@ -13,6 +13,7 @@ export const AUDIT_GROUPS = {
   edits: 'Edits',
   gallerists: 'Gallerist management',
   cuts: 'Gallerist cuts',
+  prices: 'Prices and unblocks',
 } as const
 
 export type AuditGroup = keyof typeof AUDIT_GROUPS
@@ -75,6 +76,11 @@ export const AUDIT_ACTIONS = {
   'original.upload-link': { label: 'Upload link sent', group: 'originals' },
   'original.upload-link-cancel': { label: 'Upload link canceled', group: 'originals' },
   'object.raw-download': { label: 'Downloaded a raw 3D scan', group: 'originals' },
+
+  // docs/price-lock P1: every price set or changed (old → new amount; the size for a limited one),
+  // and every unblock (open edition, limited work, limited size).
+  'artwork.price': { label: 'Set or changed a price', group: 'prices' },
+  'artwork.unblock': { label: 'Unblocked', group: 'prices' },
 } as const satisfies Record<string, { label: string; group: AuditGroup }>
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS

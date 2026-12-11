@@ -91,6 +91,20 @@ test.describe('the email to the gallery', () => {
       'Sent by: Admin Person (admin@example.com), an admin viewing the studio as this artist',
     )
   })
+
+  test('from a gallerist (the guide’s Tell us): says Gallerist and links Admin › Gallerists', () => {
+    const email = buildStudioMessageEmail({
+      ...args,
+      artist: { ...args.artist, role: 'gallerist' },
+      sentBy: { name: 'Admin Person', email: null },
+    })
+    expect(email.text).toContain('Gallerist: Jane Doe')
+    expect(email.text).not.toContain('Artist: ')
+    expect(email.text).toContain('/admin/gallerists')
+    expect(email.text).not.toContain('/admin/users?type=artists')
+    expect(email.text).toContain('an admin viewing the gallerist pages as this gallerist')
+    expect(email.html).toContain('Gallerists in the admin')
+  })
 })
 
 test.describe('POST /api/studio/message', () => {

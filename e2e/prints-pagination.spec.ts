@@ -3,11 +3,11 @@ import { test, expect } from '@playwright/test'
 import { getPrintsCatalogPage } from '@/app/prints/actions'
 
 /**
- * The catalogue query outlived the catalogue page: it now feeds the admin
+ * The catalog query outlived the catalog page: it now feeds the admin
  * picker (see gallery-selection). Paging still has to be right, because the
  * picker pages through it.
  */
-test('the catalogue action pages and reports a total', async () => {
+test('the catalog action pages and reports a total', async () => {
   const { items, totalCount } = await getPrintsCatalogPage({ page: 1 })
   expect(totalCount).toBeGreaterThanOrEqual(items.length)
   expect(items.length).toBeLessThanOrEqual(24)

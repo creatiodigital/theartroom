@@ -32,7 +32,7 @@ export type BenchModel = (typeof BENCH_MODELS)[number]['value']
 export type BenchSettings = {
   enabled?: boolean
   model?: BenchModel
-  /** Offset from the bench's starting spot, in metres. */
+  /** Offset from the bench's starting spot, in meters. */
   x?: number
   z?: number
   /** Rotation about the bench's own center, in degrees. */
@@ -48,7 +48,7 @@ export const BENCHES_PER_ROOM = 4
 export const FURNITURE_PANEL_ENABLED = true
 
 /**
- * Where a room's benches start: a 2 × 2 group around its centre, in metres. A row of four
+ * Where a room's benches start: a 2 × 2 group around its center, in meters. A row of four
  * would run over 9 m and into the walls of a smaller room.
  */
 const START_SPACING_X = 2.5
@@ -65,8 +65,8 @@ export const benchModelOf = (settings?: BenchSettings): BenchModel =>
 
 export const benchModelUrl = (model: BenchModel) => `/assets/furniture/${model}/${model}.glb`
 
-export const benchStart = (centre: Vector3, slot: number): Vector3 =>
-  centre
+export const benchStart = (center: Vector3, slot: number): Vector3 =>
+  center
     .clone()
     .add(
       new Vector3(
@@ -76,12 +76,12 @@ export const benchStart = (centre: Vector3, slot: number): Vector3 =>
       ),
     )
 
-export type BenchRoom = { room: number; centre: Vector3 }
+export type BenchRoom = { room: number; center: Vector3 }
 
 /**
  * The space's rooms and the floor point at the middle of each.
  *
- * A room's centre is the mean of its placeholders (its hangable walls), which
+ * A room's center is the mean of its placeholders (its hangable walls), which
  * surround it — no extra authoring in Blender. A space without room empties is
  * one room.
  */
@@ -100,16 +100,16 @@ export const useBenchRooms = (): { rooms: BenchRoom[]; floorY: number } => {
     }
 
     const rooms = groupNodesByRoom(nodes, 'placeholder').map((group, room) => {
-      const centre = new Vector3()
+      const center = new Vector3()
       let n = 0
       for (const i of group.indices) {
         const node = nodes[`placeholder${i}`] as Object3D | undefined
         if (!node) continue
-        centre.add(new Vector3().setFromMatrixPosition(worldMatrixOf(node)))
+        center.add(new Vector3().setFromMatrixPosition(worldMatrixOf(node)))
         n += 1
       }
-      if (n > 0) centre.divideScalar(n)
-      return { room, centre: centre.setY(floorY) }
+      if (n > 0) center.divideScalar(n)
+      return { room, center: center.setY(floorY) }
     })
 
     return { rooms, floorY }

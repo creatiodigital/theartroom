@@ -74,7 +74,7 @@ export const zOrderToBack = (items: LayerItem[]): number =>
 export const WALL_ITEM_Z_INDEX = 1
 
 /**
- * How far apart, in metres, consecutive ranks sit in 3D.
+ * How far apart, in meters, consecutive ranks sit in 3D.
  *
  * `convert2DTo3D` snaps every item flat onto the wall's front face, so two
  * items on one wall are coplanar and their meshes z-fight — flickering that
@@ -83,7 +83,7 @@ export const WALL_ITEM_Z_INDEX = 1
  * which is what would make a circle on a rectangle flicker.
  *
  * Pushing each item off the wall by its rank resolves the depth properly and
- * keeps 3D agreeing with the 2D canvas. Half a millimetre per step is far
+ * keeps 3D agreeing with the 2D canvas. Half a millimeter per step is far
  * below anything visible at gallery viewing distance, and only the relative
  * order matters, so even a densely hung wall stays flat to the eye.
  */

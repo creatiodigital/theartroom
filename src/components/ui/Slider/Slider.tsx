@@ -49,7 +49,7 @@ export const Slider = ({
   touchRow = false,
 }: SliderProps) => {
   const inputRef = useRef<HTMLInputElement>(null)
-  // The pointer dragging, and how far from the knob's centre it took hold (0 when it jumped there).
+  // The pointer dragging, and how far from the knob's center it took hold (0 when it jumped there).
   const drag = useRef<{ pointerId: number; offset: number } | null>(null)
 
   const input = (
@@ -69,7 +69,7 @@ export const Slider = ({
   )
   if (!touchRow) return input
 
-  // The knob travels inside the track: its edge, not its centre, meets each end (the browser's own
+  // The knob travels inside the track: its edge, not its center, meets each end (the browser's own
   // range layout), so the value under the finger maps over the track minus one knob.
   const geometry = () => {
     const el = inputRef.current

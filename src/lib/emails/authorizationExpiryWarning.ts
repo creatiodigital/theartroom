@@ -103,7 +103,7 @@ export function renderAuthorizationExpiryWarningEmail(args: Args): {
     emailDivider() +
     emailParagraph(
       `<a href="${escapeHtml(ordersUrl)}" style="color:#111">Open the orders dashboard</a> and, for each one: ` +
-        'capture the payment if you intend to fulfil it, or cancel it and tell the buyer. Both are better than ' +
+        'capture the payment if you intend to fulfill it, or cancel it and tell the buyer. Both are better than ' +
         'letting it lapse quietly.',
     ) +
     emailParagraph(

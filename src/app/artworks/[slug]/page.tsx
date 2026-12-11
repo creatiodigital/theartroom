@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 
 import { ArtworkDetailPage } from '@/components/artwork/detail'
 import { ObjectDetailPage } from '@/components/artwork/object/ObjectDetailPage'
-import type { ArtworkNeighbours } from '@/components/artwork/detail/ArtworkDetailBody'
+import type { ArtworkNeighbors } from '@/components/artwork/detail/ArtworkDetailBody'
 import { getArtworkMedia } from '@/lib/artwork/artworkMedia'
 import { getPublicExhibitionByUrl } from '@/lib/queries/getPublicExhibitionByUrl'
 import { getGallerySelection } from '@/lib/queries/getGallerySelection'
@@ -94,14 +94,14 @@ interface ArtworkPageProps {
 
 /**
  * Previous/next within the exhibition the visitor came from — plain links to
- * the neighbouring artwork URLs, nothing else. Returns null whenever there is
+ * the neighboring artwork URLs, nothing else. Returns null whenever there is
  * no set to walk: no context param, an exhibition that no longer resolves, or
  * a work that isn't in it (a stale link, or one hidden from the show since).
  */
-async function getExhibitionNeighbours(
+async function getExhibitionNeighbors(
   slug: string,
   exhibitionSlug: string | undefined,
-): Promise<ArtworkNeighbours | null> {
+): Promise<ArtworkNeighbors | null> {
   if (!exhibitionSlug) return null
 
   const exhibition = await getPublicExhibitionByUrl(exhibitionSlug)
@@ -112,11 +112,11 @@ async function getExhibitionNeighbours(
   // The context has to survive the hop, or the arrows would work once and then
   // vanish on the very next page.
   const context = `?exhibition=${encodeURIComponent(exhibitionSlug)}`
-  const toNeighbour = (work: (typeof works)[number] | undefined) =>
+  const toNeighbor = (work: (typeof works)[number] | undefined) =>
     work ? { href: `/artworks/${work.slug}${context}`, title: work.title || work.name } : null
 
-  const prev = toNeighbour(works[index - 1])
-  const next = toNeighbour(works[index + 1])
+  const prev = toNeighbor(works[index - 1])
+  const next = toNeighbor(works[index + 1])
   // Nothing on either side — a one-work show. No arrows rather than two dead
   // ones.
   if (!prev && !next) return null
@@ -134,10 +134,10 @@ async function getExhibitionNeighbours(
  * exhibition walker — no context, a work no longer selected, or a selection with
  * nothing either side of it.
  */
-async function getPrintsNeighbours(
+async function getPrintsNeighbors(
   slug: string,
   from: string | undefined,
-): Promise<ArtworkNeighbours | null> {
+): Promise<ArtworkNeighbors | null> {
   if (from !== 'prints') return null
 
   // Already ordered by the curator and already filtered to what a buyer can
@@ -147,11 +147,11 @@ async function getPrintsNeighbours(
   const index = selection.findIndex((c) => c.slug === slug)
   if (index === -1) return null
 
-  const toNeighbour = (card: (typeof selection)[number] | undefined) =>
+  const toNeighbor = (card: (typeof selection)[number] | undefined) =>
     card ? { href: `/artworks/${card.slug}?from=prints`, title: card.title || card.name } : null
 
-  const prev = toNeighbour(selection[index - 1])
-  const next = toNeighbour(selection[index + 1])
+  const prev = toNeighbor(selection[index - 1])
+  const next = toNeighbor(selection[index + 1])
   if (!prev && !next) return null
 
   return { prev, next }
@@ -165,10 +165,10 @@ async function getPrintsNeighbours(
  * longer resolves (unpublished since), a work that isn't among their featured
  * pieces, or a profile with nothing either side.
  */
-async function getArtistNeighbours(
+async function getArtistNeighbors(
   slug: string,
   handler: string | undefined,
-): Promise<ArtworkNeighbours | null> {
+): Promise<ArtworkNeighbors | null> {
   if (!handler) return null
 
   const artist = await getPublicArtistByHandler(handler)
@@ -177,11 +177,11 @@ async function getArtistNeighbours(
   if (index === -1) return null
 
   const context = `?artist=${encodeURIComponent(handler)}`
-  const toNeighbour = (work: (typeof works)[number] | undefined) =>
+  const toNeighbor = (work: (typeof works)[number] | undefined) =>
     work ? { href: `/artworks/${work.slug}${context}`, title: work.title || work.name } : null
 
-  const prev = toNeighbour(works[index - 1])
-  const next = toNeighbour(works[index + 1])
+  const prev = toNeighbor(works[index - 1])
+  const next = toNeighbor(works[index + 1])
   if (!prev && !next) return null
 
   return { prev, next }
@@ -253,11 +253,11 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
 
   // An Object (docs/objects O5): its own page, no print anything (Objects are not prints).
   if (artwork.artworkType === 'object') {
-    const [media, neighbours, more] = await Promise.all([
+    const [media, neighbors, more] = await Promise.all([
       getArtworkMedia(artwork.id),
       (async () =>
-        (await getExhibitionNeighbours(slug, exhibitionSlug)) ??
-        (await getArtistNeighbours(slug, artistHandler)))(),
+        (await getExhibitionNeighbors(slug, exhibitionSlug)) ??
+        (await getArtistNeighbors(slug, artistHandler)))(),
       getMoreByArtist(user.handler, slug),
     ])
     return (
@@ -275,7 +275,7 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
           artist={user}
           media={media}
           more={more}
-          neighbours={neighbours}
+          neighbors={neighbors}
         />
       </>
     )
@@ -283,8 +283,8 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
 
   // Everything below depends only on the artwork row, so it is read in
   // parallel rather than one query after another.
-  const [commerce, media, presentations, neighbours, availableNumberCount, more] =
-    await Promise.all([
+  const [commerce, media, presentations, neighbors, availableNumberCount, more] = await Promise.all(
+    [
       // The same resolved payload the exhibition modal receives, so the two
       // surfaces describe a sale identically.
       buildArtworkCommerce(artwork.id, {
@@ -299,9 +299,9 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
       // in. Each walker returns null immediately when its own param is absent, so
       // only the one that applies costs a query.
       (async () =>
-        (await getExhibitionNeighbours(slug, exhibitionSlug)) ??
-        (await getArtistNeighbours(slug, artistHandler)) ??
-        (await getPrintsNeighbours(slug, from)))(),
+        (await getExhibitionNeighbors(slug, exhibitionSlug)) ??
+        (await getArtistNeighbors(slug, artistHandler)) ??
+        (await getPrintsNeighbors(slug, from)))(),
       // How many numbers are left across the live variants. Live variants can all
       // exist while every copy is gone — that is sold out, not unpurchasable, and
       // the page says so rather than offering a button the wizard would refuse.
@@ -312,7 +312,8 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
         : 0,
       // "More by the artist": other works from the artist's page (read only).
       getMoreByArtist(user.handler, slug),
-    ])
+    ],
+  )
 
   return (
     <>
@@ -339,7 +340,7 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
         artist={user}
         media={media}
         commerce={commerce}
-        neighbours={neighbours}
+        neighbors={neighbors}
         presentation={presentations[artwork.id] ?? null}
         more={more}
       />

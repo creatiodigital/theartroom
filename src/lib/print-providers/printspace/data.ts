@@ -572,7 +572,7 @@ export const TPS_GLASS_OPTIONS: TpsGlass[] = [
     id: 'none',
     label: 'None',
     description:
-      'No glazing — the print is mounted directly behind the frame opening. Maximises the paper texture but offers no surface protection.',
+      'No glazing — the print is mounted directly behind the frame opening. Maximizes the paper texture but offers no surface protection.',
   },
   {
     id: 'standard',

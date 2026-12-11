@@ -10,12 +10,12 @@ import { renderOrderInProductionEmail } from '@/lib/emails/orderInProduction'
 import { renderOrderShippedEmail } from '@/lib/emails/orderShipped'
 import { renderOrderDeliveredEmail } from '@/lib/emails/orderDelivered'
 import { renderRefundIssuedEmail } from '@/lib/emails/refundIssued'
-import { renderOrderCancelledEmail } from '@/lib/emails/orderCancelled'
+import { renderOrderCanceledEmail } from '@/lib/emails/orderCanceled'
 import { renderInquiryAdminNotificationEmail } from '@/lib/emails/inquiryAdminNotification'
 import { renderInquiryUserConfirmationEmail } from '@/lib/emails/inquiryUserConfirmation'
 import { renderAdminOrderNotificationEmail } from '@/lib/emails/adminOrderNotification'
 import { renderAdminCartOrderNotificationEmail } from '@/lib/emails/adminCartOrderNotification'
-import { renderAdminOrderCancelledEmail } from '@/lib/emails/adminOrderCancelled'
+import { renderAdminOrderCanceledEmail } from '@/lib/emails/adminOrderCanceled'
 import { renderLoginCodeEmail } from '@/lib/emails/loginCode'
 import { renderForgotPasswordEmail } from '@/lib/emails/forgotPassword'
 import { renderArtistInviteEmail, renderArtistSetPasswordEmail } from '@/lib/emails/artistInvite'
@@ -202,8 +202,8 @@ const TEMPLATES: Record<string, () => string> = {
       amountCents: 22990,
       currency: 'eur',
     }).html,
-  'order-cancelled': () =>
-    renderOrderCancelledEmail({
+  'order-canceled': () =>
+    renderOrderCanceledEmail({
       to: 'jane@example.com',
       buyerName: 'Jane Smith',
       artistName: 'John Doe',
@@ -297,8 +297,8 @@ const TEMPLATES: Record<string, () => string> = {
         },
       ],
     }).html,
-  'admin-order-cancelled': () =>
-    renderAdminOrderCancelledEmail({
+  'admin-order-canceled': () =>
+    renderAdminOrderCanceledEmail({
       orderId: 'cld4b8e1a905c7',
       artworkTitle: 'Puerta Verde',
       artistName: 'John Doe',

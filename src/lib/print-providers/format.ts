@@ -27,10 +27,10 @@ export function formatDualDimensions(wCm: number, hCm: number): string {
 // a trailing .0 so a whole number stays "40" rather than "40.0". Mirrors
 // `roundCm` in ./specs.ts.
 /**
- * THE way a centimetre length is written, everywhere it is shown.
+ * THE way a centimeter length is written, everywhere it is shown.
  *
  * ALWAYS one decimal — 40.0, 50.0, 24.2, 7.9 — which is the gallery
- * convention: a catalogue entry records every measurement to the same
+ * convention: a catalog entry records every measurement to the same
  * precision, so nothing in it looks more carefully measured than anything
  * else. It also makes consistency structural rather than something each
  * caller has to coordinate: a sheet formatted in the picker and a print size

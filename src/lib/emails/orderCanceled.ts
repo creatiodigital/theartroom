@@ -16,7 +16,7 @@ const resend = new Resend(process.env.RESEND_API_KEY)
 
 type PaymentState = 'authorized' | 'canceled' | 'succeeded' | 'refunded' | string
 
-type OrderCancelledArgs = {
+type OrderCanceledArgs = {
   to: string
   buyerName: string
   orderId: string
@@ -27,13 +27,13 @@ type OrderCancelledArgs = {
 }
 
 /**
- * Pure renderer — builds the subject and HTML for the order-cancelled email.
+ * Pure renderer — builds the subject and HTML for the order-canceled email.
  * No side effects; safe to call from preview routes.
  *
  * Copy adapts to the current Stripe payment state so we never promise money
  * that isn't actually moving.
  */
-export function renderOrderCancelledEmail(args: OrderCancelledArgs): {
+export function renderOrderCanceledEmail(args: OrderCanceledArgs): {
   subject: string
   html: string
 } {
@@ -85,22 +85,22 @@ export function renderOrderCancelledEmail(args: OrderCancelledArgs): {
 }
 
 /**
- * Sent to the buyer when an order transitions to our `Cancelled` stage,
+ * Sent to the buyer when an order transitions to our `Canceled` stage,
  * by admin action. Copy adapts to the current Stripe payment state so we
  * never promise money that isn't actually moving.
  *
  * Resolves with `{ ok: false }` on failure rather than throwing, so the
  * caller can log + continue without aborting the webhook.
  */
-export async function sendOrderCancelledEmail(
-  args: OrderCancelledArgs,
+export async function sendOrderCanceledEmail(
+  args: OrderCanceledArgs,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   if (process.env.SKIP_EMAILS === 'true') {
     return { ok: true, id: 'skipped-e2e' }
   }
 
   const fromEmail = process.env.FROM_EMAIL || 'contact@theartroom.gallery'
-  const { subject, html } = renderOrderCancelledEmail(args)
+  const { subject, html } = renderOrderCanceledEmail(args)
 
   try {
     const res = await resend.emails.send({

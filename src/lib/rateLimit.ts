@@ -29,7 +29,7 @@ export async function rateLimit(opts: {
 }): Promise<RateLimitResult> {
   const { name, key, limit, windowSeconds } = opts
   const storeKey = `${name}:${key}`
-  // Bound the stored key length (defence against a pathological key).
+  // Bound the stored key length (defense against a pathological key).
   const boundedKey = storeKey.length > 200 ? storeKey.slice(0, 200) : storeKey
   const interval = `${Math.max(1, Math.floor(windowSeconds))} seconds`
 

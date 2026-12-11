@@ -37,6 +37,9 @@ import { ArtworkMediaManager } from './ArtworkMediaManager'
 import { ObjectSize, objectFormFields, type ObjectFormFields } from './ObjectFields'
 import { ObjectMediaManager } from './ObjectMediaManager'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
+import { AskUsDialog } from '@/components/dashboard/StudioMessageBox/AskUsDialog'
+import { euroAmount } from '@/lib/artwork/onSale'
+import { can, type Role } from '@/lib/gallerists/permissions'
 import { ObjectSpaceSection, type ObjectModelState } from '@/components/objects/ObjectSpaceSection'
 import { OriginalPanel } from '@/components/originals/OriginalPanel'
 import type { OriginalInfo } from '@/lib/originals/originalInfo'
@@ -325,12 +328,18 @@ type ArtworkEditFormProps = {
   /** True when the current viewer is an admin / superAdmin — they can
    *  unblock individual limited variants; artists cannot. */
   isAdmin?: boolean
-  /** True only for superAdmin — gates the open-edition "Unblock" control,
-   *  which reopens a locked open artwork's print setup. */
-  isSuperAdmin?: boolean
+  /**
+   * The real person's role (docs/price-lock; never the account viewed as). Decides who may change
+   * a price or open vs limited once on sale, and whose words the Sales section shows: the artist
+   * sees read-only fields and "Ask to change it". Default: artist. The API decides in the end.
+   */
+  viewerRole?: Role
   /** "Ready to Sell" — lock the edition config (and publish variants). */
   onReadyToSell?: () => void
-  /** Admin-only: unblock a locked artwork so its config is editable. */
+  /**
+   * Unblock a work on sale (docs/price-lock P1): an open edition, the admin or a gallerist; a
+   * limited work, the admin only (the editor asks first).
+   */
   onUnblock?: () => void
   /** Admin-only: take a live limited variant off sale to edit it. */
   onUnblockVariant?: (variantId: string) => void
@@ -569,7 +578,7 @@ export const ArtworkEditForm = ({
   onEditionTypeChange,
   onVariantsChange,
   isAdmin = false,
-  isSuperAdmin = false,
+  viewerRole = 'artist',
   onReadyToSell,
   onUnblock,
   onUnblockVariant,
@@ -673,6 +682,34 @@ export const ArtworkEditForm = ({
   )
   const seriesTypeLocked =
     formData.editionType === 'limited' ? hasLiveVariant : formData.editionLocked
+
+  // docs/price-lock P1, P3. An open edition on sale: its price and open vs limited are the admin's
+  // and a gallerist's to change; the artist sees them read-only, with "Ask to change it". A limited
+  // work on sale: its sizes are final for everyone but the admin (each card says so).
+  const isArtistView = viewerRole === 'artist'
+  const openOnSale = formData.editionType === 'open' && formData.editionLocked
+  const openPriceLocked = openOnSale && !can(viewerRole, 'price.change')
+  const canUnblockWork =
+    formData.editionType === 'limited'
+      ? can(viewerRole, 'limited.change')
+      : can(viewerRole, 'price.change')
+  // The studio message box, prefilled (P3): null while closed.
+  const [askMessage, setAskMessage] = useState<string | null>(null)
+  const quotedTitle = `“${formData.title.trim() || 'this artwork'}”`
+  const askToChange = (message: string) => (
+    <p className={styles.help}>
+      To change it, ask us.{' '}
+      <Button
+        type="button"
+        variant="bare"
+        font="dashboard"
+        className={styles.askLink}
+        onClick={() => setAskMessage(message)}
+      >
+        Ask to change it
+      </Button>
+    </p>
+  )
 
   // Open-edition price is required to go live. Silent until the artist tries to
   // "Ready to Sell", then shows + clears live as they enter a valid price.
@@ -924,6 +961,24 @@ export const ArtworkEditForm = ({
                         : 'This artwork is marked ready to sell, so it can no longer be switched to a limited edition.'}
                     </LockNote>
                   )}
+                  {/* docs/price-lock P1, P4: the admin's Unblock of a limited work (the editor asks
+                      first): off sale, so its artist may change or delete it. */}
+                  {formData.editionType === 'limited' &&
+                    formData.editionLocked &&
+                    canUnblockWork &&
+                    onUnblock && (
+                      <div className={styles.actions}>
+                        <Button
+                          variant="bare"
+                          font="dashboard"
+                          className={styles.cancel}
+                          onClick={onUnblock}
+                          type="button"
+                        >
+                          Unblock
+                        </Button>
+                      </div>
+                    )}
 
                   <div className={styles.printGrid}>
                     <div className={styles.field}>
@@ -937,6 +992,10 @@ export const ArtworkEditForm = ({
                               : 'Open edition'}
                             <StatusPill tone="gray" shape="tag" icon={LockSimple} label="Locked" />
                           </div>
+                          {openPriceLocked &&
+                            askToChange(
+                              `Please change ${quotedTitle} from an open to a limited edition.`,
+                            )}
                         </>
                       ) : (
                         <fieldset className={styles.fieldset}>
@@ -979,11 +1038,13 @@ export const ArtworkEditForm = ({
                             className={styles.moneyField}
                             inputClassName={styles.moneyInput}
                             value={formData.printPriceEuros}
+                            // docs/price-lock P3: on sale, the artist's price is read-only.
+                            disabled={openPriceLocked}
                             onChange={(e) =>
                               onFormChange(
                                 'printPriceEuros',
                                 // Accept both period and comma as decimal separators
-                                // (Spanish/EU users) but normalise to period — the
+                                // (Spanish/EU users) but normalize to period — the
                                 // app's display convention is always `1234.56`.
                                 e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''),
                               )
@@ -992,6 +1053,16 @@ export const ArtworkEditForm = ({
                             invalid={openPriceError}
                             aria-describedby="print-price-help"
                           />
+                          {openPriceLocked && (
+                            <span className={styles.moneyLock}>
+                              <StatusPill
+                                tone="gray"
+                                shape="tag"
+                                icon={LockSimple}
+                                label="Locked"
+                              />
+                            </span>
+                          )}
                         </div>
                         {openPriceError && (
                           <ErrorText>Price is required and must be greater than 0.</ErrorText>
@@ -999,7 +1070,15 @@ export const ArtworkEditForm = ({
                         <p id="print-price-help" className={styles.help}>
                           This is the amount you earn per print sold. Production, shipping, gallery
                           fee and VAT are added separately at checkout.
+                          {isArtistView &&
+                            ' Once the work is on sale, only The Art Room can change it.'}
                         </p>
+                        {openPriceLocked &&
+                          askToChange(
+                            `Please change the price of ${quotedTitle} from €${euroAmount(
+                              Number(formData.printPriceEuros),
+                            )} to €`,
+                          )}
                       </div>
                     )}
                   </div>
@@ -1018,9 +1097,12 @@ export const ArtworkEditForm = ({
                       <h3 className={styles.label}>Edition variants</h3>
                       <p className={styles.help}>
                         Define 1–4 variants. Each is its own numbered edition (e.g. “Small” 1/50)
-                        with its own size and price. Sizes must be distinct. Once you start selling,
-                        the edition is locked — only the price can still be changed (raise it as
-                        copies sell).
+                        with its own size and price. Sizes must be distinct.{' '}
+                        {/* docs/price-lock: a size on sale is final but for the admin (a gallerist
+                            too can't change it, so she reads the artist's words). */}
+                        {can(viewerRole, 'limited.change')
+                          ? 'Once you start selling, the edition is locked — only the price can still be changed (raise it as copies sell).'
+                          : 'Once a size is on sale, its size, copies and price are final. Check them before you publish.'}
                       </p>
                       <LimitedVariantsEditor
                         variants={formData.limitedVariants}
@@ -1411,11 +1493,16 @@ export const ArtworkEditForm = ({
             <EditorPanel
               section={ARTWORK_SECTION.ready}
               description={
+                // docs/price-lock: the artist's words; gallerists and admins keep today's.
                 !seriesTypeLocked
-                  ? 'Confirms this artwork is ready to sell. This locks the series type to “Open” — you can’t switch it to a limited edition afterwards. Your price and printing options stay editable.'
+                  ? isArtistView
+                    ? 'Confirms this artwork is ready to sell. After this, your price and the edition type can only be changed by The Art Room. Your printing options stay editable.'
+                    : 'Confirms this artwork is ready to sell. This locks the series type to “Open” — you can’t switch it to a limited edition afterwards. Your price and printing options stay editable.'
                   : // The series-type lock itself is stated once, in Print sales.
                     // This section keeps only what is still actionable.
-                    'This open edition is on sale. Price and printing options remain editable.'
+                    isArtistView
+                    ? 'This open edition is on sale. Printing options remain editable; to change your price, ask us.'
+                    : 'This open edition is on sale. Price and printing options remain editable.'
               }
               aside={
                 !seriesTypeLocked
@@ -1432,7 +1519,8 @@ export const ArtworkEditForm = ({
                         </Button>
                       </div>
                     )
-                  : isSuperAdmin &&
+                  : // docs/price-lock P1: the admin, or a gallerist for her artist.
+                    canUnblockWork &&
                     onUnblock && (
                       <div className={styles.actions}>
                         <Button
@@ -1867,6 +1955,10 @@ export const ArtworkEditForm = ({
             </div>
           </div>
         </Modal>
+      )}
+      {/* docs/price-lock P3: "Ask to change it", the studio message box prefilled. */}
+      {askMessage !== null && (
+        <AskUsDialog message={askMessage} onClose={() => setAskMessage(null)} />
       )}
     </>
   )

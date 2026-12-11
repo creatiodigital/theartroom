@@ -51,7 +51,7 @@ test.describe('the availability card', () => {
   test('a work that is not for sale has no card at all', async ({ page }) => {
     const fx = await setupLimitedFixture(5)
     try {
-      // Unpublish every variant: the work stays in the catalogue, but nothing
+      // Unpublish every variant: the work stays in the catalog, but nothing
       // about buying it may appear.
       await prisma.limitedVariant.updateMany({
         where: { artworkId: fx.artworkId },
@@ -62,7 +62,7 @@ test.describe('the availability card', () => {
 
       await expect(page.getByText('Available', { exact: true })).toHaveCount(0)
       await expect(page.getByRole('button', { name: /order a print/i })).toHaveCount(0)
-      // The work itself is still here, and still enquirable.
+      // The work itself is still here, and still inquirable.
       await expect(page.getByRole('button', { name: /inquire/i })).toBeVisible()
     } finally {
       await teardownLimitedFixture(fx)

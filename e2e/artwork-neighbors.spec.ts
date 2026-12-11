@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-import { SHOW_NEIGHBOUR_ARROWS } from '@/components/artwork/detail/neighbourArrows'
+import { SHOW_NEIGHBOR_ARROWS } from '@/components/artwork/detail/neighborArrows'
 import { getGallerySelection } from '@/lib/queries/getGallerySelection'
 import { getPublicArtistByHandler } from '@/lib/queries/getPublicArtistByHandler'
 import prisma from '@/lib/prisma'
@@ -18,7 +18,7 @@ import { fixtures } from './fixtures'
  * Previous/next arrows through a set of works.
  *
  * One mechanism, three sets: the grid stamps a context onto every card link, and
- * the artwork page turns that context into two neighbour hrefs. The exhibition
+ * the artwork page turns that context into two neighbor hrefs. The exhibition
  * case is the original; /prints and the artist profile reuse it. What makes it
  * worth a test is the CHAIN — the context has to survive each hop, or the arrows
  * work once and then strand the visitor on a page with no way back into the set.
@@ -97,7 +97,7 @@ test.describe('prints previous/next arrows', () => {
   })
 
   test('the arrows walk the selection, carrying the context each hop', async ({ page }) => {
-    test.skip(!SHOW_NEIGHBOUR_ARROWS, 'the arrows are hidden for now (AR-168)')
+    test.skip(!SHOW_NEIGHBOR_ARROWS, 'the arrows are hidden for now (AR-168)')
     const selection = await getGallerySelection()
     const slugs = selection.map((c) => c.slug)
     const [first, second, third] = fixtures
@@ -134,7 +134,7 @@ test.describe('prints previous/next arrows', () => {
   })
 
   test('the last work in the selection offers no next', async ({ page }) => {
-    test.skip(!SHOW_NEIGHBOUR_ARROWS, 'the arrows are hidden for now (AR-168)')
+    test.skip(!SHOW_NEIGHBOR_ARROWS, 'the arrows are hidden for now (AR-168)')
     const last = fixtures[2]
     await page.goto(`/artworks/${last.slug}?from=prints`)
 
@@ -214,7 +214,7 @@ test.describe('artist profile previous/next arrows', () => {
   })
 
   test("the arrows walk the artist's works, carrying the context each hop", async ({ page }) => {
-    test.skip(!SHOW_NEIGHBOUR_ARROWS, 'the arrows are hidden for now (AR-168)')
+    test.skip(!SHOW_NEIGHBOR_ARROWS, 'the arrows are hidden for now (AR-168)')
     const artist = await getPublicArtistByHandler(fixtures.artistSlug)
     const works = artist?.artworks ?? []
     expect(works.length, 'the seeded featured works must reach the profile').toBeGreaterThanOrEqual(
@@ -248,7 +248,7 @@ test.describe('artist profile previous/next arrows', () => {
   })
 
   test('the last work on the profile offers no next', async ({ page }) => {
-    test.skip(!SHOW_NEIGHBOUR_ARROWS, 'the arrows are hidden for now (AR-168)')
+    test.skip(!SHOW_NEIGHBOR_ARROWS, 'the arrows are hidden for now (AR-168)')
     const artist = await getPublicArtistByHandler(fixtures.artistSlug)
     const works = artist?.artworks ?? []
     test.skip(works.length < 2, 'needs at least two featured works')

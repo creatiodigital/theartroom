@@ -1,3 +1,5 @@
+import type { GuideHelpTopic } from '@/content/guide/types'
+
 export type TSpaceOption = {
   label: string
   value: 'paris' | string
@@ -16,6 +18,10 @@ export type TDashboardState = {
   isPanelsPanelOpen: boolean
   isFurniturePanelOpen: boolean
   isBakePanelOpen: boolean
+  /** The editor's Help panel (docs/artist-guide GU3). */
+  isHelpPanelOpen: boolean
+  /** What the Help panel explains: the panel or tool used last, else the editor in general. */
+  helpTopic: GuideHelpTopic
   isEditingArtwork: boolean
   selectedSpace: TSpaceOption
 }

@@ -1,4 +1,5 @@
 import { withSentryConfig } from '@sentry/nextjs/config'
+import createMDX from '@next/mdx'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -10,6 +11,11 @@ const nextConfig = {
   // invoice number is already committed.
   outputFileTracingIncludes: {
     '/*': ['public/fonts/**/*', 'public/email/**/*'],
+    // The guide reads its articles' sources for the step counts and search (src/content/guide/outline.ts).
+    '/dashboard/guide': ['src/content/guide/*.mdx'],
+    '/dashboard/guide/*': ['src/content/guide/*.mdx'],
+    '/gallerist/guide': ['src/content/guide/*.mdx'],
+    '/gallerist/guide/*': ['src/content/guide/*.mdx'],
   },
   // Stamp the deployed commit SHA into the client bundle so a running tab knows
   // which build it booted. Compared against the server's live SHA (/api/version)
@@ -44,6 +50,9 @@ const nextConfig = {
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     deviceSizes: [640, 750, 828, 1024, 1080, 1200, 1920, 2048, 3840],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 400],
+    // Local pictures as they are, and the guide's shots, whose `?v=` changes with every re-shoot
+    // (scripts/guide/runner.ts), so a new picture is never served stale.
+    localPatterns: [{ pathname: '/guide/shots/**' }, { pathname: '/**', search: '' }],
     // Our own assets only. (A `*.public.blob.vercel-storage.com` wildcard used
     // to sit here for legacy Vercel Blob URLs; none are left, and anyone can
     // create a Blob store under that wildcard.)
@@ -118,7 +127,11 @@ const nextConfig = {
   },
 }
 
-export default withSentryConfig(nextConfig, {
+// The artist & gallerist guide's articles (src/content/guide/*.mdx, docs/artist-guide). Imported
+// by the guide's pages, never routed as pages themselves.
+const withMDX = createMDX({})
+
+export default withSentryConfig(withMDX(nextConfig), {
   // Proxy client-side Sentry events through our own domain instead of
   // *.ingest.sentry.io, which ad blockers / privacy extensions / Brave block.
   // Without this, a large share of browser errors silently never arrive.

@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, type Mesh } from 'three'
 
-/** The floor's plane as the spaces draw it: centre, surface height and size from `floor0`'s bounds. */
+/** The floor's plane as the spaces draw it: center, surface height and size from `floor0`'s bounds. */
 export interface FloorPlane {
   center: [number, number]
   surfaceY: number
