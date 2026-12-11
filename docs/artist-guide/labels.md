@@ -36,13 +36,14 @@ wood, Texture size, Texture direction, Texture depth, Finish. (Size and depth fi
 | Today | New |
 |---|---|
 | Border offset (cm) | **Gap to the border (cm)** |
-| Monogram › Offset (cm) | **Distance from the text (cm)** |
+| Monogram › Offset (cm) | **Distance from the edge (cm)** (Q-G14) |
 
 ## Wall view › Video and Sound
 
 | Today | New |
 |---|---|
-| Video › Proximity distance | **Heard from** (same value and unit) |
+| Video › Proximity distance | **Plays within** (Q-G15: it plays while the visitor is closer than this) |
+| Video › Sound distance | **Heard from** (as Sound) |
 | Sound › Distance | **Heard from** |
 
 ## 3D editor › Lighting  (`LightingPanel.tsx`)
@@ -55,7 +56,7 @@ wood, Texture size, Texture direction, Texture depth, Finish. (Size and depth fi
 | Track lamps › Angle | **Beam width** | Narrow · Wide |
 | Sky rotation | **Daylight direction** | turns the sky light (°) |
 | Ambient intensity | **Ambient light** | |
-| Shadows › Blur / Spread / Tightness | to confirm | Claude Code: say in one line each what they change, then Claude Design names them |
+| Shadows › Blur / Spread / Tightness / Direction | **Edge softness** (Sharp · Soft) / **Softer with depth** (Less · More) / **Darkness** (Light · Dark) / **Falls** (Below · All around) | Q-G13; unbaked spaces only |
 
 ## 3D editor › Floor  (`FloorPanel.tsx`) and Floor plan
 
@@ -64,7 +65,7 @@ wood, Texture size, Texture direction, Texture depth, Finish. (Size and depth fi
 | Tile scale | **Pattern size** | Small · Large |
 | Floor details | **Texture depth** | Subtle · Deep |
 | Reflectiveness | **Shine** | Matte · Glossy |
-| Floor plan › Raised | **Height above the floor** | |
+| Floor plan › Raised (stacked objects only) | **Gap** (Q-G16) | |
 
 Not renamed (clear enough): Brightness, Light reach, Turn, Position along the track, Board width, Shift across / along,
 Field of view, Eye level, Across, Depth (benches), Rotation of an artwork.

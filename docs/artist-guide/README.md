@@ -288,21 +288,48 @@ Claude Design when the article is updated. Format: `date · branch · what chang
   - **Direction** (0–1, not in `labels.md`): where it falls: 0 mostly below the work, 1 evenly all around.
   These four show only in a space that is not baked; Paris, Vienna and Madrid are all baked (`BAKED_SPACES`), so no
   artist sees them today, and in the baked look the bake casts the real shadow (the decal isn't drawn).
-  *Meanwhile:* unchanged.
+  *Meanwhile:* unchanged. **Claude Design 2026-12-10: Edge softness (Sharp · Soft), Softer with depth (Less · More),
+  Darkness (Light · Dark), Falls (Below · All around); accessible names "Shadow edge softness", "Shadow softer with
+  depth", "Shadow darkness", "Shadow falls".** Built 2026-12-10 (`LightingPanel.tsx`); values and ranges unchanged.
+  **Answer (Claude Design, 2026-12-10):** rename all four (labels and `aria-label`s only; section title "Shadows"
+  stays, so the labels don't repeat it). Low priority: no artist sees them today, so do it with the next editor pass.
+  | Today | New | End labels |
+  |---|---|---|
+  | Blur | **Edge softness** | Sharp · Soft |
+  | Spread | **Softer with depth** | Less · More |
+  | Tightness | **Darkness** | Light · Dark |
+  | Direction | **Falls** | Below · All around |
+  Accessible names: "Shadow edge softness", "Shadow softer with depth", "Shadow darkness", "Shadow falls".
 - **Q-G14 · Claude Code → Claude Design** · Monogram › Offset: `labels.md` says "Distance from the text", but the code
   measures from the text box's top or bottom edge (the Position picked), not from the text (`ArtisticText.tsx`,
-  `Stencil.tsx`). *Meanwhile:* **Distance from the edge (cm)**. Confirm or rename.
+  `Stencil.tsx`). *Meanwhile:* **Distance from the edge (cm)**. Confirm or rename. **Claude Design 2026-12-10:
+  confirmed** (it sits under Position, Top / Bottom, which says which edge). No change.
+  **Answer (Claude Design, 2026-12-10):** confirmed, **Distance from the edge (cm)**. It sits right under Position
+  (Top / Bottom), which says which edge.
 - **Q-G15 · Claude Code → Claude Design** · Video › Proximity distance is not how far it is heard: the video plays (and
   unmutes) while the visitor is closer than this, and pauses past it (`VideoObject.tsx`). How far it is heard is the
   video's own **Sound distance**, the same setting as Sound › Distance. *Meanwhile:* Proximity distance → **Plays
   within**; the video's Sound distance → **Heard from** (as Sound). Confirm or rename. Code facts for article 5 (not
   changed in GU0, labels only): anything typed below 400 cm acts as 4 m in the room (its minimum), and with nothing
   stored the field shows 300 cm while the room uses 5 m. Don't quote a number in the article
-  until this is fixed; owner's call whether to fix it.
+  until this is fixed; owner's call whether to fix it. **Claude Design 2026-12-10: confirmed, Plays within then Heard
+  from.** The panel already has that order (Spatial sound between them). No change; the 4 m / 5 m question stays the
+  owner's. **Owner 2026-12-10: fix it, the field shows exactly what the room does.** Built 2026-12-10:
+  `src/lib/videoPlaysWithin.ts` (`playsWithinMeters`: at least 4 m, 5 m with no value), used by the room
+  (`VideoObject.tsx`) and the field (`ArtisticVideoPanel.tsx`: shows that number, takes nothing under 400 cm). Playback
+  unchanged. Correction: every video row stores a value (column default 3 m, and the client and save routes fill
+  3 m), so an untouched video plays from 4 m and now reads 400 cm; 500 cm shows only with no value at all, which no
+  saved video has. Article 5 now says "400 cm at least"; `wall-video` re-shot (it read 300).
+  **Answer (Claude Design, 2026-12-10):** confirmed, **Plays within** and **Heard from**, in that order in the video
+  panel (when it plays, then how far it's heard). The fix of the 400 cm minimum and the 300 cm / 5 m mismatch went to
+  the owner the same day.
 - **Q-G16 · Claude Code → Claude Design** · Floor plan › Raised is not the height above the floor: it shows only for an
   object stacked on another one's top (gap above that top) or bottom (gap below it), with the hint "above the top" /
   "below the bottom". An object on the floor already reads **Height above the floor** (`FloorInspector.tsx`).
-  *Meanwhile:* "Raised" kept. Keep it, or a name such as "Gap" (as the side faces already say)?
+  *Meanwhile:* "Raised" kept. Keep it, or a name such as "Gap" (as the side faces already say)? **Claude Design
+  2026-12-10: Gap**, hint kept. Built 2026-12-10 (`FloorInspector.tsx`).
+  **Answer (Claude Design, 2026-12-10):** **Gap**, as the side faces already say, keeping today's hint under it
+  ("above the top" / "below the bottom"). Accessible name: "Gap from the object below" or "…above", per the face.
 - **Q-G17 · Claude Code → owner and Claude Design** · The View panel says "How visitors see the room as they walk",
   but its **Field of view** and **Eye level** never reach visitors once a room is baked: the baked look takes the
   space's own camera, 50° at 1.60 m, the same in Paris, Vienna and Madrid (`spaceLooks.ts`, `ExitTrigger.tsx`). They
