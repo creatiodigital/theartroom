@@ -49,8 +49,8 @@ the ⋮ menu's **Feature on the site**. Covers are the real ones.
 
 ## Questions
 - **Q-EO1** (answered) Per-visit vs daily shuffle: daily (owner accepted the proposal, 2026-12-11).
-- **Q-EO2** (Claude Code) A **past** exhibition can't be featured, and marking a featured one past takes it off the
-  list: otherwise the card would say "shown first" about something the home page doesn't show. OK?
+- **Q-EO2** Answered (owner, 2026-12-11): there won't be past exhibitions; they are always live. So it doesn't come up. The
+  rule stays, for an exhibition an admin would mark past by hand: it can't be featured.
 
 ## Built (Claude Code, 2026-12-11)
 EO1–EO3 on `feat/AR-200-newsletter-flow`. Tests: `e2e/exhibition-order.spec.ts`.

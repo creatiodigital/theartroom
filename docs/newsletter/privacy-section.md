@@ -23,13 +23,16 @@ We keep your address for as long as you are subscribed. An address that is never
 you unsubscribe, we stop writing to you at once and delete your address 30 days later.
 
 You can withdraw your consent at any time with the Unsubscribe link in every newsletter, or by writing to
-contact@theartroom.gallery. You must be at least 14 years old to subscribe.
+contact@theartroom.gallery. You must be at least 18 years old to subscribe.
 
 ---
 
-## Two sentences already on that page that no longer match (Q-N7, Q-N8)
+## And one part to delete from that page (owner, 2026-12-11)
 
-- **Communications Data** ("Whether an email was opened · Whether links were clicked …"): we record neither, in any of
-  our emails. Suggested: delete that heading, its list and the sentence under it.
-- **Children's Privacy** says the site isn't for anyone under **18**; the newsletter's minimum is **14** (Spain).
-  Please choose one with your lawyer.
+Under **Personal Data We Collect**, delete **Communications Data**, from its heading to "You may avoid such tracking by
+not clicking on embedded links." We record neither opens nor clicks. **Aggregated and Anonymous Data**, right after it,
+stays.
+
+So that it stays true: when `news@theartroom.gallery` is set up in Resend, leave its open and click tracking **off**.
+
+**Children's Privacy** stays as it is: 18, the same age as the newsletter (owner, 2026-12-11).

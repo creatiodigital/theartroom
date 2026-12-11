@@ -112,8 +112,7 @@ BS1–BS4 on `feat/AR-200-newsletter-flow`.
   panel, in a real room), `e2e/editor-one-panel.spec.ts`.
 
 ## Questions
-- **Q-BS3** (Claude Code) The credit says whose sound it is; it isn't a license. The gallery relies on the artist's
-  tick. _Meanwhile:_ nothing checks the sound itself. Commercial music needs a license whatever the credit says: should
-  the contract with artists (or the panel) say so in so many words?
+- **Q-BS3** Should the artists' contract (or the panel) say that commercial music needs a license? Answered (owner,
+  2026-12-11): not for now. The artist's tick and the credit are what the gallery relies on.
 - **Q-BS4** (Claude Code) A work's video that plays on its own all the time keeps the sound at a quarter for the whole
   visit. The artist can turn **Quieter during works** off. OK?

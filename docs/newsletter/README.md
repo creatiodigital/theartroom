@@ -196,7 +196,7 @@ an email. The one-click (mail app) path has no page, so only our own records see
 - **Privacy policy**, a new section "Newsletter": what (email only), why (news of new exhibitions and artists, special
   announcements), legal basis (consent, GDPR art. 6.1.a), who delivers it (Resend, as processor: check the data
   processing agreement and transfer safeguards, Q-N4), how long (above), rights and how to withdraw (any email's
-  unsubscribe link, or contact@), minimum age 14 (Spain).
+  unsubscribe link, or contact@), minimum age 18 (owner, 2026-12-11).
 - Every newsletter identifies the sender (company name and address, as the site footer) and says why it's received:
   "You're receiving this because you subscribed at theartroom.gallery." + **Unsubscribe**.
 - Consent proof = the `consentText` version + `confirmedAt` (double opt-in). No pre-ticked anything, no subscribing
@@ -270,9 +270,9 @@ N1–N7 on `feat/AR-200-newsletter-flow`. Tests: `e2e/newsletter-rules.spec.ts`,
 - **Q-N6** The "This link has expired" page says "Links in our emails last 7 days". That's true of the confirmation
   link; an Unsubscribe link works for as long as the address is on our list. Whoever meets that page from an old
   Unsubscribe link is already off it: should it say "You're no longer on our list" there?
-- **Q-N7** The Privacy policy says we may record whether emails are opened and links clicked. We don't. Remove it?
-  (`privacy-section.md`)
-- **Q-N8** The Privacy policy says 18 and over; the newsletter says 14. Which one? (for the lawyer)
+- **Q-N7** Answered (owner, 2026-12-11): the Privacy policy no longer says we record opens and clicks. Done on dev; the
+  owner deletes it in production (`privacy-section.md`).
+- **Q-N8** Answered (owner, 2026-12-11): **18**, for the newsletter too.
 - **Q-N9** The order emails (confirmation, shipped, refund…) are also wider than a phone's screen. The same one-line
   fix would work there; not done because it changes every email. Do it?
 - **Q-N10** A company's mail scanner that runs scripts could confirm a subscription for someone, because the confirm
