@@ -47,7 +47,7 @@ importers:
         specifier: ^1.0.2
         version: 1.0.2
       '@next/mdx':
-        specifier: 16.4.6
+        specifier: ^16.4.6
         version: 16.4.6(@mdx-js/loader@3.1.1(webpack@5.105.2(postcss@8.5.32)))
       '@phosphor-icons/react':
         specifier: ^2.1.10
@@ -3495,6 +3495,7 @@ packages:
   eslint@9.39.1:
     resolution: {integrity: sha512-BhHmn2yNOFA9H9JmmIVKJmd288g9hrVRDkdoIgRCRuSySRUHH7r/DI6aAXW9T1WwUuY3DFgrcaqB+deURBLR5g==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'
