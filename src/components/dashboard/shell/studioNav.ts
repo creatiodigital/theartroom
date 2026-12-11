@@ -33,20 +33,21 @@ export const STUDIO_NAV_ITEMS: AdminNavItemDef[] = [
   { label: 'Payouts', href: '/dashboard/payouts', icon: Bank },
 ]
 
-/** The foot's first row: the artist & gallerist guide (docs/artist-guide, designs/guide-home.dc.html). */
+/**
+ * Under the five items, after a divider: the artist & gallerist guide (docs/artist-guide), then
+ * How selling works (docs/artist-sales S2). Full-size rows: in the foot they went unseen (owner,
+ * 2026-12-11), and "How it works" didn't say what works.
+ */
 export const GUIDE_ITEM: AdminNavItemDef = {
   label: 'Guide',
   href: '/dashboard/guide',
   icon: BookOpenText,
-  compact: true,
 }
 
-/** The foot's next row, above the artist's name (docs/artist-sales, S2). */
 export const HOW_IT_WORKS_ITEM: AdminNavItemDef = {
-  label: 'How it works',
+  label: 'How selling works',
   href: '/dashboard/how-it-works',
   icon: Question,
-  compact: true,
 }
 
 /** A quiet row at the foot of the menu. */

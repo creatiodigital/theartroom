@@ -72,7 +72,9 @@ export function GalleristMenuBody({ layout, onNavigate }: GalleristMenuBodyProps
         ))}
       </div>
 
-      <div className={c(studioStyles.foot, studioStyles[layout])}>
+      <div aria-hidden className={studioStyles.divider} />
+
+      <div className={studioStyles.group}>
         <AdminNavItem
           item={GUIDE_ITEM}
           tone="light"
@@ -80,6 +82,9 @@ export function GalleristMenuBody({ layout, onNavigate }: GalleristMenuBodyProps
           active={isGalleristItemActive(pathname, GUIDE_ITEM.href)}
           onNavigate={onNavigate}
         />
+      </div>
+
+      <div className={c(studioStyles.foot, studioStyles[layout])}>
         <AdminNavItem
           item={PERMISSIONS_ITEM}
           tone="light"

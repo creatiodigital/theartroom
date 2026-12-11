@@ -79,7 +79,7 @@ export function HowItWorksPage() {
   return (
     <div className={page.page}>
       <AdminPageHeader
-        title="How it works"
+        title="How selling works"
         description="How we sell prints of your work, what you earn and when you're paid. Plain words, no small print."
       />
 

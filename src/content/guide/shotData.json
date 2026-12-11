@@ -85,7 +85,7 @@
   "exhibition-settings": {
     "width": 1760,
     "height": 1100,
-    "v": "831d7b3c",
+    "v": "93a26199",
     "markers": []
   },
   "floor-panel": {
@@ -115,7 +115,7 @@
   "gallerist-artists": {
     "width": 1760,
     "height": 1100,
-    "v": "61bd692d",
+    "v": "a5039848",
     "markers": [
       {
         "x": 27.3,
@@ -126,13 +126,13 @@
   "gallerist-exhibition-status": {
     "width": 1760,
     "height": 1100,
-    "v": "93d63443",
+    "v": "8095eb1a",
     "markers": []
   },
   "gallerist-exhibitions": {
     "width": 1760,
     "height": 1100,
-    "v": "479da6ad",
+    "v": "c4540016",
     "markers": []
   },
   "gallerist-mark-ready": {
@@ -144,7 +144,7 @@
   "gallerist-permissions": {
     "width": 1760,
     "height": 1100,
-    "v": "ce8f96dd",
+    "v": "9de76da4",
     "markers": []
   },
   "home-live-pending": {
@@ -315,25 +315,25 @@
   "studio-menu": {
     "width": 496,
     "height": 1800,
-    "v": "b9415463",
+    "v": "e8473d60",
     "markers": []
   },
   "studio-profile": {
     "width": 1760,
     "height": 1100,
-    "v": "c3c621f1",
+    "v": "2022daea",
     "markers": []
   },
   "studio-sales": {
     "width": 1760,
     "height": 1100,
-    "v": "92925c4c",
+    "v": "59256b03",
     "markers": []
   },
   "studio-viewing-as": {
     "width": 1760,
     "height": 1100,
-    "v": "1979f281",
+    "v": "6b5bea06",
     "markers": [
       {
         "x": 8.6,
