@@ -44,13 +44,21 @@ const emailNote = (html: string) =>
  * Composes the shared chrome ({@link emailHeader} + body + {@link emailFooter})
  * into the full HTML document. Every email renders through here so the header
  * and footer stay consistent and centrally editable. `noteHtml` is small print under the footer
- * (the newsletter's: why it's received, Unsubscribe, the company).
+ * (the newsletter's: why it's received, Unsubscribe, the company). `fluid`: as narrow as the phone
+ * it's read on (the newsletter's emails).
  */
 export function renderEmailLayout(input: {
   preheader: string
   bodyHtml: string
   noteHtml?: string
+  fluid?: boolean
 }): string {
+  // A fixed 600px table never narrows inside a table cell. The fluid one does, and Outlook, which
+  // knows no max-width, gets its 600px from the table around it.
+  const card = input.fluid
+    ? { attributes: 'width="100%"', style: `width:100%;max-width:${B.contentWidth}px` }
+    : { attributes: `width="${B.contentWidth}"`, style: `width:${B.contentWidth}px;max-width:100%` }
+  const outlook = (html: string) => (input.fluid ? `<!--[if mso]>${html}<![endif]-->` : '')
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -60,11 +68,11 @@ export function renderEmailLayout(input: {
 <body style="margin:0;padding:0;background:${B.pageBg}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escapeHtml(input.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${B.pageBg}"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="${B.contentWidth}" cellpadding="0" cellspacing="0" style="width:${B.contentWidth}px;max-width:100%;background:#ffffff;border:1px solid ${B.hairline}">
+${outlook(`<table role="presentation" width="${B.contentWidth}" cellpadding="0" cellspacing="0"><tr><td>`)}<table role="presentation" ${card.attributes} cellpadding="0" cellspacing="0" style="${card.style};background:#ffffff;border:1px solid ${B.hairline}">
   ${emailHeader()}
   <tr><td style="padding:28px 26px;text-align:left">${input.bodyHtml}</td></tr>
   ${emailFooter()}${input.noteHtml ? emailNote(input.noteHtml) : ''}
-</table>
+</table>${outlook('</td></tr></table>')}
 </td></tr></table>
 </body></html>`
 }

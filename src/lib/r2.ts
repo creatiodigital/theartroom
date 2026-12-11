@@ -509,6 +509,11 @@ export function buildAnnouncementImageKey(announcementId: string): string {
   return `${getEnvPrefix()}/announcements/${announcementId}/image-${randomSuffix()}.webp`
 }
 
+// A newsletter issue's own picture (docs/newsletter N5). Sent emails keep linking to it.
+export function buildNewsletterImageKey(issueId: string): string {
+  return `${getEnvPrefix()}/newsletter/${issueId}/image-${randomSuffix()}.webp`
+}
+
 // Banner image for a CMS PageContent row (currently only /prints).
 export function buildPageBannerImageKey(slug: string): string {
   return `${getEnvPrefix()}/pages/${slug}/banner-${randomSuffix()}.webp`

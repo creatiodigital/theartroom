@@ -96,6 +96,7 @@ async function collectReferencedKeys(): Promise<Set<string>> {
     slides,
     pages,
     announcements,
+    issues,
   ] = await Promise.all([
     prisma.artwork.findMany({
       select: {
@@ -132,6 +133,8 @@ async function collectReferencedKeys(): Promise<Set<string>> {
     prisma.slide.findMany({ select: { imageUrl: true, mobileImageUrl: true } }),
     prisma.pageContent.findMany({ select: { bannerImageUrl: true } }),
     prisma.announcement.findMany({ select: { imageUrl: true } }),
+    // A newsletter's own pictures, inside its blocks (docs/newsletter N5).
+    prisma.newsletterIssue.findMany({ select: { blocks: true } }),
   ])
 
   const referenced = new Set<string>()
@@ -180,6 +183,12 @@ async function collectReferencedKeys(): Promise<Set<string>> {
   }
   for (const p of pages) add(p.bannerImageUrl)
   for (const a of announcements) add(a.imageUrl)
+  for (const issue of issues) {
+    for (const block of Array.isArray(issue.blocks) ? issue.blocks : []) {
+      const url = block && typeof block === 'object' && 'url' in block ? block.url : null
+      if (typeof url === 'string') add(url)
+    }
+  }
 
   return referenced
 }

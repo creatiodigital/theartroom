@@ -10,6 +10,7 @@ export const RECORD_TYPE_LABELS = {
   artwork: 'Artwork',
   exhibition: 'Exhibition',
   gallerist: 'Gallerist',
+  newsletter: 'Newsletter',
 } as const
 
 export type AuditRecordFilter = keyof typeof RECORD_TYPE_LABELS
@@ -119,6 +120,10 @@ export function detailsText(event: AuditEventLike): string {
         ? 'No artists to give back'
         : `${details.artists} ${details.artists === 1 ? 'artist' : 'artists'} back with The Art Room`,
     )
+  }
+  // docs/newsletter N5: a count, never an address.
+  if (typeof details.subscribers === 'number') {
+    parts.push(`${details.subscribers} ${details.subscribers === 1 ? 'person' : 'people'}`)
   }
   if (typeof details.enabled === 'boolean') parts.push(details.enabled ? 'Link on' : 'Link off')
   if (typeof details.shown === 'boolean') parts.push(details.shown ? 'Room shown' : 'Room hidden')

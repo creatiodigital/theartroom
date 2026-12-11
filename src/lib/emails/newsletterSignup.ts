@@ -34,6 +34,7 @@ export function renderNewsletterConfirmEmail({ confirmUrl }: { confirmUrl: strin
   return {
     subject: 'Confirm your subscription',
     html: renderEmailLayout({
+      fluid: true,
       preheader: 'One click to hear about new exhibitions and artists.',
       bodyHtml:
         emailHeading('Confirm your subscription') +
@@ -66,6 +67,7 @@ export function renderNewsletterWelcomeEmail({
   return {
     subject: 'Welcome to The Art Room',
     html: renderEmailLayout({
+      fluid: true,
       preheader: thanks,
       bodyHtml:
         emailHeading('Welcome to The Art Room') +

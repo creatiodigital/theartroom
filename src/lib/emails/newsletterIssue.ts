@@ -5,13 +5,7 @@ import type { ResolvedBlock } from '@/lib/newsletter/issueContent'
 import { escapeHtml } from '@/utils/escapeHtml'
 
 import { EMAIL_BRAND, EMAIL_COMPANY, EMAIL_ONLINE_ONLY } from './brand'
-import {
-  emailButton,
-  emailDivider,
-  emailEyebrow,
-  emailHeading,
-  emailParagraph,
-} from './components'
+import { emailButton, emailDivider, emailEyebrow, emailHeading, emailParagraph } from './components'
 import { renderEmailLayout } from './layout'
 
 /**
@@ -50,7 +44,10 @@ const TEXT_OPTIONS: sanitizeHtml.IOptions = {
 
 const PARAGRAPH = `margin:0 0 16px;font-family:${B.fontStack};font-size:14px;line-height:1.65;color:${B.bodyText}`
 
-const text = (html: string) =>
+/** Where it is read: in an inbox, or on the issue's own page (public links are never underlined). */
+type Reading = 'email' | 'web'
+
+const text = (html: string, reading: Reading) =>
   sanitizeHtml(html, {
     ...TEXT_OPTIONS,
     allowedAttributes: { a: ['href', 'style'], p: ['style'] },
@@ -61,7 +58,10 @@ const text = (html: string) =>
         tagName: 'a',
         attribs: {
           href: absolute(cleanHref(attribs.href)),
-          style: `color:${B.ink};text-decoration:underline`,
+          style:
+            reading === 'web'
+              ? `color:${B.ink};font-weight:bold`
+              : `color:${B.ink};text-decoration:underline`,
         },
       }),
     },
@@ -97,12 +97,16 @@ const NUMBERS = ['', 'One work', 'Two works', 'Three works']
 
 type Section = { html: string; button?: string; ruled?: boolean }
 
-const section = (block: ResolvedBlock, eyebrows: { exhibition: string; artist: string }): Section => {
+const section = (
+  block: ResolvedBlock,
+  eyebrows: { exhibition: string; artist: string },
+  reading: Reading,
+): Section => {
   switch (block.type) {
     case 'heading':
       return { html: block.text ? emailHeading(escapeHtml(block.text)) : '' }
     case 'text':
-      return { html: text(block.html) }
+      return { html: text(block.html, reading) }
     case 'exhibition': {
       const { title, artist, dates, imageUrl, href } = block.facts
       return {
@@ -160,7 +164,11 @@ const section = (block: ResolvedBlock, eyebrows: { exhibition: string; artist: s
  * The blocks as the email's body. Text right under an exhibition or an artist goes above that
  * section's button (as drawn); exhibitions, works and artists start after a hairline.
  */
-export function renderIssueBody(blocks: ResolvedBlock[], startedFrom: StartedFrom): string {
+export function renderIssueBody(
+  blocks: ResolvedBlock[],
+  startedFrom: StartedFrom,
+  reading: Reading = 'email',
+): string {
   let html = ''
   let newShow = startedFrom === 'exhibition'
   let newArtist = startedFrom === 'artist'
@@ -172,10 +180,18 @@ export function renderIssueBody(blocks: ResolvedBlock[], startedFrom: StartedFro
       html += pendingButton
       pendingButton = ''
     }
-    const { html: part, button, ruled } = section(block, {
-      exhibition: newShow ? 'New exhibition' : 'Exhibition',
-      artist: newArtist ? 'New artist' : 'Meet the artist',
-    })
+    const {
+      html: part,
+      button,
+      ruled,
+    } = section(
+      block,
+      {
+        exhibition: newShow ? 'New exhibition' : 'Exhibition',
+        artist: newArtist ? 'New artist' : 'Meet the artist',
+      },
+      reading,
+    )
     if (block.type === 'exhibition') newShow = false
     if (block.type === 'artist') newArtist = false
     if (ruled && !afterRule) html += emailDivider()
@@ -183,7 +199,13 @@ export function renderIssueBody(blocks: ResolvedBlock[], startedFrom: StartedFro
     if (part) afterRule = block.type === 'divider'
     if (button) pendingButton = button
   }
-  return html + pendingButton
+  html += pendingButton
+  if (reading === 'email') return html
+  // The issue's page has its subject as the one <h1>, and the site's own letters.
+  return html
+    .replace(/<(\/?)h1\b/g, '<$1h2')
+    .split(`font-family:${B.fontStack}`)
+    .join('font-family:inherit')
 }
 
 const plain = (html: string) =>
@@ -259,6 +281,7 @@ export function renderIssueEmail(issue: {
       preheader,
       bodyHtml: renderIssueBody(blocks, startedFrom),
       noteHtml: newsletterNote(unsubscribeUrl, browserUrl),
+      fluid: true,
     }),
     text: `${issueText(blocks)}\n\n--\n${newsletterNoteText(unsubscribeUrl, browserUrl)}\n`,
   }

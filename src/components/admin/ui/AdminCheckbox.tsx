@@ -7,6 +7,8 @@ import styles from './AdminCheckbox.module.scss'
 type AdminCheckboxProps = {
   id: string
   label: string
+  /** Spoken only, e.g. a list row's box. */
+  hideLabel?: boolean
   checked: boolean
   onChange: (checked: boolean) => void
   /**
@@ -20,7 +22,14 @@ type AdminCheckboxProps = {
  * A native checkbox in the admin look (sales.md §2, "Hide delivered"): a 16px
  * box and its label, the whole label a 44px hit area under 900px.
  */
-export function AdminCheckbox({ id, label, checked, onChange, description }: AdminCheckboxProps) {
+export function AdminCheckbox({
+  id,
+  label,
+  hideLabel = false,
+  checked,
+  onChange,
+  description,
+}: AdminCheckboxProps) {
   const field = (
     <label htmlFor={id} className={styles.field}>
       <input
@@ -31,7 +40,7 @@ export function AdminCheckbox({ id, label, checked, onChange, description }: Adm
         onChange={(event) => onChange(event.target.checked)}
         aria-describedby={description ? `${id}-description` : undefined}
       />
-      {label}
+      {hideLabel ? <span className="sr-only">{label}</span> : label}
     </label>
   )
 

@@ -5,10 +5,12 @@ import {
   ClockCounterClockwise,
   Code,
   Door,
+  EnvelopeSimple,
   Gift,
   ImageSquare,
   Invoice,
   ListNumbers,
+  PaperPlaneTilt,
   Percent,
   ShoppingBag,
   SquaresFour,
@@ -68,6 +70,9 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
       { label: 'Exhibitions', href: '/admin/exhibitions', icon: Door, showsReviewBadge: true },
       { label: 'Print presentations', href: '/admin/print-presentations', icon: ImageSquare },
       { label: 'Content', href: '/admin/content', icon: Article },
+      // docs/newsletter N5.
+      { label: 'Subscribers', href: '/admin/subscribers', icon: EnvelopeSimple },
+      { label: 'Newsletter', href: '/admin/newsletter', icon: PaperPlaneTilt },
       // F1 (feedback-list.md): every visitor feedback, each deletable. No badge.
       { label: 'Feedback', href: '/admin/feedback', icon: ChatCircle },
     ],

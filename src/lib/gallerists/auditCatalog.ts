@@ -14,6 +14,7 @@ export const AUDIT_GROUPS = {
   gallerists: 'Gallerist management',
   cuts: 'Gallerist cuts',
   prices: 'Prices and unblocks',
+  newsletter: 'Newsletter',
 } as const
 
 export type AuditGroup = keyof typeof AUDIT_GROUPS
@@ -81,6 +82,11 @@ export const AUDIT_ACTIONS = {
   // and every unblock (open edition, limited work, limited size).
   'artwork.price': { label: 'Set or changed a price', group: 'prices' },
   'artwork.unblock': { label: 'Unblocked', group: 'prices' },
+
+  // docs/newsletter N5: how many, never an address.
+  'subscribers.delete': { label: 'Deleted subscribers', group: 'newsletter' },
+  'subscribers.export': { label: 'Exported the subscribers', group: 'newsletter' },
+  'newsletter.send': { label: 'Sent a newsletter', group: 'newsletter' },
 } as const satisfies Record<string, { label: string; group: AuditGroup }>
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS
