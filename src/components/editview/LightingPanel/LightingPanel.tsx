@@ -793,8 +793,9 @@ const LightingPanel = () => {
 
       <PanelSection title="Shadows" icon={CircleHalf} storageKey="section-shadows">
         <SliderRow
-          label="Blur"
-          aria-label="Shadow blur"
+          label="Edge softness"
+          aria-label="Shadow edge softness"
+          ends={['Sharp', 'Soft']}
           value={shadowBlur.toFixed(3)}
           sliderValue={shadowBlur}
           min={0.01}
@@ -804,8 +805,9 @@ const LightingPanel = () => {
         />
 
         <SliderRow
-          label="Spread"
-          aria-label="Shadow spread"
+          label="Softer with depth"
+          aria-label="Shadow softer with depth"
+          ends={['Less', 'More']}
           value={shadowSpread.toFixed(1)}
           sliderValue={shadowSpread}
           min={0.5}
@@ -815,8 +817,9 @@ const LightingPanel = () => {
         />
 
         <SliderRow
-          label="Tightness"
-          aria-label="Shadow tightness"
+          label="Darkness"
+          aria-label="Shadow darkness"
+          ends={['Light', 'Dark']}
           value={shadowOpacity.toFixed(2)}
           sliderValue={shadowOpacity}
           min={0.05}
@@ -826,8 +829,9 @@ const LightingPanel = () => {
         />
 
         <SliderRow
-          label="Direction"
-          aria-label="Shadow direction"
+          label="Falls"
+          aria-label="Shadow falls"
+          ends={['Below', 'All around']}
           value={shadowDirection.toFixed(2)}
           sliderValue={shadowDirection}
           min={0.0}
