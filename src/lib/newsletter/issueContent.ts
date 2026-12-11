@@ -58,7 +58,10 @@ const PAGE_WORKS = {
       imageUrl: { not: null },
     },
   },
-  select: { pageOrder: true, artwork: { select: { id: true, title: true, slug: true, imageUrl: true } } },
+  select: {
+    pageOrder: true,
+    artwork: { select: { id: true, title: true, slug: true, imageUrl: true } },
+  },
   orderBy: [{ pageOrder: { sort: 'asc', nulls: 'last' } }, { artwork: { order: 'asc' } }],
 } satisfies Prisma.Exhibition$exhibitionArtworksArgs
 
@@ -164,7 +167,8 @@ export async function freezeBlocks(blocks: NewsletterBlock[]): Promise<Newslette
   return blocks.flatMap((block): NewsletterBlock[] => {
     const now = resolved.get(block.id)
     if (!now) return []
-    if (block.type === 'exhibition' && now.type === 'exhibition') return [{ ...block, sent: now.facts }]
+    if (block.type === 'exhibition' && now.type === 'exhibition')
+      return [{ ...block, sent: now.facts }]
     if (block.type === 'works' && now.type === 'works') return [{ ...block, sent: now.facts }]
     if (block.type === 'artist' && now.type === 'artist') return [{ ...block, sent: now.facts }]
     return [block]

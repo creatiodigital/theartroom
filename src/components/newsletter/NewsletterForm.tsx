@@ -22,13 +22,13 @@ const FAILED = 'Something went wrong. Please try again.'
  * browser fills the address in can be that quick, so the form waits the rest out before sending.
  */
 const MIN_AGE_MS = 3_200
-/** An opening time older than this is asked for again: the server refuses one a day old. */
-const MAX_AGE_MS = 12 * 60 * 60 * 1000
+/** An opening time older than this is asked for again: the server refuses one 2 hours old. */
+const MAX_AGE_MS = 60 * 60 * 1000
 
 type Opening = { token: string; at: number }
 
 const open = async (): Promise<Opening | null> => {
-  const token = await fetchOpeningToken()
+  const token = await fetchOpeningToken('/api/newsletter/subscribe')
   return token ? { token, at: Date.now() } : null
 }
 
@@ -82,12 +82,15 @@ export const NewsletterForm = () => {
         body: JSON.stringify({ email: address, website: honeypot, token: opened.token }),
       })
       if (!res.ok) {
+        // Each opening works once: the next try asks for its own.
+        opening.current = null
         setError(res.status === 400 ? INVALID : FAILED)
         return
       }
       track('newsletter_subscribe', { source: 'footer' })
       setSentTo(address)
     } catch {
+      opening.current = null
       setError(FAILED)
     } finally {
       setSending(false)

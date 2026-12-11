@@ -16,7 +16,8 @@ import prisma from '@/lib/prisma'
  * for these security limits — they're set with margin.
  *
  * Fails OPEN on any DB error: a limiter must never lock every user out because
- * of a transient database blip. Failures are logged for visibility.
+ * of a transient database blip (`failClosed` is for the few that guard an email
+ * to someone who didn't ask). Failures are logged for visibility.
  */
 
 export type RateLimitResult = { success: boolean; remaining: number }
@@ -26,6 +27,8 @@ export async function rateLimit(opts: {
   key: string
   limit: number
   windowSeconds: number
+  /** Refuse, instead of letting through, when the database can't be reached. */
+  failClosed?: boolean
 }): Promise<RateLimitResult> {
   const { name, key, limit, windowSeconds } = opts
   const storeKey = `${name}:${key}`
@@ -54,8 +57,9 @@ export async function rateLimit(opts: {
     const count = rows[0]?.count ?? 1
     return { success: count <= limit, remaining: Math.max(0, limit - count) }
   } catch (err) {
-    console.error(`[rateLimit] DB error on "${name}", failing open:`, err)
-    return { success: true, remaining: limit }
+    const closed = opts.failClosed === true
+    console.error(`[rateLimit] DB error on "${name}", failing ${closed ? 'closed' : 'open'}:`, err)
+    return { success: !closed, remaining: closed ? 0 : limit }
   }
 }
 

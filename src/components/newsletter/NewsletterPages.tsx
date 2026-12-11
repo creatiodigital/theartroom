@@ -32,9 +32,7 @@ const post = async (action: 'confirm' | 'unsubscribe' | 'resubscribe', body: obj
   }
 }
 
-const CurrentExhibitions = () => (
-  <ArrowLink href="/exhibitions">See current exhibitions</ArrowLink>
-)
+const CurrentExhibitions = () => <ArrowLink href="/exhibitions">See current exhibitions</ArrowLink>
 
 export const ExpiredPage = ({ page }: { page: 'confirm' | 'unsubscribe' }) => {
   useEffect(() => {
@@ -54,7 +52,15 @@ export const ExpiredPage = ({ page }: { page: 'confirm' | 'unsubscribe' }) => {
 }
 
 /** Opened from the confirmation email: it confirms itself, in a real browser (a scanner's GET doesn't). */
-export const ConfirmPage = ({ token, confirmed }: { token: string; confirmed: boolean }) => {
+export const ConfirmPage = ({
+  token,
+  confirmKey,
+  confirmed,
+}: {
+  token: string
+  confirmKey: string
+  confirmed: boolean
+}) => {
   const [state, setState] = useState<'asking' | 'done' | 'expired' | 'failed'>(
     confirmed ? 'done' : 'asking',
   )
@@ -62,14 +68,14 @@ export const ConfirmPage = ({ token, confirmed }: { token: string; confirmed: bo
 
   const confirm = async () => {
     setState('asking')
-    setState(await post('confirm', { token }))
+    setState(await post('confirm', { token, key: confirmKey }))
   }
 
   useEffect(() => {
     if (confirmed || asked.current) return
     asked.current = true
-    void post('confirm', { token }).then(setState)
-  }, [confirmed, token])
+    void post('confirm', { token, key: confirmKey }).then(setState)
+  }, [confirmed, token, confirmKey])
 
   useEffect(() => {
     if (state === 'done') trackOnce('newsletter_confirm', 'newsletter_confirm')
@@ -182,8 +188,8 @@ export const UnsubscribePage = ({
           <>
             <p className={styles.line}>You won’t receive any more emails from us.</p>
             <p className={styles.line}>
-              Thank you for following the gallery. Our exhibitions stay open, whenever you’d like
-              to visit.
+              Thank you for following the gallery. Our exhibitions stay open, whenever you’d like to
+              visit.
             </p>
             <CurrentExhibitions />
             <SubscribeAgain token={token} email={email} />

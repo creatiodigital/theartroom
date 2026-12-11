@@ -1,13 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
-import {
-  accepted,
-  failed,
-  fieldOf,
-  issueSlugOf,
-  readOwnJson,
-  refused,
-} from '@/lib/newsletter/api'
+import { accepted, failed, fieldOf, issueSlugOf, readOwnJson, refused } from '@/lib/newsletter/api'
 import { isLinkToken } from '@/lib/newsletter/linkToken'
 import { reportNewsletterError, unsubscribe } from '@/lib/newsletter/subscribers'
 
@@ -34,7 +27,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const linked = params.get('token')
     if (linked !== null) {
       // The same answer for an unknown link: mail apps only need to know it arrived.
-      if (isLinkToken(linked)) await unsubscribe(linked, 'one_click', issueSlugOf(params.get('issue')))
+      if (isLinkToken(linked))
+        await unsubscribe(linked, 'one_click', issueSlugOf(params.get('issue')))
       return accepted()
     }
 

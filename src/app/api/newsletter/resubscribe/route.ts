@@ -3,7 +3,11 @@ import { after, type NextRequest, type NextResponse } from 'next/server'
 import { accepted, failed, fieldOf, readOwnJson, refused, tooMany } from '@/lib/newsletter/api'
 import { mayAskToSubscribe } from '@/lib/newsletter/limits'
 import { isLinkToken } from '@/lib/newsletter/linkToken'
-import { linkHolder, reportNewsletterError, requestConfirmation } from '@/lib/newsletter/subscribers'
+import {
+  linkHolder,
+  reportNewsletterError,
+  requestConfirmation,
+} from '@/lib/newsletter/subscribers'
 
 /** "Subscribe again" on the goodbye page (docs/newsletter N2): a new confirmation email. */
 export async function POST(request: NextRequest): Promise<NextResponse> {

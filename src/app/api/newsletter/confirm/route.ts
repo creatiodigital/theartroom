@@ -1,6 +1,7 @@
 import { after, type NextRequest, type NextResponse } from 'next/server'
 
 import { accepted, failed, fieldOf, readOwnJson, refused } from '@/lib/newsletter/api'
+import { isConfirmKey } from '@/lib/newsletter/confirmKey'
 import { isLinkToken } from '@/lib/newsletter/linkToken'
 import { confirmSubscription, reportNewsletterError, welcome } from '@/lib/newsletter/subscribers'
 
@@ -14,6 +15,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (message.refusal) return message.refusal
     const token = fieldOf(message.body, 'token')
     if (!isLinkToken(token)) return refused(400)
+    if (!isConfirmKey(token, fieldOf(message.body, 'key'))) return refused(410)
 
     const result = await confirmSubscription(token)
     if (!result.ok) return refused(410)

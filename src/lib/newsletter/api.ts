@@ -11,8 +11,7 @@ export const answer = (body: object, status = 200) =>
 
 export const accepted = () => answer({ success: true })
 export const refused = (status: number) => answer({ error: 'Invalid request.' }, status)
-export const tooMany = () =>
-  answer({ error: 'Something went wrong. Please try again later.' }, 429)
+export const tooMany = () => answer({ error: 'Something went wrong. Please try again later.' }, 429)
 export const failed = () => answer({ error: 'Something went wrong. Please try again.' }, 500)
 
 /** A small JSON message from this site's own pages; anything else comes back as the refusal. */

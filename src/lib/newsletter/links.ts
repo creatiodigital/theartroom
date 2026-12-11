@@ -1,5 +1,7 @@
 import { EMAIL_BRAND } from '@/lib/emails/brand'
 
+import { confirmKey } from './confirmKey'
+
 /**
  * The addresses in the newsletter's emails (docs/newsletter N2, N3). `issue` is the sent issue's
  * slug, so an unsubscribe knows which email it came from (N7).
@@ -12,7 +14,8 @@ const link = (path: string, params: Record<string, string | undefined> = {}) => 
   return url.toString()
 }
 
-export const confirmLink = (token: string) => link('/newsletter/confirm', { token })
+export const confirmLink = (token: string) =>
+  link('/newsletter/confirm', { token, key: confirmKey(token) })
 
 /** The page with its one button: the link people see. */
 export const unsubscribeLink = (token: string, issue?: string) =>

@@ -7,6 +7,8 @@ import prisma from '@/lib/prisma'
 
 import { newLinkToken } from './linkToken'
 import { forgetAddressLimits, mayEmailAddress } from './limits'
+import { emailsAreOff } from './mail'
+import { canReceiveMail } from './mailDomain'
 import {
   CONFIRM_DAYS,
   NEWSLETTER_CONSENT_TEXT,
@@ -28,11 +30,14 @@ const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS)
 export function reportNewsletterError(stage: string, error: unknown): void {
   const name = error instanceof Error ? error.name : 'unknown'
   const code = (error as { code?: unknown } | null)?.code
-  captureError(new Error(`Newsletter ${stage}: ${name}${typeof code === 'string' ? ` ${code}` : ''}`), {
-    flow: 'email',
-    stage: `newsletter-${stage}`,
-    fingerprint: [`newsletter:${stage}`],
-  })
+  captureError(
+    new Error(`Newsletter ${stage}: ${name}${typeof code === 'string' ? ` ${code}` : ''}`),
+    {
+      flow: 'email',
+      stage: `newsletter-${stage}`,
+      fingerprint: [`newsletter:${stage}`],
+    },
+  )
   console.error(`Newsletter ${stage} failed:`, name, typeof code === 'string' ? code : '')
 }
 
@@ -48,6 +53,7 @@ export async function requestConfirmation(email: string, source: NewsletterSourc
       select: { status: true },
     })
     if (known?.status === 'subscribed') return
+    if (!emailsAreOff() && !(await canReceiveMail(email))) return
     if (!(await mayEmailAddress(email))) return
 
     const asked = {

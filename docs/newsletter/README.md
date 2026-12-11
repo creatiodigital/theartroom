@@ -117,6 +117,21 @@ The visitor never sees a puzzle. Same silent layers as visitor feedback (`docs/p
 5. **Same-origin check**, JSON only, small body cap, Prisma only, no internals in errors, no addresses in logs.
 6. Addresses are validated (syntax, length ≤ 254, a domain with a dot); no disposable-domain list for now.
 
+**Hardened (Claude Code, 2026-12-11; owner: "make sure our newsletter input is 100% secure and against bots").** On
+top of the six:
+- **The form's own token works once.** It carries a random number, dies after 2 hours, and the feedback window's token
+  doesn't work here. A failed try asks for a new one by itself.
+- **Robots are dropped before the database**: the honeypot and the token come first, the limits after.
+- **One inbox is one inbox**, however it's spelled (`name+1@`, Gmail's dots), and a private domain gets at most 20
+  confirmations a day, so a whole company can't be flooded either.
+- **One IPv6 connection is one visitor** (it owns millions of addresses).
+- **Without the database nothing goes out**: those limits refuse instead of letting through.
+- **Made-up domains get no email** (a DNS lookup after the answer; a bounce hurts our standing as a sender).
+- **The confirmation link carries a second secret** that no other email has. Someone forwarded a newsletter can
+  unsubscribe its owner, never put them back on the list.
+- **The daily cap alerts us** (Sentry) when it's spent: from then on real people get no email either.
+- Tests: `e2e/newsletter-rules.spec.ts` (the rules), `e2e/newsletter.spec.ts` (the routes and a person's whole way).
+
 ## N5 · Admin
 Admin menu, group **Gallery**, two items after Content: **Subscribers** (Phosphor `EnvelopeSimple`, the site's envelope) and **Newsletter** (`PaperPlaneTilt`). Design: `admin-subscribers.dc.html`,
 `admin-newsletter.dc.html`.
