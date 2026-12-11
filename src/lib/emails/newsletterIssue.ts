@@ -4,7 +4,7 @@ import { cleanHref, type StartedFrom } from '@/lib/newsletter/blocks'
 import type { ResolvedBlock } from '@/lib/newsletter/issueContent'
 import { escapeHtml } from '@/utils/escapeHtml'
 
-import { EMAIL_BRAND, EMAIL_COMPANY } from './brand'
+import { EMAIL_BRAND, EMAIL_COMPANY, EMAIL_ONLINE_ONLY } from './brand'
 import {
   emailButton,
   emailDivider,
@@ -239,10 +239,10 @@ const WHY = 'You’re receiving this because you subscribed at theartroom.galler
 export const newsletterNote = (unsubscribeUrl: string, browserUrl?: string) =>
   `${WHY} ${smallLink(unsubscribeUrl, 'Unsubscribe')}${
     browserUrl ? ` · ${smallLink(browserUrl, 'View in your browser')}` : ''
-  }<br>${EMAIL_COMPANY}`
+  }<br>${EMAIL_COMPANY} ${EMAIL_ONLINE_ONLY}`
 
 export const newsletterNoteText = (unsubscribeUrl: string, browserUrl?: string) =>
-  `${WHY}\nUnsubscribe: ${unsubscribeUrl}${browserUrl ? `\nView in your browser: ${browserUrl}` : ''}\n${EMAIL_COMPANY}`
+  `${WHY}\nUnsubscribe: ${unsubscribeUrl}${browserUrl ? `\nView in your browser: ${browserUrl}` : ''}\n${EMAIL_COMPANY} ${EMAIL_ONLINE_ONLY}`
 
 export function renderIssueEmail(issue: {
   subject: string

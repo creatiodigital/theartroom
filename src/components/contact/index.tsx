@@ -9,9 +9,10 @@ const EMAIL = 'contact@theartroom.gallery'
 
 /**
  * Contact (docs/public-redesign/about-contact.md, designs/contact-*.dc.html): the title and a serif
- * lead, then labeled rows like About: Email and Locations as short serif values, the reading
+ * lead, then labeled rows like About: Email and Where we are as short serif values, the reading
  * paragraphs under them in Lato (smaller than the values, as the owner set them on 2026-11-10).
- * No form.
+ * Where we are and Exhibition proposals say plainly that there is no physical gallery (owner,
+ * 2026-12-11: artists kept proposing shows for "real" spaces). No form.
  */
 export const ContactPage = () => {
   return (
@@ -27,8 +28,14 @@ export const ContactPage = () => {
             </div>
           </TextSection>
 
-          <TextSection label="Locations" className={styles.row}>
-            <span className={styles.value}>Madrid · Vienna</span>
+          <TextSection label="Where we are" className={styles.row}>
+            <div className={styles.stack}>
+              <span className={styles.value}>Online exhibitions only.</span>
+              <p className={styles.paragraph}>
+                We are based in Madrid and Vienna. There is no physical gallery to visit or exhibit
+                in.
+              </p>
+            </div>
           </TextSection>
 
           <TextSection label="General inquiries" className={styles.row}>
@@ -42,7 +49,7 @@ export const ContactPage = () => {
             <div className={styles.stack}>
               <p className={styles.paragraph}>
                 The Art Room is accepting exhibition proposals from artists anywhere in the world,
-                working in any medium. Write to us with:
+                working in any medium. All exhibitions are online. Write to us with:
               </p>
               <ul className={styles.list}>
                 <li>a short introduction about you and your practice,</li>

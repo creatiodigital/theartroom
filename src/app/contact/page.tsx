@@ -5,9 +5,9 @@ import { publicPageMetadata } from '@/lib/seo/pageMetadata'
 
 export const metadata: Metadata = publicPageMetadata({
   path: '/contact',
-  title: 'The Art Room Addresses and Contacts',
+  title: 'Contact The Art Room',
   description:
-    'Get in touch with The Art Room. Inquire about exhibitions, artworks, or collaboration opportunities.',
+    'Get in touch with The Art Room, an online gallery for contemporary art. Inquire about online exhibitions, artworks, or collaboration opportunities.',
 })
 
 const Contact = () => {
