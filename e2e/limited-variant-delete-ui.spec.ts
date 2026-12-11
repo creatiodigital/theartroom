@@ -189,7 +189,8 @@ test('a variant that is on sale offers no delete control at all', async ({ page 
 
     // The fixture's only variant is published + blocked = live. Open its card.
     await page.getByRole('button', { name: /E2E Small/i }).click()
-    await expect(page.getByText(/This variant is on sale and frozen/i)).toBeVisible()
+    // The artist's note since docs/price-lock P3 (the admin still reads "on sale and frozen").
+    await expect(page.getByText(/This size is on sale/i)).toBeVisible()
     await expect(
       page.getByRole('button', { name: /Delete variant/i }),
       'a live variant must not be deletable from the UI',
