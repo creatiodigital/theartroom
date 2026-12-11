@@ -44,7 +44,7 @@ import { WhiteBalanceEffect } from './WhiteBalanceEffect'
  *
  * - MSAA: geometry-edge antialiasing (see `MULTISAMPLING` below)
  * - FXAA: catches the edges MSAA structurally cannot — see below
- * - Tone mapping: ACES Filmic for cinematic colour grading — in a baked space's approved look
+ * - Tone mapping: ACES Filmic for cinematic color grading — in a baked space's approved look
  *   (AR-161), Khronos PBR Neutral at the space's fixed camera, then each artwork image put back
  *   exactly as its file
  */
@@ -59,7 +59,7 @@ import { WhiteBalanceEffect } from './WhiteBalanceEffect'
  * architecture is ~1,500 triangles of large flat quads.
  *
  * What it DOES cost is render-target memory and resolve bandwidth, and that is
- * not free: at dpr 1.5 a 5K panel is 3840×2160 ≈ 8.3M pixels, so colour + depth
+ * not free: at dpr 1.5 a 5K panel is 3840×2160 ≈ 8.3M pixels, so color + depth
  * runs ~66 MB per sample — ~133 MB at 2×, ~265 MB at 4×, on top of ~344 MB of
  * textures.
  *
@@ -240,10 +240,10 @@ export const Effects: React.FC<EffectsProps> = ({ enabled = false }) => {
   useFrame(() => {
     const d = direction.current
     if (!look.baked || d.found || d.frames > 600 || d.frames++ % 30 !== 0) return
-    const towards = windowFillDirection(scene)
-    if (!towards) return
+    const toward = windowFillDirection(scene)
+    if (!toward) return
     d.found = true
-    setFillDirection(towards)
+    setFillDirection(toward)
     // AR-169 trial (`?fillnear=1`): each surface leans toward its own room's windows.
     if (fillNearFlag()) setFillField(windowFillField(scene))
   })

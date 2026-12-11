@@ -34,7 +34,7 @@ type ItemThumbProps = {
 
 /**
  * A wall item's thumbnail (wallview.md §1): the image itself for an image or a video that has one
- * (the list's rule before the redesign), else a grey tile with the type's icon. Decorative: the
+ * (the list's rule before the redesign), else a gray tile with the type's icon. Decorative: the
  * item's name always sits beside it.
  */
 export function ItemThumb({ artworkType, imageUrl, size }: ItemThumbProps) {

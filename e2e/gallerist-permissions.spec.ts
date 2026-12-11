@@ -207,7 +207,7 @@ test('taking an artist away ends her view as them at once', async () => {
   expect((await api.get(`/api/exhibitions/${fx.managedExhibitionId}`)).status()).toBe(200)
   await prisma.user.update({ where: { id: fx.managedId }, data: { managedById: null } })
   try {
-    // The cookie still names the artist; the server no longer honours it.
+    // The cookie still names the artist; the server no longer honors it.
     expect((await api.get(`/api/exhibitions/${fx.managedExhibitionId}`)).status()).toBe(404)
     expect(
       (

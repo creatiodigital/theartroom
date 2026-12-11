@@ -421,7 +421,7 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
               </Callout>
             )}
             <div className={styles.dialogActions}>
-              {/* The admin's own dialog buttons (ConfirmModal's): centred text, one look. */}
+              {/* The admin's own dialog buttons (ConfirmModal's): centered text, one look. */}
               <Button
                 variant="danger"
                 font="dashboard"

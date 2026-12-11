@@ -41,7 +41,7 @@ import { useBakeAllRooms } from '@/components/scene/bake/bakedLook'
 
 import { groupNodesByRoom } from './nodeIndices'
 
-/** Metres the next room must be closer by before we switch, so standing near a
+/** Meters the next room must be closer by before we switch, so standing near a
  *  threshold cannot flap the lights on and off frame to frame. */
 const HYSTERESIS = 2
 
@@ -55,14 +55,14 @@ type RoomGroup = { room: string | null; indices: number[] }
  * Mean position of a room's lamps, ignoring any that are always lit.
  *
  * Corridor lamps are excluded because they sit BETWEEN the rooms: counting them
- * drags the centre out of the room and up the corridor, which in turn moves the
- * point where the two rooms trade places. The centre should describe where the
+ * drags the center out of the room and up the corridor, which in turn moves the
+ * point where the two rooms trade places. The center should describe where the
  * room is, not how far its lighting reaches.
  *
  * A group with nothing left returns the origin rather than NaN — dividing by
  * zero here would poison every distance comparison that follows.
  */
-export const roomCentre = (
+export const roomCenter = (
   indices: readonly number[],
   nodes: Record<string, unknown>,
   prefix: string,
@@ -86,7 +86,7 @@ export const roomCentre = (
  * wherever the visitor happens to be.
  *
  * A space with a single group has no far room to switch off, so everything stays
- * lit — Paris and Madrid never change behaviour.
+ * lit — Paris and Madrid never change behavior.
  */
 export const litLampPredicate = (
   groups: readonly RoomGroup[],
@@ -114,10 +114,10 @@ export const useActiveRoom = (
     [spaceId, prefix],
   )
 
-  // Room centre = mean of its own nodes. No extra authoring needed, and it moves
+  // Room center = mean of its own nodes. No extra authoring needed, and it moves
   // with the model rather than drifting from a hardcoded coordinate.
-  const centres = useMemo(
-    () => groups.map((g) => roomCentre(g.indices, nodes, prefix, alwaysLit)),
+  const centers = useMemo(
+    () => groups.map((g) => roomCenter(g.indices, nodes, prefix, alwaysLit)),
     [groups, nodes, prefix, alwaysLit],
   )
 
@@ -139,7 +139,7 @@ export const useActiveRoom = (
 
     let nearest = activeRef.current
     let nearestDist = Infinity
-    centres.forEach((c, i) => {
+    centers.forEach((c, i) => {
       const d = camera.position.distanceTo(c)
       if (d < nearestDist) {
         nearestDist = d
@@ -149,7 +149,7 @@ export const useActiveRoom = (
 
     if (nearest === activeRef.current) return
     // Only switch once the new room is decisively closer.
-    const currentDist = camera.position.distanceTo(centres[activeRef.current])
+    const currentDist = camera.position.distanceTo(centers[activeRef.current])
     if (currentDist - nearestDist < HYSTERESIS) return
 
     activeRef.current = nearest

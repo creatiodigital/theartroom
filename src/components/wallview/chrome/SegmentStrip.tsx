@@ -30,7 +30,7 @@ type SegmentStripProps = {
 }
 
 /**
- * A segmented control of the wall view (wallview.md, designs/wall-view*.dc.html): a grey track
+ * A segmented control of the wall view (wallview.md, designs/wall-view*.dc.html): a gray track
  * of joined buttons, the pressed one raised in white. A plain group of buttons in the Tab order:
  * no arrow keys, which the wall uses to nudge the selected work.
  */

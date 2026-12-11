@@ -20,7 +20,7 @@ import { madridYearMonth } from './panelView'
  *    cut; or one already paid on a statement, even if refunded since (what was paid stays paid).
  *  - A **refund** entry (negative): a line paid on a statement and refunded since (or its artist
  *    payout reversed). It is taken off the gallerist's next statement.
- *  - A refund before the gallerist was paid: no entry at all (cancelled with the sale).
+ *  - A refund before the gallerist was paid: no entry at all (canceled with the sale).
  *
  * Each entry sits in its display month (Europe/Madrid): from its own month (for a cut, the month
  * the order was Done; for a refund, the month of the refund), the first month that has no paid

@@ -194,7 +194,7 @@
 }
 
 /* An artwork parked on a switched-off panel is still in the show, so it must not
-   look available. Dimmed and labelled rather than removed: removing it is what
+   look available. Dimmed and labeled rather than removed: removing it is what
    made it vanish from the room AND the library at once. */
 .onHiddenPanel {
   opacity: 0.45;

@@ -7,7 +7,7 @@ import type { TDimensions } from '@/types/geometry'
 
 // NumberInput passes synthetic events whose target.value is a string.
 // Position handlers in useArtworkHandlers / useGroupHandlers parse that
-// value as metres. Inputs now display centimetres, so convert at the
+// value as meters. Inputs now display centimeters, so convert at the
 // edge before forwarding the event.
 export const cmEventToMeters = (
   e: ChangeEvent<HTMLInputElement>,

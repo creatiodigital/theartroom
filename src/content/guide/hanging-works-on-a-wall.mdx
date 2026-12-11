@@ -1,0 +1,82 @@
+export const meta = {
+  title: 'Hanging works on a wall',
+  group: 'editor',
+  audience: 'all',
+  order: 4,
+  summary: 'Open a wall, add works from your library, line them up and save.',
+  minutes: 2,
+  reviewed: '2026-12-11',
+  thumb: 'wall-media-library',
+  tool: 'hanging',
+  hero: { clip: 'hanging-works' },
+  covers: [
+    'src/components/wallview/**',
+    'src/components/scene/spaces/objects/Placeholder/**',
+    'src/components/editview/Menu/**',
+    'src/components/editview/ArtworkPanel/**',
+  ],
+  help: {
+    hanging: {
+      step: 'Double-click a dashed wall',
+      tips: [
+        'Double-click a dashed wall: it opens flat, ready to arrange.',
+        '**From library** adds a work. Drag it into place: **Snap to align** aligns it with the others.',
+        '**Save & close** brings you back to the room.',
+      ],
+    },
+    wall: {},
+    artwork: {
+      step: 'Double-click a dashed wall',
+      tips: [
+        'A work clicked in the room shows its details here.',
+        '**Edit artwork** opens it in your library, in a new tab: its title, image and prices are the same in every exhibition.',
+        'To move or resize it, open its wall: with **Hanging** on, double-click the wall.',
+      ],
+    },
+  },
+}
+
+<Steps>
+
+<Step title="Turn on" tool="hanging" shot="toolbar-hanging">
+  Walls you can hang on get a dashed outline.
+</Step>
+
+<Step title="Double-click a dashed wall" shot="room-hanging-walls">
+  It opens flat, ready to arrange.
+</Step>
+
+<Step title="Add a work" tool="from-library" shot="wall-media-library">
+  Click a work, or drag it onto the wall.
+</Step>
+
+<Step title="Line it up" shot="wall-helpers">
+Drag a work to move it. Two helpers, on the left:
+
+1. **Snap to align** lines works up by their edges and centers.
+2. **Person for scale** shows a 170 cm figure, to check the height.
+
+</Step>
+
+<Step title="Get the size right" shot="wall-size">
+In the panel on the right:
+
+1. The link button (**Lock proportions when resizing**): width and height change together, so the work keeps its shape. Holding **Shift** while dragging does the same.
+2. **Use image proportions** resets the box to the image’s own shape. The wall fills the box with the image, so a box of another shape cuts off the work’s edges.
+
+<StepMore>
+  <Box label="Prints">
+    Any size works. It’s a reference: buyers choose their print size, and **Largest print on sale**
+    shows the top of the range.
+  </Box>
+</StepMore>
+
+</Step>
+
+<Step title="Save & close" shot="wall-save">
+  You’re back in the room, with the works on the wall.
+</Step>
+
+</Steps>
+
+<Tip>Moved or resized a work? The light changed: bake again before you’re ready.</Tip>

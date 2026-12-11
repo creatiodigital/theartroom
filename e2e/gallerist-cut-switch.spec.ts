@@ -120,14 +120,18 @@ test('the gallerist: nothing about sales while it’s off, and never the switch'
   await expect(page).toHaveURL(/\/gallerist$/)
   await expect(page.getByText('Your artists and their exhibitions.')).toBeVisible()
   await expect(salesLink).toHaveCount(0)
-  await expect(page.locator('body')).not.toContainText(/\bsales?\b|\bcut\b/i, {
+  // "on sale" is a work's state (docs/price-lock), not the gallerist's sales.
+  await expect(page.locator('body')).not.toContainText(/(?<!on )\bsales?\b|\bcut\b/i, {
     useInnerText: true,
   })
 
   await page.goto('/gallerist/permissions')
   await expect(page.getByRole('heading', { name: 'What gallerists can do' })).toBeVisible()
-  await expect(page.locator('body')).not.toContainText(/\bsales?\b|\bcut\b|earnings|buyers/i, {
-    useInnerText: true,
-  })
+  await expect(page.locator('body')).not.toContainText(
+    /(?<!on )\bsales?\b|\bcut\b|earnings|buyers/i,
+    {
+      useInnerText: true,
+    },
+  )
   expect((await stopViewingAs(admin.request)).ok()).toBe(true)
 })

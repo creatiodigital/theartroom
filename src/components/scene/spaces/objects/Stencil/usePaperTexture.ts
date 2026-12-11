@@ -13,7 +13,7 @@ import { assetUrl } from '@/lib/assetUrl'
 const PAPER_TEXTURE_BASE = assetUrl('/assets/materials/paper')
 
 /**
- * Lighten a texture by blending it towards white.
+ * Lighten a texture by blending it toward white.
  * @param opacity 0 = fully white, 1 = original. Default 0.35 keeps subtle paper grain.
  */
 function lightenTexture(texture: Texture, opacity = 0.35): Texture {
@@ -41,7 +41,7 @@ function lightenTexture(texture: Texture, opacity = 0.35): Texture {
   return lightened
 }
 
-/** How far the diffuse is blended towards white: keeps the grain, loses the beige. */
+/** How far the diffuse is blended toward white: keeps the grain, loses the beige. */
 const LIGHTEN_OPACITY = 0.35
 
 /*

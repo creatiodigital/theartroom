@@ -46,7 +46,7 @@ const STAGE_BUCKETS: Bucket[] = [
   'delivered',
   'done',
 ]
-const OTHER_BUCKETS: Bucket[] = ['cancelled', 'refunded', 'attention']
+const OTHER_BUCKETS: Bucket[] = ['canceled', 'refunded', 'attention']
 
 function isBucket(value: string | null): value is Bucket {
   return value !== null && (BUCKET_ORDER as string[]).includes(value)
@@ -138,7 +138,7 @@ const BUCKET_META: Record<Bucket, BucketMeta> = {
     actionStyle: 'outline',
     empty: ['No completed orders yet.', ''],
   },
-  cancelled: {
+  canceled: {
     label: 'Canceled',
     title: 'Pulled out before delivery.',
     text: 'Buyer canceled, TPS rejected the file, prints disabled… Refunds, if needed, are on the order page.',
@@ -280,7 +280,7 @@ export const AdminOrders = () => {
       shipped: [],
       delivered: [],
       done: [],
-      cancelled: [],
+      canceled: [],
       refunded: [],
       attention: [],
     }

@@ -55,7 +55,7 @@ const FINISH: Record<PresentationFrame, Finish> = {
 
 /**
  * The frame's material, as picked for the work: a satin finish, so the grain's relief catches the
- * light. Texture scale is set by the geometry's UVs (in metres of board), not here; `aspect` keeps
+ * light. Texture scale is set by the geometry's UVs (in meters of board), not here; `aspect` keeps
  * a non-square texture's grain at its true proportions.
  */
 const useFrameMaterial = (frame: PresentationFrame) => {
@@ -98,7 +98,7 @@ const useFrameMaterial = (frame: PresentationFrame) => {
 
 /**
  * One bar of the frame, mitered at both ends: `length` along x (its outer edge on y = 0, its inner
- * edge on y = face), `depth` along z from 0. Its UVs are in metres of board, the grain running
+ * edge on y = face), `depth` along z from 0. Its UVs are in meters of board, the grain running
  * along the bar, starting at `offset` — so each bar shows its own stretch of wood, at true scale.
  * (The gallery's own `Frame` normalizes UVs per bar, which crams the grain into speckle up close.)
  */
@@ -293,7 +293,7 @@ export const Framed = ({
     [iw, ih, sheetY, edition],
   )
   const occlusion = useFrameOcclusion(sw, sh, openW, openH, look.setBack, passepartout ? cut : null)
-  // Centred on the frame; the image sits a little above its middle (the deeper bottom margin).
+  // Centered on the frame; the image sits a little above its middle (the deeper bottom margin).
   return (
     <group>
       {/* The frame stands off the wall on its bumpers. */}

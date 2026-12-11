@@ -6,7 +6,7 @@
  *  - Before the order is Done: "Earned when the order is Done".
  *  - Done (delivered, the artist paid): "Earned 18 Nov · on Maria's November statement".
  *  - Its statement paid: "… · paid 5 Dec".
- *  - Refunded before the gallerist was paid: €0.00, "Cancelled with the refund" (decision 13).
+ *  - Refunded before the gallerist was paid: €0.00, "Canceled with the refund" (decision 13).
  *  - Refunded after: "Taken back on Maria's December statement" (or "next statement" until then).
  *
  * Done is the artist's Sales rule (rule 3): the payout stamped and not reversed, the order not
@@ -55,12 +55,12 @@ export type CutStateInput = {
   takenBackOn: StatementRef | null
 }
 
-export type OrderCutState = 'pending' | 'earned' | 'paid' | 'cancelled' | 'taken-back'
+export type OrderCutState = 'pending' | 'earned' | 'paid' | 'canceled' | 'taken-back'
 
 export type OrderCut = {
   galleristName: string
   pct: number
-  /** The stored cut; 0 once cancelled with a refund before it was paid. */
+  /** The stored cut; 0 once canceled with a refund before it was paid. */
   cutCents: number
   /** The gallery commission minus that. */
   myCutCents: number
@@ -77,15 +77,15 @@ export function orderCut(line: CutStateInput, now = new Date()): OrderCut | null
   const base = { galleristName: name, pct: line.galleristCutPct }
   const kept = (cut: number) => line.galleryCents - cut
 
-  const cancelled = line.orderRefunded || line.transferStatus === 'reversed'
-  if (cancelled) {
+  const canceled = line.orderRefunded || line.transferStatus === 'reversed'
+  if (canceled) {
     if (!line.paidOn) {
       return {
         ...base,
         cutCents: 0,
         myCutCents: kept(0),
-        state: 'cancelled',
-        text: 'Cancelled with the refund',
+        state: 'canceled',
+        text: 'Canceled with the refund',
       }
     }
     return {

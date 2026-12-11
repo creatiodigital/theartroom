@@ -339,7 +339,7 @@ export function resolveTpsRegion(countryCode: string): TpsRegion {
 //
 // Source: TPS "Delivery Price list Feb 2023 EUR" rate card, verified
 // against LIVE creativehub carts 2026-07-14..16 — every checked cell
-// matched to the cent except the US (new service, cheaper). We fulfil
+// matched to the cent except the US (new service, cheaper). We fulfill
 // by placing orders manually on creativehub, so these are the prices
 // TPS actually charges the gallery.
 //

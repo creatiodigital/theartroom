@@ -71,10 +71,10 @@ test('sizes are rounded for display, at the 0.1 cm the inputs use', () => {
   expect(formatDualDimensions(50, 40)).toBe('40.0 × 50.0 cm')
 })
 
-// One formatter writes every centimetre length on every surface. Two private
+// One formatter writes every centimeter length on every surface. Two private
 // copies plus a scatter of bare toFixed(1) is how one screen came to show
 // "40 × 50 cm sheet" beside "40.0 × 50.0 cm" for the same piece of paper.
-test('every centimetre length is written to the same precision', () => {
+test('every centimeter length is written to the same precision', () => {
   // One decimal ALWAYS. Precision that depends on the value is what produced
   // "40 × 50 cm sheet" next to "24.2 × 36.0 cm print" — one object, two
   // notations. Uniform precision is the gallery convention and it makes the

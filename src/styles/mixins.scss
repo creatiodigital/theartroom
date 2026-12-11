@@ -83,9 +83,9 @@
 // are real, in-use breakpoints kept as named tokens so existing layouts that
 // switch at those widths don't shift — `laptop` (1040) is the width below
 // which three-column layouts (the print wizard) run out of room and stack.
-// `xxxl` (1680) is where a labelled two-column text (TextSection `columns`) has room for its
+// `xxxl` (1680) is where a labeled two-column text (TextSection `columns`) has room for its
 // label beside it (readable-text.md). `ultrawide` (2000) is not part of the
-// scale — it's the width above which fixed-size centrepieces start looking
+// scale — it's the width above which fixed-size centerpieces start looking
 // marooned in empty space, and is only ever used with media-up.
 $breakpoints: (
   xs: 400px,

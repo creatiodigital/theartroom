@@ -11,7 +11,7 @@ import {
   SliderRow,
   SwitchRow,
   ToolPanel,
-  metres,
+  meters,
   useSaveTracking,
   useSavedMoment,
 } from '@/components/editorChrome'
@@ -29,7 +29,7 @@ import type { RootState } from '@/redux/store'
 
 import { spaceGltfUrl } from '@/components/scene/spaceAsset'
 
-/** How far a panel may be nudged from where Blender put it, in metres. */
+/** How far a panel may be nudged from where Blender put it, in meters. */
 const MOVE_RANGE = 15
 
 /**
@@ -127,6 +127,7 @@ const PanelsPanel = () => {
       }
       icon={Columns}
       tint="walls"
+      help="panels"
       onClose={() => dispatch(hidePanelsPanel())}
       save={{ saving, saved, onSave: handleSave, status: saveTrack.status }}
     >
@@ -163,7 +164,7 @@ const PanelsPanel = () => {
               <SliderRow
                 label="Across"
                 aria-label={`${who} across`}
-                value={metres(settings?.x ?? 0, 2)}
+                value={meters(settings?.x ?? 0, 2)}
                 sliderValue={settings?.x ?? 0}
                 min={-MOVE_RANGE}
                 max={MOVE_RANGE}
@@ -175,7 +176,7 @@ const PanelsPanel = () => {
               <SliderRow
                 label="Depth"
                 aria-label={`${who} depth`}
-                value={metres(settings?.z ?? 0, 2)}
+                value={meters(settings?.z ?? 0, 2)}
                 sliderValue={settings?.z ?? 0}
                 min={-MOVE_RANGE}
                 max={MOVE_RANGE}
@@ -211,7 +212,7 @@ const PanelsPanel = () => {
 
         const on = indices.filter((index) => isPanelEnabled(panelSettings?.[String(index)])).length
 
-        // Each panel a white card on the room's grey (Lighting's "All lamps" / "Each lamp").
+        // Each panel a white card on the room's gray (Lighting's "All lamps" / "Each lamp").
         return (
           <PanelSection
             key={room}

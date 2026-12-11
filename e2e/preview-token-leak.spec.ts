@@ -15,7 +15,7 @@ import { fixtures } from './fixtures'
  * the public visit path applies the same gate.
  *
  * It did not. `getExhibition()` used `include` with no `select`/`omit`, so every
- * Exhibition scalar materialised, and both response paths spread it verbatim.
+ * Exhibition scalar materialized, and both response paths spread it verbatim.
  * A plain anonymous GET of any published show returned a live, working token.
  *
  * That matters after the fact, not just during the draft: publishing never
@@ -24,7 +24,7 @@ import { fixtures } from './fixtures'
  *
  * The second test is the positive control. Omitting a field is easy; omitting it
  * without breaking the feature it belongs to is the actual job. If the preview
- * gate stops honouring a valid token, that test fails and this one still passes,
+ * gate stops honoring a valid token, that test fails and this one still passes,
  * which is exactly the pair of signals worth having.
  */
 

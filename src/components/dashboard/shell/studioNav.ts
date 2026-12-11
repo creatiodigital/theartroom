@@ -1,4 +1,13 @@
-import { Bank, House, Images, Key, Question, Receipt, User } from '@phosphor-icons/react'
+import {
+  Bank,
+  BookOpenText,
+  House,
+  Images,
+  Key,
+  Question,
+  Receipt,
+  User,
+} from '@phosphor-icons/react'
 
 import { isNavItemActive, type AdminNavItemDef } from '@/components/admin/shell/adminNav'
 
@@ -24,12 +33,21 @@ export const STUDIO_NAV_ITEMS: AdminNavItemDef[] = [
   { label: 'Payouts', href: '/dashboard/payouts', icon: Bank },
 ]
 
-/** The foot's first row, above the artist's name (docs/artist-sales, S2). */
+/**
+ * Under the five items, after a divider: the artist & gallerist guide (docs/artist-guide), then
+ * How selling works (docs/artist-sales S2). Full-size rows: in the foot they went unseen (owner,
+ * 2026-12-11), and "How it works" didn't say what works.
+ */
+export const GUIDE_ITEM: AdminNavItemDef = {
+  label: 'Guide',
+  href: '/dashboard/guide',
+  icon: BookOpenText,
+}
+
 export const HOW_IT_WORKS_ITEM: AdminNavItemDef = {
-  label: 'How it works',
+  label: 'How selling works',
   href: '/dashboard/how-it-works',
   icon: Question,
-  compact: true,
 }
 
 /** A quiet row at the foot of the menu. */
@@ -59,8 +77,14 @@ export function isStudioItemActive(pathname: string, href: string): boolean {
 
 const FORM_PAGES: ReadonlySet<string> = new Set([PROFILE_PATH, '/dashboard/payouts'])
 const EXHIBITION_SETTINGS = /^\/dashboard\/exhibitions\/[^/]+\/settings$/
+/** A guide article reads in the 880px column (designs/guide-article.dc.html). */
+export const GUIDE_ARTICLE = /^\/(dashboard|gallerist)\/guide\/[^/]+$/
 
-/** The content column (artist.md §0): 880px for the form pages, 1080px for the rest. */
+/** The content column (artist.md §0): 880px for the form pages and guide articles, 1080px for the rest. */
 export function studioContentWidth(pathname: string): 'list' | 'form' {
-  return FORM_PAGES.has(pathname) || EXHIBITION_SETTINGS.test(pathname) ? 'form' : 'list'
+  return FORM_PAGES.has(pathname) ||
+    EXHIBITION_SETTINGS.test(pathname) ||
+    GUIDE_ARTICLE.test(pathname)
+    ? 'form'
+    : 'list'
 }

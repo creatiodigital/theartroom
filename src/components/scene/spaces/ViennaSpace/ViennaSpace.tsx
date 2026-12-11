@@ -114,7 +114,7 @@ const ViennaSpace: React.FC<ViennaSpaceProps> = ({ wallRefs, windowRefs, glassRe
   // AR-161: in the baked look too, the walls and the ceiling are the artist's colors.
   const look = useBakedLook()
 
-  // Baked lighting, neutral (no albedo) so the wall colour above stays the
+  // Baked lighting, neutral (no albedo) so the wall color above stays the
   // artist's to control. No module-scope preload: drei's useKTX2.preload never
   // calls detectSupport(renderer) and would poison the loader cache.
   const wallTexture = useKTX2(assetUrl('/assets/spaces/vienna/textures/bgw1.ktx2?v=5'), '/basis/')

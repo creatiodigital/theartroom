@@ -17,9 +17,9 @@ import styles from './ArtworkMediaGallery.module.scss'
  * The layout follows the COUNT, because controls that move between two images
  * are noise:
  *   0  the zone does not exist at all
- *   1  single, centred
+ *   1  single, centered
  *   2  side by side
- *   3+ an infinite carousel with peeking neighbours
+ *   3+ an infinite carousel with peeking neighbors
  *
  * Small viewports never get a carousel — the assets stack vertically and the
  * reader scrolls, which is what a thumb wants to do anyway. That switch is
@@ -31,7 +31,7 @@ import styles from './ArtworkMediaGallery.module.scss'
  * layouts as more are added, so a shared ratio keeps its crop stable instead of
  * reframing every time the count changes. (The artwork's own image is
  * `contain`, above — that one must never crop.) A vertical video (an Object's
- * reel) keeps the 3:2 slide but shows whole, `contain` on the page grey: a reel
+ * reel) keeps the 3:2 slide but shows whole, `contain` on the page gray: a reel
  * cut to 3:2 loses most of itself (docs/objects O5b).
  */
 /** Must match the CSS transition on `.track`. */
@@ -39,7 +39,7 @@ const SLIDE_MS = 400
 
 export const ArtworkMediaGallery = ({ media = [] }: { media?: ArtworkMediaItem[] | null }) => {
   const [index, setIndex] = useState(0)
-  // Which way the track is currently travelling: -1, 0 or 1.
+  // Which way the track is currently traveling: -1, 0 or 1.
   const [shift, setShift] = useState(0)
   const animating = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -65,7 +65,7 @@ export const ArtworkMediaGallery = ({ media = [] }: { media?: ArtworkMediaItem[]
   const isCarousel = usable.length >= 3
 
   /**
-   * Slide one step, then re-centre without animating.
+   * Slide one step, then re-center without animating.
    *
    * The window is re-rendered around the new index at the same instant the
    * transform returns to zero — with the transition switched off for that frame,
@@ -87,7 +87,7 @@ export const ArtworkMediaGallery = ({ media = [] }: { media?: ArtworkMediaItem[]
   }
 
   // A true ring: the slide before the active one is whatever precedes it in the
-  // sequence, wrapping round the end. With three assets and the first centred,
+  // sequence, wrapping round the end. With three assets and the first centered,
   // the left peek is the THIRD and the right peek is the second.
   //
   // Rendered as a rotated window rather than by sliding a long track, because a
@@ -95,7 +95,7 @@ export const ArtworkMediaGallery = ({ media = [] }: { media?: ArtworkMediaItem[]
   // the wrap a carousel needs, and the reason "infinite" tracks are usually
   // built from cloned slides.
   //
-  // FIVE, not three. With only the two neighbours rendered, sliding one step
+  // FIVE, not three. With only the two neighbors rendered, sliding one step
   // uncovered empty space where a fourth slide should have been — a white flash
   // on every click. The outer pair is never seen at rest; it exists so there is
   // always something to move into view.
@@ -136,7 +136,7 @@ export const ArtworkMediaGallery = ({ media = [] }: { media?: ArtworkMediaItem[]
       >
         <div
           className={styles.track}
-          // Transition only while travelling. On the frame that re-centres it
+          // Transition only while traveling. On the frame that re-centers it
           // must be off, or the track would visibly slide back.
           data-sliding={shift !== 0 ? 'true' : undefined}
           style={{ '--shift': shift } as React.CSSProperties}

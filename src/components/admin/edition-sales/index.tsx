@@ -282,7 +282,7 @@ export const AdminEditionSales = () => {
     if (sessionStatus !== 'authenticated' || !giftParam || giftParamHandled.current) return
     giftParamHandled.current = true
     openGift(giftParam)
-    // openGift is stable in behaviour but not in identity — run-once guard
+    // openGift is stable in behavior but not in identity — run-once guard
     // (giftParamHandled) makes the dependency irrelevant.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionStatus, giftParam])

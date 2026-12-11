@@ -14,7 +14,7 @@ import { BAKE_DEBUG } from '@/components/scene/bake/bakedLook'
  * `CLEARANCE` off the plaster. Nothing stored moves: the 2D wall view, every saved exhibition and
  * the placeholders stay as they are, and a model whose placeholders lie on the wall needs nothing.
  *
- * A millimetre, not zero: a frame's back faces the wall and never shows, but a work with no depth
+ * A millimeter, not zero: a frame's back faces the wall and never shows, but a work with no depth
  * (an unframed print, a shape, a text, a video) lying exactly in the wall's plane would flicker with
  * it. At the camera's 0.1 m near plane the depth buffer still tells 0.06 mm apart at 10 m.
  *
@@ -60,8 +60,8 @@ const SAMPLES: [number, number][] = [
 ]
 
 /**
- * How far the work at `position` (its back's centre, `quaternion` turning +z out of the wall) must
- * go back along its facing to rest on the wall: the nearest wall point under its centre and corners,
+ * How far the work at `position` (its back's center, `quaternion` turning +z out of the wall) must
+ * go back along its facing to rest on the wall: the nearest wall point under its center and corners,
  * `CLEARANCE` off. Negative brings it forward (a wall in front of its placeholder); 0 when no wall
  * lies within `REACH`.
  */

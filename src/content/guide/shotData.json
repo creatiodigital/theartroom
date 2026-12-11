@@ -1,0 +1,466 @@
+{
+  "artwork-add-object": {
+    "width": 1120,
+    "height": 1004,
+    "v": "1b540f61",
+    "markers": [
+      {
+        "x": 31.4,
+        "y": 53.7
+      }
+    ]
+  },
+  "bake-out-of-date": {
+    "width": 1480,
+    "height": 1240,
+    "v": "a829e9a9",
+    "markers": []
+  },
+  "bake-panel": {
+    "width": 1760,
+    "height": 1100,
+    "v": "b33a9024",
+    "markers": []
+  },
+  "bake-review": {
+    "width": 1760,
+    "height": 1100,
+    "v": "14c1cccc",
+    "markers": []
+  },
+  "bake-running": {
+    "width": 1440,
+    "height": 602,
+    "v": "0af9e90f",
+    "markers": []
+  },
+  "benches-panel": {
+    "width": 768,
+    "height": 1736,
+    "v": "7fc41ea7",
+    "markers": []
+  },
+  "editor-exit": {
+    "width": 1280,
+    "height": 400,
+    "v": "3eb46c0a",
+    "markers": []
+  },
+  "editor-locked": {
+    "width": 1152,
+    "height": 400,
+    "v": "7658f0fd",
+    "markers": []
+  },
+  "editor-look": {
+    "width": 1760,
+    "height": 1200,
+    "v": "044d7e64",
+    "markers": []
+  },
+  "editor-room": {
+    "width": 1760,
+    "height": 1100,
+    "v": "f68cf1c5",
+    "markers": []
+  },
+  "editor-toolbar": {
+    "width": 1760,
+    "height": 1100,
+    "v": "2f9151a7",
+    "markers": []
+  },
+  "editor-walk": {
+    "width": 1760,
+    "height": 823,
+    "v": "b001dc3d",
+    "markers": []
+  },
+  "exhibition-languages": {
+    "width": 1760,
+    "height": 899,
+    "v": "158656e8",
+    "markers": []
+  },
+  "exhibition-settings": {
+    "width": 1760,
+    "height": 1100,
+    "v": "93a26199",
+    "markers": []
+  },
+  "floor-panel": {
+    "width": 768,
+    "height": 1218,
+    "v": "2777f6ba",
+    "markers": []
+  },
+  "floor-pedestal": {
+    "width": 1760,
+    "height": 1100,
+    "v": "19443666",
+    "markers": []
+  },
+  "floor-save": {
+    "width": 522,
+    "height": 122,
+    "v": "79f918eb",
+    "markers": []
+  },
+  "floor-view": {
+    "width": 1760,
+    "height": 1100,
+    "v": "ec9b4e22",
+    "markers": []
+  },
+  "gallerist-artists": {
+    "width": 1760,
+    "height": 1100,
+    "v": "a5039848",
+    "markers": [
+      {
+        "x": 27.3,
+        "y": 43.8
+      }
+    ]
+  },
+  "gallerist-exhibition-status": {
+    "width": 1760,
+    "height": 1100,
+    "v": "8095eb1a",
+    "markers": []
+  },
+  "gallerist-exhibitions": {
+    "width": 1760,
+    "height": 1100,
+    "v": "c4540016",
+    "markers": []
+  },
+  "gallerist-mark-ready": {
+    "width": 1520,
+    "height": 660,
+    "v": "f4e72254",
+    "markers": []
+  },
+  "gallerist-permissions": {
+    "width": 1760,
+    "height": 1100,
+    "v": "9de76da4",
+    "markers": []
+  },
+  "home-live-pending": {
+    "width": 1760,
+    "height": 570,
+    "v": "7954fefc",
+    "markers": [
+      {
+        "x": 77.2,
+        "y": 88.4
+      }
+    ]
+  },
+  "home-mark-ready": {
+    "width": 1760,
+    "height": 601,
+    "v": "c63cd7a2",
+    "markers": []
+  },
+  "home-new-exhibition": {
+    "width": 1760,
+    "height": 326,
+    "v": "215d3812",
+    "markers": [
+      {
+        "x": 82.3,
+        "y": 27.4
+      }
+    ]
+  },
+  "home-ready": {
+    "width": 1760,
+    "height": 601,
+    "v": "75cfcb75",
+    "markers": [
+      {
+        "x": 77.2,
+        "y": 89
+      }
+    ]
+  },
+  "lighting-all-lamps": {
+    "width": 768,
+    "height": 1736,
+    "v": "b69215f0",
+    "markers": [
+      {
+        "x": 6.3,
+        "y": 37.9
+      }
+    ]
+  },
+  "lighting-ceiling": {
+    "width": 768,
+    "height": 1012,
+    "v": "baaf7baf",
+    "markers": []
+  },
+  "lighting-each-lamp": {
+    "width": 768,
+    "height": 1736,
+    "v": "a61623d1",
+    "markers": [
+      {
+        "x": 50,
+        "y": 25.2
+      },
+      {
+        "x": 6.3,
+        "y": 69
+      },
+      {
+        "x": 6.3,
+        "y": 75.6
+      }
+    ]
+  },
+  "lighting-panel": {
+    "width": 768,
+    "height": 784,
+    "v": "e89f3940",
+    "markers": []
+  },
+  "lighting-save": {
+    "width": 784,
+    "height": 164,
+    "v": "2bb93874",
+    "markers": [
+      {
+        "x": 71.6,
+        "y": 50
+      }
+    ]
+  },
+  "lighting-window": {
+    "width": 768,
+    "height": 898,
+    "v": "349d294b",
+    "markers": [
+      {
+        "x": 2.6,
+        "y": 86
+      }
+    ]
+  },
+  "mark-ready-dialog": {
+    "width": 1520,
+    "height": 728,
+    "v": "32397df9",
+    "markers": []
+  },
+  "new-exhibition-dialog": {
+    "width": 1120,
+    "height": 920,
+    "v": "334224ca",
+    "markers": [
+      {
+        "x": 86.8,
+        "y": 32
+      },
+      {
+        "x": 95.4,
+        "y": 72.1
+      }
+    ]
+  },
+  "panels-panel": {
+    "width": 768,
+    "height": 1736,
+    "v": "4e3f8728",
+    "markers": []
+  },
+  "room-baked": {
+    "width": 1760,
+    "height": 827,
+    "v": "327993c9",
+    "markers": []
+  },
+  "room-draft": {
+    "width": 1760,
+    "height": 827,
+    "v": "bbed8af3",
+    "markers": []
+  },
+  "room-hanging-walls": {
+    "width": 1680,
+    "height": 1080,
+    "v": "83385cfe",
+    "markers": []
+  },
+  "studio-artworks": {
+    "width": 1760,
+    "height": 1100,
+    "v": "1459353a",
+    "markers": []
+  },
+  "studio-home": {
+    "width": 1760,
+    "height": 326,
+    "v": "215d3812",
+    "markers": [
+      {
+        "x": 86.4,
+        "y": 84.9
+      }
+    ]
+  },
+  "studio-menu": {
+    "width": 496,
+    "height": 1800,
+    "v": "e8473d60",
+    "markers": []
+  },
+  "studio-profile": {
+    "width": 1760,
+    "height": 1100,
+    "v": "2022daea",
+    "markers": []
+  },
+  "studio-sales": {
+    "width": 1760,
+    "height": 1100,
+    "v": "59256b03",
+    "markers": []
+  },
+  "studio-viewing-as": {
+    "width": 1760,
+    "height": 1100,
+    "v": "6b5bea06",
+    "markers": [
+      {
+        "x": 8.6,
+        "y": 30.6
+      }
+    ]
+  },
+  "toolbar-hanging": {
+    "width": 1240,
+    "height": 1240,
+    "v": "d372bf43",
+    "markers": []
+  },
+  "view-panel": {
+    "width": 768,
+    "height": 590,
+    "v": "6dd8d5ab",
+    "markers": []
+  },
+  "wall-add-bar": {
+    "width": 1000,
+    "height": 210,
+    "v": "2e5208ba",
+    "markers": []
+  },
+  "wall-groups": {
+    "width": 646,
+    "height": 212,
+    "v": "0f380422",
+    "markers": [
+      {
+        "x": 59.7,
+        "y": 22.2
+      }
+    ]
+  },
+  "wall-helpers": {
+    "width": 632,
+    "height": 506,
+    "v": "96ec5053",
+    "markers": [
+      {
+        "x": 88.9,
+        "y": 54.4
+      },
+      {
+        "x": 88.9,
+        "y": 74.1
+      }
+    ]
+  },
+  "wall-media-library": {
+    "width": 1760,
+    "height": 1414,
+    "v": "68c75895",
+    "markers": []
+  },
+  "wall-save": {
+    "width": 640,
+    "height": 392,
+    "v": "f4a5c8a6",
+    "markers": []
+  },
+  "wall-size": {
+    "width": 640,
+    "height": 670,
+    "v": "6fbedc2c",
+    "markers": [
+      {
+        "x": 50.2,
+        "y": 62.1
+      },
+      {
+        "x": 50.1,
+        "y": 83.6
+      }
+    ]
+  },
+  "wall-sound": {
+    "width": 640,
+    "height": 1800,
+    "v": "d4f4a21f",
+    "markers": [
+      {
+        "x": 79.4,
+        "y": 38.4
+      }
+    ]
+  },
+  "wall-text": {
+    "width": 640,
+    "height": 1342,
+    "v": "034c4d9e",
+    "markers": [
+      {
+        "x": 50.2,
+        "y": 67.3
+      }
+    ]
+  },
+  "wall-text-look": {
+    "width": 640,
+    "height": 1800,
+    "v": "33eb9bdd",
+    "markers": []
+  },
+  "wall-video": {
+    "width": 640,
+    "height": 632,
+    "v": "d175a4cf",
+    "markers": [
+      {
+        "x": 62.3,
+        "y": 74.5
+      }
+    ]
+  },
+  "walls-panel": {
+    "width": 768,
+    "height": 488,
+    "v": "6dc6580d",
+    "markers": []
+  },
+  "windows-panel": {
+    "width": 768,
+    "height": 488,
+    "v": "45ddf6ab",
+    "markers": []
+  }
+}

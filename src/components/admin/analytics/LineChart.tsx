@@ -69,7 +69,7 @@ export function LineChart({ dates, series, unit, label, partialLast = false }: L
 
   const labelCount = Math.max(2, Math.min(6, Math.floor(plotW / X_LABEL_SPACING)))
   const labelEvery = Math.max(1, Math.ceil(count / labelCount))
-  // The last day is labelled too, unless it would crowd the label before it.
+  // The last day is labeled too, unless it would crowd the label before it.
   const labelsLast = (count - 1) % labelEvery >= labelEvery * 0.6
   const showsLabel = (i: number) => i % labelEvery === 0 || (i === count - 1 && labelsLast)
   // Where the solid line ends: the last day, unless that day is still going.

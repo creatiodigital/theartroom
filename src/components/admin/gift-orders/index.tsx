@@ -24,7 +24,7 @@ import { Input } from '@/components/ui/Input'
 import {
   advanceOffPlatformOrder,
   cancelOffPlatformOrder,
-  deleteCancelledOffPlatformOrder,
+  deleteCanceledOffPlatformOrder,
   listOffPlatformOrders,
   markOffPlatformArtistPaid,
   updateOffPlatformTrackingUrl,
@@ -50,7 +50,7 @@ const STAGES: { value: string | null; label: string; nextLabel: string }[] = [
 const stageIndex = (status: string | null) => STAGES.findIndex((s) => s.value === status)
 
 /**
- * Whether cancelling still returns the edition number to the pool. From
+ * Whether canceling still returns the edition number to the pool. From
  * 'Started' onward a physical print carrying that number exists, so the number
  * stays consumed — otherwise the same copy could be sold to a buyer too, and
  * two prints would bear e.g. 29/50. Mirrors `stageAllowsEditionRelease` on the
@@ -228,7 +228,7 @@ export const AdminGiftOrders = () => {
     if (!deleteTarget) return
     setBusyId(deleteTarget.id)
     setModalError(null)
-    const res = await deleteCancelledOffPlatformOrder(deleteTarget.id)
+    const res = await deleteCanceledOffPlatformOrder(deleteTarget.id)
     setBusyId(null)
     if (res.ok) {
       setDeleteTarget(null)
@@ -341,15 +341,15 @@ export const AdminGiftOrders = () => {
               <tbody>
                 {visibleOrders.map((o) => {
                   const idx = stageIndex(o.fulfillmentStatus)
-                  const cancelled = o.fulfillmentStatus === 'Cancelled'
+                  const canceled = o.fulfillmentStatus === 'Cancelled'
                   const next =
-                    !cancelled && idx >= 0 && idx < STAGES.length - 1 ? STAGES[idx + 1] : null
+                    !canceled && idx >= 0 && idx < STAGES.length - 1 ? STAGES[idx + 1] : null
                   const place = placeOf(o)
                   // The ⋮ menu, in today's conditions for Cancel and Delete; Edit
                   // tracking link (NEW) once the parcel has shipped.
                   const menuItems: RowMenuItem[] = []
                   if (
-                    !cancelled &&
+                    !canceled &&
                     (o.fulfillmentStatus === 'Shipped' || o.fulfillmentStatus === 'Complete')
                   ) {
                     menuItems.push({
@@ -362,7 +362,7 @@ export const AdminGiftOrders = () => {
                       },
                     })
                   }
-                  if (!cancelled) {
+                  if (!canceled) {
                     menuItems.push({
                       id: 'cancel',
                       label: 'Cancel gift order…',
@@ -372,7 +372,7 @@ export const AdminGiftOrders = () => {
                       },
                     })
                   }
-                  if (cancelled) {
+                  if (canceled) {
                     menuItems.push({
                       id: 'delete',
                       label: 'Delete…',
@@ -384,7 +384,7 @@ export const AdminGiftOrders = () => {
                     })
                   }
                   return (
-                    <tr key={o.id} className={c(styles.row, cancelled && styles.canceled)}>
+                    <tr key={o.id} className={c(styles.row, canceled && styles.canceled)}>
                       <td className={styles.cellDate}>{formatDate(o.createdAt)}</td>
                       <td className={styles.cellKind}>
                         <span className={styles.kind}>
@@ -423,9 +423,9 @@ export const AdminGiftOrders = () => {
                       <td className={styles.cellStatus}>
                         <StatusPill
                           shape="tag"
-                          tone={cancelled ? 'outline' : idx === 0 ? 'dark' : 'gray'}
+                          tone={canceled ? 'outline' : idx === 0 ? 'dark' : 'gray'}
                           label={
-                            cancelled
+                            canceled
                               ? 'Canceled'
                               : (STAGES[idx]?.label ?? o.fulfillmentStatus ?? '')
                           }
@@ -452,7 +452,7 @@ export const AdminGiftOrders = () => {
                               <div className={styles.unpaid}>Not paid</div>
                             )}
                             <div className={styles.sub}>€{(o.artistCents / 100).toFixed(2)}</div>
-                            {o.artistPaidAt ? null : cancelled ? null : (
+                            {o.artistPaidAt ? null : canceled ? null : (
                               <Button
                                 variant="bare"
                                 font="dashboard"

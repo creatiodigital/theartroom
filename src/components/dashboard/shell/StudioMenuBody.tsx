@@ -18,6 +18,7 @@ import { sessionRole } from '@/lib/gallerists/permissions'
 import { ImpersonationCard } from './ImpersonationCard'
 import {
   CHANGE_PASSWORD_ITEM,
+  GUIDE_ITEM,
   HOW_IT_WORKS_ITEM,
   STUDIO_NAV_ITEMS,
   STUDIO_SALES,
@@ -36,9 +37,10 @@ type StudioMenuBodyProps = {
 
 /**
  * Everything under the brand, shared by the side menu and the drawer: the
- * impersonation card, the five items, and the foot (How it works, who, the
- * public page, Change password, Log out). artist-home.dc.html; How it works and
- * Sales from docs/artist-sales/designs/studio-home.dc.html.
+ * impersonation card, the five items, a divider, Guide and How selling works (owner
+ * 2026-12-11: no longer in the foot), and the foot (who, the public page, Change password,
+ * Log out). artist-home.dc.html; How selling works and Sales from
+ * docs/artist-sales/designs/studio-home.dc.html.
  */
 export function StudioMenuBody({ layout, onNavigate }: StudioMenuBodyProps) {
   const pathname = usePathname() ?? ''
@@ -79,15 +81,22 @@ export function StudioMenuBody({ layout, onNavigate }: StudioMenuBodyProps) {
         ))}
       </div>
 
-      <div className={c(styles.foot, styles[layout])}>
-        <AdminNavItem
-          item={HOW_IT_WORKS_ITEM}
-          tone="light"
-          size={size}
-          active={isStudioItemActive(pathname, HOW_IT_WORKS_ITEM.href)}
-          onNavigate={onNavigate}
-        />
+      <div aria-hidden className={styles.divider} />
 
+      <div className={styles.group}>
+        {[GUIDE_ITEM, HOW_IT_WORKS_ITEM].map((item) => (
+          <AdminNavItem
+            key={item.href}
+            item={item}
+            tone="light"
+            size={size}
+            active={isStudioItemActive(pathname, item.href)}
+            onNavigate={onNavigate}
+          />
+        ))}
+      </div>
+
+      <div className={c(styles.foot, styles[layout])}>
         <div className={styles.person}>
           {person.imageUrl ? (
             <Image

@@ -9,7 +9,7 @@ const EMAIL = 'contact@theartroom.gallery'
 
 /**
  * Contact (docs/public-redesign/about-contact.md, designs/contact-*.dc.html): the title and a serif
- * lead, then labelled rows like About: Email and Locations as short serif values, the reading
+ * lead, then labeled rows like About: Email and Locations as short serif values, the reading
  * paragraphs under them in Lato (smaller than the values, as the owner set them on 2026-11-10).
  * No form.
  */

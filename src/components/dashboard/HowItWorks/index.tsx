@@ -40,7 +40,8 @@ const TOPICS: Topic[] = [
     id: 'earn',
     icon: Coins,
     title: 'What you earn',
-    text: "A fixed amount for every print, agreed with you in advance: one amount per artwork, or per size for a limited edition. The paper, frame or any other choice the buyer makes never changes what you're paid.",
+    // docs/price-lock: once on sale, the price is The Art Room's to change.
+    text: "A fixed amount for every print, agreed with you in advance: one amount per artwork, or per size for a limited edition. Once a work is on sale, only we can change it, so ask us any time. The paper, frame or any other choice the buyer makes never changes what you're paid.",
   },
   {
     id: 'handle',
@@ -52,13 +53,13 @@ const TOPICS: Topic[] = [
     id: 'editions',
     icon: 'No.',
     title: 'Limited editions',
-    text: "Each number is a single work and is sold only once. You'll see every number sold in Print sales, with its variant. If an order is cancelled before its print is made, that number goes back on sale.",
+    text: "Each number is a single work and is sold only once. You'll see every number sold in Print sales, with its variant. If an order is canceled before its print is made, that number goes back on sale.",
   },
   {
     id: 'wrong',
     icon: ArrowsClockwise,
     title: 'If something goes wrong',
-    text: "If a print arrives damaged, we remake the same copy (same edition number) at no cost to you. If the buyer prefers a refund, the sale is cancelled, so it isn't paid or listed.",
+    text: "If a print arrives damaged, we remake the same copy (same edition number) at no cost to you. If the buyer prefers a refund, the sale is canceled, so it isn't paid or listed.",
   },
   {
     id: 'privacy',
@@ -78,7 +79,7 @@ export function HowItWorksPage() {
   return (
     <div className={page.page}>
       <AdminPageHeader
-        title="How it works"
+        title="How selling works"
         description="How we sell prints of your work, what you earn and when you're paid. Plain words, no small print."
       />
 

@@ -7,6 +7,7 @@ import { NumberField, PanelGroup, SelectField } from '@/components/wallview/chro
 import { useArtworkDetails } from '@/components/wallview/RightPanel/hooks/useArtworkDetails'
 import { useArtworkVideoHandlers } from '@/components/wallview/RightPanel/hooks/useArtworkVideoHandlers'
 import PresentationSection from '@/components/wallview/RightPanel/PresentationSection/PresentationSection'
+import { PLAYS_WITHIN_MIN_M, playsWithinMeters } from '@/lib/videoPlaysWithin'
 import type { RootState } from '@/redux/store'
 
 // Today's values; the labels in sentence case.
@@ -107,16 +108,22 @@ const ArtisticVideoPanel = ({ disabled }: { disabled?: boolean }) => {
           disabled={disabled}
         />
 
-        {/* Proximity Distance — only shown in proximity mode */}
+        {/* Plays within (GU0, was "Proximity distance"): the video plays while the visitor is
+            closer than this — only shown in proximity mode. It shows what the room uses (Q-G15):
+            never under 400 cm, a smaller saved value reads 400, and a smaller one typed is kept
+            at 400. */}
         {videoPlayMode === 'proximity' && (
           <NumberField
-            label="Proximity distance"
+            label="Plays within"
             suffix="cm"
-            value={Math.round((videoProximityDistance ?? 3) * 100)}
-            min={100}
+            value={Math.round(playsWithinMeters(videoProximityDistance) * 100)}
+            min={PLAYS_WITHIN_MIN_M * 100}
             max={5000}
             onChange={(e) =>
-              handleEditVideo('videoProximityDistance', Number(e.target.value) / 100)
+              handleEditVideo(
+                'videoProximityDistance',
+                playsWithinMeters(Number(e.target.value) / 100),
+              )
             }
           />
         )}
@@ -127,10 +134,10 @@ const ArtisticVideoPanel = ({ disabled }: { disabled?: boolean }) => {
           onChange={(e) => handleEditVideo('soundSpatial', e.target.checked)}
         />
 
-        {/* Sound Distance — only visible when spatial is on */}
+        {/* Heard from (GU0, was "Sound distance") — only visible when spatial is on */}
         {soundSpatial && (
           <NumberField
-            label="Sound distance"
+            label="Heard from"
             suffix="cm"
             value={Math.round((soundDistance ?? 5) * 100)}
             min={100}

@@ -314,7 +314,7 @@ export default function ModelChecker({
         </div>
 
         <div className={styles.actions}>
-          {/* The admin's own dialog buttons (ConfirmModal's): centred text, one look everywhere. */}
+          {/* The admin's own dialog buttons (ConfirmModal's): centered text, one look everywhere. */}
           <Button variant="secondary" font="dashboard" onClick={onClose} label="Cancel" />
           <Button
             variant="primary"

@@ -203,7 +203,7 @@ export const useMoveArtwork = (
       if (isSnapEnabled) {
         guides.forEach((guide) => {
           if (guide.orientation === 'vertical') {
-            // Guide position is metres from wall left edge → convert to 2d px
+            // Guide position is meters from wall left edge → convert to 2d px
             const guidePx = guide.position * WALL_SCALE
             // Check left edge, right edge, and center of artwork visual bounds
             const artLeftPx = snapX - draggedOffsetX
@@ -217,7 +217,7 @@ export const useMoveArtwork = (
               snapX = guidePx - draggedVisual.width / 2 + draggedOffsetX
             }
           } else {
-            // Guide position is metres from wall bottom edge (up is positive)
+            // Guide position is meters from wall bottom edge (up is positive)
             // In 2d canvas: top of wall is y=0, bottom is wallHeight2d
             const guidePx = wallHeight2d - guide.position * WALL_SCALE
             const artTopPx = snapY - draggedOffsetY

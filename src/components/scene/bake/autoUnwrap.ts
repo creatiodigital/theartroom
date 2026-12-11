@@ -21,7 +21,7 @@ const PADDING_TEXELS = 3
 export interface PropAtlas {
   merged: BufferGeometry
   size: number
-  /** Metres per texel actually achieved (the size cap can make it coarser than asked). */
+  /** Meters per texel actually achieved (the size cap can make it coarser than asked). */
   texel: number
   restore: () => void
 }
@@ -32,8 +32,8 @@ export const buildPropAtlas = (
   meshes: Mesh[],
   texelSize = 0.01,
   maxSize = 1024,
-  /** Also write `uv2`: each chart's own plane coordinates in units of this many metres. */
-  planarTileMetres?: number,
+  /** Also write `uv2`: each chart's own plane coordinates in units of this many meters. */
+  planarTileMeters?: number,
 ): PropAtlas => {
   type Tri = { mesh: number; first: number; normal: Vector3; world: Vector3[] }
   const tris: Tri[] = []
@@ -70,7 +70,7 @@ export const buildPropAtlas = (
     }
   })
 
-  // Project each chart onto its plane, in metres.
+  // Project each chart onto its plane, in meters.
   type Chart = {
     tris: number[]
     u: Vector3
@@ -122,7 +122,7 @@ export const buildPropAtlas = (
   // Write uv1 on each prop and the merged proxy's uv.
   const uv1 = prepared.map((p) => new Float32Array(p.geometry.getAttribute('position').count * 2))
   // Real-world planar coordinates per chart (for tiling a material at true scale).
-  const uv2 = planarTileMetres
+  const uv2 = planarTileMeters
     ? prepared.map((p) => new Float32Array(p.geometry.getAttribute('position').count * 2))
     : null
   for (const box of boxes) {
@@ -134,9 +134,9 @@ export const buildPropAtlas = (
         const v = (p.dot(c.v) - c.min[1] + box.y + padding) / extent
         uv1[t.mesh]![(t.first + k) * 2] = u
         uv1[t.mesh]![(t.first + k) * 2 + 1] = v
-        if (uv2 && planarTileMetres) {
-          uv2[t.mesh]![(t.first + k) * 2] = p.dot(c.u) / planarTileMetres
-          uv2[t.mesh]![(t.first + k) * 2 + 1] = p.dot(c.v) / planarTileMetres
+        if (uv2 && planarTileMeters) {
+          uv2[t.mesh]![(t.first + k) * 2] = p.dot(c.u) / planarTileMeters
+          uv2[t.mesh]![(t.first + k) * 2 + 1] = p.dot(c.v) / planarTileMeters
         }
       })
     }

@@ -19,7 +19,7 @@ import {
   SliderRow,
   SwitchRow,
   ToolPanel,
-  metres,
+  meters,
   useSaveTracking,
   useSavedMoment,
 } from '@/components/editorChrome'
@@ -94,8 +94,8 @@ const HDRI_OPTIONS = [{ value: 'soil', label: 'Soil' }] as const
 
 const CEILING_LIGHT_OPTIONS = [
   { value: 'track', label: 'Track lamps' },
-  { value: 'plafond', label: 'Plafond lamps' },
-  { value: 'track-plafond', label: 'Track lamps + plafond lamps' },
+  { value: 'plafond', label: 'Recessed lights' },
+  { value: 'track-plafond', label: 'Track lamps + recessed lights' },
 ] as const
 
 /**
@@ -324,7 +324,7 @@ const LightingPanel = () => {
   }
 
   // Each lamp (NEW lamp picker, editor3d.md): the space's track lamps as one grid per room
-  // (`groupNodesByRoom` normalises the Blender naming, so `room0` becomes "Room 1"; a space with
+  // (`groupNodesByRoom` normalizes the Blender naming, so `room0` becomes "Room 1"; a space with
   // no room grouping is a single grid), then only the picked lamp's switch and sliders. How many
   // lamps exist comes from the loaded GLB, not a constant. Default: the first lamp.
   const allLamps = trackLampGroups.flatMap((group) => group.indices)
@@ -393,7 +393,7 @@ const LightingPanel = () => {
           <SliderRow
             label="Position along the track"
             aria-label={`${title} position along the track`}
-            value={metres(offset, 2)}
+            value={meters(offset, 2)}
             sliderValue={offset}
             min={-2}
             max={2}
@@ -415,14 +415,15 @@ const LightingPanel = () => {
   const trackBeamControls = (
     <>
       <SliderRow
-        label="Angle"
-        aria-label="Track lamps angle"
+        label="Beam width"
+        aria-label="Track lamps beam width"
         value={`${(trackLampAngle * (180 / Math.PI)).toFixed(0)}°`}
         sliderValue={trackLampAngle}
         min={0.1}
         max={1.2}
         step={0.05}
         onChange={(v) => set('trackLampAngle', v)}
+        ends={['Narrow', 'Wide']}
       />
       {/* The light's reach (three's SpotLight distance): it fades toward it and reaches nothing
           beyond; the top is "No limit" (questions.md Q134). */}
@@ -443,6 +444,7 @@ const LightingPanel = () => {
     description: 'How light falls on the walls and the works.',
     icon: Lightbulb,
     tint: 'lighting',
+    help: 'lighting',
     onClose: handleClose,
     save: { saving, saved, onSave: handleSave, status: saveTrack.status },
   } as const
@@ -586,7 +588,7 @@ const LightingPanel = () => {
         </AdminSelect>
 
         <SliderRow
-          label="Sky rotation"
+          label="Daylight direction"
           value={`${hdriRotation.toFixed(0)}°`}
           sliderValue={hdriRotation}
           min={0}
@@ -603,7 +605,7 @@ const LightingPanel = () => {
         />
 
         <SliderRow
-          label="Ambient intensity"
+          label="Ambient light"
           value={ambientIntensity.toFixed(2)}
           sliderValue={ambientIntensity}
           min={0}
@@ -678,13 +680,13 @@ const LightingPanel = () => {
               <>
                 <ColorPicker
                   variant="inline"
-                  name="Plafond color"
+                  name="Recessed lights color"
                   textColor={recessedLampColor}
                   onColorSelect={(color) => set('recessedLampColor', color)}
                 />
 
                 <SliderRow
-                  label="Plafond intensity"
+                  label="Recessed lights brightness"
                   value={recessedLampIntensity.toFixed(2)}
                   sliderValue={recessedLampIntensity}
                   min={0}
@@ -694,18 +696,19 @@ const LightingPanel = () => {
                 />
 
                 <SliderRow
-                  label="Plafond angle"
+                  label="Recessed lights beam width"
                   value={`${(recessedLampAngle * (180 / Math.PI)).toFixed(0)}°`}
                   sliderValue={recessedLampAngle}
                   min={0.1}
                   max={1.2}
                   step={0.05}
                   onChange={(v) => set('recessedLampAngle', v)}
+                  ends={['Narrow', 'Wide']}
                 />
 
                 <SliderRow
-                  label="Plafond distance"
-                  value={metres(recessedLampDistance, 1)}
+                  label="Recessed lights reach"
+                  value={meters(recessedLampDistance, 1)}
                   sliderValue={recessedLampDistance}
                   min={1}
                   max={20}
@@ -790,8 +793,9 @@ const LightingPanel = () => {
 
       <PanelSection title="Shadows" icon={CircleHalf} storageKey="section-shadows">
         <SliderRow
-          label="Blur"
-          aria-label="Shadow blur"
+          label="Edge softness"
+          aria-label="Shadow edge softness"
+          ends={['Sharp', 'Soft']}
           value={shadowBlur.toFixed(3)}
           sliderValue={shadowBlur}
           min={0.01}
@@ -801,8 +805,9 @@ const LightingPanel = () => {
         />
 
         <SliderRow
-          label="Spread"
-          aria-label="Shadow spread"
+          label="Softer with depth"
+          aria-label="Shadow softer with depth"
+          ends={['Less', 'More']}
           value={shadowSpread.toFixed(1)}
           sliderValue={shadowSpread}
           min={0.5}
@@ -812,8 +817,9 @@ const LightingPanel = () => {
         />
 
         <SliderRow
-          label="Tightness"
-          aria-label="Shadow tightness"
+          label="Darkness"
+          aria-label="Shadow darkness"
+          ends={['Light', 'Dark']}
           value={shadowOpacity.toFixed(2)}
           sliderValue={shadowOpacity}
           min={0.05}
@@ -823,8 +829,9 @@ const LightingPanel = () => {
         />
 
         <SliderRow
-          label="Direction"
-          aria-label="Shadow direction"
+          label="Falls"
+          aria-label="Shadow falls"
+          ends={['Below', 'All around']}
           value={shadowDirection.toFixed(2)}
           sliderValue={shadowDirection}
           min={0.0}

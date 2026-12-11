@@ -1,0 +1,46 @@
+export const meta = {
+  title: 'Working for your artists',
+  group: 'gallerist',
+  audience: 'gallerist',
+  order: 12,
+  summary: 'Open an artist’s studio, what you can and can’t do, and who is editing.',
+  minutes: 2,
+  reviewed: '2026-12-11',
+  thumb: 'gallerist-artists',
+  covers: [
+    'src/components/gallerist/**',
+    'src/components/dashboard/shell/ImpersonationCard.tsx',
+    'src/components/dashboard/shell/StudioTopBar.tsx',
+    'src/lib/gallerists/permissions.ts',
+  ],
+}
+
+<Steps>
+
+<Step title="Open an artist’s studio" shot="gallerist-artists">
+  **Artists** lists the artists you manage. **View as**, on a card, opens their studio as them.
+</Step>
+
+<Step title="Work as them" shot="studio-viewing-as">
+Their studio says **Viewing as** with their name. Everything in this guide works the same.
+
+**Stop impersonating** brings you back to your pages.
+
+</Step>
+
+<Step title="Know what’s yours to do" shot="gallerist-permissions">
+  **What gallerists can do**, at the foot of your menu, lists it all. In short: you prepare, The Art
+  Room publishes.
+</Step>
+
+<Step title="When someone else is editing" shot="editor-locked">
+Only one person edits an exhibition at a time. While your artist has it open, you see who, and the
+3D editor is read-only.
+
+It opens again as soon as they’re done.
+
+</Step>
+
+</Steps>
+
+<Tip>A card that says **…is editing** has someone in it now.</Tip>

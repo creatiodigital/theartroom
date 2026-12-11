@@ -20,7 +20,7 @@ import styles from './Guides.module.scss'
 type DragState = {
   guideId: string
   startMousePx: number // screen px at drag start
-  startPositionM: number // guide position in metres at drag start
+  startPositionM: number // guide position in meters at drag start
 }
 
 export const Guides = () => {
@@ -143,9 +143,9 @@ export const Guides = () => {
       const isH = guide.orientation === 'horizontal'
       const deltaPx = isH ? e.clientY - drag.startMousePx : e.clientX - drag.startMousePx
 
-      // Convert screen delta to metres: deltaPx / (WALL_SCALE * scaleFactor)
-      // For horizontal guides, positive screen delta = down = negative metres (because 0 is at bottom, up is positive)
-      // For vertical guides, positive screen delta = right = positive metres
+      // Convert screen delta to meters: deltaPx / (WALL_SCALE * scaleFactor)
+      // For horizontal guides, positive screen delta = down = negative meters (because 0 is at bottom, up is positive)
+      // For vertical guides, positive screen delta = right = positive meters
       const deltaM = deltaPx / (WALL_SCALE * scaleFactor)
       const newPosition = drag.startPositionM + (isH ? -deltaM : deltaM)
 
@@ -204,9 +204,9 @@ export const Guides = () => {
           const isSelected = guide.id === selectedGuideId
           const isDragging = dragRef.current?.guideId === guide.id
 
-          // Convert metres to canvas-space px
+          // Convert meters to canvas-space px
           if (guide.orientation === 'vertical') {
-            // Vertical guide: position is metres from left wall edge
+            // Vertical guide: position is meters from left wall edge
             const canvasPx = wallLeft + guide.position * WALL_SCALE
             return (
               <div
@@ -224,7 +224,7 @@ export const Guides = () => {
               />
             )
           } else {
-            // Horizontal guide: position is metres from bottom wall edge (up is positive)
+            // Horizontal guide: position is meters from bottom wall edge (up is positive)
             const canvasPx = wallBottom - guide.position * WALL_SCALE
             return (
               <div

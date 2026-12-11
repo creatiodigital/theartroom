@@ -15,7 +15,7 @@ import type { MeshStandardMaterial } from 'three'
  *    normal — a soft key from above and one side, and a gentle sky-to-ground
  *    gradient. Cheap, and it only touches panels.
  *
- * 2. No surface. Six square metres of one flat value reads as a CG box. The
+ * 2. No surface. Six square meters of one flat value reads as a CG box. The
  *    grain below breaks it up — sampled from WORLD POSITION rather than UV,
  *    because a panel's UVs come from Blender and nothing here controls them.
  *    (The room's own bgw1.ktx2 was tried: it is baked to the WALLS' unwrap and
@@ -57,7 +57,7 @@ const GROUND_MIN = 0.78
 /** How much the grain may darken. */
 const GRAIN_STRENGTH = 0.04
 
-/** Grain blotches per metre. Low = broad patches, high = fine tooth. */
+/** Grain blotches per meter. Low = broad patches, high = fine tooth. */
 const GRAIN_FREQUENCY = 1.6
 
 const f = (n: number) => n.toFixed(3)

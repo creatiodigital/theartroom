@@ -369,7 +369,7 @@ export function FloorInspector({
         <Section title="Position">
           {fromWalls}
           <NumberField
-            label="Raised"
+            label="Gap"
             unit="cm"
             hint={item.face === 'top' ? 'above the top' : 'below the bottom'}
             value={item.lift}

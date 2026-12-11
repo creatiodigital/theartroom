@@ -3,8 +3,10 @@ import type { NextRequest } from 'next/server'
 import { deleteFromR2, deletePrivateR2Key } from '@/lib/r2'
 import { deleteArtworkPresentationFolder } from '@/lib/printPresentation/storage'
 
-import { isAdminOrAbove, requireOwnership } from '@/lib/authUtils'
+import { requireOwnership } from '@/lib/authUtils'
 import { isArtworkKind } from '@/lib/artwork/artworkKinds'
+import { ON_SALE_MESSAGES, isOnSale, isSizeOnSale } from '@/lib/artwork/onSale'
+import { recordPriceChanges, type PriceChange } from '@/lib/artwork/priceAudit'
 import { OBJECT_PRINT_OFF, objectWriteData, parseObjectFields } from '@/lib/artwork/objectArtwork'
 import { saleModeAfterPrintSwitch } from '@/lib/artwork/saleMode'
 import { EDITOR_ONLY_FIELDS, PUBLIC_ARTWORK_OMIT } from '@/lib/artworkFields'
@@ -204,7 +206,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
       // `orderItemId` is the line that separates the two: it is set at
       // AUTHORIZATION (bindEditionNumbersToOrderItem), when a real order takes
       // ownership. `state: 'sold'` only arrives later, at capture — so sold
-      // alone would hide an authorised order still waiting to be placed, which
+      // alone would hide an authorized order still waiting to be placed, which
       // is wrong in the opposite direction. Either condition means a buyer
       // committed; neither means someone was just playing with the wizard.
       const soldGrouped = await prisma.editionNumber.groupBy({
@@ -306,6 +308,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         slug: true,
         editionType: true,
         editionLocked: true,
+        printPriceCents: true,
         originalWidth: true,
         originalHeight: true,
         artworkType: true,
@@ -317,15 +320,17 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       },
     })
     if (!existing) return NextResponse.json({ error: 'Artwork not found' }, { status: 404 })
-    const { error: authError, session } = await requireOwnership(existing.userId)
+    const { error: authError } = await requireOwnership(existing.userId)
     if (authError) return authError
-    const requesterIsAdmin = isAdminOrAbove(session?.user?.userType)
+    // docs/price-lock: the real person's role decides, never the account viewed as.
+    const actor = await getActor()
+    const role = actor?.role ?? 'artist'
 
     const body = await request.json()
     // docs/gallerists G3: not while someone else edits it, and not over a save made since the
     // editor loaded it (the version it sends; the version is never a field).
     const expectedVersion = takeEditVersion(body)
-    const editing = await editLockError(await getActor(), 'artwork', id)
+    const editing = await editLockError(actor, 'artwork', id)
     if (editing) return editing
     if (expectedVersion !== null && expectedVersion !== existing.editVersion) return staleError()
 
@@ -413,20 +418,60 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       body.editionType === 'limited' || body.editionType === 'open'
         ? body.editionType
         : existing.editionType
-    // Once an artwork is locked ("Start selling"), the artist can't change
-    // the edition type — only an admin can (after unblocking). Block any
-    // edition-type change by a non-admin on a locked artwork.
-    if (
-      existing.editionLocked &&
-      requestedEditionType !== existing.editionType &&
-      !requesterIsAdmin
-    ) {
-      return NextResponse.json(
-        { error: 'This artwork is locked for sale. Only an admin can change its edition type.' },
-        { status: 409 },
-      )
+    // docs/price-lock P1: once the work is on sale, open vs limited is final for the artist. An
+    // open edition: the admin or a gallerist may switch it (`price.change`); a limited one, whose
+    // sizes are numbered editions, only the admin (`limited.change`).
+    if (isOnSale(existing) && requestedEditionType !== existing.editionType) {
+      const allowed =
+        existing.editionType === 'limited' ? can(role, 'limited.change') : can(role, 'price.change')
+      if (!allowed) {
+        return NextResponse.json(
+          {
+            error:
+              existing.editionType === 'limited'
+                ? ON_SALE_MESSAGES.limitedWork
+                : ON_SALE_MESSAGES.editionType,
+          },
+          { status: 409 },
+        )
+      }
     }
     const editionType = isObject ? OBJECT_PRINT_OFF.editionType : requestedEditionType
+
+    // docs/price-lock P1: an open edition on sale keeps its price per print, but for the admin or
+    // a gallerist. Every save sends the price, so only a different amount is a change.
+    if (
+      isOnSale(existing) &&
+      existing.editionType === 'open' &&
+      printPriceCents !== existing.printPriceCents &&
+      !can(role, 'price.change')
+    ) {
+      return NextResponse.json({ error: ON_SALE_MESSAGES.price }, { status: 409 })
+    }
+
+    // docs/price-lock P1: a limited size on sale keeps its price, but for the admin. Judged here,
+    // before anything is written (saveLimitedVariants judges it again).
+    const incomingVariants =
+      editionType === 'limited' && Array.isArray(body.limitedVariants)
+        ? parseIncomingVariants(body.limitedVariants)
+        : null
+    const livePriceChange = can(role, 'limited.change')
+    if (incomingVariants && !livePriceChange) {
+      const live = (
+        await prisma.limitedVariant.findMany({
+          where: { artworkId: id, published: true },
+          select: { id: true, published: true, blocked: true, priceCents: true },
+        })
+      ).filter(isSizeOnSale)
+      const priceOf = new Map(live.map((v) => [v.id, v.priceCents]))
+      if (
+        incomingVariants.some(
+          (v) => v.id !== undefined && priceOf.has(v.id) && priceOf.get(v.id) !== v.priceCents,
+        )
+      ) {
+        return NextResponse.json({ error: ON_SALE_MESSAGES.limitedSize }, { status: 409 })
+      }
+    }
 
     // Sanitize artist-set printing restrictions.
     const printOptions = sanitizePrintOptions(body.printOptions)
@@ -646,6 +691,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       if (slug && slug !== existing.slug) await recordSlugChange('artwork', existing.slug, id)
     }
 
+    // docs/price-lock P1: the price per print, in the audit log when it is set or changed.
+    const openPriceChange: PriceChange = { from: existing.printPriceCents, to: printPriceCents }
+
     // Try with new fields first
     // G3: the version again, in the write itself (a save that raced past the check above).
     const versioned = expectedVersion !== null
@@ -664,21 +712,23 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       await rememberOldSlug()
 
       // Reconcile limited-edition variants (draft create/update/delete).
-      // Publishing — which materialises edition numbers and locks the
+      // Publishing — which materializes edition numbers and locks the
       // artwork — is a separate explicit action (POST .../publish-edition).
-      if (editionType === 'limited' && Array.isArray(body.limitedVariants)) {
-        const incoming = parseIncomingVariants(body.limitedVariants)
+      const variantPrices: PriceChange[] = []
+      if (incomingVariants) {
         const saved = await saveLimitedVariants({
           artworkId: id,
           artworkPixels: {
             widthPx: existing.originalWidth ?? 0,
             heightPx: existing.originalHeight ?? 0,
           },
-          variants: incoming,
+          variants: incomingVariants,
+          livePriceChange,
         })
         if (!saved.ok) {
-          return NextResponse.json({ error: saved.error }, { status: 400 })
+          return NextResponse.json({ error: saved.error }, { status: saved.status ?? 400 })
         }
+        variantPrices.push(...saved.prices)
       }
 
       // Exhibition membership commits LAST, once nothing else in this
@@ -693,7 +743,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       if (membershipOperations.length > 0) await prisma.$transaction(membershipOperations)
 
       await auditArtworkUpdate(artwork, body)
-      return NextResponse.json(withoutOriginalLocation(await getActor(), artwork))
+      await recordPriceChanges(actor, artwork, [openPriceChange, ...variantPrices])
+      return NextResponse.json(withoutOriginalLocation(actor, artwork))
     } catch (innerError) {
       if (versioned && isRecordNotFound(innerError)) return staleError()
       // If new field fails, try without it (fallback for schema mismatch)
@@ -710,7 +761,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       if (membershipOperations.length > 0) await prisma.$transaction(membershipOperations)
 
       await auditArtworkUpdate(artwork, body)
-      return NextResponse.json(withoutOriginalLocation(await getActor(), artwork))
+      await recordPriceChanges(actor, artwork, [openPriceChange])
+      return NextResponse.json(withoutOriginalLocation(actor, artwork))
     }
   } catch (error) {
     console.error('[PUT /api/artworks/[id]] error:', error)
@@ -750,6 +802,8 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
         id: true,
         userId: true,
         title: true,
+        // docs/price-lock P4: a work on sale is deleted only by the admin.
+        editionLocked: true,
         imageUrl: true,
         originalImageUrl: true,
         soundUrl: true,
@@ -775,6 +829,11 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     const actor = await getActor()
     if (!actor || !can(actor.role, 'artwork.delete')) {
       return forbidden('Only the artist or The Art Room can delete an artwork.')
+    }
+    // docs/price-lock P4 (Q-G10): a work on sale, only the admin; her Unblock (unblock-edition)
+    // takes it off sale, and then its artist may delete it. A work with orders: nobody (below).
+    if (isOnSale(artwork) && !can(actor.role, 'artwork.delete-on-sale')) {
+      return NextResponse.json({ error: ON_SALE_MESSAGES.delete }, { status: 409 })
     }
 
     // The row goes FIRST, files after. Orders reference the artwork with

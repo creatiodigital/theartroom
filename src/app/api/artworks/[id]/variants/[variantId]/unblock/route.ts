@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
+import { recordUnblock } from '@/lib/artwork/priceAudit'
 import { requireAdminOrAbove } from '@/lib/authUtils'
+import { getActor } from '@/lib/gallerists/actor'
 import prisma from '@/lib/prisma'
 
 /**
@@ -12,6 +14,9 @@ import prisma from '@/lib/prisma'
  * queries only surface `published && blocked`, and reservations are refused
  * while unblocked. Already-sold/reserved edition numbers are untouched.
  * Re-freeze with the sibling `…/block` route when done.
+ *
+ * docs/price-lock P1: still the admin only (`limited.change`, emergencies: the editor asks
+ * first), and logged in the audit log.
  */
 export async function POST(
   _request: NextRequest,
@@ -25,7 +30,13 @@ export async function POST(
 
     const variant = await prisma.limitedVariant.findUnique({
       where: { id: variantId },
-      select: { id: true, artworkId: true, published: true },
+      select: {
+        id: true,
+        artworkId: true,
+        published: true,
+        name: true,
+        artwork: { select: { title: true } },
+      },
     })
     if (!variant || variant.artworkId !== id) {
       return NextResponse.json({ error: 'Variant not found' }, { status: 404 })
@@ -49,6 +60,11 @@ export async function POST(
       where: { id },
       data: { editionLocked: stillLive > 0 },
     })
+    await recordUnblock(
+      await getActor(),
+      { id, title: variant.artwork.title },
+      `Limited edition size ${variant.name}`,
+    )
 
     return NextResponse.json({ ok: true })
   } catch (error) {

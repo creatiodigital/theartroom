@@ -1,6 +1,6 @@
 @use '@/styles/mixins' as *;
 
-// room-loader.md (Option A2): a still title card on warm paper, centred; only the red line moves.
+// room-loader.md (Option A2): a still title card on warm paper, centered; only the red line moves.
 // `--d` (0..1) is written every frame by RoomLoader.
 .loader {
   --d: 0;

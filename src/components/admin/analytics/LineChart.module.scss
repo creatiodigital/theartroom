@@ -1,4 +1,4 @@
-// The Analytics page's line chart (dataviz: thin lines, recessive grid, text in text colours).
+// The Analytics page's line chart (dataviz: thin lines, recessive grid, text in text colors).
 .chart {
   display: flex;
   flex-direction: column;
@@ -33,7 +33,7 @@
   color: var(--color-black);
 }
 
-// A short stroke of the series colour: legends and tooltips key lines with lines, not boxes.
+// A short stroke of the series color: legends and tooltips key lines with lines, not boxes.
 .lineKey {
   flex-shrink: 0;
   width: var(--space-4);
@@ -99,7 +99,7 @@
   stroke-dasharray: 3 3;
 }
 
-// The day's points, ringed with the panel colour so they lift off the lines (dataviz 2px ring).
+// The day's points, ringed with the panel color so they lift off the lines (dataviz 2px ring).
 .dot {
   stroke: var(--color-white);
   stroke-width: 2;

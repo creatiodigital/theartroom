@@ -76,7 +76,7 @@ const URGENT_COUNTERS: {
     icon: ArrowUUpLeft,
     tone: 'red',
     zeroHint: 'Nothing owed',
-    stage: 'cancelled',
+    stage: 'canceled',
   },
   {
     label: 'Needs attention',

@@ -6,8 +6,8 @@ import { LockSimple } from '@phosphor-icons/react'
 import styles from './LockNote.module.scss'
 
 /**
- * A grey row with a lock (artist.md §3: "the series-type lock message becomes a
- * grey info row with a lock icon"). Also each live variant's "on sale and
+ * A gray row with a lock (artist.md §3: "the series-type lock message becomes a
+ * gray info row with a lock icon"). Also each live variant's "on sale and
  * frozen" note in the variants editor.
  */
 export function LockNote({ children }: { children: ReactNode }) {

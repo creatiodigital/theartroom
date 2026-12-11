@@ -142,10 +142,10 @@ test.describe('branded email layout (dev preview)', () => {
     await expect(page.locator('body')).not.toContainText(/printspace/i)
   })
 
-  test('order-cancelled email shows cancellation headline, order ref, and refund notice', async ({
+  test('order-canceled email shows cancellation headline, order ref, and refund notice', async ({
     page,
   }) => {
-    await page.goto('/dev/emails/order-cancelled')
+    await page.goto('/dev/emails/order-canceled')
     // Headline uses a typographic apostrophe — match without it.
     await expect(page.getByRole('heading', { name: /sorry, jane/i })).toBeVisible()
     await expect(page.locator('img[alt="The Art Room"]')).toHaveCount(2)
@@ -201,10 +201,10 @@ test.describe('branded email layout (dev preview)', () => {
     await expect(page.locator('body')).not.toContainText(/\bTPS\b/)
   })
 
-  test('admin-order-cancelled email shows cancellation heading and REFUND NEEDED', async ({
+  test('admin-order-canceled email shows cancellation heading and REFUND NEEDED', async ({
     page,
   }) => {
-    await page.goto('/dev/emails/admin-order-cancelled')
+    await page.goto('/dev/emails/admin-order-canceled')
     await expect(page.getByText(/order canceled/i)).toBeVisible()
     await expect(page.getByText(/refund needed/i)).toBeVisible()
     await expect(page.locator('img[alt="The Art Room"]')).toHaveCount(2)

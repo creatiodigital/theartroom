@@ -100,7 +100,7 @@
   white-space: nowrap;
 
   // Phones (either way up): the back arrow alone, a 44px square like the menu button (owner,
-  // 2026-11-13: the labelled button was too invasive there; tablets and desktop keep the label).
+  // 2026-11-13: the labeled button was too invasive there; tablets and desktop keep the label).
   @media #{$phone-room} {
     justify-content: center;
     width: 44px;

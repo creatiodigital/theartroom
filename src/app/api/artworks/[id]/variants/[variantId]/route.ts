@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
+import { recordPriceChanges } from '@/lib/artwork/priceAudit'
 import { requireOwnership } from '@/lib/authUtils'
 import { deleteLimitedVariant } from '@/lib/editions/deleteLimitedVariant'
 import { parseIncomingVariants } from '@/lib/editions/parseIncomingVariants'
 import { saveSingleVariant } from '@/lib/editions/saveSingleVariant'
+import { getActor } from '@/lib/gallerists/actor'
+import { can } from '@/lib/gallerists/permissions'
 import prisma from '@/lib/prisma'
 
 /**
@@ -63,6 +66,7 @@ export async function DELETE(
  * (published + blocked) accepts only its name and price, because its physical
  * identity is what a buyer was promised; a draft or an admin-unblocked variant
  * accepts every field, validated exactly as the full save validates it.
+ * docs/price-lock P1: a live variant's price only for the admin (409 otherwise).
  */
 export async function PATCH(
   request: NextRequest,
@@ -73,12 +77,14 @@ export async function PATCH(
 
     const artwork = await prisma.artwork.findUnique({
       where: { id },
-      select: { userId: true },
+      select: { userId: true, title: true },
     })
     if (!artwork) return NextResponse.json({ error: 'Artwork not found' }, { status: 404 })
 
     const { error: authError } = await requireOwnership(artwork.userId)
     if (authError) return authError
+    // The real person's role decides, never the account viewed as (docs/price-lock).
+    const actor = await getActor()
 
     const body = await request.json().catch(() => null)
     if (!body || typeof body !== 'object') {
@@ -96,11 +102,18 @@ export async function PATCH(
     // decides what may actually change: a LIVE variant accepts only name and
     // price; anything else accepts every field, fully validated.
     const [input] = parseIncomingVariants([body])
-    const result = await saveSingleVariant({ artworkId: id, variantId, input })
+    const result = await saveSingleVariant({
+      artworkId: id,
+      variantId,
+      input,
+      editionTypeChange: !!actor && can(actor.role, 'price.change'),
+      livePriceChange: !!actor && can(actor.role, 'limited.change'),
+    })
     if (!result.ok) {
-      const status = result.error === 'Variant not found.' ? 404 : 400
+      const status = result.status ?? (result.error === 'Variant not found.' ? 404 : 400)
       return NextResponse.json({ error: result.error }, { status })
     }
+    if (result.price) await recordPriceChanges(actor, { id, title: artwork.title }, [result.price])
 
     return NextResponse.json({ ok: true, variantId: result.variantId })
   } catch (error) {

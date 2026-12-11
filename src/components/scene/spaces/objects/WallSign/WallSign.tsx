@@ -47,8 +47,8 @@ const WallSign: React.FC<WallSignProps> = ({ nodes, name, texture: textureUrl })
       scale={node.scale}
     >
       {/* Unlit on purpose: signage must stay legible regardless of how the
-          room is lit, and `toneMapped={false}` keeps the printed colours true
-          under the scene's tone mapping. `transparent` honours the PNG alpha. */}
+          room is lit, and `toneMapped={false}` keeps the printed colors true
+          under the scene's tone mapping. `transparent` honors the PNG alpha. */}
       <meshBasicMaterial map={texture} transparent toneMapped={false} />
     </mesh>
   )

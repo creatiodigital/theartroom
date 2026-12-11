@@ -57,7 +57,7 @@ type SaveBarProps = {
   onDiscard?: () => void
   /**
    * An always-enabled outline Cancel before Save, e.g. the artwork editor's way
-   * back to the library (artist.md §3: "Cancel (today's behaviour)").
+   * back to the library (artist.md §3: "Cancel (today's behavior)").
    */
   onCancel?: () => void
   /**

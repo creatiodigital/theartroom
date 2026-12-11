@@ -1,0 +1,28 @@
+@use '@/styles/mixins' as *;
+
+// The size of the panels' × beside it: 36 px, 44 px on touch screens.
+.link {
+  flex: 0 0 auto;
+  width: calc(var(--space-8) + var(--space-1));
+  height: calc(var(--space-8) + var(--space-1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+
+  &:hover {
+    color: var(--color-text-primary);
+  }
+
+  // globals.scss removes every outline: keyboard focus gets a ring back.
+  &:focus-visible {
+    outline: 2px solid var(--color-black);
+    outline-offset: 2px;
+  }
+
+  @media #{$touch-room} {
+    width: calc(var(--space-10) + var(--space-1));
+    height: calc(var(--space-10) + var(--space-1));
+  }
+}

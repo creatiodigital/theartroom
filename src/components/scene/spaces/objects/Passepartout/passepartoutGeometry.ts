@@ -9,7 +9,7 @@ import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three'
  *
  * The strip's outer edge runs along x at y = 0, `length` long; the window lies toward −y,
  * `border` in at the back — the picture shows exactly as much as with a straight cut — and the
- * bevel's width more at the front. The board is `depth` thick, centred on z = 0, front at +z.
+ * bevel's width more at the front. The board is `depth` thick, centered on z = 0, front at +z.
  */
 
 /**

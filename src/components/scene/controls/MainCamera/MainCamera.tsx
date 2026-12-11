@@ -178,7 +178,7 @@ const MAX_STEP = 0.15
  * this far under the screen's middle at most, the head tilted down. */
 const OBJECT_NEAREST = 1
 const OBJECT_PADDING = 1.6
-const OBJECT_BELOW_CENTRE = (12 * Math.PI) / 180
+const OBJECT_BELOW_CENTER = (12 * Math.PI) / 180
 
 /** A mouse event this soon after a touch (ms) is the browser's echo of the tap, not a mouse. */
 const TOUCH_ECHO_MS = 800
@@ -551,10 +551,10 @@ const MainCamera = () => {
       OBJECT_NEAREST,
       OBJECT_PADDING,
     )
-    // Far enough that its middle sits OBJECT_BELOW_CENTRE under the screen's middle, the head
+    // Far enough that its middle sits OBJECT_BELOW_CENTER under the screen's middle, the head
     // tilted down as far as it goes.
     const drop = Math.max(0, camera.position.y - center.y)
-    const inSight = drop / Math.tan(PITCH_LIMIT + OBJECT_BELOW_CENTRE)
+    const inSight = drop / Math.tan(PITCH_LIMIT + OBJECT_BELOW_CENTER)
     const wanted = Math.max(fitted, inSight, OBJECT_NEAREST)
     const behind = firstRoomHit(
       center.clone().addScaledVector(n, 0.05),
@@ -671,7 +671,7 @@ const MainCamera = () => {
     hintPhase.current = 'done'
   }, [])
 
-  /** Glides to a spot on the floor, keeping the heading, the head levelling as it goes. */
+  /** Glides to a spot on the floor, keeping the heading, the head leveling as it goes. */
   const walkTo = useCallback(
     (spot: Vector3, now: number) => {
       leaveArtworkView()

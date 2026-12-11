@@ -1,4 +1,4 @@
-import { Door, House, Question, Receipt, Users } from '@phosphor-icons/react'
+import { BookOpenText, Door, House, Question, Receipt, Users } from '@phosphor-icons/react'
 
 import { isNavItemActive, type AdminNavItemDef } from '@/components/admin/shell/adminNav'
 
@@ -16,7 +16,17 @@ export const GALLERIST_NAV_ITEMS: AdminNavItemDef[] = [
   { label: 'Sales', href: GALLERIST_SALES, icon: Receipt },
 ]
 
-/** The foot's first row (permissions.dc.html). */
+/**
+ * Under the menu, after a divider: the artist & gallerist guide (docs/artist-guide), every
+ * article. A full-size row: in the foot it went unseen (owner, 2026-12-11).
+ */
+export const GUIDE_ITEM: AdminNavItemDef = {
+  label: 'Guide',
+  href: '/gallerist/guide',
+  icon: BookOpenText,
+}
+
+/** The foot's next row (permissions.dc.html). */
 export const PERMISSIONS_ITEM: AdminNavItemDef = {
   label: 'What gallerists can do',
   href: GALLERIST_PERMISSIONS,

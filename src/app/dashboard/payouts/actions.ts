@@ -23,7 +23,7 @@ export type PayoutsStatus = {
 export type ConnectCountry = { code: string; name: string }
 
 // English country names from ISO 2-letter codes. Isolated here so we can
-// fall back cleanly when a country isn't recognised by the runtime's Intl
+// fall back cleanly when a country isn't recognized by the runtime's Intl
 // data.
 const regionNames =
   typeof Intl !== 'undefined' && 'DisplayNames' in Intl

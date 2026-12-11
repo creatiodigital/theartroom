@@ -25,11 +25,11 @@ import styles from './ModelViewer.module.scss'
  * An Object's 3D model, to turn and zoom (docs/objects O4, the editor's preview; O5 reuses it on
  * the artwork page): a small R3F canvas, the 3D room's loaders (meshopt, KTX2 with the room's
  * basis transcoder; no Draco), neutral studio light. The model is shown as it was exported, never
- * re-centred, so a base off y = 0 is visible. Import it with next/dynamic: three.js is loaded
+ * re-centered, so a base off y = 0 is visible. Import it with next/dynamic: three.js is loaded
  * only where a model is shown.
  *
  * `onResult` reports what the GLB checker needs: it loaded, compiled and drew (or why not), its
- * world bounds in metres, and its textures' sizes.
+ * world bounds in meters, and its textures' sizes.
  */
 export type ModelViewerResult =
   | {
@@ -46,7 +46,7 @@ type ModelViewerProps = {
   resetKey?: number
   /** One line over the bottom left, e.g. "Drag to turn · scroll to zoom". */
   hint?: string
-  /** dark (default): the editor's preview; light: transparent, on the artwork page's grey stage. */
+  /** dark (default): the editor's preview; light: transparent, on the artwork page's gray stage. */
   tone?: 'dark' | 'light'
   className?: string
 }

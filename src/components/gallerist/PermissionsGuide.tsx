@@ -18,6 +18,8 @@ const YOU_CAN = [
   'Bake the 3D room and walk through the baked room, as often as you need, to see the true light.',
   'Mark an exhibition ready to publish when it looks right, or take it back to draft.',
   'Upload high-resolution originals, or send the artist a link to do it.',
+  // docs/price-lock P1: once on sale, an open edition's price and type are final for the artist.
+  'Change the price of an open edition that is on sale, switch it between open and limited, or unblock it, when your artist asks.',
   SEE_CUT,
   'Keep your own artist studio, with the switch at the top of the menu.',
 ]
@@ -26,6 +28,7 @@ const ONLY_THE_ART_ROOM = [
   'Publish or unpublish any exhibition, including your own as an artist. Visitors only ever see what The Art Room publishes.',
   'Create or share preview links for visitors.',
   'Optimize 3D scans.',
+  'Change or unblock a limited edition once one of its sizes is on sale.',
   'Download originals, and order prints.',
   SEE_OTHERS,
   'Delete an artist, ever, even one you added yourself. Delete exhibitions or artworks.',

@@ -32,7 +32,7 @@ const BASE = override && override.trim() !== '' ? override : DEFAULT_ASSETS_URL
  *
  * Guards, deliberately belt-and-braces because a bad value here took every 3D
  * scene down once already (AR-127, 2026-06-14):
- *  - Honoured ONLY when NODE_ENV === 'development'. A stray value in a prod or
+ *  - Honored ONLY when NODE_ENV === 'development'. A stray value in a prod or
  *    staging build is inert, so this can never 404 a deployed scene.
  *  - Matching ignores any `?v=` cache-buster on the request.
  *

@@ -8,7 +8,7 @@ import {
   PanelCard,
   SliderRow,
   ToolPanel,
-  metres,
+  meters,
   useSaveTracking,
   useSavedMoment,
 } from '@/components/editorChrome'
@@ -80,6 +80,7 @@ const CameraPanel = () => {
       description="How visitors see the room as they walk."
       icon={Camera}
       tint="view"
+      help="view"
       onClose={handleClose}
       save={{ saving, saved, onSave: handleSave, status: saveTrack.status }}
     >
@@ -96,7 +97,7 @@ const CameraPanel = () => {
         />
         <SliderRow
           label="Eye level"
-          value={metres(cameraElevation, 2)}
+          value={meters(cameraElevation, 2)}
           sliderValue={cameraElevation}
           min={1.5}
           max={1.7}

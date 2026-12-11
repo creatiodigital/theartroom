@@ -88,7 +88,10 @@ const asRecord = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {}
 
-/** The Details column: what changed, in a few words. Never a value, only names and notes. */
+/**
+ * The Details column: what changed, in a few words. Never a value, only names and notes, except a
+ * price's old and new amount (docs/price-lock P1).
+ */
 export function detailsText(event: AuditEventLike): string {
   const details = asRecord(event.details)
   const parts: string[] = []
@@ -144,6 +147,9 @@ export function detailsText(event: AuditEventLike): string {
   if (typeof details.invoiceNumber === 'string') parts.push(`Invoice ${details.invoiceNumber}`)
   if (typeof details.fileName === 'string') parts.push(details.fileName)
   if (typeof details.size === 'string') parts.push(details.size)
+  // docs/price-lock: "Large · Price €80.00 → €120.00".
+  if (typeof details.variant === 'string') parts.push(details.variant)
+  if (typeof details.price === 'string') parts.push(`Price ${details.price}`)
   if (typeof details.note === 'string' && details.note.trim()) {
     const note = details.note.trim()
     parts.push(`“${note.length > 80 ? `${note.slice(0, 77)}…` : note}”`)

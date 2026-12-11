@@ -87,7 +87,7 @@ const Windows: React.FC<WindowsProps> = ({
   const frames = frameCount ?? countNodes(nodes, 'windowFrame')
   const glass = glassCount ?? countNodes(nodes, 'windowGlass')
   const handles = handleCount ?? countNodes(nodes, 'windowHandle')
-  // AR-161: `windowLight` planes are daylight openings modelled in Blender (the sky behind a
+  // AR-161: `windowLight` planes are daylight openings modeled in Blender (the sky behind a
   // window, a light well): in the baked look drawn as daylight and baked as light sources. Today's
   // look never draws them.
   const daylightPanels = look.baked ? countNodes(nodes, 'windowLight') : 0

@@ -16,6 +16,7 @@ import { signOutAndVerify } from '@/lib/auth/signOutAndVerify'
 import {
   GALLERIST_NAV_ITEMS,
   GALLERIST_SALES,
+  GUIDE_ITEM,
   PERMISSIONS_ITEM,
   isGalleristItemActive,
 } from './galleristNav'
@@ -33,7 +34,7 @@ type GalleristMenuBodyProps = {
 
 /**
  * Everything under the brand (gallerist-home.dc.html): for an admin viewing as her, the
- * impersonation card; the role switch; Home / Artists / Exhibitions, and the foot: What gallerists
+ * impersonation card; the role switch; Home / Artists / Exhibitions, and the foot: Guide, What gallerists
  * can do, who, Log out. The studio's menu pieces and styles, so the two read as one.
  */
 export function GalleristMenuBody({ layout, onNavigate }: GalleristMenuBodyProps) {
@@ -69,6 +70,18 @@ export function GalleristMenuBody({ layout, onNavigate }: GalleristMenuBodyProps
             onNavigate={onNavigate}
           />
         ))}
+      </div>
+
+      <div aria-hidden className={studioStyles.divider} />
+
+      <div className={studioStyles.group}>
+        <AdminNavItem
+          item={GUIDE_ITEM}
+          tone="light"
+          size={size}
+          active={isGalleristItemActive(pathname, GUIDE_ITEM.href)}
+          onNavigate={onNavigate}
+        />
       </div>
 
       <div className={c(studioStyles.foot, studioStyles[layout])}>

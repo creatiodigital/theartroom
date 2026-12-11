@@ -196,7 +196,7 @@ export const windowFillField = (scene: Object3D): FillField | null => {
   }
   panes.forEach((p) => mark(p.a.x, p.a.y, p.b.x, p.b.y))
 
-  // Each pane's walk to every cell (Dijkstra, 8 neighbours, no corner cutting past a wall), from
+  // Each pane's walk to every cell (Dijkstra, 8 neighbors, no corner cutting past a wall), from
   // the cells just inside its glass.
   const step = [
     [1, 0, 1],
@@ -264,7 +264,7 @@ export const windowFillField = (scene: Object3D): FillField | null => {
     field[cell * 2 + 1] = wz / weight
     reached++
   }
-  // A wall's cells take their free neighbours' mean: a surface's sample filters across them.
+  // A wall's cells take their free neighbors' mean: a surface's sample filters across them.
   for (let pass = 0; pass < 2; pass++) {
     const filled: [number, number, number][] = []
     for (let cell = 0; cell < cells; cell++) {

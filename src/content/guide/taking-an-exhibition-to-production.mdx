@@ -1,0 +1,52 @@
+export const meta = {
+  title: 'Taking an exhibition to production',
+  group: 'gallerist',
+  audience: 'gallerist',
+  order: 13,
+  summary: 'From draft to ready to publish, notes from The Art Room, and who has the last word.',
+  minutes: 2,
+  reviewed: '2026-12-10',
+  thumb: 'gallerist-exhibition-status',
+  covers: [
+    'src/components/gallerist/GalleristPages.tsx',
+    'src/components/gallerist/GalleristExhibitionStatus.tsx',
+    'src/components/gallerist/ExhibitionList.tsx',
+    'src/components/gallerist/StageMoveModal.tsx',
+    'src/lib/gallerists/stages.ts',
+  ],
+}
+
+<Steps>
+
+<Step title="Find the exhibition" shot="gallerist-exhibitions">
+  **Exhibitions** lists your artists’ exhibitions, by stage: **Drafts**, **Ready to publish** and
+  **Published**.
+</Step>
+
+<Step title="Get it ready" shot="gallerist-exhibition-status">
+**Getting it ready** lists what it needs: a featured image and short description, works in the
+room, and the light baked and checked.
+
+**Edit 3D space** and **View baked room** open it as your artist.
+
+</Step>
+
+<Step title="Mark it ready to publish" shot="gallerist-mark-ready">
+  Once the light is baked and checked. It’s locked until The Art Room publishes it, or sends it back
+  to draft with a note.
+</Step>
+
+</Steps>
+
+<Boxes>
+
+<Box label="Sent back">
+  The Art Room’s note shows on **Exhibitions** and on the exhibition. Make the changes, then mark it
+  ready again.
+</Box>
+
+<Box label="The last word">
+  Only The Art Room publishes. Visitors only ever see what it publishes.
+</Box>
+
+</Boxes>

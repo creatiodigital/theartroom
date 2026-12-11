@@ -1,0 +1,55 @@
+export const meta = {
+  title: 'Ready to publish, and changing a live show',
+  group: 'finishing',
+  audience: 'all',
+  order: 11,
+  summary: 'Hand your exhibition to The Art Room, take it back, and update it once it’s live.',
+  minutes: 2,
+  reviewed: '2026-12-10',
+  thumb: 'home-ready',
+  covers: [
+    'src/components/dashboard/index.tsx',
+    'src/lib/gallerists/stages.ts',
+    'src/app/api/exhibitions/[id]/stage/route.ts',
+    'src/app/api/exhibitions/[id]/route.ts',
+    'src/lib/exhibitionSnapshot.ts',
+  ],
+}
+
+<Steps>
+
+<Step title="Bake and check it" shot="bake-review">
+  Bake the room, then click **View baked room**. It can’t be marked ready before.
+</Step>
+
+<Step title="Mark it ready to publish" shot="mark-ready-dialog">
+  On **Home**, **Mark ready to publish…** from its menu. Add a message for The Art Room if you like.
+</Step>
+
+<Step title="Wait for The Art Room" shot="home-ready">
+It shows **Ready to publish** and is locked: you can’t change it.
+
+The Art Room publishes it, or sends it back to draft. To change something meanwhile, **Back to
+draft…** from its menu.
+
+</Step>
+
+<Step title="Change a live show" shot="home-live-pending">
+Once it’s **Published**, change it as before: it shows **Pending changes**. Visitors keep seeing the
+published room.
+
+Changed the room? Bake again and check it. Then **Mark ready to re-publish…**: The Art Room publishes
+your changes.
+
+</Step>
+
+</Steps>
+
+<Tip>
+  The **Languages** settings are the one exception: a change there reaches visitors at once.
+</Tip>
+
+<Note for="gallerist">
+  Your **Exhibitions** page shows the same steps for each exhibition, with The Art Room’s notes. See
+  **Taking an exhibition to production**.
+</Note>

@@ -7,7 +7,7 @@
   min-height: 100vh;
   background: var(--color-white);
   color: var(--color-text-primary);
-  // The site's gutter (Header.module.scss): --site-padding, at least centring the header's
+  // The site's gutter (Header.module.scss): --site-padding, at least centering the header's
   // 1660px column on a very wide screen; 24px at tablet and phone widths. The header, the
   // left panel's text and the summary's right edge all sit on it (owner, 2026-11-17: "make both
   // headers the same"; the content below follows the rest of the site).
@@ -32,7 +32,7 @@
   }
 }
 
-// The top bar's centre (order-flow.md): "Order a print · Title, Artist". A <p>: size pinned.
+// The top bar's center (order-flow.md): "Order a print · Title, Artist". A <p>: size pinned.
 // The title in serif and upright (owner, 2026-11-17: artwork titles are never italic).
 .headerWork {
   font-family: var(--font-serif), var(--font-serif-fallback);
@@ -456,7 +456,7 @@
 }
 
 // "Added to your cart" (other-screens.md, Q-P19 b): a square public card, the check and the
-// title, then the item row (thumbnail on the render-wall grey, serif title, artist,
+// title, then the item row (thumbnail on the render-wall gray, serif title, artist,
 // edition in small caps, the price in serif).
 .cartAddedCard {
   display: flex;
@@ -499,13 +499,13 @@
   border-top: 1px solid var(--color-border-default);
 }
 
-// The work contained in a square on the render-wall grey, never cropped (as the cart's rows).
+// The work contained in a square on the render-wall gray, never cropped (as the cart's rows).
 .cartAddedThumb {
   width: 64px;
   height: 64px;
   padding: 7px;
   background: var(--public-render-wall);
-  // The work never touches the grey: a margin all round (owner, 2026-11-12).
+  // The work never touches the gray: a margin all round (owner, 2026-11-12).
 }
 
 .cartAddedThumbImage {
@@ -840,7 +840,7 @@
 
 // ── Center schema stage ─────────────────────────────────────
 
-// The wizard's centrepiece: one large measurement diagram, near the top of a
+// The wizard's centerpiece: one large measurement diagram, near the top of a
 // white column. White rather than the paper tone the 3D room used — the
 // diagram draws a white sheet, and a tinted ground made the sheet read as a
 // layer floating on something instead of as the paper itself.
@@ -1134,13 +1134,13 @@
   // viewports (`.wizard` is `overflow: hidden` at desktop widths), so the
   // height cap is what holds that case. When it binds, the box keeps its
   // width and the viewBox letterboxes inside it (preserveAspectRatio defaults
-  // to `xMidYMid meet`): centred, undistorted, only the box wider than what
+  // to `xMidYMid meet`): centered, undistorted, only the box wider than what
   // it paints.
   width: min(644px, 100%);
   max-height: 100%;
   height: auto;
 
-  // Ultrawide (≥2000px): the centre column runs well over 1300px across and
+  // Ultrawide (≥2000px): the center column runs well over 1300px across and
   // the diagram sat marooned in it. Only the width cap moves — the max-height
   // rule above still governs, so a short ultrawide screen (2560×1080 and
   // friends) letterboxes rather than clipping.
@@ -1235,7 +1235,7 @@
   color: var(--public-text);
 }
 
-// The footer's plain cm | in, at the intro's size and grey (UnitsSwitch inherits them).
+// The footer's plain cm | in, at the intro's size and gray (UnitsSwitch inherits them).
 .panelUnits {
   font-family: var(--font-sans), var(--font-sans-fallback);
   font-size: 13px;
@@ -1308,8 +1308,8 @@
 
 // Sold out: present, legible, unbuyable. Reuses the carted card's ground tint
 // so the picker has one "not on offer" register rather than two. The TAG stays
-// brand red rather than grey — a size selling out is the most persuasive fact
-// the page has, and greying it hides exactly what a collector should notice.
+// brand red rather than gray — a size selling out is the most persuasive fact
+// the page has, and graying it hides exactly what a collector should notice.
 .variantCardSoldOut {
   cursor: default;
 
@@ -1335,7 +1335,7 @@
   color: var(--public-secondary);
 }
 
-// The drawn #888 → the secondary grey (questions Q-P12).
+// The drawn #888 → the secondary gray (questions Q-P12).
 .variantCardStock {
   margin-top: var(--space-1);
   font-size: 12px;

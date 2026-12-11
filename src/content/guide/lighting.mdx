@@ -1,0 +1,68 @@
+export const meta = {
+  title: 'Lighting',
+  group: 'editor',
+  audience: 'all',
+  order: 6,
+  summary: 'Soft light, ceiling lights, track lamps one by one, and daylight.',
+  minutes: 2,
+  reviewed: '2026-12-11',
+  thumb: 'lighting-each-lamp',
+  tool: 'lighting',
+  hero: { clip: 'lighting' },
+  covers: ['src/components/editview/LightingPanel/**'],
+  help: {
+    lighting: {
+      step: 'Aim one lamp',
+      tips: [
+        '**Track lamps** › **Each lamp**: pick a lamp by its number, then **Turn** it or slide it along the track.',
+        '**All lamps** sets every lamp’s brightness and beam at once.',
+        'What you see here is a draft of the light. **Save**, then bake to see it as visitors will.',
+      ],
+    },
+  },
+}
+
+<Steps>
+
+<Step title="Open" tool="lighting" shot="lighting-panel">
+  One part for each kind of light: **Soft light**, **Ceiling lights**, **Track lamps** and
+  **Window**, as the space has them. Click a part to open it.
+</Step>
+
+<Step title="Set every lamp at once" shot="lighting-all-lamps">
+  In **Track lamps**, **All lamps**: **Brightness**, **Beam width**, **Light reach**, and **Lamp
+  color**, the color of the lamps themselves.
+</Step>
+
+<Step title="Aim one lamp" shot="lighting-each-lamp">
+Under **Each lamp**, pick a lamp by its number. Then:
+
+1. **Turn** points it at a work.
+2. **Position along the track** slides it.
+3. Its switch turns it off.
+
+</Step>
+
+<Step title="Soften the room" shot="lighting-ceiling">
+**Soft light** is even light across the whole room. **Ceiling lights** are the round lights in the
+ceiling.
+
+<StepMore>
+  <Box label="Soft light">
+    It shows only in the baked room, not in the editor. Saved, it’s there at once: no new bake.
+  </Box>
+</StepMore>
+
+</Step>
+
+<Step title="Let daylight in" shot="lighting-window">
+  **Daylight**, under **Window**: how much light comes through the windows.
+</Step>
+
+<Step title="Save" shot="lighting-save">
+  **Unsaved changes** shows until you click **Save**: nothing is kept before.
+</Step>
+
+</Steps>
+
+<Tip>The editor shows a draft of the light. Bake to see it as visitors will.</Tip>

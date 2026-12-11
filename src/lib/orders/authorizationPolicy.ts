@@ -51,7 +51,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /**
  * The countdown on an order's authorization, or null if it isn't holding one.
  *
- * Only `authorized` has a live hold. A captured, refunded, cancelled or failed
+ * Only `authorized` has a live hold. A captured, refunded, canceled or failed
  * order is settled, and one still `processing` has not authorized yet.
  */
 export function authorizationHold(order: {

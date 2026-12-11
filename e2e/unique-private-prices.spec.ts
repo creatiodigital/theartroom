@@ -13,7 +13,7 @@ import { fixtures, routes } from './fixtures'
  *
  * They are left out by the Prisma client itself (`PRIVATE_ARTWORK_OMIT` in src/lib/prisma.ts), so a
  * page that spreads a whole row into its props (the artwork page does) cannot leak them. This spec
- * puts recognisable values on a throwaway featured work of the fixture artist and looks for them,
+ * puts recognizable values on a throwaway featured work of the fixture artist and looks for them,
  * and for the field names, in every response.
  */
 

@@ -56,13 +56,13 @@ const Benches = () => {
   const shown = useMemo(
     () =>
       benchSettings
-        ? rooms.flatMap(({ room, centre }) =>
+        ? rooms.flatMap(({ room, center }) =>
             Array.from({ length: BENCHES_PER_ROOM }, (_, slot) => {
               const index = benchIndex(room, slot)
               const settings = benchSettings[String(index)]
               if (!settings || !isBenchEnabled(settings)) return []
               const url = benchModelUrl(benchModelOf(settings))
-              return [{ index, settings, start: benchStart(centre, slot), url }]
+              return [{ index, settings, start: benchStart(center, slot), url }]
             }).flat(),
           )
         : [],

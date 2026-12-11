@@ -17,7 +17,7 @@ import { setupLimitedFixture, teardownLimitedFixture } from './edition-helpers'
 
 /**
  * The artwork page with a work's four images (owner, 2026-11-20): the framed view first, then the
- * three photos of the print. Tablets and desktop: a 2 × 2 grid below Inquire switches the grey
+ * three photos of the print. Tablets and desktop: a 2 × 2 grid below Inquire switches the gray
  * box. Phones: one row of four under the box, and the box swipes. A work with only its framed
  * render (or none) shows no grid. The stored files needn't exist: the page is read, not the photos.
  */
@@ -97,7 +97,9 @@ test.describe('the four views on the artwork page', () => {
   // The framed tile was drawn narrower than the work (owner, 2026-11-26): the tile is a bare Button,
   // whose `align-items: stretch` stretched the presentation to the tile's height while it kept the
   // stand-in's width, and the frame and the image, placed in percentages of it, were squeezed.
-  test('desktop: the framed tile keeps the work’s shape, centred in its tile', async ({ page }) => {
+  test('desktop: the framed tile keeps the work’s shape, centered in its tile', async ({
+    page,
+  }) => {
     const fx = await renderedWork(true)
     try {
       // The stored files don't exist, and a render that fails to load falls back to the plain

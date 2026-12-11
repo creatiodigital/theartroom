@@ -16,7 +16,7 @@ import { formatOrderRef } from '@/lib/orders/orderRef'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
-type AdminOrderCancelledArgs = {
+type AdminOrderCanceledArgs = {
   orderId: string
   artworkTitle: string
   artistName: string
@@ -29,10 +29,10 @@ type AdminOrderCancelledArgs = {
 }
 
 /**
- * Pure renderer — builds the subject and HTML for the admin order cancelled email.
+ * Pure renderer — builds the subject and HTML for the admin order canceled email.
  * No side effects; safe to call from preview routes.
  */
-export function renderAdminOrderCancelledEmail(args: AdminOrderCancelledArgs): {
+export function renderAdminOrderCanceledEmail(args: AdminOrderCanceledArgs): {
   subject: string
   html: string
 } {
@@ -90,15 +90,15 @@ export function renderAdminOrderCancelledEmail(args: AdminOrderCancelledArgs): {
  *
  * Key signal: whether a refund is still owed to the buyer.
  */
-export async function sendAdminOrderCancelledAlert(
-  args: AdminOrderCancelledArgs,
+export async function sendAdminOrderCanceledAlert(
+  args: AdminOrderCanceledArgs,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   if (process.env.SKIP_EMAILS === 'true') {
     return { ok: true, id: 'skipped-e2e' }
   }
 
   const fromEmail = process.env.FROM_EMAIL || 'contact@theartroom.gallery'
-  const { subject, html } = renderAdminOrderCancelledEmail(args)
+  const { subject, html } = renderAdminOrderCanceledEmail(args)
 
   try {
     const res = await resend.emails.send({

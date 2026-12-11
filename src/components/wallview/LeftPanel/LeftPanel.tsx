@@ -63,7 +63,7 @@ import styles from './LeftPanel.module.scss'
 import { selectAutofocusGroups } from '@/redux/selectors/autofocusGroups'
 import { selectWallUnsaved } from '@/redux/selectors/wallUnsaved'
 import { useArtworkChangedElsewhere } from '@/hooks/artworkReread'
-import { InfoLine } from '@/components/editorChrome'
+import { HelpLink, InfoLine } from '@/components/editorChrome'
 import { isTypingTarget } from '@/utils/isTypingTarget'
 
 // The list filter, in today's order and words.
@@ -354,7 +354,12 @@ export const LeftPanel = () => {
     >
       <header className={styles.header}>
         <div className={styles.heading}>
-          <span className={styles.eyebrow}>Editing wall</span>
+          {/* docs/artist-guide GU3: Hanging works on a wall, in a new tab. On the eyebrow's line,
+              so the title keeps the panel's whole width. */}
+          <div className={styles.eyebrowRow}>
+            <span className={styles.eyebrow}>Editing wall</span>
+            <HelpLink topic="wall" className={styles.help} />
+          </div>
           {(mainTitle || wallSize) && (
             <h1 className={styles.title}>
               {mainTitle && <span className={styles.titleName}>{mainTitle}</span>}

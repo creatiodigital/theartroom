@@ -123,11 +123,11 @@ export const useBoundingData = (
 
     // A retry still pending from the previous wall must not land after the
     // switch and write that wall's dimensions.
-    let cancelled = false
+    let canceled = false
     let retryTimer: ReturnType<typeof setTimeout> | undefined
 
     const computeBoundingData = () => {
-      if (cancelled) return
+      if (canceled) return
       // Match by name instead of uuid for stable identification across page loads
       const currentWall = Object.values(nodes).find((obj) => obj.name === currentWallId)
 
@@ -156,7 +156,7 @@ export const useBoundingData = (
     computeBoundingData()
 
     return () => {
-      cancelled = true
+      canceled = true
       clearTimeout(retryTimer)
     }
   }, [currentWallId, nodes, panelIndex, panelSettings])

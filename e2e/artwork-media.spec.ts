@@ -70,7 +70,7 @@ test.describe('getArtworkMedia', () => {
  *
  * The shape follows the COUNT, because a carousel holding two images is worse
  * than two images side by side: controls that move between a pair are noise.
- *   0 -> the zone does not exist   1 -> single, centred
+ *   0 -> the zone does not exist   1 -> single, centered
  *   2 -> side by side              3+ -> infinite carousel
  */
 test.describe('the artwork imagery zone', () => {

@@ -6,7 +6,7 @@
  *   - the border value is a MINIMUM, not an exact value
  *   - the artwork is fitted inside `sheet - 2*minBorder`, preserving its
  *     aspect ratio, and is NEVER cropped
- *   - it is centred, so leftover space on the non-binding axis becomes
+ *   - it is centered, so leftover space on the non-binding axis becomes
  *     extra border on that axis
  *
  * The consequence — and the whole point of the feature — is that a fixed
@@ -74,7 +74,7 @@ export function computeSheetLayout(args: ComputeSheetLayoutArgs): SheetLayout | 
 
   // Contain: scale the artwork to the largest size that fits the inner
   // box on BOTH axes. Whichever axis binds gets exactly the minimum
-  // border; the other keeps the leftover, split evenly by centring.
+  // border; the other keeps the leftover, split evenly by centering.
   const innerRatio = innerWidthCm / innerHeightCm
   const widthBound = aspectRatio >= innerRatio
 
@@ -118,7 +118,7 @@ export type SeedSheetArgs = {
 
 /**
  * Choose a starting sheet for the "Fixed sheet" toggle so it never lands
- * the artist on an invalid, unrecognisable card (see isFixedSheet — a 0x0
+ * the artist on an invalid, unrecognizable card (see isFixedSheet — a 0x0
  * seed would read as adaptive and the toggle would appear to do nothing).
  *
  * When a print size already exists, the sheet is exactly print + border on
@@ -128,7 +128,7 @@ export type SeedSheetArgs = {
  * landscape/square, 40x50 for portrait. The result always satisfies
  * isFixedSheet.
  */
-/** Millimetre precision — matches TPS_SIZE_BOUNDS.stepCm (0.1 cm). */
+/** Millimeter precision — matches TPS_SIZE_BOUNDS.stepCm (0.1 cm). */
 function roundToMm(cm: number): number {
   return Math.round(cm * 10) / 10
 }

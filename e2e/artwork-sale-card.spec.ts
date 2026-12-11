@@ -378,13 +378,13 @@ test.describe('the grid renders the sale block', () => {
         data: { printPriceCents: null, dimensions: dims, title: `E2E Prints Dims ${fx.slug}` },
       })
       // /prints now renders the gallery's curated selection, not the whole
-      // catalogue (AR-140) — a work must be selected to appear here.
+      // catalog (AR-140) — a work must be selected to appear here.
       await prisma.selectedPrint.create({ data: { artworkId: fx.artworkId, order: 0 } })
 
       await page.goto('/prints')
       // Dimensions describe the ORIGINAL, not the sheet the buyer receives.
       // Next to an order button that is actively misleading, so they moved to
-      // the artwork page where they can be labelled.
+      // the artwork page where they can be labeled.
       await expect(page.getByText(dims)).toHaveCount(0)
     } finally {
       await prisma.selectedPrint.deleteMany({ where: { artworkId: fx.artworkId } })

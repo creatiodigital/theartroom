@@ -42,7 +42,7 @@ export async function GET() {
     const sharpMod = (await import('sharp')).default
     const side = 2048
     const raw = Buffer.allocUnsafe(side * side * 3)
-    // Deterministic, non-uniform fill: a flat colour would compress to almost
+    // Deterministic, non-uniform fill: a flat color would compress to almost
     // nothing and measure the wrong thing.
     for (let i = 0; i < raw.length; i++) raw[i] = (i * 2654435761) % 251
 

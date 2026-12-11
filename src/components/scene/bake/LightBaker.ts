@@ -84,9 +84,9 @@ import { BAKE_SURFACES, type BakeMapKind, type BakeSurface } from '@/lib/bake/ba
 const CASTER_LAYER = 29
 
 const LAMP_JITTER = 12
-const LAMP_APERTURE = 0.03 // metres — an LED track head
-const DIFFUSER_APERTURE = 0.15 // metres — a plafond / opal downlight's diffuser (Ø 30 cm)
-const LAMP_FRONT_OFFSET = 0.04 // metres — the emitting face sits in front of the fixture's origin
+const LAMP_APERTURE = 0.03 // meters — an LED track head
+const DIFFUSER_APERTURE = 0.15 // meters — a plafond / opal downlight's diffuser (Ø 30 cm)
+const LAMP_FRONT_OFFSET = 0.04 // meters — the emitting face sits in front of the fixture's origin
 // AR-169: a window's lights sit ON the glass (1 mm off it) and their shadow cube sees from 0.5 mm:
 // glass sits in the middle of its frame, so 2 cm out (and a 2 cm near plane) put them in front of
 // the frame's bars, which then shaded nothing (+22 % daylight, run R18).
@@ -160,7 +160,7 @@ const PORTAL_WALL_DEPTH = 0.5
 const SUN_DISTANCE = 60
 
 // AR-169 BUG 8: 256 (was 128) — at 128 a cell straddling a junction (≈ 17 cm on the floor and
-// ceiling) put its centre on one side only, and every bounce lost that strip's light (E10).
+// ceiling) put its center on one side only, and every bounce lost that strip's light (E10).
 let GRID = 256
 /** AR-169 calibration (`?bakegrid=`): the bounce grid's size for the next bake; 256 by default. */
 export const setBakeGrid = (size: number) => {
@@ -202,7 +202,7 @@ export interface BakeReceiver {
   /** Not a bounce source (small, measured only — e.g. the artworks). */
   noEmit?: boolean
   /**
-   * AR-169: light counts only on its front face (the side its normal points to, as modelled).
+   * AR-169: light counts only on its front face (the side its normal points to, as modeled).
    * Walls, ceiling and floor are the building's single-plane shell: one texel stands for both
    * faces, so light reaching the outer face (a light well's panel on a corridor wall's back) showed
    * on the room face. A thick wall's outer face is its own front.
@@ -232,7 +232,7 @@ interface ReceiverState extends BakeReceiver {
 interface Lamp {
   position: Vector3
   direction: Vector3
-  color: Color // linear colour × intensity
+  color: Color // linear color × intensity
   coneCos: number
   penumbraCos: number
   decay: number
@@ -251,7 +251,7 @@ interface Lamp {
   oneSided?: boolean
   /**
    * The window the light comes through (the sun): a surface is lit only if its ray to the light
-   * crosses this rectangle — centre and half-extent axes in the glass plane.
+   * crosses this rectangle — center and half-extent axes in the glass plane.
    */
   portal?: { center: Vector3; u: Vector3; v: Vector3 }
   /**
@@ -307,7 +307,7 @@ const additive = (material: ShaderMaterial) => {
 /**
  * The receivers a near-field ray reads the light of — up to six lightmap slots; every other one
  * only blocks. Not the artworks (they lack the lamps' direct light in theirs), and not the text
- * cards (AR-164): a card is one sheet a few millimetres off the wall, front and back sharing
+ * cards (AR-164): a card is one sheet a few millimeters off the wall, front and back sharing
  * texels, and a ray reads a hit's lightmap whichever side it struck — the wall behind a card read
  * its lit front and glowed past every edge. Its own light stays baked, and its front still bounces
  * into the room through the VPLs, which are one-sided.
@@ -676,7 +676,7 @@ export class LightBaker {
   }
 
   /**
-   * The sun — parallel light (no falloff) travelling along `direction`, aimed through `through`
+   * The sun — parallel light (no falloff) traveling along `direction`, aimed through `through`
    * (a window), with the sun's 0.27° disc as its soft-shadow aperture. Only the room side of each
    * surface receives it (see `oneSided`), and with a `portal` only what it reaches through that
    * window's glass.
@@ -1328,7 +1328,7 @@ export class LightBaker {
     yield
     // Each chart's room side, as a vertex attribute (a uniform for receivers with no charts).
     const sides: number[] = []
-    // AR-169: a front-only receiver's charts should all face the room as modelled (vote +1).
+    // AR-169: a front-only receiver's charts should all face the room as modeled (vote +1).
     const behind: Record<string, string> = {}
     for (const r of this.receivers) {
       begin()
@@ -1336,7 +1336,7 @@ export class LightBaker {
       if (r.frontOnly) {
         const back = [...votes].filter(([, v]) => v < 0).map(([id]) => id)
         behind[r.name] = `${back.length}/${votes.size}`
-        // Where they are (centre, area), to tell a window reveal from a wall.
+        // Where they are (center, area), to tell a window reveal from a wall.
         const chart = r.mesh.geometry.getAttribute('chart')
         const pos = r.mesh.geometry.getAttribute('position')
         if (chart && back.length) {
@@ -1354,8 +1354,8 @@ export class LightBaker {
           }
           behind[`${r.name} where`] = [...at.values()]
             .map(
-              ({ c: centre, area }) =>
-                `${centre
+              ({ c: center, area }) =>
+                `${center
                   .divideScalar(area || 1)
                   .toArray()
                   .map((v) => v.toFixed(2))
@@ -1364,7 +1364,7 @@ export class LightBaker {
             .join(' | ')
         }
       }
-      // A front-only receiver's room side is its front face, as modelled: the vote is fooled where
+      // A front-only receiver's room side is its front face, as modeled: the vote is fooled where
       // the ceiling and floor planes run on outside the walls (Paris's corridor wall gathered
       // the light outside it). Its votes are only logged.
       const sideOf = (id: number) => (r.frontOnly ? 1 : (votes.get(id) ?? 1))
@@ -1479,9 +1479,9 @@ export class LightBaker {
   /**
    * Window glass → point emitters. A Lambertian surface of radiance L and area A emits flux
    * πLA, i.e. radiant intensity L·A along its normal; split evenly across its samples. Each emits
-   * from its front face, as modelled (its winding; a mirroring transform flips it): every window
+   * from its front face, as modeled (its winding; a mirroring transform flips it): every window
    * plane in Paris, Vienna and Madrid faces into the building. AR-169: turning them toward the
-   * room's centre faced Paris's light well, whose panel has the centre on its outer side, out of
+   * room's center faced Paris's light well, whose panel has the center on its outer side, out of
    * the building.
    */
   private emitterTris() {
@@ -1549,7 +1549,7 @@ export class LightBaker {
     }))
   }
 
-  /** Diagnostics: each emitter's area-weighted facing (the side it emits from) and centre. */
+  /** Diagnostics: each emitter's area-weighted facing (the side it emits from) and center. */
   emitterFacing() {
     const { tris } = this.emitterTris()
     return this.emitters.map((e) => {
@@ -1568,7 +1568,7 @@ export class LightBaker {
         area: +area.toFixed(2),
         radiance: +e.radiance.r.toFixed(3),
         facing: r(n.normalize()),
-        centre: r(c.divideScalar(area || 1)),
+        center: r(c.divideScalar(area || 1)),
         roomCenter: r(this.roomCenter),
       }
     })
@@ -1839,7 +1839,7 @@ export class LightBaker {
   }
 
   /**
-   * Colour of a receiver's bounce light: mean RGB over its texels, scaled to the median bounce
+   * Color of a receiver's bounce light: mean RGB over its texels, scaled to the median bounce
    * irradiance — what the room reflects back onto anything hung on that surface.
    */
   bounceColor(name: string): Color {
@@ -1923,7 +1923,7 @@ export class LightBaker {
     return { width, height, pixels }
   }
 
-  /** Intensity-weighted mean colour of the mounted lamps (for camera white balance). */
+  /** Intensity-weighted mean color of the mounted lamps (for camera white balance). */
   lampWhite(): Color {
     const sum = new Color(0, 0, 0)
     this.lamps.forEach((l) => sum.add(l.color))

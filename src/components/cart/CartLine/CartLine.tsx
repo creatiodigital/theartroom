@@ -65,7 +65,7 @@ export const CartLine = ({ item }: CartLineProps) => {
             {/* Open editions only. A limited line has nothing to edit — the
                 variant IS the object, not a configuration of it, and the wizard
                 it led to could only ever offer "Go to cart" or add a second
-                line. A link labelled Edit that cannot edit is worse than none.
+                line. A link labeled Edit that cannot edit is worse than none.
                 The hidden word keeps the link's name "Edit item". */}
             {!isLimited && (
               <ArrowLink href={editHref} size="small" className={styles.edit}>

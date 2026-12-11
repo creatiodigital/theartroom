@@ -93,7 +93,7 @@ export const AddressAutocomplete = ({
   })
 
   // Debounced search. Depends ONLY on what should retrigger a lookup: the text
-  // and the country scoping it. Staleness is handled by the `cancelled` flag,
+  // and the country scoping it. Staleness is handled by the `canceled` flag,
   // which belongs to this effect instance — unlike a shared counter, it cannot
   // be advanced by an unrelated re-render.
   useEffect(() => {
@@ -107,14 +107,14 @@ export const AddressAutocomplete = ({
       return
     }
 
-    let cancelled = false
+    let canceled = false
     const timer = setTimeout(() => {
       void (async () => {
         // One billing session spans every keystroke for this address plus the
         // details call that closes it.
         if (!sessionRef.current) sessionRef.current = newSessionToken()
         const result = await fetchAddressSuggestions(query, countryCode, sessionRef.current)
-        if (cancelled) return
+        if (canceled) return
         if (!result.ok) {
           // Throttled, switched off, or Google unreachable. Say so once and
           // hand over the manual form — an empty dropdown that never fills just
@@ -129,7 +129,7 @@ export const AddressAutocomplete = ({
     }, DEBOUNCE_MS)
 
     return () => {
-      cancelled = true
+      canceled = true
       clearTimeout(timer)
     }
   }, [value, countryCode])
@@ -183,7 +183,7 @@ export const AddressAutocomplete = ({
         // autofill since 2014, so "off" here would still let its own address
         // dropdown stack on top of ours. A token that is SEMANTIC but not on
         // Chrome's allow-list is what actually suppresses it — Chrome only
-        // autofills fields whose token it recognises.
+        // autofills fields whose token it recognizes.
         autoComplete="address-line1-search"
         required
         maxLength={200}

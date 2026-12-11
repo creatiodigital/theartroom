@@ -25,7 +25,7 @@ export type FunnelStep = {
 export type AnalyticsReport = {
   range: AnalyticsRange
   split: AnalyticsSplit
-  /** Named segments in colour order, then "Other" when anything folded into it. */
+  /** Named segments in color order, then "Other" when anything folded into it. */
   segments: string[]
   totals: {
     visitors: { current: number; previous: number }

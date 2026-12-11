@@ -123,7 +123,7 @@ export const AddressForm = ({
   const suggestionsOwnAddress = addressAutocomplete && !manualEntry
 
   /**
-   * Chrome only autofills fields whose autocomplete token it recognises, so a
+   * Chrome only autofills fields whose autocomplete token it recognizes, so a
    * semantic-but-unlisted token is what actually suppresses it —
    * `autocomplete="off"` has been ignored for autofill since 2014.
    */

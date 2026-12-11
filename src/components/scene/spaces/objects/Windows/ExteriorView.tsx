@@ -51,7 +51,7 @@ import { isFallbackTexture, useResilientTexture } from '@/components/scene/useRe
  *   the window's sill (16.6 m over the street) its ray clears a 24 m Haussmann roofline from 11 m
  *   out (from a third floor it needed 15 m).
  * - GLASS_BLUR, GLASS_VEIL: Eduardo 2026-11-01, of sharp / 1.5 + 0.2 / 2.5 + 0.35: "I prefer 2 but a
- *   little less blurry, between 1 and 2, more towards 2" — both about 70 % of the way (1 + 0.15);
+ *   little less blurry, between 1 and 2, more toward 2" — both about 70 % of the way (1 + 0.15);
  *   then "amazing effect… the photo is perhaps now too blurry" — blur 0.5; then, with the sharper
  *   photo, "make the glass clearer, it's too blurred now" — blur 0.25, veil 0.1.
  * - SKY: a clear sky over the roofs, by the direction it is seen in. On screen only: the bake's
@@ -88,7 +88,7 @@ const SKY = { horizon: [0.92, 0.96, 1.0], zenith: [0.42, 0.58, 0.92] } as const
  * "create a facade… you can use that same exact photo as model, and textures"; each its own scene in
  * his ~/Desktop/haussmann.blend). Real geometry from the photo's measured grid, the photo projected
  * straight on (head-on it is the photo), faces turned away one plain stone tone from it, a shade in
- * their vertex colours. Both at the same scale (14.9 m per 1000 px):
+ * their vertex colors. Both at the same scale (14.9 m per 1000 px):
  * - haussmann4 (2026-11-01; 1000 × 1500 px, 14.9 m wide): windows set back 25 cm (French windows
  *   down to their balcony floors), balcony slabs, consoles, cornices and pediments out 20–68 cm, thin
  *   stone parapets, the bay 60 cm out, the mansard sloping back with its dormers and chimneys. Its
@@ -184,7 +184,7 @@ export const roomMiddle = (nodes: Nodes): Vector3 | null =>
   nodes.wall0 ? nodeBox(nodes.wall0).getCenter(new Vector3()) : null
 
 /**
- * One street per way the panes face, in the order of their first pane: their mean centre, the
+ * One street per way the panes face, in the order of their first pane: their mean center, the
  * horizontal way out — toward the pane's sky panel, or away from the room's middle — and the panes
  * (`windowGlass{i}`). In the model's frame (the nodes').
  */
@@ -313,7 +313,7 @@ const Street: React.FC<StreetProps> = ({
   }, [sky])
   const streetColor = useMemo(() => sky.clone().multiplyScalar(STREET_SHADE), [sky])
   const glass = useMemo(() => throughGlass(GLASS_BLUR, GLASS_VEIL, sky), [sky])
-  // The model's materials: unlit, the photo × the stone's shade × each face's own (vertex colours).
+  // The model's materials: unlit, the photo × the stone's shade × each face's own (vertex colors).
   // The maps follow glTF's uv (no flip).
   const stone = useMemo(() => {
     if (!loaded || !facade) return null

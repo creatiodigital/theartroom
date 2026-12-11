@@ -27,12 +27,12 @@ import { makeLook, seedForArtwork, type Look } from '@/lib/printPresentation/loo
 import { checkShot } from '@/lib/printPresentation/shotCheck'
 
 /**
- * Print presentations: the studio's geometry — sizes in metres, the frame's ambient occlusion on
+ * Print presentations: the studio's geometry — sizes in meters, the frame's ambient occlusion on
  * the sheet, the paper's curl, and where the artwork's window lands in the shot.
  * Pure module checks: no server, no WebGL.
  */
 
-/** The square shot's side, metres, from its camera. */
+/** The square shot's side, meters, from its camera. */
 const tileSide = (frame: { distance: number }) =>
   2 * frame.distance * Math.tan((FOV * Math.PI) / 360)
 
@@ -106,7 +106,7 @@ test.describe('print presentation geometry', () => {
       ]
     // Right at the cut's foot: a visible shade (a few percent of the room's light)…
     expect(at(-0.299, 0)).toBeLessThan(0.95)
-    // …gone within a centimetre, and none in the middle or under the board.
+    // …gone within a centimeter, and none in the middle or under the board.
     expect(at(-0.29, 0)).toBeGreaterThan(0.98)
     expect(at(0, 0)).toBeGreaterThan(0.999)
     expect(at(-0.35, 0)).toBe(1)

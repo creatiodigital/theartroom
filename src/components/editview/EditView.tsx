@@ -5,8 +5,10 @@ import { useDispatch, useSelector } from 'react-redux'
 import { ArtworkPanel } from '@/components/editview/ArtworkPanel'
 import { BakePanel } from '@/components/editview/BakePanel'
 import { CameraPanel } from '@/components/editview/CameraPanel'
+import { FirstVisitCard } from '@/components/editview/FirstVisitCard'
 import { FloorPanel } from '@/components/editview/FloorPanel'
 import { FurniturePanel } from '@/components/editview/FurniturePanel'
+import { HelpPanel } from '@/components/editview/HelpPanel'
 import { LightingPanel } from '@/components/editview/LightingPanel'
 import { PanelsPanel } from '@/components/editview/PanelsPanel'
 import WallCeilingPanel from '@/components/editview/WallCeilingPanel/WallCeilingPanel'
@@ -57,6 +59,9 @@ function EditView() {
   const isBakePanelOpen: boolean = useSelector(
     (state: RootState) => state.dashboard.isBakePanelOpen,
   )
+  const isHelpPanelOpen: boolean = useSelector(
+    (state: RootState) => state.dashboard.isHelpPanelOpen,
+  )
 
   // The scene mounts `ExitTrigger` here exactly as it does for a visitor, so
   // walking to the end of the entrance corridor raises the prompt in the editor
@@ -94,6 +99,9 @@ function EditView() {
               {isWallCeilingPanelOpen && <WallCeilingPanel />}
               {isWindowsPanelOpen && <WindowsPanel />}
               {isBakePanelOpen && <BakePanel />}
+              {isHelpPanelOpen && <HelpPanel />}
+              {/* docs/artist-guide GU3: once per browser, until closed. */}
+              <FirstVisitCard />
             </>
           )}
 

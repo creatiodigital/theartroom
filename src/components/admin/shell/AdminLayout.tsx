@@ -14,7 +14,7 @@ import { ShellFrame } from './ShellFrame'
 
 /**
  * The frame of every /admin page: side menu (900px and up) or top bar + menu
- * drawer (below), the paused banner, and the page in a centred column.
+ * drawer (below), the paused banner, and the page in a centered column.
  * Mounted once by src/app/admin/layout.tsx, so it stays put while the admin
  * moves between pages. The frame itself (session gate, drawer, column) is
  * ShellFrame, which the artist studio's layout shares.

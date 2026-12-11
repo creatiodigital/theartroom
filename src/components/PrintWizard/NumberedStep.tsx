@@ -10,7 +10,7 @@ import styles from './NumberedStep.module.scss'
 
 /**
  * One step of the print configurator (docs/public-redesign/order-flow.md, components.md "Checkout
- * pieces": accordion step): its title and — closed — its choice as a grey line ("30 × 20 cm · 3 cm
+ * pieces": accordion step): its title and — closed — its choice as a gray line ("30 × 20 cm · 3 cm
  * border"). No step number (owner, 2026-11-13). As the section it replaces, the content is rendered
  * only while open.
  */

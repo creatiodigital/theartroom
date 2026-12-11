@@ -16,7 +16,7 @@ export type SpaceFeatures = {
   trackLampOffsetAxes?: Record<number, 'x' | 'z'>
   /**
    * Lamp node indices, keyed by node prefix, that are never switched off — and
-   * that are excluded from their room's centre.
+   * that are excluded from their room's center.
    *
    * For lamps lighting the corridor BETWEEN two rooms. They belong to one room
    * in Blender, so room culling took them with it: walking from room1 you pass

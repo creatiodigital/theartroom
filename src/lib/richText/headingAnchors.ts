@@ -80,7 +80,7 @@ export function withHeadingAnchors(html: string): { html: string; headings: Page
 export type H2Section = { heading: string | null; html: string }
 
 /**
- * The editor's HTML cut at every H2, for pages that lay each part out as a labelled section
+ * The editor's HTML cut at every H2, for pages that lay each part out as a labeled section
  * (About: the heading becomes the TextSection's label, the rest its text). Blank parts are dropped.
  */
 export function splitAtH2(html: string): H2Section[] {

@@ -3,8 +3,8 @@
  * the configuration can be reproduced by hand without arithmetic.
  *
  * Why this exists: TPS is WIDTH-first while every other surface in this app
- * is HEIGHT × WIDTH, and their border field is in millimetres while ours is
- * in centimetres. Both conversions are easy to get wrong by hand and the
+ * is HEIGHT × WIDTH, and their border field is in millimeters while ours is
+ * in centimeters. Both conversions are easy to get wrong by hand and the
  * failure is expensive — a transposed sheet prints the wrong object. This
  * module does them once and labels the result.
  *
@@ -12,7 +12,7 @@
  * instruction, so the product config and the order can never disagree.
  */
 import { computeSheetLayout, isFixedSheet } from '@/lib/editions/sheetLayout'
-// ONE formatter writes every centimetre length in this app. A private round1
+// ONE formatter writes every centimeter length in this app. A private round1
 // lived here and printed "7" where every other surface printed "7.0".
 import { formatCm } from '@/lib/print-providers/format'
 
@@ -54,7 +54,7 @@ export type BuildTpsRecipeArgs = {
   paperLabel: string
 }
 
-// Inches get the same one-decimal treatment as centimetres. No shared inch
+// Inches get the same one-decimal treatment as centimeters. No shared inch
 // formatter exists because this file is the only place the app speaks inches —
 // TPS's form offers them and the operator may be reading either column. The
 // recipe itself holds raw numbers; formatting happens here, at the boundary.

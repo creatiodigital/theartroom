@@ -71,12 +71,15 @@ type Props = {
   /** Saved artwork id — enables "Apply saved variant" (templates come from
    *  the artist's other artworks; unsaved new artworks have none). */
   artworkId?: string | null
-  /** Admin / superAdmin — only they can take a live variant off sale (Unblock). */
+  /**
+   * Admin / superAdmin — only they can take a live variant off sale (Unblock), and change a live
+   * variant's price (docs/price-lock P1: a size on sale is final for everyone else).
+   */
   isAdmin?: boolean
   /** Admin-only: take a live variant off sale to edit it (`blocked: false`). */
   onUnblockVariant?: (variantId: string) => void
   /** Put an off-sale variant on sale ("Ready to Sell"). Saves the form, then
-   *  publishes a draft (materialises its edition) or resumes a previously
+   *  publishes a draft (materializes its edition) or resumes a previously
    *  unblocked variant. */
   onReadyToSellVariant?: (index: number) => void
   /** Delete a SAVED variant on the server, at once — the artist confirms and
@@ -118,7 +121,7 @@ export const LimitedVariantsEditor = ({
   onDirtyCountChange,
 }: Props) => {
   const keyFor = (v: LimitedVariantDraft, i: number) => v.id ?? `new-${i}`
-  // A variant with nothing worth summarising still needs its fields visible.
+  // A variant with nothing worth summarizing still needs its fields visible.
   const isEmpty = (v: LimitedVariantDraft) => !v.name && !(v.widthCm > 0) && !v.priceEuros
   // Expanded state per row. Variants default collapsed to a compact summary
   // list; only empty/incomplete ones start open so required fields aren't hidden.
@@ -634,14 +637,20 @@ export const LimitedVariantsEditor = ({
                     {/* The lock is per-variant, so it is reported per-variant. A
                     sibling variant that is still a draft stays fully editable
                     and shows nothing. */}
-                    {isLive && (
-                      <LockNote>
-                        <strong>This variant is on sale and frozen.</strong>{' '}
-                        {isAdmin
-                          ? 'Only its name and price can change — raise the price as copies sell. Unblock it below to edit anything else.'
-                          : 'Only its name and price can change — raise the price as copies sell. Ask an admin to unblock it to edit anything else.'}
-                      </LockNote>
-                    )}
+                    {isLive &&
+                      (isAdmin ? (
+                        <LockNote>
+                          <strong>This variant is on sale and frozen.</strong> Only its name and
+                          price can change — raise the price as copies sell. Unblock it below to
+                          edit anything else.
+                        </LockNote>
+                      ) : (
+                        // docs/price-lock P3: final, and no way to ask (owner: emergencies only).
+                        <LockNote>
+                          <strong>This size is on sale.</strong> Its size, copies and price are
+                          final.
+                        </LockNote>
+                      ))}
                     <div className={styles.field}>
                       <label htmlFor={`variant-${key}-name`} className={styles.label}>
                         Name
@@ -929,11 +938,10 @@ export const LimitedVariantsEditor = ({
                           className={styles.moneyField}
                           inputClassName={styles.moneyInput}
                           value={variant.priceEuros ?? ''}
-                          // Price stays editable even when the variant is locked — the
-                          // artist can raise it as the edition sells. Name is editable
-                          // too (see above); every other field is frozen (size + edition
-                          // size are materialised).
-                          disabled={false}
+                          // On sale: the admin only (docs/price-lock P1); everyone else reads
+                          // it. Name is editable for everyone (see above); every other field
+                          // is frozen (size + edition size are materialized).
+                          disabled={variantLocked && !isAdmin}
                           placeholder="Add your price here"
                           invalid={!!errFor('price')}
                           onChange={(e) =>
@@ -944,7 +952,7 @@ export const LimitedVariantsEditor = ({
                         />
                       </div>
                       <span className={styles.hint}>
-                        {variantLocked
+                        {variantLocked && isAdmin
                           ? 'The edition is live — you can still adjust the price; every other field is locked.'
                           : 'What you earn per print of this variant'}
                       </span>

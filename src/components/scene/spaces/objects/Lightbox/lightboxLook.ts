@@ -12,7 +12,7 @@ import {
  * visitor sees and what the bake lights agree.
  *
  * Tuning round 1 (owner, 2026-11-15, after photos of real lightboxes): its image brighter and more
- * vivid than any print beside it — deep blacks, its brightest parts burning towards white — and,
+ * vivid than any print beside it — deep blacks, its brightest parts burning toward white — and,
  * since on screen a print's whites are already the screen's white (every artwork is shown as its
  * file), the two signs a screen has that something is a light, both very subtle: a glow round its
  * edge, and its light on the wall round it. The image alone read as "just an image with different
@@ -34,7 +34,7 @@ export const LIGHTBOX_TINT: Record<TLightboxLight, [number, number, number]> = {
 
 /**
  * The light's color on the picture itself: a quarter of it (tuning round 2: "Cool must not turn
- * the picture blue-grey"), luminance 1. The light's full color is on what the light falls on: the
+ * the picture blue-gray"), luminance 1. The light's full color is on what the light falls on: the
  * wall, the box's inside, the bake.
  */
 export const LIGHTBOX_IMAGE_TINT_SHARE = 0.25
@@ -116,7 +116,7 @@ export const LIGHTBOX_FILM = {
   /** At the corners; half that at the middle of each side. */
   falloff: 0.08,
   /**
-   * The light leak: how far towards the light the film goes at its edge, over this width of film
+   * The light leak: how far toward the light the film goes at its edge, over this width of film
    * (m; tuning round 1: 2–3 mm, so it holds from across the room — a pixel wider than the line
    * shows its share of it, never a flicker).
    */

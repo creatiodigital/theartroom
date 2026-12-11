@@ -51,7 +51,7 @@ test.describe('heading anchors (public step 32)', () => {
   })
 })
 
-// About (step 33): each H2 of the editor's text becomes a labelled section.
+// About (step 33): each H2 of the editor's text becomes a labeled section.
 test.describe('splitAtH2 (public step 33)', () => {
   test('cuts at every H2, the heading as text, the rest as HTML', () => {
     expect(
@@ -72,7 +72,7 @@ test.describe('splitAtH2 (public step 33)', () => {
     ])
   })
 
-  test('no H2 at all: one part, unlabelled', () => {
+  test('no H2 at all: one part, unlabeled', () => {
     expect(splitAtH2('<p>Just text</p>')).toEqual([{ heading: null, html: '<p>Just text</p>' }])
     expect(splitAtH2('')).toEqual([])
   })

@@ -17,7 +17,7 @@ type SegmentedControlProps<T extends string> = {
 
 /**
  * One choice out of a few, as joined buttons (sales.md §2, the Kind filter):
- * a labelled group of toggle buttons, the chosen one pressed. 34px, 44px under
+ * a labeled group of toggle buttons, the chosen one pressed. 34px, 44px under
  * 900px, where the options share the full row and may wrap their words.
  */
 export function SegmentedControl<T extends string>({

@@ -33,7 +33,7 @@ const CAPTURE_SIZE = 256
 const BOUNCES = 2
 /** Seconds after mount: once the room has rendered, and again once artworks have streamed in. */
 const CAPTURE_TIMES = [1.5, 6]
-/** Metres walked before the room around the visitor is considered different. */
+/** Meters walked before the room around the visitor is considered different. */
 const RECAPTURE_DISTANCE = 4
 
 // Set when a bake goes on the room: the room the environment captured a moment ago no longer

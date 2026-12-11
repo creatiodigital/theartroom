@@ -45,7 +45,7 @@ export const purchasableArtworkWhere = (): Prisma.ArtworkWhereInput => ({
 
 /**
  * A LIMITED edition whose live variants have no numbers left. Distinct from
- * "not purchasable": the work is still for sale in every sense the catalogue
+ * "not purchasable": the work is still for sale in every sense the catalog
  * cares about — published, priced, blocked — there is simply nothing left to
  * buy. `isArtworkPurchasable` cannot see this, because LIVE_VARIANT_WHERE says
  * nothing about remaining stock, which is why a sold-out edition kept showing

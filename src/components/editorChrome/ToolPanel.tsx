@@ -4,7 +4,9 @@ import { useId, type KeyboardEvent, type ReactNode, type SyntheticEvent } from '
 import { X, type Icon } from '@phosphor-icons/react'
 
 import { Button } from '@/components/ui/Button'
+import type { GuideHelpTopic } from '@/content/guide/types'
 
+import { HelpLink } from './HelpLink'
 import { IconTile } from './IconTile'
 import type { SaveStatus } from './saveTracking'
 import type { ToolTint } from './tints'
@@ -33,6 +35,11 @@ type ToolPanelProps = {
   save?: ToolPanelSave
   /** The footer of a panel without Save, e.g. the Artwork panel's "View details"; not with `save`. */
   footer?: ReactNode
+  /**
+   * What the panel is in the guide (docs/artist-guide GU3): a **?** beside × opens its article at
+   * the right step, in a new tab. None while no article covers it.
+   */
+  help?: GuideHelpTopic
   children: ReactNode
 }
 
@@ -64,6 +71,7 @@ export function ToolPanel({
   onClose,
   save,
   footer,
+  help,
   children,
 }: ToolPanelProps) {
   const titleId = useId()
@@ -92,6 +100,7 @@ export function ToolPanel({
             </p>
           )}
         </div>
+        {help && <HelpLink topic={help} />}
         <Button
           variant="bare"
           font="dashboard"

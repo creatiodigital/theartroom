@@ -69,16 +69,16 @@ test('the two faces of a panel look in opposite directions, away from the box', 
   // both point the same way and the back's artworks hang facing INTO the panel.
   for (const i of panels) {
     const box = glb.boxOf(`panel${i}`)!
-    const centre = [0, 1, 2].map((k) => (box.min[k] + box.max[k]) / 2)
+    const center = [0, 1, 2].map((k) => (box.min[k] + box.max[k]) / 2)
 
     for (const side of ['panelFront', 'panelBack'] as const) {
       const normal = glb.normalOf(`${side}${i}`)
       expect(normal, `${side}${i} has no usable normal`).not.toBeNull()
       const faceBox = glb.boxOf(`${side}${i}`)!
-      const faceCentre = [0, 1, 2].map((k) => (faceBox.min[k] + faceBox.max[k]) / 2)
+      const faceCenter = [0, 1, 2].map((k) => (faceBox.min[k] + faceBox.max[k]) / 2)
 
-      // Outward = the normal agrees with the direction from box centre to face.
-      const outward = faceCentre.map((v, k) => v - centre[k])
+      // Outward = the normal agrees with the direction from box center to face.
+      const outward = faceCenter.map((v, k) => v - center[k])
       const dot = outward.reduce((acc, v, k) => acc + v * normal![k], 0)
       expect(
         dot,

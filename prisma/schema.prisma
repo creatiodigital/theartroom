@@ -698,7 +698,7 @@ model EditionNumber {
 // the reconcile crons ever see it. What it shares with a regular order is
 // the manual TPS fulfillment lifecycle, so the admin keeps control of the
 // physical parcel; the consumed edition number(s) link back via
-// EditionNumber.offPlatformOrderId. Cancelling releases the number(s).
+// EditionNumber.offPlatformOrderId. Canceling releases the number(s).
 model OffPlatformOrder {
   id String @id @default(uuid())
 
@@ -1599,7 +1599,7 @@ model WallGuide {
   exhibition   Exhibition @relation(fields: [exhibitionId], references: [id], onDelete: Cascade)
   wallId       String
   orientation  String // "horizontal" | "vertical"
-  position     Float // position in metres from wall origin
+  position     Float // position in meters from wall origin
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

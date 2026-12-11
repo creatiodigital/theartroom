@@ -17,7 +17,7 @@ import { cancelPaymentIntent } from './stripe-helpers'
  *   - the number flips to `sold`, badged with kind + recipient
  *   - a real buyer afterwards gets the NEXT number (never the consumed one)
  *   - the gift order advances pending → Placed → … → Shipped (tracking)
- *   - cancelling the gift order releases the number back to available
+ *   - canceling the gift order releases the number back to available
  */
 
 test.use({ storageState: 'e2e/.auth/admin.json' })
@@ -108,9 +108,9 @@ test('gift order: create, buyers skip its number, stages advance, shipped cancel
     await expect(giftRow.getByText('Shipped')).toBeVisible()
     await expect(giftRow.getByRole('link', { name: /tracking/i })).toBeVisible()
 
-    // ── Cancelling AFTER production keeps the number consumed ────────
+    // ── Canceling AFTER production keeps the number consumed ────────
     // The parcel reached 'Shipped', so a physical print numbered 1/N exists.
-    // Cancelling must still record the cancellation, but must NOT return the
+    // Canceling must still record the cancellation, but must NOT return the
     // number to the pool — releasing it would let a buyer purchase the same
     // copy and put two prints into the world bearing the same number.
     // Cancel moved into the row's ⋮ menu (sales.md §2).
@@ -141,7 +141,7 @@ test('gift order: create, buyers skip its number, stages advance, shipped cancel
       await cancelPaymentIntent(bought.paymentIntentId).catch(() => {})
       await deletePrintOrderById(bought.orderId).catch(() => {})
     }
-    // The cancelled gift-order row itself is a dashboard stray — remove it
+    // The canceled gift-order row itself is a dashboard stray — remove it
     // (recipient name is unique per run).
     await prisma.offPlatformOrder
       .deleteMany({ where: { recipientName: RECIPIENT } })

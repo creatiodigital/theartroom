@@ -38,13 +38,13 @@
   cursor: pointer;
 }
 
-// The artwork page's own column (PageLayout): as wide, the same side margins, so the grey box and
+// The artwork page's own column (PageLayout): as wide, the same side margins, so the gray box and
 // the details sit exactly where they do on the page (owner, 2026-11-13).
 .content {
   max-width: var(--content-max-width);
   margin: 0 auto;
   width: calc(100% - var(--site-padding) * 2);
-  // The grey box as high as on the page: the site header (83 px), PageLayout's 16 px and the
+  // The gray box as high as on the page: the site header (83 px), PageLayout's 16 px and the
   // artwork page's own 32 px (standaloneContent) above it.
   padding: calc(83px + var(--space-4) + 32px) 0 var(--space-10);
 

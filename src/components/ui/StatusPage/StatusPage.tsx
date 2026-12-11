@@ -5,7 +5,7 @@ import styles from './StatusPage.module.scss'
 /**
  * The 404 and error pages (docs/public-redesign/other-screens.md "404" and "Error",
  * designs/remaining-screens.dc.html): inside the normal header and footer, left-aligned with the
- * content column and centred between them; a small grey caps label, a serif title, one line, then
+ * content column and centered between them; a small gray caps label, a serif title, one line, then
  * the actions. No images.
  */
 export const StatusPage = ({

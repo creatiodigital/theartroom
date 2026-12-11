@@ -126,7 +126,7 @@ test("a late artwork's mat, frame and card take the stored light; its image stay
     expect(keyOf(m.material as Material)).toBe(null)
 })
 
-test("a frameless artwork lights only its own parts, never a neighbour's mat", () => {
+test("a frameless artwork lights only its own parts, never a neighbor's mat", () => {
   // A frameless display has too few parts for "the nearest ancestor with a few parts": that
   // walk climbed into the group every artwork shares and lit the next work's mat with its light.
   const scene = new Scene()

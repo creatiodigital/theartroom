@@ -1,0 +1,148 @@
+export const meta = {
+  title: 'How The Art Room works',
+  group: 'getting-started',
+  audience: 'all',
+  order: 0,
+  summary:
+    'Your library, exhibitions, the draft and the bake, print sizes, prices, and who publishes.',
+  minutes: 3,
+  reviewed: '2026-12-10',
+  label: 'Read this first',
+  thumb: 'studio-artworks',
+  covers: [
+    'src/lib/print-providers/printspace/sizeBounds.ts',
+    'src/lib/artwork/onSale.ts',
+    'src/app/api/artworks/[id]/route.ts',
+    'src/app/api/exhibitions/[id]/route.ts',
+    'src/components/dashboard/index.tsx',
+  ],
+}
+
+<Facts>
+
+<Fact title="Your works live in your library" shot="studio-artworks">
+
+Everything you upload is kept in **Artworks**. Exhibitions use works from it, they never own them.
+
+Texts, videos and sounds you add on a wall are kept there too.
+
+</Fact>
+
+<Fact title="One work, as many exhibitions as you like">
+
+<OneWork
+  work={{ title: 'A work', line: 'In your library' }}
+  uses={[
+    { title: 'An exhibition', line: 'Dark wood frame, large, on the long wall' },
+    { title: 'Your next exhibition', line: 'White mat, smaller, by the window' },
+  ]}
+/>
+
+<Boxes>
+
+<Box label="Shared everywhere">
+  Title, image, description, prices and how it’s sold. Change them once in **Artworks**: every
+  exhibition shows the change.
+</Box>
+
+<Box label="Its own in each exhibition">
+  Where it hangs, its size on the wall, frame, mat, paper border, support and shadow.
+</Box>
+
+</Boxes>
+
+</Fact>
+
+<Fact title="What deleting does">
+
+<Boxes>
+
+<Box label="Delete an exhibition">
+  **Your works stay** in your library, with all their details. Only that exhibition’s hanging and
+  framing go.
+</Box>
+
+<Box label="Delete a work">
+  **It’s gone everywhere:** every exhibition, its artwork page and the Prints page. This can’t be
+  undone.
+</Box>
+
+</Boxes>
+
+A work on sale can only be deleted by The Art Room. A work that has orders can’t be deleted.
+
+<Note for="gallerist">You can’t delete works: your artists can, or The Art Room.</Note>
+
+</Fact>
+
+<Fact title="The editor shows a draft">
+
+Light, shadows and colors are only real after you **Bake**. Judge the room after baking, never before.
+
+<Compare>
+  <Shot id="room-draft">**While editing** · a draft, to place things</Shot>
+  <Shot id="room-baked">**After baking** · what visitors will see</Shot>
+</Compare>
+
+</Fact>
+
+<Fact title="Size on the wall">
+
+<Box label="Prints">Any size works. It’s a reference: buyers choose their print size.</Box>
+
+</Fact>
+
+<Fact title="Your file sets the print sizes">
+
+When you upload a work, its size and resolution are measured for you. That decides the smallest and largest print buyers can order.
+
+<PrintSizes examplePx={6000} />
+
+<Tip>Upload the largest, sharpest file you have: more pixels, bigger prints.</Tip>
+
+</Fact>
+
+<Fact title="Edition and price: decide before you sell">
+
+Once a work goes on sale, its edition type is locked. So are the size, copies and price of each limited size on sale.
+
+<Boxes>
+
+<Box label="Locked once on sale" lock title="Open edition">
+  Any size in the range, no limit on copies.
+</Box>
+
+<Box label="Locked once on sale" lock title="Limited edition">
+  Set sizes, each with a fixed number of copies. Once a size is on sale, it can’t be changed.
+</Box>
+
+</Boxes>
+
+**Prices too:** once a work is on sale, only The Art Room can change its prices. Before that, change them freely.
+
+Need a change to an open edition on sale? Ask us, or your gallerist.
+
+<Note for="gallerist">
+  For your artists, you can change an open edition’s price and switch it between open and limited. A
+  limited size on sale: only The Art Room.
+</Note>
+
+</Fact>
+
+<Fact title="You prepare, we publish">
+
+<Journey
+  steps={[
+    { title: 'Create', who: 'You' },
+    { title: 'Hang', who: 'You' },
+    { title: 'Light & set up', who: 'You' },
+    { title: 'Bake', who: 'You' },
+    { title: 'Publish', who: 'The Art Room', ours: true },
+  ]}
+/>
+
+When it looks right, mark it ready to publish. The Art Room publishes it, or sends it back with a note.
+
+</Fact>
+
+</Facts>

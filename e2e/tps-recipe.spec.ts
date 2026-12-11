@@ -22,7 +22,7 @@ test('fixed-sheet recipe reproduces the verified TPS setup', () => {
 
 // The recipe holds the raw conversion; one-decimal rendering happens at the
 // formatting boundary and is asserted with the rest of the block below.
-test('inches are converted from centimetres', () => {
+test('inches are converted from centimeters', () => {
   const recipe = buildTpsRecipe({
     widthCm: 36,
     heightCm: 24,
@@ -49,7 +49,7 @@ test('adaptive recipe derives the sheet as image plus twice the border', () => {
   expect(recipe.expectedBorderXCm).toBeCloseTo(recipe.expectedBorderYCm, 3)
 })
 
-test('formatted output is width-first and explicitly labelled', () => {
+test('formatted output is width-first and explicitly labeled', () => {
   const recipe = buildTpsRecipe({
     widthCm: 36,
     heightCm: 24,

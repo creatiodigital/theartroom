@@ -26,7 +26,7 @@ export type ArtworkViewTile = {
 }
 
 /**
- * A work's views as small tiles (owner, 2026-11-20); picking one shows it large in the grey box (no
+ * A work's views as small tiles (owner, 2026-11-20); picking one shows it large in the gray box (no
  * mark on the picked tile, owner). An image work has four (the framed view, then the photos of the
  * print: `printViewTiles`); an Object its 3D model, its cover and its photos (docs/objects O5b). `grid`:
  * two to a row, below Inquire (tablets, desktop); `row`: four to a row under the box (phones), so
@@ -70,7 +70,7 @@ export function ArtworkViews({
   )
 }
 
-/** A picture contained in its tile with a little grey round it: the framed view, an Object's cover. */
+/** A picture contained in its tile with a little gray round it: the framed view, an Object's cover. */
 export const ViewTilePicture = ({ src }: { src: string }) => (
   <img src={src} alt="" className={styles.contained} decoding="async" loading="lazy" />
 )

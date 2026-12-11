@@ -165,6 +165,10 @@ Add a "Built" note per step at the bottom of this file. Open points go in a **Qu
   promise. The 14-day wait is the admin's payout step (docs/order-lifecycle-flows.md), not enforced in code. The
   board's own box copy ("Your question", "We'll answer at") follows S4's single component. Icons (Phosphor): Coins,
   Package, "No.", ArrowsClockwise, ShieldCheck, Diamond.
+- **2026-12-11 (owner, on `feat/AR-199-add-artist-guide`):** "How it works" is now **How selling works** (menu row, page
+  title, browser title; the address stays `/dashboard/how-it-works`) and sits under Payouts after a divider, with
+  Guide, as full-size rows. The foot keeps the artist's name, public page, Change password and Log out. Owner: the
+  foot was too hidden, and "How it works" didn't say what works. The boards still show the old foot.
 
 ## Questions
 

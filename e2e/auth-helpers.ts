@@ -18,7 +18,7 @@ import prisma from '@/lib/prisma'
  *
  * Env vars (`E2E_ADMIN_EMAIL`, `POSTGRES_PRISMA_URL`, etc.) are loaded
  * via dotenv at the top of `playwright.config.ts`, so they're already
- * present in process.env by the time Prisma initialises here.
+ * present in process.env by the time Prisma initializes here.
  */
 
 export interface E2ECredentials {

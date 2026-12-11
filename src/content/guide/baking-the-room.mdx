@@ -1,0 +1,62 @@
+export const meta = {
+  title: 'Baking the room',
+  group: 'finishing',
+  audience: 'all',
+  order: 10,
+  summary: 'Real light and shadows, baked into the room before you publish.',
+  minutes: 2,
+  reviewed: '2026-12-10',
+  thumb: 'bake-panel',
+  tool: 'bake',
+  hero: { clip: 'baking' },
+  covers: [
+    'src/components/editview/BakePanel/**',
+    'src/lib/bake/**',
+    'src/components/dashboard/index.tsx',
+  ],
+  help: {
+    bake: {
+      step: 'Open',
+      tips: [
+        '**Bake** runs in a new tab on your computer: keep that tab open and in front until it finishes.',
+        '**View baked room** shows what visitors will see.',
+        'Changed the room after baking? Bake again before you mark it ready.',
+      ],
+    },
+  },
+}
+
+<Steps>
+
+<Step title="Open" tool="bake" shot="bake-out-of-date">
+The panel says where the room stands:
+
+- **Not baked yet**
+- **Out of date**: the room changed since the last bake.
+- **Bake is current**: check it, then it’s ready.
+
+</Step>
+
+<Step title="Click Bake" shot="bake-running">
+It runs in a new tab, on your own computer: keep that tab open and in front until it finishes.
+
+<StepMore>
+  <Box label="Quick bake">
+    A fast, rougher preview on this computer only. Never saved, never shown to visitors.
+  </Box>
+</StepMore>
+
+</Step>
+
+<Step title="Check the result" shot="bake-review">
+  Click **View baked room**: this is what visitors will see.
+</Step>
+
+<Step title="Mark it ready to publish" shot="home-mark-ready">
+  On **Home**, choose **Mark ready to publish…** from the exhibition’s menu. The Art Room publishes
+  it, or sends it back with a note.
+</Step>
+
+</Steps>
+
+<Tip>Changed the room after baking? It’s out of date: bake again before you mark it ready.</Tip>

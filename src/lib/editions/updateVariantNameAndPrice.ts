@@ -22,6 +22,7 @@
  * Standalone module (no Next/auth imports) so the route handler only does auth
  * and this stays directly testable — same split as `deleteLimitedVariant`.
  */
+import { ON_SALE_MESSAGES, isSizeOnSale } from '@/lib/artwork/onSale'
 import prisma from '@/lib/prisma'
 import { getGalleryCommissionRates } from '@/lib/settings'
 
@@ -30,16 +31,23 @@ import { estimateVariantMarginCents } from './variantMargin'
 export const VARIANT_NAME_MAX_LENGTH = 60
 
 export type UpdateVariantResult =
-  | { ok: true; name: string; priceCents: number }
-  | { ok: false; error: string }
+  | { ok: true; name: string; priceCents: number; previousPriceCents: number | null }
+  /** 409: the price of a size on sale, by someone who may not change it (docs/price-lock P1). */
+  | { ok: false; error: string; status?: 409 }
 
 export async function updateVariantNameAndPrice(args: {
   artworkId: string
   variantId: string
   name: string
   priceCents: number
+  /**
+   * docs/price-lock P1: may the price of a size ON SALE change? The admin only
+   * (`limited.change`); the route decides from the real person's role. Default:
+   * no. The name stays editable for everyone.
+   */
+  livePriceChange?: boolean
 }): Promise<UpdateVariantResult> {
-  const { artworkId, variantId } = args
+  const { artworkId, variantId, livePriceChange = false } = args
   const name = args.name.trim()
   const priceCents = args.priceCents
 
@@ -53,9 +61,12 @@ export async function updateVariantNameAndPrice(args: {
       borderCm: true,
       sheetWidthCm: true,
       sheetHeightCm: true,
+      published: true,
+      blocked: true,
+      priceCents: true,
     },
   })
-  // Ownership by the artwork, not mere existence — the route authorises the
+  // Ownership by the artwork, not mere existence — the route authorizes the
   // ARTWORK, so a variant id from someone else's artwork must not pass.
   if (!variant || variant.artworkId !== artworkId) {
     return { ok: false, error: 'Variant not found.' }
@@ -99,10 +110,16 @@ export async function updateVariantNameAndPrice(args: {
     }
   }
 
+  // docs/price-lock P1: once the size is on sale its price is final, but for the admin. Judged
+  // last, so a bad price still reads as a bad price.
+  if (isSizeOnSale(variant) && priceCents !== variant.priceCents && !livePriceChange) {
+    return { ok: false, error: ON_SALE_MESSAGES.limitedSize, status: 409 }
+  }
+
   await prisma.limitedVariant.update({
     where: { id: variantId },
     data: { name, priceCents },
   })
 
-  return { ok: true, name, priceCents }
+  return { ok: true, name, priceCents, previousPriceCents: variant.priceCents }
 }

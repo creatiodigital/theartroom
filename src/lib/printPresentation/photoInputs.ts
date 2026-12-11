@@ -17,7 +17,7 @@ import type { SourceRow } from './loadSources'
 // 3: softer shadows, a larger softbox (owner, 2026-11-20).
 export const PHOTO_LOOK_VERSION = 3
 
-/** The printed sheet, in centimetres: the image and the paper's margin on each side. */
+/** The printed sheet, in centimeters: the image and the paper's margin on each side. */
 export type PhotoSheet = {
   imageW: number
   imageH: number

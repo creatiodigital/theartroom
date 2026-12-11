@@ -163,10 +163,10 @@ export function ScenePerfHud() {
 
     const el = elRef.current
     if (el) {
-      const colour = fps >= 50 ? '#6ee7a8' : fps >= 30 ? '#fbbf24' : '#f87171'
+      const color = fps >= 50 ? '#6ee7a8' : fps >= 30 ? '#fbbf24' : '#f87171'
       const leak = (now: number, max: number) => (now < max ? `${now} (peak ${max})` : `${now}`)
       el.innerHTML =
-        `<b style="color:${colour};font-size:13px">${fps} fps</b>` +
+        `<b style="color:${color};font-size:13px">${fps} fps</b>` +
         `<span style="opacity:.7">   avg ${avg}  ·  low ${worst}</span>\n` +
         `spotlights live   ${spots} / ${spotsTotal}\n` +
         `draw calls        ${calls}\n` +

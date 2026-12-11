@@ -9,7 +9,7 @@ type PanelCardProps = {
   /** `card`: a 600 title (h3); `group`: an 11px caps caption (h4). */
   title?: string
   /**
-   * card: a top-level grey card in a panel's body (Floor, View, a bench); group: a white
+   * card: a top-level gray card in a panel's body (Floor, View, a bench); group: a white
    * sub-card inside a section (Lighting's "All lamps", "Each lamp").
    */
   level: 'card' | 'group'

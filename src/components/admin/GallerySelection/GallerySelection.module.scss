@@ -190,7 +190,7 @@
   padding: var(--space-4) var(--space-1) var(--space-4) 0;
 }
 
-// Centred in the whole body rather than pinned to the top, so an empty result
+// Centered in the whole body rather than pinned to the top, so an empty result
 // reads as a state of the panel and not as a missing first row.
 .pickerNote {
   display: flex;

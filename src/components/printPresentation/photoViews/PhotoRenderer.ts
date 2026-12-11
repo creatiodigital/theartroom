@@ -65,7 +65,7 @@ import { withStockShadows } from './stockShadows'
 import type { PhotoSheet as PhotoSheetCm } from '@/lib/printPresentation/photoInputs'
 import { PHOTO_WIDTH_PX, type PhotoViewKind } from '@/lib/printPresentation/record'
 
-/** The printed sheet, in centimetres, and the pencilled "copy/N" under its image (or null). */
+/** The printed sheet, in centimeters, and the pencilled "copy/N" under its image (or null). */
 export type PhotoSheet = PhotoSheetCm & { number: string | null }
 
 export type PhotoViewJob = {
@@ -98,7 +98,7 @@ const GRAIN_TILE_M = 0.03
 const SENSOR_HALF_H_M = 0.012 // full frame, 36 × 24 mm
 /**
  * The corner shot's versions (owner: "create 3 - 4 versions and just pick randomly 1 of them when
- * rendering"). Each work gets one, by its seed, plus a small nudge. Offsets in metres from the
+ * rendering"). Each work gets one, by its seed, plus a small nudge. Offsets in meters from the
  * image's bottom-left corner (dx right, dz into the image is negative).
  * 0 is the approved one, after White Cube's: low, nearly side-on. Equal margins look unequal from
  * there (the bottom one foreshortened, ~1 : 1.36); the owner accepted it ("if it's the angle,
@@ -138,7 +138,7 @@ function periodicBlur(src: Float32Array, size: number, radius: number): Float32A
   return out
 }
 
-function normalise(a: Float32Array): Float32Array {
+function normalize(a: Float32Array): Float32Array {
   let mean = 0
   for (const v of a) mean += v
   mean /= a.length
@@ -152,9 +152,9 @@ function makeGrain(size: number, seed: number, strength: number): DataTexture {
   const r = random(seed)
   const white = new Float32Array(size * size).map(() => r())
   // Fibres run mostly one way in machine-made paper: a longer blur along x for the finest layer.
-  const fine = normalise(periodicBlur(white, size, 1))
-  const mid = normalise(periodicBlur(white, size, 3))
-  const low = normalise(periodicBlur(white, size, 10))
+  const fine = normalize(periodicBlur(white, size, 1))
+  const mid = normalize(periodicBlur(white, size, 3))
+  const low = normalize(periodicBlur(white, size, 10))
   const h = new Float32Array(size * size)
   for (let i = 0; i < h.length; i++) h[i] = 0.5 * fine[i] + 0.35 * mid[i] + 0.25 * low[i]
   const data = new Uint8Array(size * size * 4)
@@ -607,14 +607,14 @@ export class PhotoRenderer {
     const keyShare = between(lightRand, 0.5, 0.62)
     // A large softbox: soft-edged shadows (owner, 2026-11-20: "soften a bit the shadows"; was 0.9).
     const softbox = 1.5
-    const keyCentre = new Vector3(
+    const keyCenter = new Vector3(
       Math.sin(keyAz) * Math.cos(keyEl),
       Math.sin(keyEl),
       Math.cos(keyAz) * Math.cos(keyEl),
     )
       .multiplyScalar(keyDist)
       .add(new Vector3(shot.target.x, 0, shot.target.z))
-    const keyNormal = keyCentre.clone().sub(shot.target).normalize()
+    const keyNormal = keyCenter.clone().sub(shot.target).normalize()
     const keyU = new Vector3().crossVectors(keyNormal, new Vector3(0, 1, 0)).normalize()
     const keyV = new Vector3().crossVectors(keyU, keyNormal).normalize()
 
@@ -685,7 +685,7 @@ export class PhotoRenderer {
         float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void main() {
           vec3 c = texture2D(tAcc, vUv).rgb;
-          // A lens's gentle fall-off towards the corners.
+          // A lens's gentle fall-off toward the corners.
           vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
           c *= 1.0 - 0.05 * dot(q, q);
           gl_FragColor = vec4(c, 1.0);
@@ -726,7 +726,7 @@ export class PhotoRenderer {
 
       // Key: a point on the softbox; each sample lands the same irradiance on the target.
       keyPos
-        .copy(keyCentre)
+        .copy(keyCenter)
         .addScaledVector(keyU, (passRand() - 0.5) * softbox)
         .addScaledVector(keyV, (passRand() - 0.5) * softbox)
       key.position.copy(keyPos)

@@ -193,7 +193,7 @@ export function validateVariantInput(args: ValidateVariantArgs): ValidateVariant
     const sheetHeightCm = variant.sheetHeightCm as number
 
     // The SHEET carries the orientation lock too, not only the derived print.
-    // A landscape image centred on a portrait sheet leaves a deep band of paper
+    // A landscape image centered on a portrait sheet leaves a deep band of paper
     // above and below — a legitimate object, but not this gallery's, and the
     // print inside would still pass the check above because its own shape is
     // correct. Same orientation is the minimum condition for both.

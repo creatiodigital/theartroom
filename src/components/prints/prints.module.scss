@@ -8,7 +8,7 @@
 
 // The banner on the left (the board's wider column), the copy on the right; stacked below lg.
 // Side by side, the banner runs the copy's full height, top to bottom, so its edges line up with
-// the text however long the editor's paragraphs are (owner, 2026-11-12: it sat centred and small
+// the text however long the editor's paragraphs are (owner, 2026-11-12: it sat centered and small
 // beside a taller column); never shorter than 3:2.
 .intro {
   display: grid;
@@ -60,7 +60,7 @@
   border-top: 1px solid var(--color-gray-25);
 }
 
-// Small grey caps (Q-P12: the secondary grey).
+// Small gray caps (Q-P12: the secondary gray).
 .eyebrow {
   font-family: var(--font-sans), var(--font-sans-fallback);
   font-size: 12px;
@@ -131,7 +131,7 @@
   }
 }
 
-// A segmented control on the field grey; the chosen segment white with a hairline shadow.
+// A segmented control on the field gray; the chosen segment white with a hairline shadow.
 .editionSwitch {
   display: inline-flex;
   padding: 3px;

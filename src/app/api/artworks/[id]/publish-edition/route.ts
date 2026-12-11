@@ -9,11 +9,11 @@ import prisma from '@/lib/prisma'
  * be sold. The one-way door slamming shut: it LOCKS the artwork's edition
  * config (`editionLocked = true`) so the edition type can no longer be
  * changed (only an admin can unblock). For a LIMITED edition it also
- * publishes the draft variants, materialising the `EditionNumber` ledger
+ * publishes the draft variants, materializing the `EditionNumber` ledger
  * rows (1..editionSize per variant).
  *
  * Idempotent — already-published variants are skipped, so re-running after
- * adding a new optional variant only materialises the new one.
+ * adding a new optional variant only materializes the new one.
  */
 export async function POST(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
@@ -49,7 +49,7 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
 
     await prisma.$transaction(async (tx) => {
       for (const variant of artwork.limitedVariants) {
-        // Pre-materialise every number 1..editionSize as `available`.
+        // Pre-materialize every number 1..editionSize as `available`.
         // createMany + the @@unique([variantId, number]) makes this the
         // atomic backbone of the oversell gate.
         await tx.editionNumber.createMany({
