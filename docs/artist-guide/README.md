@@ -631,3 +631,12 @@ Claude Design when the article is updated. Format: `date · branch · what chang
     the pre-push hook's `pnpm guide:check` stops a push on a broken reference instead.
   - Checked: type check, ESLint, Prettier, `guide:check`; every clip frame by frame; on dev as the demo artist and
     gallerist: the tour plays, moves to its next chapter by itself, the three heroes and their captions, no errors.
+- **On staging (2026-12-11)**, after #429:
+  - Staging didn't deploy #429: the lockfile pinned `@next/mdx` at `16.4.6` while `package.json` says `^16.4.6`, and
+    Vercel's frozen install refused it. Fixed in the lockfile (d8bd6e88).
+  - Owner: the menu's foot was too hidden. **Guide** and **How selling works** (was "How it works") now sit under
+    Payouts after a divider, as full-size rows; for gallerists, Guide under their menu. The boards
+    (`guide-home.dc.html`, artist-home) still show Guide in the foot.
+  - "Your studio" says so; "Working for your artists" reviewed. Re-shot: `studio-menu`, `studio-profile`,
+    `studio-sales`, `exhibition-settings`, `studio-viewing-as`, `gallerist-artists`, `gallerist-permissions`,
+    `gallerist-exhibitions`, `gallerist-exhibition-status`.
