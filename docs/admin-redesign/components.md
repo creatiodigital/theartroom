@@ -662,3 +662,11 @@ like the real Pause switch). Logic and dialogs unchanged.
   `DeactivateGalleristModal` · `{ gallerist; artistNames; onDone; onClose }` (type the name, red). Helpers in
   `admin/gallerists/galleristsApi.ts`. `AddArtistModal` gained Managed by (admin, Type Artist). Users: "Managed by…"
   row action, "Managed by Maria López" line. Admin menu: Team › Gallerists.
+
+## Newsletter pieces (AR-200, N5)
+
+- `AdminCheckbox`: `hideLabel?: boolean` (the label is for screen readers only: a table's row).
+- `RichTextEditor`: `richTextVariant` also `'letter'` (bold, italic and link; a low box), for an email's text.
+- `AdminConfirmModal`: its message takes the whole width, so a form in it does too.
+- `admin/newsletter/IssuePreview` · `{ inbox: { sender; subject; preheader }; html }`: an email, drawn to scale in a
+  frame that runs no scripts, Desktop / Phone.

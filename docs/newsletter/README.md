@@ -233,3 +233,47 @@ reuse the real `logo.svg` and network icons; the emails reuse `lib/emails/layout
   `news@theartroom.gallery` (keeps order emails' reputation apart; needs one DNS record in Resend)?
 - **Q-N3** Should you be able to invite someone by email from the admin (they still confirm), or never?
 - **Q-N4** Resend processes the list: confirm its DPA is signed for the account.
+
+## Built (Claude Code, 2026-12-11)
+
+N1–N7 on `feat/AR-200-newsletter-flow`. Tests: `e2e/newsletter-rules.spec.ts`, `e2e/newsletter.spec.ts`,
+`e2e/newsletter-admin.spec.ts` (no test sends an email).
+
+- **N1** Tables `NewsletterSubscriber`, `NewsletterIssue`, `NewsletterDelivery`. On dev / staging; **production still
+  needs them** before the release.
+- **N2–N4** Footer form, double opt-in, welcome email, the confirm and unsubscribe pages, one-click unsubscribe, the
+  bot checks (N4 "Hardened"). The daily job that deletes old rows runs inside `api/cron/reconcile-orders`.
+- **N5** `/admin/subscribers`, `/admin/newsletter`, `/admin/newsletter/[id]`; the issue's public page
+  `/newsletter/[slug]` (a draft's is the admins' alone). Code in `src/components/admin/newsletter`,
+  `src/lib/newsletter`, `src/app/api/admin/newsletter`. Deletes, exports and sends go to the audit log (how many,
+  never an address).
+- **How a send works** (`lib/newsletter/sendIssue.ts`): pressing Send freezes the issue and puts everyone subscribed
+  in line; they go out 100 at a time. It can stop at any moment (a deploy, Resend's daily limit) and carries on from
+  where it was. Nobody gets it twice: each call to Resend carries a key it recognizes. Someone who unsubscribes while
+  it goes out is skipped.
+- **N6** `privacy-section.md` has the text to paste in production (it's in dev already). Every newsletter ends with why
+  it's received, Unsubscribe and the company's name and address.
+- **N7** Both sources; the events are in `docs/analytics/README.md`.
+
+**Where it differs from the boards or the text above**
+- An exhibition's or artist's text block goes above its button, as drawn, though it's the next block in the editor.
+- Pictures in emails are whole, never cropped.
+- The editor saves by itself as you type ("saved just now"); there's no save bar.
+- Opening the unsubscribe or confirm link never changes anything by itself; the page (or the mail app's button) does.
+- A phone shows the newsletter at its own width: the email layout no longer overflows (only the newsletter's emails;
+  the order emails keep theirs, Q-N9).
+- The editor's gray hint text ("One or two sentences…") shows now; it never did, in any of the site's text editors.
+
+## Questions (Claude Code, 2026-12-11)
+- **Q-N5** Answered: the live Terms and conditions show the company's name, tax number, address and email, so the
+  footer line could go.
+- **Q-N6** The "This link has expired" page says "Links in our emails last 7 days". That's true of the confirmation
+  link; an Unsubscribe link works for as long as the address is on our list. Whoever meets that page from an old
+  Unsubscribe link is already off it: should it say "You're no longer on our list" there?
+- **Q-N7** The Privacy policy says we may record whether emails are opened and links clicked. We don't. Remove it?
+  (`privacy-section.md`)
+- **Q-N8** The Privacy policy says 18 and over; the newsletter says 14. Which one? (for the lawyer)
+- **Q-N9** The order emails (confirmation, shipped, refund…) are also wider than a phone's screen. The same one-line
+  fix would work there; not done because it changes every email. Do it?
+- **Q-N10** A company's mail scanner that runs scripts could confirm a subscription for someone, because the confirm
+  page confirms by itself. One "Confirm subscription" tap would close it, at the cost of one more step. Add it?
