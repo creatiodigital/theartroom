@@ -52,7 +52,7 @@ The Art Room**, keeping the hairline above it (owner); and the **Sizes in cm | i
 2026-12-11: "too much info on that footer"; `docs/public-redesign/units.md` updated); the company's legal details leave the footer. Spanish law (LSSI art. 10) still requires
 them to be easy to find on the site: before removing them, Claude Code checks that the Terms and conditions page
 (CMS content) shows the company name, NIF, address, registry data and email; if not, they are added there first
-(Q-N5). They also stay in every newsletter's footer (N6). Design: `footer-subscribe.dc.html` (desktop, phone, states).
+(Q-N5). Design: `footer-subscribe.dc.html` (desktop, phone, states).
 - A small caps label **NEWSLETTER** (Lato 12 px, .12em, gray, as the networks' labels).
 - Title **New exhibitions and artists, in your inbox.** (EB Garamond, 30 px desktop, 26 px phone).
 - Line **Only that, and the occasional special announcement. No marketing, ever.**
@@ -197,7 +197,8 @@ an email. The one-click (mail app) path has no page, so only our own records see
   announcements), legal basis (consent, GDPR art. 6.1.a), who delivers it (Resend, as processor: check the data
   processing agreement and transfer safeguards, Q-N4), how long (above), rights and how to withdraw (any email's
   unsubscribe link, or contact@), minimum age 18 (owner, 2026-12-11).
-- Every newsletter identifies the sender (company name and address, as the site footer) and says why it's received:
+- Every newsletter says why it's received (the company's name and address came out: owner, 2026-12-11; the board still
+  draws them), then **Unsubscribe** alone on its line, 44 px tall, easy to tap on a phone (owner, 2026-12-11):
   "You're receiving this because you subscribed at theartroom.gallery." + **Unsubscribe**.
 - Consent proof = the `consentText` version + `confirmedAt` (double opt-in). No pre-ticked anything, no subscribing
   people from orders or inquiries (that would need its own consent).
@@ -252,7 +253,7 @@ N1–N7 on `feat/AR-200-newsletter-flow`. Tests: `e2e/newsletter-rules.spec.ts`,
   where it was. Nobody gets it twice: each call to Resend carries a key it recognizes. Someone who unsubscribes while
   it goes out is skipped.
 - **N6** `privacy-section.md` has the text to paste in production (it's in dev already). Every newsletter ends with why
-  it's received, Unsubscribe and the company's name and address.
+  it's received and Unsubscribe; not the company's address (owner, 2026-12-11).
 - **N7** Both sources; the events are in `docs/analytics/README.md`.
 
 **Where it differs from the boards or the text above**

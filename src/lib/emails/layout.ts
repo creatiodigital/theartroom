@@ -44,7 +44,7 @@ const emailNote = (html: string) =>
  * Composes the shared chrome ({@link emailHeader} + body + {@link emailFooter})
  * into the full HTML document. Every email renders through here so the header
  * and footer stay consistent and centrally editable. `noteHtml` is small print under the footer
- * (the newsletter's: why it's received, Unsubscribe, the company). `fluid`: as narrow as the phone
+ * (the newsletter's: why it's received, Unsubscribe). `fluid`: as narrow as the phone
  * it's read on (the newsletter's emails).
  */
 export function renderEmailLayout(input: {
