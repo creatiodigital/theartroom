@@ -666,7 +666,12 @@ like the real Pause switch). Logic and dialogs unchanged.
 ## Newsletter pieces (AR-200, N5)
 
 - `AdminCheckbox`: `hideLabel?: boolean` (the label is for screen readers only: a table's row).
-- `RichTextEditor`: `richTextVariant` also `'letter'` (bold, italic and link; a low box), for an email's text.
+- `RichTextEditor`: `variant` also `'letter'` (bold, italic and link; a low box), for an email's text.
 - `AdminConfirmModal`: its message takes the whole width, so a form in it does too.
 - `admin/newsletter/IssuePreview` · `{ inbox: { sender; subject; preheader }; html }`: an email, drawn to scale in a
   frame that runs no scripts, Desktop / Phone.
+
+## Featured exhibitions (AR-200, EO2)
+
+- `RowMenu`: an item's `icon?: Icon` (16 px, light, before its label).
+- `admin/exhibitions/FeaturedExhibitions` · `{ rows: { id; title; line; imageUrl }[]; onReorder(ids); onRemove(id) }`.

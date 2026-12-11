@@ -11,6 +11,7 @@ import { HomePrints } from '@/components/landing/HomePrints/HomePrints'
 import { HomeSectionHead, WideOnly } from '@/components/landing/HomeSectionHead/HomeSectionHead'
 import { ExhibitionGrid } from '@/components/exhibitions/ExhibitionGrid'
 import { FeedbackBand } from '@/components/feedback/FeedbackBand'
+import { publicOrder } from '@/lib/exhibitions/publicOrder'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 import { getHomePrints } from '@/lib/queries/getGallerySelection'
@@ -46,6 +47,9 @@ const getSlides = async () => {
   }))
 }
 
+/** How many current exhibitions the home page shows. */
+const HOME_EXHIBITIONS = 6
+
 // Only the columns the cards use: a whole Exhibition row carries the frozen
 // 3D snapshot and the bake, the bulk of its size.
 const getExhibitions = () =>
@@ -61,6 +65,10 @@ const getExhibitions = () =>
       featuredImageUrl: true,
       shortDescription: true,
       spacePublished: true,
+      // Their order (publicOrder).
+      status: true,
+      featuredOrder: true,
+      createdAt: true,
       user: {
         select: {
           name: true,
@@ -69,8 +77,6 @@ const getExhibitions = () =>
         },
       },
     },
-    orderBy: { createdAt: 'desc' },
-    take: 6,
   })
 
 // The Featured artists section: hidden on 2026-11-13, shown again on 2026-11-14 (owner). Set to
@@ -105,13 +111,14 @@ const getHomePrintSlides = () =>
 
 export default async function Home() {
   // Independent reads, so in parallel rather than one after another.
-  const [slides, exhibitions, featuredArtists, announcement, prints] = await Promise.all([
+  const [slides, currentExhibitions, featuredArtists, announcement, prints] = await Promise.all([
     getSlides(),
     getExhibitions(),
     SHOW_FEATURED_ARTISTS ? getFeaturedArtists() : Promise.resolve([]),
     getHomepageAnnouncement(),
     getHomePrintSlides(),
   ])
+  const exhibitions = publicOrder(currentExhibitions).slice(0, HOME_EXHIBITIONS)
 
   return (
     <main id="main-content" className={styles.home}>

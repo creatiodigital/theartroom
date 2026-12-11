@@ -17,8 +17,8 @@ const PAGE_SIZE = 8
 type GroupKey = 'current' | 'past'
 
 /**
- * Current, then Past (only once an exhibition has closed); newest first in each (the page's
- * order). Search from 9 exhibitions (title or artist), 8 per group with Show more from 13.
+ * Current, then Past (only once an exhibition has closed), each in the page's order
+ * (lib/exhibitions/publicOrder). Search from 9 exhibitions (title or artist), 8 per group with Show more from 13.
  */
 export function ExhibitionGroups({ exhibitions }: { exhibitions: ListedExhibition[] }) {
   const [query, setQuery] = useState('')

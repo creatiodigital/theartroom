@@ -62,6 +62,10 @@ export const AUDIT_ACTIONS = {
   'exhibition.publish-changes': { label: 'Published changes', group: 'review' },
   'exhibition.room': { label: '3D room shown or hidden', group: 'review' },
   'exhibition.preview-link': { label: 'Preview link changed', group: 'review' },
+  // docs/exhibition-order EO2: the exhibitions shown first on the site.
+  'exhibition.feature': { label: 'Featured on the site', group: 'review' },
+  'exhibition.unfeature': { label: 'Stopped featuring', group: 'review' },
+  'exhibition.featureOrder': { label: 'Reordered the featured exhibitions', group: 'review' },
   // Owner, 2026-12-04: the artist or their gallerist marks it ready, or takes it back.
   'exhibition.mark-ready': { label: 'Marked ready to publish', group: 'review' },
   'exhibition.back-to-draft': { label: 'Moved back to draft', group: 'review' },

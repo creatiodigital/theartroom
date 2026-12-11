@@ -11,6 +11,7 @@ import { deleteBakeObjects } from '@/lib/bake/bakeStorage'
 import { BAKE_GATE_MESSAGES } from '@/lib/bake/publishGate'
 import { clampTrackThrow } from '@/lib/bake/trackThrow'
 import { FILL_MAX } from '@/lib/bake/dimmer'
+import { closeFeaturedGaps } from '@/lib/exhibitions/featured'
 import { exhibitionUpdateRoles } from '@/lib/exhibitionUpdateRoles'
 import {
   actorFromSession,
@@ -374,6 +375,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     if (body.description !== undefined) data.description = body.description
     if (body.shortDescription !== undefined) data.shortDescription = body.shortDescription
     if (body.status !== undefined) data.status = body.status
+    // Off the site, or closed: no longer featured (docs/exhibition-order EO1).
+    const leavesFeatured = body.published === false || body.status === 'past'
+    if (leavesFeatured) data.featuredOrder = null
     if (body.thumbnailUrl !== undefined) data.thumbnailUrl = body.thumbnailUrl
     if (body.bannerUrl !== undefined) data.bannerUrl = body.bannerUrl
     if (body.startDate !== undefined) data.startDate = new Date(body.startDate)
@@ -650,6 +654,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       throw error
     }
 
+    if (leavesFeatured) await closeFeaturedGaps()
+
     // A new URL: the old address keeps working, sent on to the new one (AR-193).
     if (typeof data.url === 'string' && data.url !== currentExhibition.url) {
       await recordSlugChange('exhibition', currentExhibition.url, id)
@@ -711,6 +717,7 @@ export async function DELETE(_req: NextRequest, context: { params: Promise<{ id:
     }
 
     await prisma.exhibition.delete({ where: { id } })
+    await closeFeaturedGaps()
 
     await recordAudit(actor, {
       action: 'exhibition.delete',
