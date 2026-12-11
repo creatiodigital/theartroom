@@ -1,0 +1,57 @@
+export const meta = {
+  title: 'Exhibition sound',
+  group: 'editor',
+  audience: 'all',
+  // After The view (9), before Baking (10), which keeps its number.
+  order: 9.5,
+  summary: 'Music, your voice or ambient sound for the whole room.',
+  minutes: 1,
+  reviewed: '2026-12-11',
+  thumb: 'sound-panel',
+  tool: 'exhibition-sound',
+  covers: [
+    'src/components/editview/SoundPanel/**',
+    'src/components/exhibitions/view/ExhibitionSound/**',
+    'src/lib/exhibitionSound/**',
+  ],
+  help: {
+    sound: {
+      step: 'Upload a sound',
+      tips: [
+        'One **MP3** or **M4A**, up to 40 MB. Use only a sound you own or have permission for, and write its **Credit**.',
+        'A voice? Turn **Loop** off, and add a **Transcript** for visitors who can’t listen.',
+        'Visitors start with it off and turn it on themselves.',
+      ],
+    },
+  },
+}
+
+<Steps>
+
+<Step title="Upload a sound" tool="exhibition-sound" shot="sound-upload">
+  Tick the box and write its **Credit**: whose sound it is. Then **Choose a file**: an MP3 or M4A,
+  up to 40 MB.
+</Step>
+
+<Step title="Set how it plays" shot="sound-settings">
+  Its **Volume**, **Loop** and **Fade in**. **Quieter during works** lowers it while a work’s sound
+  or video plays. For a voice, turn **Loop** off.
+</Step>
+
+<Step title="Check the credit" shot="sound-credit">
+  Visitors see the **Credit** with the sound. **Transcript** is what a voice says, for visitors who
+  can’t listen.
+</Step>
+
+<Step title="Save" shot="sound-panel">
+  **Save** keeps the settings. The file is kept as soon as it’s uploaded; **Replace** changes it.
+</Step>
+
+</Steps>
+
+<Note>
+  Visitors start with it off. A window offers it before they enter, and **Exhibition sound**, in the
+  room’s menu, turns it on and off.
+</Note>
+
+<Tip>A sound for one work is a sound on the wall: see Text, shapes, video and sound.</Tip>

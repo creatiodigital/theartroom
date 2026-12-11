@@ -31,7 +31,16 @@ export type RoomAbout = {
  * visible and the button stays in reach, and that click only closes, it never walks. It takes the
  * focus when it opens. No change to the scene.
  */
-export const RoomAboutPanel = ({ about, onClose }: { about: RoomAbout; onClose: () => void }) => {
+export const RoomAboutPanel = ({
+  about,
+  sound,
+  onClose,
+}: {
+  about: RoomAbout
+  /** The exhibition's sound (docs/background-sound): its credit and transcript, at the very end. */
+  sound?: { credit: string | null; transcript: string | null } | null
+  onClose: () => void
+}) => {
   const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -109,6 +118,20 @@ export const RoomAboutPanel = ({ about, onClose }: { about: RoomAbout; onClose: 
             </ArrowLink>
           </div>
           <p className={styles.note}>Both open in a new tab, so you keep your place in the room.</p>
+
+          {sound && (sound.credit || sound.transcript) && (
+            <section className={styles.sound} aria-labelledby="room-about-sound">
+              <h3 id="room-about-sound" className={styles.label}>
+                Exhibition sound
+              </h3>
+              {sound.credit && <p className={styles.bio}>{sound.credit}</p>}
+              {sound.transcript?.split(/\n+/).map((paragraph, index) => (
+                <p key={index} className={styles.bio}>
+                  {paragraph}
+                </p>
+              ))}
+            </section>
+          )}
         </div>
       </div>
     </>

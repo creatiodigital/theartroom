@@ -17,6 +17,8 @@ export type TDashboardState = {
   isWindowsPanelOpen: boolean
   isPanelsPanelOpen: boolean
   isFurniturePanelOpen: boolean
+  /** The exhibition's sound (docs/background-sound). */
+  isSoundPanelOpen: boolean
   isBakePanelOpen: boolean
   /** The editor's Help panel (docs/artist-guide GU3). */
   isHelpPanelOpen: boolean

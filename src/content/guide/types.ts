@@ -56,6 +56,7 @@ export const GUIDE_HELP_TOPICS = [
   'floor',
   'benches',
   'panels',
+  'sound',
   'view',
   'bake',
   'artwork',

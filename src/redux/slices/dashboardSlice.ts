@@ -16,6 +16,7 @@ const closeToolPanels = (state: TDashboardState) => {
   state.isWindowsPanelOpen = false
   state.isPanelsPanelOpen = false
   state.isFurniturePanelOpen = false
+  state.isSoundPanelOpen = false
   state.isBakePanelOpen = false
   state.isHelpPanelOpen = false
 }
@@ -102,6 +103,13 @@ const dashboardSlice = createSlice({
     hideFurniturePanel: (state: TDashboardState) => {
       state.isFurniturePanelOpen = false
     },
+    showSoundPanel: (state: TDashboardState) => {
+      openPanel(state, 'sound')
+      state.isSoundPanelOpen = true
+    },
+    hideSoundPanel: (state: TDashboardState) => {
+      state.isSoundPanelOpen = false
+    },
     showBakePanel: (state: TDashboardState) => {
       openPanel(state, 'bake')
       state.isBakePanelOpen = true
@@ -153,6 +161,8 @@ export const {
   hideWallCeilingPanel,
   showWindowsPanel,
   hideWindowsPanel,
+  showSoundPanel,
+  hideSoundPanel,
   showBakePanel,
   hideBakePanel,
   showHelpPanel,

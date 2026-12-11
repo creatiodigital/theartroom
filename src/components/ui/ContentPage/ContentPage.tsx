@@ -1,9 +1,7 @@
-import c from 'classnames'
-
-import { PageLayout } from '@/components/ui/PageLayout'
 import { RichText, sanitizeRichText } from '@/components/ui/RichText'
 import { withHeadingAnchors } from '@/lib/richText/headingAnchors'
 
+import { ContentFrame } from './ContentFrame'
 import { OnThisPage } from './OnThisPage'
 import styles from './ContentPage.module.scss'
 
@@ -28,23 +26,15 @@ export const ContentPage = ({ title, subtitle, content }: ContentPageProps) => {
   const withList = headings.length >= MIN_HEADINGS_FOR_LIST
 
   return (
-    <PageLayout>
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <h1 className={styles.title}>{title}</h1>
-          {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-        </header>
-        <div className={c(styles.body, withList && styles.withList)}>
-          {withList && <OnThisPage headings={headings} />}
-          <div className={styles.text}>
-            {content ? (
-              <RichText content={content} variant="page" anchorHeadings />
-            ) : (
-              <p className={styles.missing}>Content not found.</p>
-            )}
-          </div>
-        </div>
+    <ContentFrame title={title} subtitle={subtitle} withList={withList}>
+      {withList && <OnThisPage headings={headings} />}
+      <div className={styles.text}>
+        {content ? (
+          <RichText content={content} variant="page" anchorHeadings />
+        ) : (
+          <p className={styles.missing}>Content not found.</p>
+        )}
       </div>
-    </PageLayout>
+    </ContentFrame>
   )
 }

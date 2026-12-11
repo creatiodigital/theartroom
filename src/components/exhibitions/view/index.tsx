@@ -37,6 +37,7 @@ import {
   RoomAboutPanel,
   type RoomAbout,
 } from '@/components/exhibitions/view/RoomAbout/RoomAboutPanel'
+import { SoundDucking, SoundWindow, useExhibitionSound } from './ExhibitionSound'
 import { ExitPrompt } from '@/components/exhibitions/ExitPrompt'
 import { FeedbackWindow } from '@/components/feedback/FeedbackWindow'
 import { Scene } from '@/components/scene'
@@ -85,6 +86,7 @@ import { RoomMenu } from './RoomControls/RoomMenu'
 import { TouchControlsGuide } from './TouchControlsGuide/TouchControlsGuide'
 import { useRoomAnalytics } from './useRoomAnalytics'
 import { track } from '@/lib/analytics/track'
+import { roomSoundOf, type RoomSound } from '@/lib/exhibitionSound'
 import styles from './ExhibitionView.module.scss'
 import { getConsent, CONSENT_CHANGE_EVENT } from '@/lib/consent'
 import { readRoomLanguageChoice, roomLanguageOnEntry, secondLanguageOf } from '@/lib/roomLanguage'
@@ -111,18 +113,27 @@ const useLeaveExhibition = () => {
  * accident, so leaving that way stays a decision. The menu's Leave exhibition leaves at once: it is
  * already two deliberate clicks (owner, 2026-11-11).
  */
-const LeavePrompt = () => {
+const LeavePrompt = ({
+  onLeave,
+  onRestart,
+}: {
+  onLeave: () => void
+  /** They stay, back at the entrance: the visit begins again. */
+  onRestart: () => void
+}) => {
   const dispatch = useDispatch()
   const promptOpen = useSelector((state: RootState) => state.scene.isExitPromptOpen)
   const promptSource = useSelector((state: RootState) => state.scene.exitPromptSource)
-  const leave = useLeaveExhibition()
 
   return (
     <ExitPrompt
       open={promptOpen}
       restartsAtEntrance={promptSource === 'walk'}
-      onLeave={leave}
-      onCancel={() => dispatch(declineExit())}
+      onLeave={onLeave}
+      onCancel={() => {
+        if (promptSource === 'walk') onRestart()
+        dispatch(declineExit())
+      }}
     />
   )
 }
@@ -332,9 +343,16 @@ interface NavigationHelpModalProps {
   languageName?: string | null
   /** AR-182: the loader has stepped aside. */
   revealed?: boolean
+  /**
+   * The exhibition's own sound (docs/background-sound BS3): "Listen while you visit" opens on
+   * every entry, and takes the media notice's place.
+   */
+  sound?: RoomSound | null
+  /** Enter the exhibition, with the switch as the visitor left it. */
+  onEnter?: (soundOn: boolean) => void
 }
 
-type ModalStep = 'none' | 'help' | 'media' | 'language'
+type ModalStep = 'none' | 'help' | 'media' | 'language' | 'sound'
 
 const NavigationHelpModal = ({
   ref,
@@ -343,6 +361,8 @@ const NavigationHelpModal = ({
   artworksReady,
   languageName,
   revealed,
+  sound,
+  onEnter,
 }: NavigationHelpModalProps) => {
   // Phones and tablets are taught their finger's controls; everything else the
   // keyboard, mouse and trackpad (AR-172).
@@ -353,6 +373,10 @@ const NavigationHelpModal = ({
   // AR-182: the welcome window comes first, once per entry; the media notice waits for it.
   const [languageShown, setLanguageShown] = useState(false)
   const [mediaAfterLanguage, setMediaAfterLanguage] = useState(false)
+  // The exhibition whose "Listen while you visit" was shown, and its switch: off on every entry.
+  const [soundShownFor, setSoundShownFor] = useState<string | null>(null)
+  const [soundOn, setSoundOn] = useState(false)
+  const sceneFailed = useSceneFailed()
 
   const hasMediaArtworks = useHasSoundOrVideo()
 
@@ -384,6 +408,8 @@ const NavigationHelpModal = ({
     if (!exhibitionId || !artworksReady || !consentSettled) return
     if (hasCheckedStorage.current) return
     hasCheckedStorage.current = true
+    // The exhibition's own sound window says it instead.
+    if (sound) return
     // AR-182: the language window opens first, unless "Don't show again" was chosen here.
     const welcomesInLanguage = !!languageName && !languageWelcomeDismissed(exhibitionId)
 
@@ -406,7 +432,7 @@ const NavigationHelpModal = ({
         else setCurrentStep('media')
       }
     }
-  }, [exhibitionId, artworksReady, hasMediaArtworks, consentSettled, languageName])
+  }, [exhibitionId, artworksReady, hasMediaArtworks, consentSettled, languageName, sound])
 
   // AR-182: "This exhibition is also available in <second language>", once the room is shown (after the
   // loader and the cookie banner), before the media notice. In English: the site is English.
@@ -416,6 +442,38 @@ const NavigationHelpModal = ({
     setLanguageShown(true)
     setCurrentStep('language')
   }, [languageName, languageShown, revealed, consentSettled, artworksReady, exhibitionId])
+
+  // "Listen while you visit" (docs/background-sound): on every entry, once the room is shown,
+  // after the language window and anything the visitor opened in the meantime.
+  useEffect(() => {
+    if (!sound || !exhibitionId || soundShownFor === exhibitionId) return
+    if (!revealed || sceneFailed || !consentSettled || !artworksReady) return
+    const languageFirst =
+      !!languageName && !languageShown && !languageWelcomeDismissed(exhibitionId)
+    if (languageFirst || currentStep !== 'none') return
+    const timer = setTimeout(() => {
+      setSoundShownFor(exhibitionId)
+      setSoundOn(false)
+      setCurrentStep('sound')
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [
+    sound,
+    exhibitionId,
+    soundShownFor,
+    revealed,
+    sceneFailed,
+    consentSettled,
+    artworksReady,
+    languageName,
+    languageShown,
+    currentStep,
+  ])
+
+  const handleEnter = () => {
+    setCurrentStep('none')
+    onEnter?.(soundOn)
+  }
 
   // The keyboard lands on OK (Button takes no ref: the dialog finds it).
   const languageDialogRef = useRef<HTMLDivElement>(null)
@@ -449,7 +507,7 @@ const NavigationHelpModal = ({
   const handleCloseHelp = () => {
     setCurrentStep('none')
     // After help closes, the media notice follows, unless the visitor asked not to see it again.
-    if (hasMediaArtworks && !mediaDismissed) {
+    if (hasMediaArtworks && !mediaDismissed && !sound) {
       setTimeout(() => setCurrentStep('media'), 300)
     }
   }
@@ -465,7 +523,9 @@ const NavigationHelpModal = ({
         ? handleCloseHelp
         : currentStep === 'language'
           ? handleCloseLanguage
-          : handleCloseMedia
+          : currentStep === 'sound'
+            ? handleEnter
+            : handleCloseMedia
   })
   const windowOpen = !hidden && currentStep !== 'none'
   useEffect(() => {
@@ -483,7 +543,10 @@ const NavigationHelpModal = ({
   const handleInfoClick = () => setCurrentStep('help')
 
   // The help button moved into the room menu (visitor-wallview.md §1): its item calls this.
-  useImperativeHandle(ref, () => ({ open: handleInfoClick, close: handleCloseMedia }))
+  useImperativeHandle(ref, () => ({
+    open: handleInfoClick,
+    close: currentStep === 'sound' ? handleEnter : handleCloseMedia,
+  }))
 
   if (hidden) return null
 
@@ -731,6 +794,17 @@ const NavigationHelpModal = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* docs/background-sound: the exhibition's own sound, offered before entering. */}
+      {currentStep === 'sound' && sound && (
+        <SoundWindow
+          on={soundOn}
+          onChange={setSoundOn}
+          onEnter={handleEnter}
+          credit={sound.credit}
+          worksToo={hasMediaArtworks}
+        />
       )}
 
       {/* Media Notice Modal */}
@@ -1039,6 +1113,27 @@ export const ExhibitionViewPage = ({
     notFound: !exhibition && !isApiLoading && !error,
     isTouch,
   })
+  // The exhibition's own sound (docs/background-sound): a visitor's room only, where it can show.
+  // Off when they come in; only their press turns it on.
+  const exhibitionSound = exhibition?.exhibitionSound
+  const roomSound = useMemo(
+    () => (mode === 'visit' && webglAvailable !== false ? roomSoundOf(exhibitionSound) : null),
+    [mode, webglAvailable, exhibitionSound],
+  )
+  const soundOffer = useExhibitionSound(roomSound)
+  const switchSound = (on: boolean, where: 'window' | 'menu') => {
+    soundOffer.set(on)
+    // A gallery's own look through a preview link isn't a visit.
+    if (previewToken) return
+    track(on ? 'exhibition_sound_on' : 'exhibition_sound_off', {
+      where,
+      exhibition: exhibitionSlug,
+    })
+  }
+  const leaveRoom = () => {
+    soundOffer.set(false)
+    leaveExhibition()
+  }
   const preloadBake = exhibition ? shownStoredBake(exhibition.spaceId, roomBake) : null
   useEffect(() => {
     if (preloadBake && webglAvailable !== false) preloadStoredBake(preloadBake)
@@ -1257,6 +1352,15 @@ export const ExhibitionViewPage = ({
   const roomMenu = (sound: boolean) => (
     <RoomMenu
       sound={sound}
+      exhibitionSound={
+        roomSound
+          ? {
+              on: soundOffer.on,
+              credit: roomSound.credit,
+              onChange: (on) => switchSound(on, 'menu'),
+            }
+          : undefined
+      }
       onHelp={
         helpShown
           ? () => {
@@ -1267,7 +1371,7 @@ export const ExhibitionViewPage = ({
       }
       onLeave={() => {
         track('room_menu', { action: 'leave', exhibition: exhibitionSlug })
-        leaveExhibition()
+        leaveRoom()
       }}
       onAbout={
         aboutShown
@@ -1292,7 +1396,7 @@ export const ExhibitionViewPage = ({
 
   return (
     <>
-      <LeavePrompt />
+      <LeavePrompt onLeave={leaveRoom} onRestart={soundOffer.startOver} />
       {/* Wall View's way out, top-left; the menu stays top-right (visitor-wallview.md §2). */}
       {inArtworkView && !isArtworkModalOpen && <ExitWallViewButton />}
       {webglAvailable !== false && (
@@ -1304,6 +1408,10 @@ export const ExhibitionViewPage = ({
             artworksReady={artworksReady}
             languageName={visitorLanguage?.name ?? null}
             revealed={roomRevealed}
+            sound={roomSound}
+            onEnter={(on) => {
+              if (on) switchSound(true, 'window')
+            }}
           />
           <LoadingOverlay
             key={shownMode}
@@ -1339,7 +1447,15 @@ export const ExhibitionViewPage = ({
         // audio provider, for Sound; until it mounts, the page renders the menu itself (no Sound
         // then: there is no audio to switch yet), so Leave is always there.
         <BakePageProvider key={shownMode} value={bakePage}>
-          <Scene hideLoader overlay={roomMenu(webglAvailable !== false && hasSoundOrVideo)} />
+          <Scene
+            hideLoader
+            overlay={
+              <>
+                {roomMenu(webglAvailable !== false && hasSoundOrVideo)}
+                {roomSound && <SoundDucking onChange={soundOffer.setDucked} />}
+              </>
+            }
+          />
         </BakePageProvider>
       ) : (
         roomMenu(false)
@@ -1352,7 +1468,7 @@ export const ExhibitionViewPage = ({
       {aboutShown && aboutOpen && about && (
         <>
           {isTouch && <div className={styles.touchShield} aria-hidden />}
-          <RoomAboutPanel about={about} onClose={closeAbout} />
+          <RoomAboutPanel about={about} sound={roomSound} onClose={closeAbout} />
         </>
       )}
       {/* The feedback window over the room: its presses and keys are its own, never the room's. */}

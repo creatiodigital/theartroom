@@ -9,8 +9,8 @@ import InstagramIcon from '@/icons/instagram.svg'
 import Logo from '@/icons/logo.svg'
 import PinterestIcon from '@/icons/pinterest.svg'
 
+import { NewsletterForm } from '@/components/newsletter/NewsletterForm'
 import { Button } from '@/components/ui/Button'
-import { UnitsSwitch } from '@/components/ui/UnitsSwitch'
 
 import { openCookieSettings } from '@/lib/consent'
 import { CONTACT_EMAIL, SOCIAL_LINKS } from '@/lib/socialLinks'
@@ -24,9 +24,10 @@ const SOCIAL = [
 ] as const
 
 /**
- * The site footer (docs/public-redesign/home.md §8, owner 2026-11-11/13), the same on every screen,
- * all on the left with a hairline between each part: the wordmark, one line and the email; the
- * networks; the legal links (Cookie settings among them); the ©. No repeated page links.
+ * The site footer (docs/public-redesign/home.md §8 and docs/newsletter N2, owner 2026-12-11), the
+ * same on every screen, all on the left with a hairline between each part: the wordmark, one line,
+ * the email and the networks; the newsletter; the legal links (Cookie settings among them); the ©.
+ * The company's details are on the Terms and conditions page (and in every newsletter).
  */
 export const Footer = () => {
   return (
@@ -41,18 +42,19 @@ export const Footer = () => {
             <a href={`mailto:${CONTACT_EMAIL}`} className={styles.email}>
               {CONTACT_EMAIL}
             </a>
+            <ul className={styles.social}>
+              {SOCIAL.map(({ label, href, Icon }) => (
+                <li key={label}>
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    <Icon className={styles.brandIcon} aria-hidden />
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className={styles.social}>
-            {SOCIAL.map(({ label, href, Icon }) => (
-              <li key={label}>
-                <a href={href} target="_blank" rel="noopener noreferrer">
-                  <Icon className={styles.brandIcon} aria-hidden />
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
+        <NewsletterForm />
         <div className={styles.bottom}>
           <nav aria-label="Legal" className={styles.legal}>
             <Link href="/terms-and-conditions">Terms and conditions</Link>
@@ -63,16 +65,7 @@ export const Footer = () => {
               Cookie settings
             </Button>
           </nav>
-          {/* units.md: a line of its own, after the legal links, before the ©. */}
-          <div className={styles.units}>
-            <span>Sizes in</span>
-            <UnitsSwitch />
-          </div>
-          <p className={styles.copyright}>
-            &copy; {new Date().getFullYear()} The Art Room. Operated by THE ART ROOM GALLERY SL, NIF
-            B88838172, Avenida Guadarrama 4, Bajo B, 28220 Majadahonda (Madrid), Spain. Registered
-            in the Registro Mercantil de Madrid, sheet M-889649.
-          </p>
+          <p className={styles.copyright}>&copy; {new Date().getFullYear()} The Art Room</p>
         </div>
       </div>
     </footer>

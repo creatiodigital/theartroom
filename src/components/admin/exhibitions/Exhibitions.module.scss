@@ -18,6 +18,130 @@
   color: var(--color-text-secondary);
 }
 
+// ── Featured on the site (docs/exhibition-order EO2) ──
+.featured {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+
+  @include media-up(tablet) {
+    padding: var(--space-5) var(--space-6);
+  }
+}
+
+.featuredHead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.featuredIcon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-10);
+  height: var(--space-10);
+  border-radius: var(--radius-md);
+  background: var(--color-badge-warning-bg);
+  color: var(--color-yellow-70);
+}
+
+.featuredTitle {
+  margin: 0;
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-md);
+  font-weight: var(--font-bold);
+  line-height: var(--leading-normal);
+  color: var(--color-black);
+}
+
+.featuredLine,
+.featuredHint,
+.featuredNone,
+.featuredMany {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}
+
+.featuredHint {
+  font-size: var(--text-xs);
+}
+
+.featuredMany {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-semibold);
+  color: var(--color-yellow-70);
+
+  svg {
+    flex: 0 0 auto;
+  }
+}
+
+// One line also on phones: the only action is the ×.
+.featured .featuredRow {
+  grid-template-areas: 'handle position thumb text actions';
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+  padding-right: var(--space-1);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+
+  @include media-up(tablet) {
+    padding-right: var(--space-3);
+  }
+}
+
+.featured .featuredRow + .featuredRow {
+  margin-top: var(--space-2);
+}
+
+.cover {
+  display: block;
+  width: var(--space-12);
+  height: var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--color-gray-20);
+  object-fit: cover;
+
+  @include media-up(tablet) {
+    width: var(--space-18);
+    height: var(--space-12);
+  }
+}
+
+// 44px to the touch, lower with a mouse.
+.featured .unfeature {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+
+  &:hover {
+    background: var(--color-gray-15);
+  }
+
+  @include media-up(tablet) {
+    width: var(--space-10);
+    height: var(--space-10);
+  }
+}
+
+.featuredTag {
+  display: block;
+  margin-top: var(--space-1);
+}
+
 // ── Cells (desktop) ──
 // Rows are centered, as drawn (DataTable top-aligns by default).
 .table td {

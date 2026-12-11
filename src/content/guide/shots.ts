@@ -68,6 +68,11 @@ export const GUIDE_SHOTS = {
   'floor-save': { name: 'Cancel, Save and Save & close on the floor' },
   // Article 9
   'view-panel': { name: 'The View panel' },
+  // Exhibition sound
+  'sound-upload': { name: 'Exhibition sound, before a file' },
+  'sound-settings': { name: 'Volume, Loop, Fade in and Quieter during works' },
+  'sound-credit': { name: 'Credit and Transcript' },
+  'sound-panel': { name: 'The Exhibition sound panel' },
   // Article 11
   'mark-ready-dialog': { name: 'Mark ready to publish: a message for The Art Room' },
   'home-ready': { name: 'Home: ready to publish, and Back to draft…' },

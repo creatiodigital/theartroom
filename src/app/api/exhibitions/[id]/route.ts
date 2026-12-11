@@ -11,6 +11,14 @@ import { deleteBakeObjects } from '@/lib/bake/bakeStorage'
 import { BAKE_GATE_MESSAGES } from '@/lib/bake/publishGate'
 import { clampTrackThrow } from '@/lib/bake/trackThrow'
 import { FILL_MAX } from '@/lib/bake/dimmer'
+import { closeFeaturedGaps } from '@/lib/exhibitions/featured'
+import {
+  SOUND_CREDIT_NEEDED,
+  exhibitionSoundOf,
+  soundSettingsOf,
+  soundTextTooLong,
+} from '@/lib/exhibitionSound'
+import { deleteUnusedSound, publishedSoundUrl } from '@/lib/exhibitionSound/cleanup.server'
 import { exhibitionUpdateRoles } from '@/lib/exhibitionUpdateRoles'
 import {
   actorFromSession,
@@ -121,6 +129,9 @@ type ExhibitionUpdateBody = {
   // visitor switch. Read live by the room, so they take effect at once, without a publish.
   secondLanguage?: string | null
   secondLanguageVisible?: boolean
+
+  /** The sound's settings (docs/background-sound BS2); its file has its own route. */
+  exhibitionSound?: unknown
 }
 
 /** AR-182: keys the room reads live (never from the snapshot): changing them is not a pending change. */
@@ -154,7 +165,7 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
     // must never be returned to anyone else — the public visit path is
     // /api/exhibitions/by-url, which applies the same gate. Neither is the
     // draft `bake` (AR-161): an unreviewed bake no visitor may get; the one
-    // visitors get travels in `publishedSnapshot`.
+    // visitors get travels in `publishedSnapshot`. Nor the draft's sound.
     const actor = actorFromSession(await auth())
     const isOwnerOrAdmin = seesOwnerView(actor, exhibition.userId)
 
@@ -163,7 +174,12 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
     }
 
     if (!isOwnerOrAdmin) {
-      const { previewToken: _previewToken, bake: _bake, ...safe } = exhibition
+      const {
+        previewToken: _previewToken,
+        bake: _bake,
+        exhibitionSound: _exhibitionSound,
+        ...safe
+      } = exhibition
       return NextResponse.json(safe)
     }
 
@@ -279,6 +295,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         previewEnabled: true,
         stage: true,
         editVersion: true,
+        exhibitionSound: true,
       },
     })
     if (!currentExhibition)
@@ -374,6 +391,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     if (body.description !== undefined) data.description = body.description
     if (body.shortDescription !== undefined) data.shortDescription = body.shortDescription
     if (body.status !== undefined) data.status = body.status
+    // Off the site, or closed: no longer featured (docs/exhibition-order EO1).
+    const leavesFeatured = body.published === false || body.status === 'past'
+    if (leavesFeatured) data.featuredOrder = null
     if (body.thumbnailUrl !== undefined) data.thumbnailUrl = body.thumbnailUrl
     if (body.bannerUrl !== undefined) data.bannerUrl = body.bannerUrl
     if (body.startDate !== undefined) data.startDate = new Date(body.startDate)
@@ -490,6 +510,22 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     if (body.secondLanguage !== undefined) data.secondLanguage = body.secondLanguage
     if (body.secondLanguageVisible !== undefined)
       data.secondLanguageVisible = body.secondLanguageVisible
+
+    // The sound's settings (docs/background-sound): only its settings, whatever else is sent. The
+    // file and the rights are the sound's own route's.
+    if (body.exhibitionSound !== undefined) {
+      const sound = exhibitionSoundOf(currentExhibition.exhibitionSound)
+      const settings = soundSettingsOf(body.exhibitionSound)
+      if (!sound) {
+        return NextResponse.json({ error: 'This exhibition has no sound.' }, { status: 409 })
+      }
+      // Never without its credit (owner, 2026-12-11: no copyright issues).
+      if (!settings.credit) return NextResponse.json(SOUND_CREDIT_NEEDED, { status: 400 })
+      if (soundTextTooLong(settings)) {
+        return NextResponse.json({ error: 'One or more fields are too long.' }, { status: 400 })
+      }
+      data.exhibitionSound = { ...sound, ...settings }
+    }
 
     // Shadow decal controls
     if (body.shadowBlur !== undefined)
@@ -627,14 +663,17 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       )
     }
 
-    // The bake visitors had until now, so its files can go once the new snapshot is in.
+    // The bake and the sound visitors had until now, so their files can go once the new snapshot
+    // is in (or the old one is cleared).
     let previousBakeId: string | null = null
-    if (frozen) {
+    let previousSoundUrl: string | null = null
+    if (data.publishedSnapshot !== undefined) {
       const previous = await prisma.exhibition.findUnique({
         where: { id },
         select: { publishedSnapshot: true },
       })
-      previousBakeId = publishedBakeIdOf(previous?.publishedSnapshot)
+      if (frozen) previousBakeId = publishedBakeIdOf(previous?.publishedSnapshot)
+      previousSoundUrl = publishedSoundUrl(previous?.publishedSnapshot)
     }
 
     if (expectedVersion !== null) data.editVersion = { increment: 1 }
@@ -650,12 +689,15 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       throw error
     }
 
+    if (leavesFeatured) await closeFeaturedGaps()
+
     // A new URL: the old address keeps working, sent on to the new one (AR-193).
     if (typeof data.url === 'string' && data.url !== currentExhibition.url) {
       await recordSlugChange('exhibition', currentExhibition.url, id)
     }
 
     if (frozen && previousBakeId) await deleteReplacedBake(id, previousBakeId)
+    await deleteUnusedSound(id, previousSoundUrl)
 
     await auditExhibitionUpdate(id, currentExhibition, body as Record<string, unknown>, roles.owner)
     if (endsRound) await recordPublishEvent(id, await getActor())
@@ -685,7 +727,14 @@ export async function DELETE(_req: NextRequest, context: { params: Promise<{ id:
     // Fetch the exhibition to verify ownership and get the featuredImageUrl
     const exhibition = await prisma.exhibition.findUnique({
       where: { id },
-      select: { userId: true, featuredImageUrl: true, mainTitle: true, stage: true },
+      select: {
+        userId: true,
+        featuredImageUrl: true,
+        mainTitle: true,
+        stage: true,
+        exhibitionSound: true,
+        publishedSnapshot: true,
+      },
     })
 
     if (!exhibition) return NextResponse.json({ error: 'Exhibition not found' }, { status: 404 })
@@ -711,6 +760,13 @@ export async function DELETE(_req: NextRequest, context: { params: Promise<{ id:
     }
 
     await prisma.exhibition.delete({ where: { id } })
+    await closeFeaturedGaps()
+    // Its sound: the draft's file, and the one visitors heard.
+    const soundUrls = [
+      exhibitionSoundOf(exhibition.exhibitionSound)?.url,
+      publishedSoundUrl(exhibition.publishedSnapshot),
+    ]
+    for (const url of new Set(soundUrls)) await deleteUnusedSound(id, url)
 
     await recordAudit(actor, {
       action: 'exhibition.delete',

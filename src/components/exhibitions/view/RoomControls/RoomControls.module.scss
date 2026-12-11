@@ -184,7 +184,29 @@
   padding: var(--space-2) 6px 10px;
 }
 
-// Sound's on / off switch: 34×20, dark when on, the knob to the right.
+// An item with a line under its name: whose the exhibition's sound is.
+.panel .itemTall {
+  height: auto;
+  min-height: var(--space-12);
+  padding-block: var(--space-3);
+}
+
+.itemText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.itemNote {
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+// The room's on / off switch (RoomSwitch): 34×20, dark when on, the knob to the right.
 .switch {
   position: relative;
   flex-shrink: 0;

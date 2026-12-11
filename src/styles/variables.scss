@@ -250,6 +250,8 @@
   --editor-tint-floor-icon: #7a5a30;
   --editor-tint-bake: #e8eef7;
   --editor-tint-bake-icon: #2c4a73;
+  --editor-tint-sound: #e4e8ef;
+  --editor-tint-sound-icon: #34445c;
   --editor-tint-windows: #e6f0f5;
   --editor-tint-windows-icon: #2c5a73;
   --editor-tint-view: #ece8f4;
@@ -312,6 +314,9 @@
   --space-18: 72px;
   --space-40: 160px;
   --space-80: 320px;
+
+  // The smallest thing a finger can hit (Apple's 44 pt).
+  --tap-size: 44px;
 
   --site-padding: var(--space-12);
 

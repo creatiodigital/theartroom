@@ -120,6 +120,7 @@ where it helps.
 7. Walls, windows, floor, benches and display panels.
 8. Objects and the floor plan.
 9. The view (field of view, eye level).
+9b. Exhibition sound (upload, rights and credit, how it plays). Built 2026-12-11.
 
 **Finishing and updating**
 10. Baking the room: what it is, when it goes out of date, Bake vs Quick bake, reviewing the result.
@@ -255,6 +256,7 @@ Claude Design when the article is updated. Format: `date · branch · what chang
 
 - 2026-12-09 · feat/AR-199-add-artist-guide · GU0 renames (`labels.md`), with the differences in Built notes GU0 and Q-G13–Q-G16 · articles 4, 5, 6, 7
 - 2026-12-09 · feat/AR-199-add-artist-guide · Price and edition lock (`docs/price-lock`, P1–P4): Check before you start selling, Ask to change it, This size is on sale, only The Art Room deletes a work on sale · introduction section 7 and "What deleting does"
+- 2026-12-11 · feat/AR-200-newsletter-flow · The editor's toolbar has **Sound**: article 9b written and its pictures taken; the **clips** that show the toolbar still need recording again · every article with a clip of the editor
 
 ## Owner's answers (2026-12-09)
 
@@ -640,3 +642,5 @@ Claude Design when the article is updated. Format: `date · branch · what chang
   - "Your studio" says so; "Working for your artists" reviewed. Re-shot: `studio-menu`, `studio-profile`,
     `studio-sales`, `exhibition-settings`, `studio-viewing-as`, `gallerist-artists`, `gallerist-permissions`,
     `gallerist-exhibitions`, `gallerist-exhibition-status`.
+  - Owner, later that day (on AR-200): **What gallerists can do** moved out of the foot too, under Guide, full-size.
+    "Working for your artists" says so; re-shot the four `gallerist-*` pictures with the menu.

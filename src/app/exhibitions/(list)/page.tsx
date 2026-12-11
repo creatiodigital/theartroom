@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { ExhibitionsPage } from '@/components/exhibitions'
+import { publicOrder } from '@/lib/exhibitions/publicOrder'
 import prisma from '@/lib/prisma'
 import { publicPageMetadata } from '@/lib/seo/pageMetadata'
 
@@ -31,6 +32,8 @@ const getPublicExhibitions = () =>
       featuredImageUrl: true,
       shortDescription: true,
       spacePublished: true,
+      featuredOrder: true,
+      createdAt: true,
       user: {
         select: {
           name: true,
@@ -39,11 +42,10 @@ const getPublicExhibitions = () =>
         },
       },
     },
-    orderBy: { createdAt: 'desc' },
   })
 
 const Exhibitions = async () => {
-  const exhibitions = await getPublicExhibitions()
+  const exhibitions = publicOrder(await getPublicExhibitions())
   return <ExhibitionsPage exhibitions={exhibitions} />
 }
 

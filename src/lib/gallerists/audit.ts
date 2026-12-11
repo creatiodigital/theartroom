@@ -11,7 +11,7 @@ import type { AuditAction } from './auditCatalog'
 
 export { AUDIT_ACTIONS, AUDIT_GROUPS, type AuditAction, type AuditGroup } from './auditCatalog'
 
-export type AuditRecordType = 'artist' | 'artwork' | 'exhibition' | 'gallerist'
+export type AuditRecordType = 'artist' | 'artwork' | 'exhibition' | 'gallerist' | 'newsletter'
 
 export type AuditEventInput = {
   action: AuditAction

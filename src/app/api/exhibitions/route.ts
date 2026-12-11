@@ -161,8 +161,8 @@ export async function GET(request: NextRequest) {
       // admin-only.
       omit:
         isAdmin || isSuperAdmin
-          ? { publishedSnapshot: true }
-          : { publishedSnapshot: true, previewToken: true, bake: true },
+          ? { publishedSnapshot: true, exhibitionSound: true }
+          : { publishedSnapshot: true, previewToken: true, bake: true, exhibitionSound: true },
       include: {
         user: {
           select: {

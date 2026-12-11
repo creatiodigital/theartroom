@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Footer · newsletter states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=EB+Garamond:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111111}a:hover{color:#000000}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; padding: 40px 48px; background: #f8f8f6; font-family: Lato, sans-serif; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 12px"><span style="font-family: Geist, Lato, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #999999">After Subscribe · same answer for an address already on the list</span><section style="display: flex; flex-direction: column; gap: 14px; padding: 28px 32px; border: 1px solid #ececec; background: #ffffff"><span style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #666666">Newsletter</span><h2 style="margin: 0; font-family: 'EB Garamond', Georgia, serif; font-weight: 400; font-size: 30px; line-height: 1.15; color: #111111">New exhibitions and artists, in your inbox.</h2><p style="margin: 0; font-size: 15px; line-height: 1.5; color: #666666">Only that, and the occasional special announcement. No marketing, ever.</p><div role="status" style="display: flex; gap: 12px; align-items: flex-start; margin-top: 6px; padding: 16px 18px; border: 1px solid #ececec; max-width: 560px; box-sizing: border-box">
+<svg style="flex: none; margin-top: 2px" width="20" height="20" viewBox="0 0 256 256" fill="#1f7a45" aria-hidden="true"><path d="M172.24,99.76a6,6,0,0,1,0,8.48l-56,56a6,6,0,0,1-8.48,0l-24-24a6,6,0,0,1,8.48-8.48L112,151.51l51.76-51.75A6,6,0,0,1,172.24,99.76ZM230,128A102,102,0,1,1,128,26,102.12,102.12,0,0,1,230,128Zm-12,0a90,90,0,1,0-90,90A90.1,90.1,0,0,0,218,128Z"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 700; color: #111111">Check your inbox</span><span style="font-size: 14px; line-height: 1.5; color: #666666">We've sent a link to ana@example.com. Click it to confirm your subscription.</span></div>
+</div>
+</section></div>
+<div style="display: flex; flex-direction: column; gap: 12px"><span style="font-family: Geist, Lato, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #999999">Invalid address</span><section style="display: flex; flex-direction: column; gap: 14px; padding: 28px 32px; border: 1px solid #ececec; background: #ffffff"><span style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #666666">Newsletter</span><h2 style="margin: 0; font-family: 'EB Garamond', Georgia, serif; font-weight: 400; font-size: 30px; line-height: 1.15; color: #111111">New exhibitions and artists, in your inbox.</h2><p style="margin: 0; font-size: 15px; line-height: 1.5; color: #666666">Only that, and the occasional special announcement. No marketing, ever.</p><form style="display: flex; flex-direction: row; gap: 10px; margin-top: 6px; max-width: 560px">
+<input type="email" value="ana@example" aria-invalid="true" aria-describedby="nl-err" style="flex: 1 1 auto; min-width: 0; height: 46px; padding: 0 14px; box-sizing: border-box; border: 1px solid #b3261e; border-radius: 0; font: inherit; font-size: 16px; color: #111111; background: #ffffff">
+<button type="submit" style="flex: none; height: 46px; padding: 0 24px; border: 0; border-radius: 0; background: #1a1a1a; color: #ffffff; font: inherit; font-size: 12px; letter-spacing: .12em; text-transform: uppercase">Subscribe</button>
+</form>
+<p id="nl-err" style="margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #b3261e"><svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,26A102,102,0,1,0,230,128,102.12,102.12,0,0,0,128,26Zm0,192a90,90,0,1,1,90-90A90.1,90.1,0,0,1,128,218Zm-6-82V80a6,6,0,0,1,12,0v56a6,6,0,0,1-12,0Zm16,36a10,10,0,1,1-10-10A10,10,0,0,1,138,172Z"></path></svg>Please enter a valid email address.</p>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":520}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

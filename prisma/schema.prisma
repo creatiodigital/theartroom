@@ -1146,6 +1146,8 @@ model Exhibition {
   // /visit route. Defaults false so a new exhibition is page-first and the
   // room is revealed only when it is ready.
   spacePublished        Boolean   @default(false)
+  // docs/exhibition-order: its place among the featured ones (1, 2, 3…); null = not featured.
+  featuredOrder         Int?
   publishedAt           DateTime? // When last published/updated
   publishedSnapshot     Json? // Full snapshot at publish time
   hasPendingChanges     Boolean   @default(false) // True when draft differs from published
@@ -1157,6 +1159,9 @@ model Exhibition {
   // (off by default, so texts can be translated before visitors see them).
   secondLanguage        String?
   secondLanguageVisible Boolean   @default(false)
+  // docs/background-sound: the exhibition's one sound file and its settings (see
+  // src/lib/exhibitionSound). Null = none. Visitors get the published snapshot's.
+  exhibitionSound       Json?
 
   // Lighting customization (space-agnostic)
   ambientLightColor      String?  @default("#e4e8f2")
@@ -1620,4 +1625,108 @@ model SlugRedirect {
   createdAt DateTime @default(now())
 
   @@unique([kind, oldSlug])
+}
+
+// The newsletter (docs/newsletter, N1). Our own database is the list; Resend only delivers.
+
+enum NewsletterSubscriberStatus {
+  pending // asked, hasn't clicked the confirmation link; deleted after 7 days
+  subscribed
+  unsubscribed // kept 30 days, then deleted
+}
+
+enum NewsletterIssueStatus {
+  draft
+  sending
+  sent
+}
+
+enum NewsletterDeliveryStatus {
+  queued
+  sending // handed to Resend, its answer not stored yet
+  sent
+  failed
+  skipped // unsubscribed while the issue was going out
+}
+
+/// One address on the list. Nothing else about the person is stored: no name, no IP, no user agent,
+/// no location.
+model NewsletterSubscriber {
+  id     String                     @id @default(uuid())
+  email  String                     @unique // lowercased, trimmed
+  status NewsletterSubscriberStatus @default(pending)
+  source String // "footer"
+
+  /// Proof of consent: the version and the exact words shown next to the form.
+  consentText String
+
+  /// 32 random bytes, for the confirm and unsubscribe links (never the id). Kept for the row's life,
+  /// so the unsubscribe link in an old email always works.
+  token String @unique
+
+  /// When this subscription was asked for; asking again restarts it (and the link's 7 days).
+  createdAt      DateTime  @default(now())
+  confirmedAt    DateTime?
+  unsubscribedAt DateTime?
+  lastSentAt     DateTime?
+
+  /// N7: "page" (our page's button) or "one_click" (the mail app's own button), and the issue whose
+  /// link was used.
+  unsubscribeMethod       String?
+  unsubscribedFromIssueId String?
+  unsubscribedFromIssue   NewsletterIssue? @relation(fields: [unsubscribedFromIssueId], references: [id], onDelete: SetNull)
+
+  deliveries NewsletterDelivery[]
+
+  @@index([status, createdAt])
+  @@index([status, unsubscribedAt])
+}
+
+/// One newsletter: a draft in the editor, then the email that went out and its public page
+/// (/newsletter/{slug}).
+model NewsletterIssue {
+  id          String                @id @default(uuid())
+  slug        String                @unique
+  subject     String                @default("")
+  preheader   String                @default("")
+  /// The editor's blocks, in order. Frozen when it is sent (titles, pictures, links as they were).
+  blocks      Json                  @default("[]")
+  startedFrom String                @default("blank") // "exhibition" | "artist" | "blank"
+  status      NewsletterIssueStatus @default(draft)
+
+  sentAt      DateTime?
+  sentCount   Int       @default(0)
+  failedCount Int       @default(0)
+
+  /// N7: how many people left from this issue, and how. Anonymous counts, kept on the issue because
+  /// an unsubscribed row is deleted after 30 days.
+  unsubscribedPage     Int @default(0)
+  unsubscribedOneClick Int @default(0)
+
+  createdBy String // User.id
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  deliveries   NewsletterDelivery[]
+  unsubscribes NewsletterSubscriber[]
+}
+
+/// One issue to one subscriber: lets a send resume after a failure and never send twice.
+model NewsletterDelivery {
+  id           String                   @id @default(uuid())
+  issueId      String
+  issue        NewsletterIssue          @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  subscriberId String
+  subscriber   NewsletterSubscriber     @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  status       NewsletterDeliveryStatus @default(queued)
+  /// The call to Resend it went out in (its idempotency key), so repeating a call that was cut off
+  /// can't send twice.
+  batch        String?
+  resendId     String?
+  error        String?
+  updatedAt    DateTime                 @updatedAt
+
+  @@unique([issueId, subscriberId])
+  @@index([issueId, status])
+  @@index([subscriberId])
 }

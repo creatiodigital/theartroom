@@ -11,12 +11,16 @@ type SceneAudioActionsType = {
   toggleMute: () => void
   registerVideoAudio: (artworkId: string, gainNode: GainNode, originalVolume: number) => void
   unregisterVideoAudio: (artworkId: string) => void
+  /** A video starts or stops being heard (docs/background-sound: the exhibition's goes quieter). */
+  setVideoPlaying: (artworkId: string, playing: boolean) => void
 }
 
 // State context — reactive state that triggers re-renders
 type SceneAudioStateType = {
   playingId: string | null
   hasActiveAudio: boolean
+  /** A work's sound or video is heard now, unless muted (`hasActiveAudio` keeps a paused video). */
+  worksPlaying: boolean
   isMuted: boolean
 }
 
@@ -26,11 +30,13 @@ const SceneAudioActionsContext = createContext<SceneAudioActionsType>({
   toggleMute: () => {},
   registerVideoAudio: () => {},
   unregisterVideoAudio: () => {},
+  setVideoPlaying: () => {},
 })
 
 const SceneAudioStateContext = createContext<SceneAudioStateType>({
   playingId: null,
   hasActiveAudio: false,
+  worksPlaying: false,
   isMuted: false,
 })
 
@@ -51,6 +57,7 @@ export const SceneAudioProvider = ({ children }: { children: ReactNode }) => {
   const [playingId, setPlayingId] = useState<string | null>(null)
   const [isMuted, setIsMuted] = useState(false)
   const [activeVideoIds, setActiveVideoIds] = useState<Set<string>>(new Set())
+  const [playingVideoIds, setPlayingVideoIds] = useState<ReadonlySet<string>>(new Set())
   const currentAudioRef = useRef<PositionalAudio | null>(null)
 
   // Track video gain nodes so we can mute/unmute them
@@ -61,6 +68,7 @@ export const SceneAudioProvider = ({ children }: { children: ReactNode }) => {
   isMutedRef.current = isMuted
 
   const hasActiveAudio = playingId !== null || activeVideoIds.size > 0
+  const worksPlaying = playingId !== null || playingVideoIds.size > 0
 
   const stop = useCallback(() => {
     if (currentAudioRef.current?.isPlaying) {
@@ -112,6 +120,16 @@ export const SceneAudioProvider = ({ children }: { children: ReactNode }) => {
     })
   }, [])
 
+  const setVideoPlaying = useCallback((artworkId: string, playing: boolean) => {
+    setPlayingVideoIds((prev) => {
+      if (prev.has(artworkId) === playing) return prev
+      const next = new Set(prev)
+      if (playing) next.add(artworkId)
+      else next.delete(artworkId)
+      return next
+    })
+  }, [])
+
   const toggleMute = useCallback(() => {
     setIsMuted((prev) => {
       const willMute = !prev
@@ -142,14 +160,21 @@ export const SceneAudioProvider = ({ children }: { children: ReactNode }) => {
 
   // Memoize the actions object — all callbacks are stable, so this never changes
   const actions = useMemo(
-    () => ({ play, stop, toggleMute, registerVideoAudio, unregisterVideoAudio }),
-    [play, stop, toggleMute, registerVideoAudio, unregisterVideoAudio],
+    () => ({
+      play,
+      stop,
+      toggleMute,
+      registerVideoAudio,
+      unregisterVideoAudio,
+      setVideoPlaying,
+    }),
+    [play, stop, toggleMute, registerVideoAudio, unregisterVideoAudio, setVideoPlaying],
   )
 
-  // State changes when playingId, isMuted, or hasActiveAudio changes
+  // State changes when playingId, isMuted, hasActiveAudio or worksPlaying changes
   const state = useMemo(
-    () => ({ playingId, hasActiveAudio, isMuted }),
-    [playingId, hasActiveAudio, isMuted],
+    () => ({ playingId, hasActiveAudio, worksPlaying, isMuted }),
+    [playingId, hasActiveAudio, worksPlaying, isMuted],
   )
 
   return (

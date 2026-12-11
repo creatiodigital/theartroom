@@ -503,7 +503,8 @@ like the real Pause switch). Logic and dialogs unchanged.
 - `ui/Toggle`: `tone?: 'default' | 'admin' | 'editor'` (`editor` = 36×22, `role="switch"`). `ui/Slider`: `aria-valuetext?`.
   `ui/ColorPicker`: `variant?: 'default' | 'row' | 'inline'` + `name` (`row`: the whole row is the label that opens today's
   picker). Defaults unchanged.
-- Tokens `--editor-*` (panel surface, shadows, tints, the attention dot).
+- Tokens `--editor-*` (panel surface, shadows, tints, the attention dot). `ToolTint` has `sound` (2026-12-11, the Exhibition
+  sound panel, `docs/background-sound/README.md`).
 - `PanelSection` (step 18-2) · a collapsible card: one head button (icon tile white closed / dark open, title, line, the main
   value in mono while closed, caret), the body only while open; its open state in localStorage under the caller's key
   (today's `section-*` keys, "1" / "0").
@@ -662,3 +663,16 @@ like the real Pause switch). Logic and dialogs unchanged.
   `DeactivateGalleristModal` · `{ gallerist; artistNames; onDone; onClose }` (type the name, red). Helpers in
   `admin/gallerists/galleristsApi.ts`. `AddArtistModal` gained Managed by (admin, Type Artist). Users: "Managed by…"
   row action, "Managed by Maria López" line. Admin menu: Team › Gallerists.
+
+## Newsletter pieces (AR-200, N5)
+
+- `AdminCheckbox`: `hideLabel?: boolean` (the label is for screen readers only: a table's row).
+- `RichTextEditor`: `variant` also `'letter'` (bold, italic and link; a low box), for an email's text.
+- `AdminConfirmModal`: its message takes the whole width, so a form in it does too.
+- `admin/newsletter/IssuePreview` · `{ inbox: { sender; subject; preheader }; html }`: an email, drawn to scale in a
+  frame that runs no scripts, Desktop / Phone.
+
+## Featured exhibitions (AR-200, EO2)
+
+- `RowMenu`: an item's `icon?: Icon` (16 px, light, before its label).
+- `admin/exhibitions/FeaturedExhibitions` · `{ rows: { id; title; line; imageUrl }[]; onReorder(ids); onRemove(id) }`.

@@ -1,0 +1,128 @@
+@use '@/styles/mixins' as *;
+
+// docs/newsletter N2 (designs/footer-desktop.dc.html, footer-phone.dc.html, footer-states.dc.html):
+// the footer's band between the brand and the legal links, under a hairline.
+.newsletter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding: var(--space-7) 0 var(--space-8);
+  border-top: 1px solid var(--color-gray-30);
+}
+
+.label {
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif), var(--font-serif-fallback);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-regular);
+  line-height: 1.15;
+  color: var(--public-text);
+
+  @include media-down(md) {
+    font-size: var(--text-2xl-mobile);
+  }
+}
+
+// <p>s: size and line height pinned (globals.scss gives every <p> 16–18px).
+.line {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.form,
+.answer {
+  align-self: stretch;
+  // The band's width: two columns of the site's 320.
+  max-width: calc(var(--space-80) * 1.75);
+}
+
+.form {
+  // The hidden honeypot is positioned against this.
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+// Side by side; stacked at full width on phones.
+.row {
+  display: flex;
+  gap: var(--space-2);
+
+  @include media-down(sm) {
+    flex-direction: column;
+  }
+}
+
+.fieldWrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+// 16 px everywhere: under it, iOS zooms the page into the field.
+.row .field {
+  display: block;
+  width: 100%;
+  height: var(--space-12);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-gray-55);
+  border-radius: 0;
+  background: var(--color-white);
+  font-family: inherit;
+  font-size: var(--text-md);
+  color: var(--public-text);
+
+  &:focus {
+    outline: none;
+    border-color: var(--public-text);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-error-text);
+  }
+}
+
+// Two classes: outranks Button's own size rules.
+.row .submit {
+  flex: none;
+  min-height: var(--space-12);
+  padding: 0 var(--space-6);
+  font-size: var(--text-xs);
+  font-weight: var(--font-regular);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-error-text);
+}
+
+// 24 px under the button (owner: it sat too close).
+.note {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.answer:empty {
+  display: none;
+}

@@ -41,7 +41,11 @@ type RichTextEditorProps = {
   content: string
   onChange: (content: string) => void
   placeholder?: string
-  variant?: 'full' | 'simple' // 'simple' shows only bold (for 3D stencils)
+  /**
+   * 'simple' shows only bold (for 3D stencils); 'letter' (tone="admin") bold, italic and links,
+   * what a newsletter's text keeps (docs/newsletter N5).
+   */
+  variant?: 'full' | 'simple' | 'letter'
   /**
    * admin: the admin page editor (gallery.md §2c): a grouped toolbar of 32px
    * Phosphor buttons with names, one Tab stop and arrow keys, and the text in
@@ -111,12 +115,13 @@ export const RichTextEditor = ({
         // questions.md Q82: StarterKit 3 brings its own Link; the full editor adds the configured one
         // below, so it was registered twice (a TipTap warning in every editor). The simple editor
         // keeps StarterKit's, as today.
-        ...(variant === 'full' ? { link: false as const } : {}),
+        ...(variant !== 'simple' ? { link: false as const } : {}),
+        ...(variant === 'letter' ? { underline: false as const, code: false as const } : {}),
       }),
       Placeholder.configure({
         placeholder,
       }),
-      ...(variant === 'full'
+      ...(variant !== 'simple'
         ? [
             Link.configure({
               openOnClick: false,
@@ -140,6 +145,7 @@ export const RichTextEditor = ({
           ? {
               class: c(
                 styles.editorAdmin,
+                variant === 'letter' && styles.letter,
                 richTextStyles.richText,
                 richTextVariant === 'page' && richTextStyles.page,
               ),
@@ -290,6 +296,14 @@ export const RichTextEditor = ({
     return null
   }
 
+  const linkTool: ToolbarTool = {
+    label: 'Link',
+    title: editorState.isLink ? 'Edit or remove link' : 'Add link',
+    icon: LinkSimple,
+    run: openLinkModal,
+    pressed: editorState.isLink,
+  }
+
   // tone="admin" only. Each command and state is the default toolbar's below.
   const toolbarGroups: ToolbarGroup[] =
     tone === 'admin'
@@ -304,7 +318,7 @@ export const RichTextEditor = ({
                 run: () => editor.chain().focus().toggleBold().run(),
                 pressed: editorState.isBold,
               },
-              ...(variant === 'full'
+              ...(variant !== 'simple'
                 ? [
                     {
                       label: 'Italic',
@@ -313,6 +327,11 @@ export const RichTextEditor = ({
                       run: () => editor.chain().focus().toggleItalic().run(),
                       pressed: editorState.isItalic,
                     },
+                  ]
+                : []),
+              ...(variant === 'letter' ? [linkTool] : []),
+              ...(variant === 'full'
+                ? [
                     {
                       label: 'Strikethrough',
                       title: 'Strikethrough',
@@ -408,13 +427,7 @@ export const RichTextEditor = ({
                       icon: Minus,
                       run: () => editor.chain().focus().setHorizontalRule().run(),
                     },
-                    {
-                      label: 'Link',
-                      title: editorState.isLink ? 'Edit or remove link' : 'Add link',
-                      icon: LinkSimple,
-                      run: openLinkModal,
-                      pressed: editorState.isLink,
-                    },
+                    linkTool,
                   ],
                 },
                 {
@@ -666,11 +679,13 @@ export const RichTextEditor = ({
                 }
               }}
             />
-            <Checkbox
-              checked={linkOpenInNewTab}
-              onChange={(e) => setLinkOpenInNewTab(e.target.checked)}
-              label="Open in a new tab"
-            />
+            {variant !== 'letter' && (
+              <Checkbox
+                checked={linkOpenInNewTab}
+                onChange={(e) => setLinkOpenInNewTab(e.target.checked)}
+                label="Open in a new tab"
+              />
+            )}
             <div className={styles.linkModalActions}>
               {editorState.isLink && (
                 <Button

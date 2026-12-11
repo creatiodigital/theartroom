@@ -5,6 +5,7 @@ import type { Prisma } from '@/generated/prisma'
 import { UserType as UserTypeEnum } from '@/generated/prisma'
 import { auth } from '@/auth'
 import { requireSuperAdmin, canModifyUser, isAdminOrAbove, isSuperAdmin } from '@/lib/authUtils'
+import { closeFeaturedGaps } from '@/lib/exhibitions/featured'
 import { actorFromSession, requirePermission } from '@/lib/gallerists/actor'
 import { EDIT_COALESCE_MINUTES, changedFields, recordAudit } from '@/lib/gallerists/audit'
 import {
@@ -256,8 +257,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     if (body.published === false) {
       await prisma.exhibition.updateMany({
         where: { userId: id, published: true },
-        data: { published: false },
+        data: { published: false, featuredOrder: null },
       })
+      await closeFeaturedGaps()
     }
 
     revalidatePath('/')

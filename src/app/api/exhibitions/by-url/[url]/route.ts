@@ -7,6 +7,7 @@ import { isBakedSpace } from '@/lib/bake/bakedSpaces'
 import { isBakeRecord } from '@/lib/bake/bakeRecord'
 import { fingerprintRoom } from '@/lib/bake/loadBakeFingerprint'
 import { toPlacedRows } from '@/lib/exhibitionArtworkMapper'
+import { roomSoundOf } from '@/lib/exhibitionSound'
 import { actorFromSession, seesOwnerView, withoutPreviewToken } from '@/lib/gallerists/actor'
 import { bakeClosedReason } from '@/lib/gallerists/production'
 import { captureError } from '@/lib/observability/captureError'
@@ -331,6 +332,8 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ url: s
         // column, which holds the unreviewed draft (the `...exhibition` spread
         // above carries it, so it must be overridden here).
         bake: snapshotExhibition.bake ?? null,
+        // The published sound, never the draft's (docs/background-sound), as the bake above.
+        exhibitionSound: roomSoundOf(snapshotExhibition.exhibitionSound),
         // Snapshot positions enriched with live artwork metadata — consumed
         // directly by the 3D scene (no second request).
         exhibitionArtworks: enrichedExhibitionArtworks,
@@ -352,6 +355,7 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ url: s
       floorArtworks: await loadFloorArtworks(exhibition.floorLayout, exhibition.userId),
       // No snapshot, no published bake; the live column is a draft.
       bake: null,
+      exhibitionSound: roomSoundOf(exhibition.exhibitionSound),
       // Override the raw (already placed-only, per the query's `where`)
       // relation with its narrowed type — same reasoning as the snapshot
       // branch above: this feeds the 3D scene directly.
@@ -401,6 +405,7 @@ async function getBakePreviewResponse(exhibition: PublicExhibitionRow) {
     floorArtworks: await loadFloorArtworks(exhibition.floorLayout, exhibition.userId),
     bake: bakeStatus === 'current' ? draft : null,
     bakeStatus,
+    exhibitionSound: roomSoundOf(exhibition.exhibitionSound),
     exhibitionArtworks: placedExhibitionArtworks,
     artworks,
     presentations,

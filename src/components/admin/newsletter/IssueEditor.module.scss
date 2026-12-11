@@ -1,0 +1,412 @@
+@use '@/styles/mixins' as *;
+
+// /admin/newsletter/[id] — docs/newsletter/designs/admin-newsletter.dc.html.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+}
+
+// Two classes: Button's own size has one.
+.page .action {
+  min-height: var(--tap-size);
+  font-weight: var(--font-semibold);
+  white-space: nowrap;
+
+  @include media-up(tablet) {
+    min-height: var(--space-10);
+  }
+}
+
+// The fields beside the preview; under it, on anything narrower.
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+
+  @include media-up(xl) {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  }
+}
+
+.fields {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+// An <h2> over the blocks too: the admin's heading style is not for this one.
+.fields .label,
+.preview .label,
+.label {
+  margin: 0;
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-normal);
+  letter-spacing: normal;
+  color: var(--color-black);
+}
+
+.aside {
+  font-weight: var(--font-regular);
+  color: var(--color-text-secondary);
+}
+
+.input {
+  width: 100%;
+  min-height: var(--tap-size);
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-md);
+  color: var(--color-black);
+
+  &:focus {
+    border-color: var(--color-dark-surface);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-error-text);
+  }
+
+  // 16px on phones, so iOS never zooms in.
+  @include media-up(tablet) {
+    min-height: var(--space-10);
+    font-size: var(--text-sm);
+  }
+}
+
+.fieldError {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-error-text);
+}
+
+// ── Blocks ──
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nothing {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+}
+
+.block {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+
+  &:focus-within {
+    border-color: var(--color-dark-surface);
+  }
+}
+
+.handle {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--space-8);
+  color: var(--color-text-secondary);
+  cursor: grab;
+  touch-action: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-black);
+    outline-offset: 2px;
+  }
+
+  @include touch {
+    min-width: var(--space-8);
+    min-height: var(--tap-size);
+  }
+}
+
+.kind {
+  flex: 0 0 auto;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--color-gray-20);
+
+  @include media-up(tablet) {
+    display: flex;
+  }
+}
+
+.blockBody {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.blockLabel {
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-secondary);
+}
+
+.picked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.pickedImage {
+  flex: 0 0 auto;
+  width: var(--space-16);
+  height: var(--space-10);
+  object-fit: cover;
+}
+
+.pickedText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pickedTitle {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+  overflow-wrap: anywhere;
+}
+
+.pickedLine {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+// Two classes: Button's bare reset has one.
+.blockBody .change {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  min-height: var(--space-8);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+
+  &:hover {
+    color: var(--color-black);
+    text-decoration: underline;
+  }
+
+  @include touch {
+    min-height: var(--tap-size);
+  }
+}
+
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.thumb {
+  width: var(--tap-size);
+  height: var(--tap-size);
+  object-fit: cover;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+
+  @include media-up(sm) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+// ── Add ──
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
+.addLabel {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.add .addButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-8);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+
+  &:hover {
+    background: var(--color-gray-15);
+  }
+
+  @include touch {
+    min-height: var(--tap-size);
+  }
+}
+
+// ── Preview ──
+.preview {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  @include media-up(xl) {
+    position: sticky;
+    top: var(--space-5);
+  }
+}
+
+.previewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.screen {
+  max-height: calc(100vh - var(--space-40));
+  overflow-y: auto;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-gray-20);
+
+  &:focus-visible {
+    outline: 2px solid var(--color-black);
+    outline-offset: 2px;
+  }
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4);
+}
+
+.inbox {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-white);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.inboxSubject {
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  color: var(--color-black);
+}
+
+// The scaled frame keeps its full size in the layout: this is the room it really takes.
+.sheet {
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.frame {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+// ── A sent issue ──
+.sending {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+}
+
+.stopped {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--space-40), 1fr));
+  gap: var(--space-3);
+}
+
+.failures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+}

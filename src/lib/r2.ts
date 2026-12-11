@@ -473,6 +473,16 @@ export function buildExhibitionBakeKey(exhibitionId: string, bakeId: string, fil
   return `${getEnvPrefix()}/exhibitions/${exhibitionId}/bakes/${bakeId}/${file}`
 }
 
+/** Where an exhibition's sound files live (docs/background-sound), in this environment. */
+export function exhibitionSoundFolder(exhibitionId: string): string {
+  return `${getEnvPrefix()}/exhibitions/${exhibitionId}/sound/`
+}
+
+/** An exhibition's sound file: each upload its own, so a replaced one is never served from cache. */
+export function buildExhibitionSoundKey(exhibitionId: string, ext: string): string {
+  return `${exhibitionSoundFolder(exhibitionId)}${randomUUID()}.${ext}`
+}
+
 /**
  * A print presentation's stored render: one file per fingerprint and size (1800 or 900 px wide),
  * under this environment's prefix — or another's, to recognize the files it stored.
@@ -507,6 +517,11 @@ export async function buildSlideImageKey(slideId: string): Promise<string> {
 // Photo for a homepage announcement (AR-174).
 export function buildAnnouncementImageKey(announcementId: string): string {
   return `${getEnvPrefix()}/announcements/${announcementId}/image-${randomSuffix()}.webp`
+}
+
+// A newsletter issue's own picture (docs/newsletter N5). Sent emails keep linking to it.
+export function buildNewsletterImageKey(issueId: string): string {
+  return `${getEnvPrefix()}/newsletter/${issueId}/image-${randomSuffix()}.webp`
 }
 
 // Banner image for a CMS PageContent row (currently only /prints).

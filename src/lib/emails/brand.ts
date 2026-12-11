@@ -38,3 +38,10 @@ export const EMAIL_CONTACT = {
   tel: '+34 665 05 99 41',
   web: 'theartroom.gallery',
 } as const
+
+/** Who sends the newsletter, named in every one of them (docs/newsletter N6). */
+export const EMAIL_COMPANY =
+  'THE ART ROOM GALLERY SL, Avenida Guadarrama 4, Bajo B, 28220 Majadahonda (Madrid), Spain.'
+
+/** Next to that address, so it never reads as a gallery to visit (owner, 2026-12-11). */
+export const EMAIL_ONLINE_ONLY = 'Online exhibitions only. Based in Madrid and Vienna.'

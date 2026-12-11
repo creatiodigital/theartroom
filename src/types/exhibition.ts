@@ -6,6 +6,7 @@ import type { BenchSettings } from '@/components/scene/spaces/objects/Bench/benc
 import type { FloorArtwork } from '@/lib/floor/floorArtworks'
 import type { FloorLayout } from '@/lib/floor/floorLayout'
 import type { BakeRecord } from '@/lib/bake/bakeRecord'
+import type { ExhibitionSound, RoomSound } from '@/lib/exhibitionSound'
 import type { PresentationView } from '@/lib/printPresentation/record'
 
 export type TExhibition = {
@@ -117,6 +118,9 @@ export type TExhibition = {
    * pop-ups. A work without a current render is absent and shows its plain image.
    */
   presentations?: Record<string, PresentationView>
+
+  /** docs/background-sound: the whole record in edit mode, the visitor's copy otherwise; or none. */
+  exhibitionSound?: ExhibitionSound | RoomSound | null
 
   /** AR-161: the baked light — the published bake for visitors, the draft in edit mode. */
   bake?: BakeRecord | null
