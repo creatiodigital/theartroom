@@ -94,6 +94,48 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
 
 ## Built
 
+### Phase 1 summary (2026-12-13)
+An artist, or their gallerist for them, describes and prices an original beside its prints; The Art Room approves it or
+sends it back; it shows on the public pages, where buyers **Inquire to buy**. No online payment, courier or insurer yet:
+each sale is agreed by email until phase 2.
+
+| Step | What it added | Where |
+| --- | --- | --- |
+| UQ1 | The data, private by default | `prisma/schema.prisma` |
+| UQ2 | Commission on originals, Buy now cap, gallerists' originals cut | Admin › Sales › Pricing, Admin › Gallerists |
+| UQ3 | The artist's private pickup address | Studio › Profile |
+| UQ4 | **Sell as unique piece**: 8 steps, then Send for approval | Studio › Artworks, an artwork |
+| UQ5 | Approve, or send back with a note; both emailed | Admin › Sales › Unique pieces |
+| UQ6 | The original on its artwork page, **Originals**, **How to buy**, the new menu | Public |
+| UQ7 | The guide's **Selling an original** | Studio and gallerist › Guide |
+
+**The rules that must hold in every later phase**
+- A pickup address reaches the artist, the super admin and, later, the courier. Never a gallerist, another admin or a
+  visitor: buyers get the city and country (`canSeePickupAddress`).
+- The commission for one piece is the super admin's alone: not shown, sent to or accepted from anyone else.
+- The gallerist's cut is never shown to artists.
+- Nothing of an original is public before approval, and no price above the cap ever is (`publicOriginal.ts`).
+- The commission on originals comes out of the price; on prints it's added on top. It's a setting, never in code or copy.
+
+**Before the release**
+1. Push the schema to **production** (UQ1: columns only added). The app needs them.
+2. Owner: set the commission on originals in Admin › Sales › Pricing. Until then nothing can be approved.
+3. Owner: fill in the five [PLACEHOLDERS] of How to buy (UQ6), and OK the unique-piece terms (UQ4).
+4. Owner: image and text of Originals, in Admin › Content › Originals (optional: it has a default).
+
+**After the release is live:** delete the `saleMode` and `suggestedPriceCents` lines of the schema and push again (UQ1).
+
+**Open, for the owner**
+- Keep or remove `lowestPriceCents` (UQ1).
+- Does an approval send an email too, or only a piece sent back? Today both do (UQ5).
+- Must an Object have a 3D model before Send for approval? (UQ6)
+- "Featured originals": all of them, as now, or hand-picked? (UQ6, needs a table)
+- **How selling works** says everything on it is part of the artist's agreement. It now includes the commission taken out
+  of an original's price and "paid about one month after it sells" (UQ7).
+
+**For phase 5 (Buy now):** the words that wait for it are Admin › Pricing's ("can be bought online"), the review page's
+and the editor's price box (UQ7), How to buy and the artwork page (UQ6).
+
 ### UQ1 · Data (2026-12-13)
 - Schema as above, columns only added; pushed to the dev database (shared with staging). **Production needs the same
   push before this branch is released.**
@@ -254,3 +296,28 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
   hand-picked list would need a table.
 - Tests: `e2e/unique-public.spec.ts`. Each rule was broken on purpose: each break fails a test.
 - Guide: no visible change in the studio.
+
+### UQ7 · Guide (2026-12-13)
+- No schema change.
+- **Selling an original** (`src/content/guide/selling-an-original.mdx`), in Getting started, for artists and gallerists:
+  the pickup address, Sell as unique piece and the terms, the price, photos and description, Send for approval, then
+  approved or sent back with a note. Gallerists also read what only their artist can do.
+- **How the commission works** is in its price step, side by side: taken out of the price for originals, added on top for
+  prints. No percentage in the words or the pictures: it's a setting. The gallerist's cut and the commission for one
+  piece aren't mentioned: artists read this page.
+- Pictures: four new ones and one retaken, by `pnpm guide:shots`. Details in `docs/artist-guide/README.md`, Built notes.
+- "Your studio at a glance", "Working for your artists" and "How The Art Room works" point to it. `guide:check`: every
+  article current.
+- Corrected on the way:
+  - The editor told artists that, up to the cap, buyers "can buy the piece at once". Buy now is phase 5: it now says they
+    write to us with Inquire to buy.
+  - Studio › **How selling works** said originals are sold "by inquiry, agreed with you one by one". It now says how they
+    are priced, approved and paid, as PLAN.md asks.
+  - "Agree the price" was British: "agree on the price", on the artwork page and in Originals' default text.
+- Full e2e suite (2026-12-13): 1,300 passed, 7 failed. Four fixed and passing:
+  - **The artwork editor could reset a form someone had started on**, when an older load answered late (a deleted
+    variant's test caught it; on a dev server it happens on every visit). Only the latest load fills the form now.
+  - Two inquiry tests found the newsletter's Email in the footer (since #431), and one read "for sale" in What
+    gallerists can do as the gallerist's sales. The tests were wrong, not the pages.
+- **Still to pass before the pull request:** three specs that upload to the file storage, which this connection couldn't
+  reach: `gallerist-originals`, `gallerist-production`, `upload-diagnostics-probe`.
