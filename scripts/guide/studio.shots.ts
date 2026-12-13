@@ -50,7 +50,15 @@ async function homeMenu(page: Page, id: 'home-ready' | 'home-live-pending', item
 }
 
 test('studio pages', async ({ page }) => {
-  test.skip(!anyWanted(['studio-menu', 'studio-home', 'studio-profile', 'studio-sales']))
+  test.skip(
+    !anyWanted([
+      'studio-menu',
+      'studio-home',
+      'studio-profile',
+      'studio-pickup-address',
+      'studio-sales',
+    ]),
+  )
   if (anyWanted(['studio-menu', 'studio-home'])) {
     await openHome(page)
     if (wanted('studio-menu')) {
@@ -69,6 +77,7 @@ test('studio pages', async ({ page }) => {
   }
   for (const [id, path, heading] of [
     ['studio-profile', '/dashboard/profile', 'Profile'],
+    ['studio-pickup-address', '/dashboard/profile/pickup-address', 'Pickup address for originals'],
     ['studio-sales', '/dashboard/sales', 'Print sales'],
   ] as const) {
     if (!wanted(id)) continue

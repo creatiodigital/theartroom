@@ -24,6 +24,7 @@ import { useEffectiveUser } from '@/hooks/useEffectiveUser'
 import { useFormValidation } from '@/hooks/useFormValidation'
 import { isEmail, required } from '@/lib/validation'
 
+import { PICKUP_ADDRESS_PATH } from '../shell/studioNav'
 import { StudioPanel } from '../StudioPanel'
 import page from '../StudioPanel/studioPage.module.scss'
 import styles from './profile.module.scss'
@@ -40,6 +41,12 @@ type User = {
   /** docs/gallerists G3: sent back with the save (the stale-save check). */
   editVersion?: number
 }
+
+/**
+ * The artist's pickup address for originals (docs/unique-sales UQ3), which has a page of its own:
+ * on file or not; private to whoever may not see it (a gallerist, another admin).
+ */
+export type PickupStatus = 'added' | 'missing' | 'private'
 
 /** What the form sends; also its last loaded or saved values (the save bar's baseline). */
 type ProfileForm = {
@@ -66,7 +73,7 @@ const profileValidators = {
         : 'Please enter a valid email address.',
 }
 
-export const DashboardProfilePage = () => {
+export const DashboardProfilePage = ({ pickup }: { pickup: PickupStatus }) => {
   const { effectiveUser, status: sessionStatus } = useEffectiveUser()
 
   const [user, setUser] = useState<User | null>(null)
@@ -640,6 +647,23 @@ export const DashboardProfilePage = () => {
           )}
         </form>
       </ReadOnlyScope>
+
+      <StudioPanel
+        layout="row"
+        title="Pickup address for originals"
+        description={
+          pickup === 'private'
+            ? 'Where the courier collects an original when it sells. It’s private: only the artist adds it and sees it here.'
+            : 'Where the courier collects your originals when one sells. Private: gallerists and visitors never see it.'
+        }
+        aside={
+          pickup === 'private' ? undefined : (
+            <Link href={PICKUP_ADDRESS_PATH} className={page.outline}>
+              {pickup === 'added' ? 'Edit pickup address' : 'Add pickup address'}
+            </Link>
+          )
+        }
+      />
 
       <SaveBar
         form={PROFILE_FORM_ID}

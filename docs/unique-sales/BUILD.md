@@ -118,3 +118,28 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
 - Tests: `e2e/originals-pricing.spec.ts`, `e2e/gallerist-originals-cut.spec.ts`.
 - Open for UQ6: the button is called "Enquire to buy", but the site is in American English, where it's "Inquire".
 - Guide: no visible change (admin only).
+
+### UQ3 · Pickup address (2026-12-13)
+- No schema change: the columns came with UQ1.
+- **Profile** has a last panel, **Pickup address for originals**, opening its own page,
+  `/dashboard/profile/pickup-address` (board StudioPickupAddress). Address suggestions are the prints checkout's, through
+  the same server-side proxy.
+- **Who sees it** (`canSeePickupAddress`, `src/lib/gallerists/permissions.ts`): the artist on their own account and the
+  super admin, who can also correct it while viewing as the artist. A gallerist viewing as the artist, the owner viewing
+  as that gallerist, and any other admin get a page that says it's private. It goes through no API: one page reads it,
+  one save writes it, and both ask that rule. The audit log says it changed, never what it says.
+- A save is refused if the address changed since the page was opened, or if the super admin has switched to another
+  artist meanwhile, so one artist's address can't land on another.
+- The stored shape (`src/lib/uniqueSales/pickupAddress.ts`) has more than UQ1 lists, from the board: `company`, `email`,
+  `days`, `from`, `to`, `exit` (ground_floor | elevator | stairs) and `vanCanPark`. **UQ4** reuses it for
+  `shipFromAddress`, checks "address on file" with `hasPickupAddress()`, and shows a gallerist no more than that.
+- Differences from the board: "Lift" is **Elevator** (American English). No "Address checked with the courier service":
+  there is no courier connection yet (phase 4). The country help says why in the line itself instead of a "Why" link.
+  Ground floor, Elevator and Stairs only are one choice; the van is separate. Hours are picked from a list, every half
+  hour. The blue note is the studio's own white one.
+- **Open (owner): the list of accepted artist countries** (PLAN.md). Until it's set, the form offers the 38 countries
+  prints ship to. One place to change: `PICKUP_COUNTRIES` (`src/lib/uniqueSales/parsePickupAddress.ts`).
+- Tests: `e2e/pickup-address.spec.ts` (who can read it, who can save it, and that no page or API gives it to a gallerist,
+  another admin or a visitor). Checked by breaking the rule on purpose: each break fails it.
+- Guide: "Your studio at a glance" (new part, with its picture), "Working for your artists", and What gallerists can do
+  (picture retaken). The full article stays for UQ7.

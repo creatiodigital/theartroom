@@ -1,7 +1,16 @@
-import { DashboardProfilePage } from '@/components/dashboard/profile'
+import { DashboardProfilePage, type PickupStatus } from '@/components/dashboard/profile'
+import { getActor } from '@/lib/gallerists/actor'
+import { canSeePickupAddress, effectiveIdOf } from '@/lib/gallerists/permissions'
+import { hasPickupAddress } from '@/lib/uniqueSales/pickupAddressStore'
 
-const DashboardProfile = () => {
-  return <DashboardProfilePage />
+const DashboardProfile = async () => {
+  // Whether the artist's pickup address is on file, never what it is (docs/unique-sales UQ3).
+  const actor = await getActor()
+  let pickup: PickupStatus = 'private'
+  if (actor && canSeePickupAddress(actor)) {
+    pickup = (await hasPickupAddress(effectiveIdOf(actor))) ? 'added' : 'missing'
+  }
+  return <DashboardProfilePage pickup={pickup} />
 }
 
 export default DashboardProfile

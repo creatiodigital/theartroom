@@ -202,6 +202,23 @@ export function canWorkOnArtist(
 }
 
 /**
+ * An artist's pickup address for originals (docs/unique-sales UQ3), to read or to change: the artist
+ * on their own account, and the super admin. Never a gallerist viewing as her artist, nor the owner
+ * viewing as that gallerist (they see what she sees), nor another admin. On the account acted on
+ * (`effectiveIdOf`); `person` is who is really signed in.
+ */
+export function canSeePickupAddress(
+  actor: ActorLike & { person: { id: string; userType: string } },
+): boolean {
+  if (actor.role === 'gallerist' && actor.as !== null) return false
+  if (actor.person.userType === 'superAdmin') return true
+  return actor.as === null && actor.person.id === actor.id
+}
+
+/** What anyone else is told. */
+export const PICKUP_ADDRESS_REFUSED = 'Only the artist and the super admin can see this address.'
+
+/**
  * Stripe payouts (connect, disconnect, the Stripe dashboard) are the artist's own banking: only the
  * artist on their own account, or an admin. A gallerist viewing as an artist may look, not act.
  */

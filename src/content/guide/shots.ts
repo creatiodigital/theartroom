@@ -31,6 +31,7 @@ export const GUIDE_SHOTS = {
   'studio-menu': { name: 'The studio’s menu' },
   'studio-home': { name: 'Home: your exhibitions' },
   'studio-profile': { name: 'Profile' },
+  'studio-pickup-address': { name: 'Pickup address for originals' },
   'studio-sales': { name: 'Print sales' },
   // Article 2
   'home-new-exhibition': { name: 'My exhibitions, New exhibition' },

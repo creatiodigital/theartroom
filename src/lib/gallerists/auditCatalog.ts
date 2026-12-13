@@ -46,6 +46,8 @@ export const AUDIT_ACTIONS = {
   'artist.create': { label: 'Created', group: 'edits' },
   'artist.update': { label: 'Updated', group: 'edits' },
   'artist.delete': { label: 'Deleted', group: 'edits' },
+  // docs/unique-sales UQ3: that it changed, never the address.
+  'artist.pickup-address': { label: 'Changed the pickup address', group: 'edits' },
   'artwork.create': { label: 'Created', group: 'edits' },
   'artwork.update': { label: 'Updated', group: 'edits' },
   'artwork.upload': { label: 'Uploaded', group: 'edits' },

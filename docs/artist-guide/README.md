@@ -257,6 +257,7 @@ Claude Design when the article is updated. Format: `date · branch · what chang
 - 2026-12-09 · feat/AR-199-add-artist-guide · GU0 renames (`labels.md`), with the differences in Built notes GU0 and Q-G13–Q-G16 · articles 4, 5, 6, 7
 - 2026-12-09 · feat/AR-199-add-artist-guide · Price and edition lock (`docs/price-lock`, P1–P4): Check before you start selling, Ask to change it, This size is on sale, only The Art Room deletes a work on sale · introduction section 7 and "What deleting does"
 - 2026-12-11 · feat/AR-200-newsletter-flow · The editor's toolbar has **Sound**: article 9b written and its pictures taken; the **clips** that show the toolbar still need recording again · every article with a clip of the editor
+- 2026-12-13 · feat/AR-201-unique-sales · New page Profile › **Pickup address for originals** (unique pieces, UQ3): a short part with its picture is in article 1, and article 12 says gallerists never see it; its own article comes with UQ7 · new article
 
 ## Owner's answers (2026-12-09)
 

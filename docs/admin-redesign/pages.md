@@ -1229,8 +1229,13 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
   dialog and history (`CutEditing.tsx`, by `kind`). Super admin only; another admin reads the values. Details:
   `docs/unique-sales/BUILD.md`, Built, UQ2. Differences: Q-PR3. Look: `/admin/pricing`, `/admin/gallerists`, desktop and
   phone.
+- **UQ3 · Artist studio, Pickup address for originals (2026-12-13, on AR-201):** a row `StudioPanel` at the foot of
+  Profile opens `/dashboard/profile/pickup-address`, an 880 px form page with Cancel and Save at its end (the board), not
+  the fixed save bar. Artist and super admin only. Details and differences: `docs/unique-sales/BUILD.md`, Built, UQ3.
+  Look: both pages, desktop and phone.
 
 | F1 | **Gallery › Feedback** (owner 2026-11-14): new menu item and page `/admin/feedback`, a table of every visitor feedback, newest first, filter Home page / 3D rooms, delete each one (asks first). No schema change. | `feedback-list.md` · `designs/admin-feedback-*.dc.html` | — | Built | See Built notes (F1). Pager: Q165. |
 | P1 | **Sales › Pricing** (owner 2026-11-18): new menu item and page `/admin/pricing`, the gallery commission as a setting (no longer hardcoded), Save asks first. Schema: 3 new `SiteSettings` columns. | `pricing.md` · `designs/admin-pricing*.dc.html` | — | Built | See Built notes (P1). Open points: Q-PR1. |
 | N5 | **Gallery › Subscribers** and **Gallery › Newsletter** (owner 2026-12-11): the newsletter's list and its editor. Schema: 3 new tables. | `docs/newsletter/README.md` · `docs/newsletter/designs/admin-*.dc.html` | — | Built | See Built notes (N5). |
 | UQ2 | **Sales › Pricing**, an Originals card, and **Team › Gallerists**, an originals cut per artist (owner 2026-12-13): super admin only. No schema change. | `docs/unique-sales/BUILD.md` (no board) | — | Built | See Built notes (UQ2). Open points: Q-PR3. |
+| UQ3 | **Artist studio › Profile › Pickup address for originals** (owner 2026-12-13): private, the artist and the super admin only. No schema change. | `docs/unique-sales/designs/2026-12/StudioPickupAddress.dc.html` | — | Built | See Built notes (UQ3). |

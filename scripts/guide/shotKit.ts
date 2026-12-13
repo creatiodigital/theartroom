@@ -44,6 +44,7 @@ export const DRIVEN = {
     'studio-menu',
     'studio-home',
     'studio-profile',
+    'studio-pickup-address',
     'studio-sales',
     'home-new-exhibition',
     'new-exhibition-dialog',

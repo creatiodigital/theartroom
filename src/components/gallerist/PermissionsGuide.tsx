@@ -31,6 +31,8 @@ const ONLY_THE_ART_ROOM = [
   'Change or unblock a limited edition once one of its sizes is on sale.',
   'Download originals, and order prints.',
   SEE_OTHERS,
+  // docs/unique-sales UQ3 (canSeePickupAddress).
+  'See where an artist’s originals are collected: their pickup address is private to them and The Art Room.',
   'Delete an artist, ever, even one you added yourself. Delete exhibitions or artworks.',
   'Move artists to another gallerist. The Art Room assigns artists and can take them back at any time.',
 ]

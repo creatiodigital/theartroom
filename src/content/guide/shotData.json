@@ -144,7 +144,7 @@
   "gallerist-permissions": {
     "width": 1760,
     "height": 1100,
-    "v": "c69ff037",
+    "v": "cd0c118b",
     "markers": []
   },
   "home-live-pending": {
@@ -340,6 +340,12 @@
     "width": 496,
     "height": 1800,
     "v": "e8473d60",
+    "markers": []
+  },
+  "studio-pickup-address": {
+    "width": 1760,
+    "height": 1100,
+    "v": "b9a84c01",
     "markers": []
   },
   "studio-profile": {
