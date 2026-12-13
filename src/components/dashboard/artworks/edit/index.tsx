@@ -262,15 +262,23 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
     }
   }, [previewUrl])
 
+  // Only the latest load fills the form: an older one answering late would reset it while someone
+  // is already working in it.
+  const latestLoad = useRef(0)
+
   // Fetch artwork
   const fetchArtwork = useCallback(async () => {
+    const load = ++latestLoad.current
+    const outdated = () => load !== latestLoad.current
     try {
       const response = await fetch(`/api/artworks/${artworkId}`)
+      if (outdated()) return
       if (!response.ok) {
         setError('Artwork not found')
         return
       }
       const data = await response.json()
+      if (outdated()) return
 
       // Verify ownership: the owner, whoever views as them, or an admin (lib/gallerists).
       if (!sessionSeesOwnerView(session, data.userId)) {
@@ -323,9 +331,9 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
         }
       }
     } catch {
-      setError('Failed to load artwork')
+      if (!outdated()) setError('Failed to load artwork')
     } finally {
-      setLoading(false)
+      if (!outdated()) setLoading(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as before: the session's id and role
   }, [artworkId, session?.user?.id, session?.user?.userType, router, backLink])

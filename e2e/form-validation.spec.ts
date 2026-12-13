@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 import prisma from '@/lib/prisma'
 
@@ -48,11 +48,14 @@ test.afterAll(async () => {
 })
 
 // Open the inquiry sidebar on that work's page and wait for the form.
-async function openInquiry(page: import('@playwright/test').Page) {
+async function openInquiry(page: Page) {
   await page.goto(routes.artwork(inquireOnlySlug))
   await page.getByRole('button', { name: /inquire/i }).click()
   await expect(page.getByRole('button', { name: SEND })).toBeVisible()
 }
+
+/** The inquiry's own: the footer has the newsletter's Email too. */
+const emailField = (page: Page) => page.getByRole('dialog').getByRole('textbox', { name: 'Email' })
 
 test.describe('form validation — shared system (InquireSidebar)', () => {
   test('submitting empty shows every required error, with native validation off', async ({
@@ -84,7 +87,7 @@ test.describe('form validation — shared system (InquireSidebar)', () => {
 
     // Only the email is filled (with a malformed value) — other fields stay
     // empty so the form can never submit. This isolates the email-format rule.
-    await page.getByRole('textbox', { name: 'Email' }).fill('notanemail')
+    await emailField(page).fill('notanemail')
     await page.getByRole('button', { name: SEND }).click()
 
     await expect(page.getByText('Please enter a valid email address.')).toBeVisible()
@@ -107,7 +110,7 @@ test.describe('form validation — shared system (InquireSidebar)', () => {
     await expect(page.getByText('Please enter a valid email address.')).toBeVisible()
 
     // Correcting just the email clears its message in place...
-    await page.getByRole('textbox', { name: 'Email' }).fill('jane@example.com')
+    await emailField(page).fill('jane@example.com')
     await expect(page.getByText('Please enter a valid email address.')).toHaveCount(0)
 
     // ...while a still-empty field keeps its error (no full re-validation).
