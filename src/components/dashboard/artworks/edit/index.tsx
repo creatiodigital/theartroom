@@ -20,7 +20,6 @@ import {
   populateFormData,
 } from '@/components/shared/ArtworkEditForm'
 import { stepsNow, uniquePayload } from '@/components/shared/ArtworkEditForm/uniqueForm'
-import { uniqueStatusOf } from '@/components/shared/ArtworkEditForm/UniquePieceSection'
 import {
   artworkDraftFields,
   richTextChanged as richTextChangedFrom,
@@ -33,6 +32,7 @@ import type {
 } from '@/components/shared/ArtworkEditForm'
 import type { LimitedVariantDraft } from '@/lib/editions/types'
 import type { PrintRecommendations, PrintRestrictions } from '@/lib/print-providers'
+import { uniqueStatusOf } from '@/lib/uniqueSales/piece'
 import type { UniquePieceView } from '@/lib/uniqueSales/pieceView'
 import { describeUploadFailure } from '@/lib/upload/describeUploadFailure'
 import { UploadStopped, putWithProgress } from '@/lib/upload/putWithProgress'
@@ -84,9 +84,12 @@ function OriginalStatusPill({
   formData: ArtworkFormData
 }) {
   const { label, tone } = uniqueStatusOf(view)
-  const drafting =
-    view.status === 'available' && (view.review === 'draft' || view.review === 'changes_requested')
-  if (!drafting) return <StatusPill tone={tone} shape="tag" label={`Original · ${label}`} />
+  if (view.status === 'available' && view.review === 'changes_requested') {
+    return <StatusPill tone={tone} shape="tag" label="Original · Changes requested" />
+  }
+  if (view.status !== 'available' || view.review !== 'draft') {
+    return <StatusPill tone={tone} shape="tag" label={`Original · ${label}`} />
+  }
   const steps = stepsNow(formData.unique, view, formData)
   const left = steps.filter(({ done }) => !done).length
   return (

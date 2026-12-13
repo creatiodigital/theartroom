@@ -1239,6 +1239,12 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
   photos' own panel moves in. The header says "Original · 3 of 8 steps left". Details, who does what and differences:
   `docs/unique-sales/BUILD.md`, Built, UQ4. Look: an image and an Object, as the artist, the gallerist and the super
   admin, desktop and phone.
+- **UQ5 · Sales › Unique pieces, To approve (2026-12-13, on AR-201):** a new menu item (`PaintBrush`) with a red count,
+  a list of the originals waiting (one tab so far) and a page per piece with everything its artist filled in, then
+  Approve… and Send back…. Only the super admin has the buttons and the place it ships from. Details and who does what:
+  `docs/unique-sales/BUILD.md`, Built, UQ5. Differences: Q-UP1. Spec `e2e/unique-approval.spec.ts`. Look:
+  `/admin/unique-pieces`, empty and with pieces, one piece, both dialogs, and the note in the artist's section, desktop
+  and phone.
 
 | F1 | **Gallery › Feedback** (owner 2026-11-14): new menu item and page `/admin/feedback`, a table of every visitor feedback, newest first, filter Home page / 3D rooms, delete each one (asks first). No schema change. | `feedback-list.md` · `designs/admin-feedback-*.dc.html` | — | Built | See Built notes (F1). Pager: Q165. |
 | P1 | **Sales › Pricing** (owner 2026-11-18): new menu item and page `/admin/pricing`, the gallery commission as a setting (no longer hardcoded), Save asks first. Schema: 3 new `SiteSettings` columns. | `pricing.md` · `designs/admin-pricing*.dc.html` | — | Built | See Built notes (P1). Open points: Q-PR1. |
@@ -1246,3 +1252,4 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
 | UQ2 | **Sales › Pricing**, an Originals card, and **Team › Gallerists**, an originals cut per artist (owner 2026-12-13): super admin only. No schema change. | `docs/unique-sales/BUILD.md` (no board) | — | Built | See Built notes (UQ2). Open points: Q-PR3. |
 | UQ3 | **Artist studio › Profile › Pickup address for originals** (owner 2026-12-13): private, the artist and the super admin only. No schema change. | `docs/unique-sales/designs/2026-12/StudioPickupAddress.dc.html` | — | Built | See Built notes (UQ3). |
 | UQ4 | **Artist studio › an artwork › Sell as unique piece** (owner 2026-12-13): the original, beside its prints. The commission for one piece is the super admin's alone. No schema change. | `docs/unique-sales/designs/2026-12/StudioSellUnique.dc.html` | — | Built | See Built notes (UQ4). |
+| UQ5 | **Sales › Unique pieces**, To approve (owner 2026-12-13): new menu item and page `/admin/unique-pieces`; the super admin approves an original or sends it back with a note. No schema change. | `docs/unique-sales/designs/2026-12/AdminUniqueSales.dc.html` (the list; no board for a piece's page) | — | Built | See Built notes (UQ5). Open points: Q-UP1. |

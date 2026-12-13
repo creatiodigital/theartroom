@@ -1356,6 +1356,16 @@ conservative way; please confirm or adjust.
   isn't counted in "Artists without a prints cut": no original is on sale yet. Should it turn amber once they are?
 - Editing an originals cut on the list puts Save and Cancel beside the field, in its own column.
 
+**Q-UP1 (Code Claude, 2026-12-13): Sales › Unique pieces, approving an original (UQ5).** The board (AdminUniqueSales)
+draws the sales and a "To approve" tab, not what is in the tab. Built the conservative way; please confirm or adjust.
+- The list: Sent, Artwork (thumbnail and title), Artist (with "Managed by …"), Price, and a Review button. No search yet.
+- A piece's own page: status and who sent it, then one panel each for Photos and video, Price, The piece, Display and
+  care, Condition, Ships from, and Your decision at the end, with Approve… and Send back…, each with a dialog.
+- "To approve" is the only tab. The sales' tabs and their search come in phase 2.
+- The menu says "Unique pieces", with the board's red count. "Orders" keeps its name (the board says "Print orders"), and
+  Enquiries and Shipping and insurance aren't there yet.
+- The red "Original · Changes requested" in the artwork's header isn't on a board either.
+
 **Q-AN2 (Code Claude, 2026-11-20): Analytics, cleaning the numbers (owner: "let's tackle" the fixes after reading the
 prod page).** Built without a board, the conservative way; please confirm or adjust the look.
 - Meta's crawlers are left out of every panel. They show as a 2000×2000 screen, or a phone in a Meta data-center town

@@ -180,3 +180,34 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
   (prices, questions, steps). Each permission rule was broken on purpose: each break fails a test.
 - Guide: "Your studio at a glance" (new part, with its picture), "Working for your artists", and What gallerists can do
   (picture retaken). The full article stays for UQ7.
+
+### UQ5 · Approval (2026-12-13)
+- No schema change.
+- **Admin › Sales › Unique pieces** (`/admin/unique-pieces`), a new menu item after Orders with a red count of what is
+  waiting. One tab so far, **To approve**, the longest waiting first; the sales' own tabs come with phase 2. Review opens
+  the piece on its own page (`/admin/unique-pieces/[id]`): photos, price and split, the piece, its care, its condition,
+  where it ships from, then the decision.
+- **The super admin alone decides** (`canApproveOriginals`, checked on the server). Another admin reads the list and the
+  piece, with no buttons and no address. Even the super admin reads only the city and country there. Gallerists, artists,
+  and the owner while viewing as a gallerist are refused.
+- **Approve** runs `pieceSteps` again and refuses while a step is missing or no commission applies. It also refuses if
+  anything on the page changed since it was opened (`seen`): the artist can edit a piece while it waits, and only what
+  was read is approved. It stores who and when, clears the note, and moves `editVersion` on, so an editor still open
+  can't save its older answers over it.
+- **Send back** needs a note (2,000 characters at most). `uniqueReview` becomes "changes_requested", the section shows the
+  note to the artist and their gallerist, and the artwork's header says "Original · Changes requested".
+- **Emails** (`src/lib/emails/originalReview.ts`) go to the artist and their gallerist, if their access is active, when a
+  piece is sent back, with the note, and also when it's approved. They never name the gallerist's cut or an address. The
+  page says who got one, and who didn't. A failed email never undoes the decision.
+- **Nothing is public until approved**: checked on the artwork page and both APIs, while waiting and once sent back. An
+  approved piece shows its labeled photos; its price and the rest wait for UQ6.
+- The audit log has "Approved an original for sale" with the price, and "Sent an original back" with the note.
+- **Corrected from UQ4:** an admin who isn't the super admin, not viewing as anyone, could read and change the address a
+  piece ships from, through the artwork's API. `canSeePickupAddress` now takes whose address it is. Found by UQ5's test
+  before anything was pushed. UQ3's page wasn't affected.
+- Differences from the board: it draws the sales, not the approval, so the review page has no board (Q-UP1 in
+  `docs/admin-redesign/questions.md`). "Print orders", Enquiries, and Shipping and insurance aren't in the menu yet.
+- **For UQ6:** ask `isOriginalOnSale` before anything of the original shows.
+- Tests: `e2e/unique-approval.spec.ts` (who decides, the note, the emails' words, what refuses an approval, what a visitor
+  can read, then both pages), `e2e/unique-piece-rules.spec.ts`. Each rule was broken on purpose: each break fails a test.
+- Guide: a line each in "Your studio at a glance" and "Working for your artists". The full article stays for UQ7.

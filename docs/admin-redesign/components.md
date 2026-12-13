@@ -586,6 +586,8 @@ like the real Pause switch). Logic and dialogs unchanged.
 - **Built** · `dashboard/PickupAddressFields` (UQ4) · `CollectFields { form; onChange; fieldError; countries; autocomplete;
   addressKnown }` and `AccessFields { form; onChange; fieldError }`: the pickup address' fields, in the Profile and in an
   original's own address.
+- **Built** · `admin/unique-pieces/ToApprove` · `{ pieces; commissionSet }` and `admin/unique-pieces/PieceReviewPage` ·
+  `{ piece; materials }` (UQ5): the originals waiting, and one to approve or send back. Types: `lib/uniqueSales/approvalView.ts`.
 - **Built** · `objects/ModelViewer` · `{ url; onResult?; resetKey?; hint?; className? }` (next/dynamic, client-only):
   an Object's .glb to turn and zoom, with the 3D room's loaders; `onResult` reports load / compile / bounds for the
   checker. Reused by O5's artwork page.
@@ -623,7 +625,12 @@ like the real Pause switch). Logic and dialogs unchanged.
   `gallerist/StageNote` · `{ title; when; byName; byRole; note }`. `gallerist/StageMoveModal` · `{ exhibitionId; move;
   title; message; noteLabel; noteHelp?; confirmLabel?; onClose }` + `postStageMove(id, move, note)`.
   `gallerist/GalleristExhibitionStatus` · `{ detail; openSubmit }`. `admin/exhibitions/AdminExhibitionReview` ·
-  `{ review }`. `gallerist/ExhibitionList` gained `toolbar?`. Admin menu: `showsReviewBadge` (`useReviewBadge`).
+  `{ review }`. `gallerist/ExhibitionList` gained `toolbar?`. Admin menu: an item's `badge?` (`'orders' | 'exhibitions' |
+  'originals'`, UQ5) names its count in `useNavBadges()` (was `showsReviewBadge`, `useReviewBadge`); a page that changes
+  a count while it stays open calls `recountNavBadges()`.
+- **Built** · `admin/ui/NoteModal` (UQ5, out of `StageMoveModal`, which now wraps it) · `{ title; message; noteLabel?;
+  noteHelp?; required?; confirmLabel; onConfirm(note); onClose }`: a decision with a note. `onConfirm` resolves to what
+  went wrong, shown under the field, or null.
 - **G3** · `gallerist/locks`: `useEditLock({ recordType; recordId; enabled?; onRegained?; onTakenOver? })` →
   `{ state; editable; takeOver(); startEditing() }`; `useGuardedEditor({ recordType; recordId; recordLabel; enabled?;
   reload; draftFields(); applyDraft(fields); compact? })` → `{ lock; readOnly; saveBlocked; notices; refused(body);

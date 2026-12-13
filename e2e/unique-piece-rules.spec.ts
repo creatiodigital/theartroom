@@ -1,14 +1,16 @@
 import { expect, test } from '@playwright/test'
 
 import {
+  careLines,
   isOriginalOnSale,
   parsePriceCents,
+  type PieceFacts,
   questionsFor,
   readAnswers,
   toggleAnswer,
+  uniqueStatusOf,
   uniqueSteps,
   writeAnswers,
-  type PieceFacts,
 } from '@/lib/uniqueSales/piece'
 
 /**
@@ -157,4 +159,32 @@ test('on sale means switched on and approved', () => {
   expect(isOriginalOnSale({ uniqueEnabled: true, uniqueReview: 'approved' })).toBe(true)
   expect(isOriginalOnSale({ uniqueEnabled: true, uniqueReview: 'submitted' })).toBe(false)
   expect(isOriginalOnSale({ uniqueEnabled: false, uniqueReview: 'approved' })).toBe(false)
+})
+
+test('the answers read as one line a question, with their notes, and no open question', () => {
+  const lines = careLines({
+    artworkType: 'image',
+    packingType: 'framed_glazed',
+    answers: {
+      chosen: ['ready_to_hang', 'indoor_only', 'no_direct_sun', 'framed', 'glass'],
+      notes: { framed: 'Oak, natural', care: 'Dust it.\nNo water.' },
+    },
+  })
+  expect(lines).toEqual([
+    { title: 'How is it displayed?', text: 'Ready to hang' },
+    { title: 'Where can it live?', text: 'Indoors only, Away from direct sunlight' },
+    { title: 'Framing and glazing', text: 'Framed (Oak, natural), Glass' },
+    { title: 'How to care for it', text: 'Dust it.\nNo water.' },
+  ])
+})
+
+test('where a piece stands, in words', () => {
+  const at = (piece: Partial<Parameters<typeof uniqueStatusOf>[0]>) =>
+    uniqueStatusOf({ enabled: true, review: 'draft', status: 'available', ...piece }).label
+  expect(at({})).toBe('Draft, not on sale')
+  expect(at({ review: 'submitted' })).toBe('Waiting for approval')
+  expect(at({ review: 'changes_requested' })).toBe('Changes requested, not on sale')
+  expect(at({ review: 'approved' })).toBe('On sale')
+  expect(at({ enabled: false, review: 'approved' })).toBe('Draft, not on sale')
+  expect(at({ review: 'approved', status: 'sold' })).toBe('Sold')
 })

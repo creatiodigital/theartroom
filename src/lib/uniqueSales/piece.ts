@@ -16,6 +16,33 @@ export const isOriginalOnSale = (piece: {
   uniqueReview?: string | null
 }): boolean => piece.uniqueEnabled === true && piece.uniqueReview === 'approved'
 
+export type UniqueStatus = {
+  label: string
+  tone: 'gray' | 'amber' | 'info' | 'red' | 'green'
+}
+
+/** Where the piece stands: "Draft, not on sale", "Waiting for approval", "On sale", "Sold". */
+export function uniqueStatusOf(piece: {
+  enabled: boolean
+  review: UniqueReview
+  /** "available" | "reserved" | "sold". */
+  status: string
+}): UniqueStatus {
+  if (piece.status === 'sold') return { label: 'Sold', tone: 'gray' }
+  if (piece.status === 'reserved') return { label: 'Reserved', tone: 'amber' }
+  if (!piece.enabled) return { label: 'Draft, not on sale', tone: 'gray' }
+  switch (piece.review) {
+    case 'approved':
+      return { label: 'On sale', tone: 'green' }
+    case 'submitted':
+      return { label: 'Waiting for approval', tone: 'info' }
+    case 'changes_requested':
+      return { label: 'Changes requested, not on sale', tone: 'red' }
+    case 'draft':
+      return { label: 'Draft, not on sale', tone: 'gray' }
+  }
+}
+
 // ── The price ─────────────────────────────────────────────────────────────
 
 /** €20,000,000: far above any piece here, there to catch extra zeros (and what the column holds). */
@@ -283,6 +310,31 @@ export function splitCondition(answers: CareAnswers): {
     },
     condition,
   }
+}
+
+/**
+ * The answers to read, one line a question: "Framing and glazing: Framed (Oak, natural), Glass".
+ * The questions still open aren't there, nor the condition.
+ */
+export function careLines({
+  artworkType,
+  packingType,
+  answers,
+}: Pick<PieceFacts, 'artworkType' | 'packingType' | 'answers'>): { title: string; text: string }[] {
+  const lines = questionsFor({ artworkType, packingType, chosen: answers.chosen }).map(
+    ({ title, options }) => ({
+      title,
+      text: options
+        .filter(({ id }) => answers.chosen.includes(id))
+        .map(({ id, label }) => {
+          const note = answers.notes[id]?.trim()
+          return note ? `${label} (${note})` : label
+        })
+        .join(', '),
+    }),
+  )
+  const care = answers.notes[CARE_NOTE]?.trim() ?? ''
+  return [...lines, { title: 'How to care for it', text: care }].filter(({ text }) => text)
 }
 
 // ── The steps before Send for approval ────────────────────────────────────

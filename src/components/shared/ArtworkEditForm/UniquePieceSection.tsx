@@ -18,6 +18,7 @@ import {
   PACKING_TYPES,
   parsePriceCents,
   REQUIRED_VIEWS,
+  uniqueStatusOf,
   type UniqueStep,
 } from '@/lib/uniqueSales/piece'
 import type { UniquePieceView } from '@/lib/uniqueSales/pieceView'
@@ -307,26 +308,6 @@ function Checklist({ steps }: { steps: UniqueStep[] }) {
       </ul>
     </div>
   )
-}
-
-/** "Draft, not on sale", in the words of whoever reads it. */
-export function uniqueStatusOf(view: UniquePieceView): {
-  label: string
-  tone: 'gray' | 'amber' | 'info' | 'red' | 'green'
-} {
-  if (view.status === 'sold') return { label: 'Sold', tone: 'gray' }
-  if (view.status === 'reserved') return { label: 'Reserved', tone: 'amber' }
-  if (!view.enabled) return { label: 'Draft, not on sale', tone: 'gray' }
-  switch (view.review) {
-    case 'approved':
-      return { label: 'On sale', tone: 'green' }
-    case 'submitted':
-      return { label: 'Waiting for approval', tone: 'info' }
-    case 'changes_requested':
-      return { label: 'Changes requested, not on sale', tone: 'red' }
-    case 'draft':
-      return { label: 'Draft, not on sale', tone: 'gray' }
-  }
 }
 
 function UniqueStatus({

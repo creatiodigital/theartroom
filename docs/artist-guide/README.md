@@ -259,6 +259,7 @@ Claude Design when the article is updated. Format: `date · branch · what chang
 - 2026-12-11 · feat/AR-200-newsletter-flow · The editor's toolbar has **Sound**: article 9b written and its pictures taken; the **clips** that show the toolbar still need recording again · every article with a clip of the editor
 - 2026-12-13 · feat/AR-201-unique-sales · New page Profile › **Pickup address for originals** (unique pieces, UQ3): a short part with its picture is in article 1, and article 12 says gallerists never see it; its own article comes with UQ7 · new article
 - 2026-12-13 · feat/AR-201-unique-sales · The artwork page starts with **Sell as unique piece** (unique pieces, UQ4): a short part with its picture is in article 1, article 12 and What gallerists can do say who does what; its own article comes with UQ7 · new article
+- 2026-12-13 · feat/AR-201-unique-sales · An original sent for approval is approved or **sent back with a note** (unique pieces, UQ5): the note shows in Sell as unique piece, and the artist and their gallerist get an email; a line each in articles 1 and 12 · the same new article, with a picture of the note
 
 ## Owner's answers (2026-12-09)
 

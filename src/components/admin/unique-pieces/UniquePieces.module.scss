@@ -1,0 +1,226 @@
+@use '@/styles/mixins' as *;
+
+// /admin/unique-pieces and /admin/unique-pieces/[id] (docs/unique-sales UQ5): the list follows
+// AdminUniqueSales.dc.html, the review page is built from the admin's panels.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+}
+
+// <p>s: size and line height pinned (globals.scss gives every <p> 16–18px).
+.line,
+.quiet {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.quiet {
+  color: var(--color-text-secondary);
+}
+
+// ── To approve ──
+.sent {
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.artworkLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.thumb {
+  flex: 0 0 auto;
+  width: var(--space-12);
+  height: var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--color-gray-20);
+  object-fit: cover;
+}
+
+.second {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.table .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table .next {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+// Phone: each row a card (the same <tr>): the artwork, its artist and price, Review.
+@media (max-width: #{bp(tablet) - 0.02px}) {
+  .table {
+    display: block;
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+
+    tbody {
+      display: block;
+    }
+
+    // Under .row too, so these outrank the table's own cell padding.
+    .row td,
+    .row td:first-child,
+    .row td:last-child {
+      width: auto;
+      padding: 0;
+      border-top: 0;
+    }
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'artwork artwork'
+      'artist number'
+      'sent next';
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-top: 1px solid var(--color-gray-20);
+
+    &:first-child {
+      border-top: 0;
+    }
+  }
+
+  .artwork {
+    grid-area: artwork;
+  }
+
+  .artist {
+    grid-area: artist;
+  }
+
+  .sent {
+    grid-area: sent;
+  }
+
+  .row .number {
+    grid-area: number;
+  }
+
+  .row .next {
+    grid-area: next;
+  }
+}
+
+// ── One piece ──
+.statusRow,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--space-40)), 1fr));
+  gap: var(--space-4) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (max-width: #{bp(tablet) - 0.02px}) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.photo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+
+  a {
+    display: block;
+  }
+
+  // Whole, never cropped: this is what gets approved.
+  img,
+  video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    background: var(--color-gray-20);
+    object-fit: contain;
+  }
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-3) 0;
+
+    & + div {
+      border-top: 1px solid var(--color-gray-20);
+    }
+
+    &:first-child {
+      padding-top: 0;
+    }
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+  }
+
+  dt {
+    flex: 1 1 var(--space-40);
+    color: var(--color-text-secondary);
+  }
+
+  dd {
+    flex: 3 1 var(--space-80);
+    min-width: 0;
+    margin: 0;
+    color: var(--color-black);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+}
+
+// The artist's rich text, in the page's own type.
+.facts dd .materials > *,
+.facts dd .materials p {
+  margin-bottom: 0;
+  font: inherit;
+}
+
+.missing {
+  color: var(--color-red-50);
+}

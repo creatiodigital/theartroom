@@ -146,6 +146,17 @@ export const canSetOriginalsTerms = (actor: Pick<ActorLike, 'role' | 'userType'>
 /** What anyone else is told. */
 export const ORIGINALS_TERMS_REFUSED = 'Only the super admin can change this.'
 
+/**
+ * Approving an original for sale, or sending it back with a note (docs/unique-sales UQ5; owner,
+ * 2026-12-13): the super admin only. Another admin reads what is waiting. Never the owner while
+ * viewing as a gallerist: the actor is then her.
+ */
+export const canApproveOriginals = (actor: Pick<ActorLike, 'role' | 'userType'>): boolean =>
+  actor.role === 'admin' && actor.userType === 'superAdmin'
+
+/** What anyone else is told. */
+export const APPROVE_ORIGINALS_REFUSED = 'Only the super admin can approve it or send it back.'
+
 /** The account a request acts on: the one viewed as, else the person's own. */
 export const effectiveIdOf = (actor: ActorLike) => actor.as?.id ?? actor.id
 

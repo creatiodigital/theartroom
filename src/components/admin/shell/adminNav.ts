@@ -10,6 +10,7 @@ import {
   ImageSquare,
   Invoice,
   ListNumbers,
+  PaintBrush,
   PaperPlaneTilt,
   Percent,
   ShoppingBag,
@@ -22,14 +23,18 @@ import {
 
 import type { AttentionMetric } from '@/lib/orders/orderBuckets'
 
+/**
+ * Orders: the attention badge (sum of the dashboard's five counts). Exhibitions: to publish
+ * (docs/gallerists G2). Unique pieces: to approve (docs/unique-sales UQ5).
+ */
+export type NavBadge = 'orders' | 'exhibitions' | 'originals'
+
 export type AdminNavItemDef = {
   label: string
   href: string
   icon: Icon
-  /** Orders carries the attention badge (sum of the dashboard's five counts). */
-  showsOrdersBadge?: boolean
-  /** Exhibitions carries the "to review" count (docs/gallerists G2). */
-  showsReviewBadge?: boolean
+  /** What waits there, as a count (`useNavBadges`). */
+  badge?: NavBadge
   /** A quieter item: 13 px with a smaller icon (the Developer group, api-reference.dc.html). */
   compact?: boolean
 }
@@ -53,7 +58,14 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     items: [
       // GA4: visitors, the way to an order, the 3D room (owner, 2026-11-18; questions.md Q-AN1).
       { label: 'Analytics', href: '/admin/analytics', icon: ChartLine },
-      { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, showsOrdersBadge: true },
+      { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, badge: 'orders' },
+      // docs/unique-sales UQ5: the originals waiting for approval; their sales come with phase 2.
+      {
+        label: 'Unique pieces',
+        href: '/admin/unique-pieces',
+        icon: PaintBrush,
+        badge: 'originals',
+      },
       { label: 'Edition sales', href: '/admin/edition-sales', icon: ListNumbers },
       { label: 'Gift orders', href: '/admin/gift-orders', icon: Gift },
       { label: 'Invoices', href: '/admin/invoices', icon: Invoice },
@@ -67,7 +79,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     items: [
       // Users first (owner, 2026-11-26).
       { label: 'Users', href: '/admin/users', icon: Users },
-      { label: 'Exhibitions', href: '/admin/exhibitions', icon: Door, showsReviewBadge: true },
+      { label: 'Exhibitions', href: '/admin/exhibitions', icon: Door, badge: 'exhibitions' },
       { label: 'Print presentations', href: '/admin/print-presentations', icon: ImageSquare },
       { label: 'Content', href: '/admin/content', icon: Article },
       // docs/newsletter N5.

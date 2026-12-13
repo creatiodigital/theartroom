@@ -96,6 +96,9 @@ export const AUDIT_ACTIONS = {
   'original.commission': { label: 'Changed an original’s commission', group: 'prices' },
   'original.status': { label: 'Changed an original’s status', group: 'prices' },
   'original.submit': { label: 'Sent an original for approval', group: 'review' },
+  // UQ5: at which price, and the note it was sent back with.
+  'original.approve': { label: 'Approved an original for sale', group: 'review' },
+  'original.send-back': { label: 'Sent an original back', group: 'review' },
 
   // docs/unique-sales UQ2: the commission on originals and the Buy now cap (old → new).
   'pricing.originals': { label: 'Changed the originals’ terms', group: 'prices' },
