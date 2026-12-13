@@ -35,11 +35,11 @@ export async function savePickupAddress(
 ): Promise<SavePickupAddressResult> {
   try {
     const actor = await getActor()
-    if (!actor || !canSeePickupAddress(actor)) return refuse(PICKUP_ADDRESS_REFUSED)
+    const artistId = actor && effectiveIdOf(actor)
+    if (!artistId || !canSeePickupAddress(actor, artistId)) return refuse(PICKUP_ADDRESS_REFUSED)
 
     // The super admin may have switched to another artist in another tab: never one artist's
     // address onto another.
-    const artistId = effectiveIdOf(actor)
     if (input?.artistId !== artistId) {
       return refuse('You’re now viewing another artist. Reload the page and try again.')
     }

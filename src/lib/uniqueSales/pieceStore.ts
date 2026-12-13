@@ -143,7 +143,7 @@ export async function readUniquePiece(
       override: { pct: piece.commissionPctOverride, note: piece.commissionOverrideNote },
       generalPct: pricing.commissionPct,
     }),
-    ...(canSeePickupAddress(actor) && (await addressesOf(artwork))),
+    ...(canSeePickupAddress(actor, artwork.userId) && (await addressesOf(artwork))),
   }
 }
 
@@ -201,11 +201,12 @@ const refuse = (status: 400 | 403 | 409, error: string) => ({ ok: false as const
 export function parseUniquePiece(
   actor: Actor,
   input: unknown,
-  artworkType: string,
+  artwork: { userId: string; artworkType: string },
   piece: StoredPiece,
 ): ParsedPiece {
   if (!input || typeof input !== 'object') return refuse(400, 'That could not be read.')
   const raw = input as Record<string, unknown>
+  const { artworkType } = artwork
   const sent = (key: string) => raw[key] !== undefined
   const onSale = isOriginalOnSale(piece)
   const inControl = can(actor.role, 'original.control')
@@ -294,7 +295,7 @@ export function parseUniquePiece(
   }
 
   if (sent('shipFromAddress')) {
-    if (!canSeePickupAddress(actor)) return refuse(403, PICKUP_ADDRESS_REFUSED)
+    if (!canSeePickupAddress(actor, artwork.userId)) return refuse(403, PICKUP_ADDRESS_REFUSED)
     if (raw.shipFromAddress === null) {
       data.shipFromAddress = Prisma.DbNull
     } else {

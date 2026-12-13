@@ -363,7 +363,12 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     const unique =
       body.unique === undefined || !actor
         ? null
-        : parseUniquePiece(actor, body.unique, nextType, await readStoredPiece(id))
+        : parseUniquePiece(
+            actor,
+            body.unique,
+            { userId: existing.userId, artworkType: nextType },
+            await readStoredPiece(id),
+          )
     if (unique && !unique.ok) {
       return NextResponse.json({ error: unique.error }, { status: unique.status })
     }

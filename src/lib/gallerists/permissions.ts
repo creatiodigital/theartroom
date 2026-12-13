@@ -208,17 +208,18 @@ export function canWorkOnArtist(
 }
 
 /**
- * An artist's pickup address for originals (docs/unique-sales UQ3), to read or to change: the artist
- * on their own account, and the super admin. Never a gallerist viewing as her artist, nor the owner
- * viewing as that gallerist (they see what she sees), nor another admin. On the account acted on
- * (`effectiveIdOf`); `person` is who is really signed in.
+ * The address an artist's originals ship from (docs/unique-sales UQ3, UQ4), to read or to change:
+ * that artist, on their own account, and the super admin. Never their gallerist, nor the owner
+ * viewing as that gallerist (they see what she sees), nor another admin, viewing as the artist or
+ * not. `person` is who is really signed in, `artistId` whose address it is.
  */
 export function canSeePickupAddress(
   actor: ActorLike & { person: { id: string; userType: string } },
+  artistId: string,
 ): boolean {
   if (actor.role === 'gallerist' && actor.as !== null) return false
   if (actor.person.userType === 'superAdmin') return true
-  return actor.as === null && actor.person.id === actor.id
+  return actor.as === null && actor.person.id === artistId
 }
 
 /** What anyone else is told. */

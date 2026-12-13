@@ -22,9 +22,9 @@ export const dynamic = 'force-dynamic'
 const PickupAddress = async () => {
   const actor = await getActor()
   if (!actor) redirect('/dashboard/login')
-  if (!canSeePickupAddress(actor)) return <PickupAddressPage access={null} />
-
   const artistId = effectiveIdOf(actor)
+  if (!canSeePickupAddress(actor, artistId)) return <PickupAddressPage access={null} />
+
   const [stored, artist] = await Promise.all([
     readPickupAddress(artistId),
     prisma.user.findUnique({

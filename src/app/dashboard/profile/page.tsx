@@ -7,8 +7,9 @@ const DashboardProfile = async () => {
   // Whether the artist's pickup address is on file, never what it is (docs/unique-sales UQ3).
   const actor = await getActor()
   let pickup: PickupStatus = 'private'
-  if (actor && canSeePickupAddress(actor)) {
-    pickup = (await hasPickupAddress(effectiveIdOf(actor))) ? 'added' : 'missing'
+  const artistId = actor && effectiveIdOf(actor)
+  if (artistId && canSeePickupAddress(actor, artistId)) {
+    pickup = (await hasPickupAddress(artistId)) ? 'added' : 'missing'
   }
   return <DashboardProfilePage pickup={pickup} />
 }

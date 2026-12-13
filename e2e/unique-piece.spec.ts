@@ -331,20 +331,31 @@ test('a different address to ship from: the artist and the super admin only', as
   expect((await read(owner.request)).piece.shipFromAddress).toEqual(ADDRESS)
 
   const plain = await signInAsPlainAdmin(browser, baseURL)
-  expect((await viewAs(plain.request, fx.managedId)).ok()).toBe(true)
   const visitor = await browser.newContext({
     baseURL,
     storageState: { cookies: [], origins: [] },
   })
+  const never = async (api: APIRequestContext, who: string) => {
+    const { text, piece } = await read(api)
+    expect(piece.shipsFromOther, who).toBe(true)
+    expect(text, who).not.toContain(STREET)
+    expect(text, who).not.toContain(ADDRESS.email)
+    expect(text, who).not.toContain('pickupPlace')
+    expect((await save(api, { ...PIECE, shipFromAddress: null })).status(), who).toBe(403)
+    expect((await save(api, { ...PIECE, shipFromAddress: ADDRESS })).status(), who).toBe(403)
+  }
   try {
-    for (const api of [gallerist.request, plain.request]) {
-      const { text, piece } = await read(api)
-      expect(piece.shipsFromOther).toBe(true)
-      expect(text).not.toContain(STREET)
-      expect(text).not.toContain(ADDRESS.email)
-      expect((await save(api, { ...PIECE, shipFromAddress: null })).status()).toBe(403)
-      expect((await save(api, { ...PIECE, shipFromAddress: ADDRESS })).status()).toBe(403)
-    }
+    await never(gallerist.request, 'the gallerist viewing as the artist')
+    // On their own account, no more than when viewing as the artist.
+    expect((await stopViewingAs(gallerist.request)).ok()).toBe(true)
+    const own = await gallerist.request.get(`/api/artworks/${id}`)
+    expect(await own.text(), 'the gallerist as herself').not.toContain(STREET)
+    const write = await save(gallerist.request, { ...PIECE, shipFromAddress: null })
+    expect(write.status(), 'the gallerist as herself').toBe(403)
+    expect((await viewAs(gallerist.request, fx.managedId)).ok()).toBe(true)
+    await never(plain.request, 'another admin')
+    expect((await viewAs(plain.request, fx.managedId)).ok()).toBe(true)
+    await never(plain.request, 'another admin viewing as the artist')
     const { slug } = await prisma.artwork.findUniqueOrThrow({
       where: { id },
       select: { slug: true },
