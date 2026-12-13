@@ -20,9 +20,9 @@ Every sale on The Art Room goes through one of three buttons. This plan covers t
 | --- | --- | --- | --- |
 | **Order print** | A print of the work | Automatic: configurator, cart, Stripe checkout, TPS | Live today |
 | **Buy now** | The original, at or under the cap | Automatic: one-piece checkout, payment on hold until the owner approves | To build |
-| **Enquire to buy** | The original, above the cap | Manual: enquiry, offer, bank transfer or payment link | To build |
+| **Inquire to buy** | The original, above the cap | Manual: inquiry, offer, bank transfer or payment link | To build |
 
-One artwork can offer **Order print** together with **Buy now** or **Enquire to buy**. Once the original is sold, the artist chooses whether its prints keep selling.
+One artwork can offer **Order print** together with **Buy now** or **Inquire to buy**. Once the original is sold, the artist chooses whether its prints keep selling.
 
 ## Decisions already made
 
@@ -37,7 +37,7 @@ These are the owner's decisions. The 12 Dec ones replace the earlier rule that a
 | 12 Dec | A toggle shows whether the piece is still available or sold. |
 | 12 Dec | A toggle shows or hides the **Buy this piece** option, at any time. |
 | 12 Dec | Unique pieces get a full, separate admin flow, apart from print orders. A large build, done without rushing. |
-| 12 Dec | A price cap of €2,000: at or under it, buyers go through a checkout up to payment. Above it, they enquire personally. |
+| 12 Dec | A price cap of €2,000: at or under it, buyers go through a checkout up to payment. Above it, they inquire personally. |
 | 12 Dec | Under the cap, payment uses the same Stripe flow as prints. Above it, the buyer pays by bank transfer or, if they agree, a Stripe one-time payment link. |
 | 12 Dec | Every sale has a preparation time: the owner confirms availability with the artist, that the piece can ship to the buyer's country or city, and its packing needs. |
 | 12 Dec | Buyers are shown a clear step-by-step of what will happen, and a dedicated page explains how buying works. No false hopes, for buyers or artists: every page and message says plainly what can and can't happen. Extra clear and explicit everywhere, including that the gallery is online only, with no physical space. |
@@ -45,14 +45,14 @@ These are the owner's decisions. The 12 Dec ones replace the earlier rule that a
 | 12 Dec | Shipping goes directly through DHL Express (quotes, labels, pickups, tracking), connected by its API, once DHL approves the account for art (13 Dec: Easyship refuses unique pieces). Originals are insured by a separate policy the gallery takes out, because carrier cover isn't enough for art. Insurance is mandatory: no original is sold before a policy is in force, and none ships uninsured. |
 | 12 Dec | A piece too delicate, or too complex to pack or ship, is not sold as a unique piece. |
 | 12 Dec | Artists in countries with difficult customs or unreliable couriers don't sell unique pieces. The same for buyers: nothing ships where safe arrival can't be guaranteed (for example Africa or South America). Outside the published list there's no automatic sale. A manual sale is always possible, case by case, when the owner agrees: for example the buyer collects the piece in the artist's country, or the artist ships it with a service they trust. |
-| 12 Dec | The main menu is explicit, with no Collect: Exhibitions, Artists, Originals, Prints, About, Contact (owner, 13 Dec). One page per artwork, with both buttons when it sells both: Buy now or Enquire to buy for the original, Order a print for prints. |
+| 12 Dec | The main menu is explicit, with no Collect: Exhibitions, Artists, Originals, Prints, About, Contact (owner, 13 Dec). One page per artwork, with both buttons when it sells both: Buy now or Inquire to buy for the original, Order a print for prints. |
 | 12 Dec | Artist admin pages explain clearly everything an artist must do to start selling a unique piece. |
 | 12 Dec | Artists are paid only against a proper legal invoice. No cash or informal payment; an artist who won't invoice doesn't sell. |
 | 12 Dec | Buyers have 14 days to return a piece after delivery. With 1 to 2 weeks of shipping, artists are paid about one month after the sale, never before the window closes. Buyers must photograph and film the unpacking: it's the only proof accepted for a damage refund. |
 | 12 Dec | A status panel in admin, as for prints, where the owner sets each sale's status by hand: shipped, delivered, refunded and so on. Automatic payments start On hold: the money is held until the owner approves, and returned if the piece can't be sold or shipped. |
 | 12 Dec | Gallerists get a cut on unique pieces, as they do on prints, but only the owner controls statuses, prices and approvals. Gallerists fill in the pieces' details for their artists and are their contact. The menu has Originals and Prints as separate items. Prices under the cap are public. Prints of an original can be any edition type, and an artist can end a limited edition early once the original sells. For originals, the price is what buyers pay, the same price as anywhere else; the gallery's commission (a general rate, editable per piece) is taken out of it, as in any gallery (owner, 13 Dec). Prints keep the commission on top. The cap is €2,000. Artists fill in the section, and every piece needs the admin's approval before it goes live. |
 | 23 Nov | The seller of record is The Art Room Gallery SL. It invoices the buyer for the full price and pays the artist through Payouts. |
-| 23 Nov | Reserved and Sold are shown publicly. An Enquire option stays on every work, as a lead. |
+| 23 Nov | Reserved and Sold are shown publicly. An Inquire option stays on every work, as a lead. |
 | 23 Nov | The gallery issues the certificate of authenticity. The artist signs it by hand, and it travels with the piece. (12 Dec) It's generated from a template with The Art Room's logo, emailed to the artist with the order, signed and put in the parcel. Photos sold as unique pieces included. |
 
 ## The artwork
@@ -145,12 +145,12 @@ Buyers never see the piece in real life before it arrives. The page must answer 
 | "I didn't see the back" | A photo of the back, always |
 
 - These details also form the artist's **condition report**, saved with the sale. The same record is the proof for the insurer and for any damage claim.
-- **Proposal:** a line on every original's page: "Have a question about this piece? Ask us before you buy", opening the enquiry form. Better a question before than a return after.
+- **Proposal:** a line on every original's page: "Have a question about this piece? Ask us before you buy", opening the inquiry form. Better a question before than a return after.
 - In the Buy now wizard, the first step repeats the key facts (size, finish, framing, condition) next to the photos.
 
 ## Two ways to buy
 
-A piece is bought through **Buy this piece** (a checkout up to payment) only when every rule below holds. Otherwise the buyer enquires.
+A piece is bought through **Buy this piece** (a checkout up to payment) only when every rule below holds. Otherwise the buyer inquires.
 
 | Rule for Buy this piece | Why |
 | --- | --- |
@@ -163,21 +163,21 @@ A piece is bought through **Buy this piece** (a checkout up to payment) only whe
 
 ### How the rules show on the page
 
-- Under the cap: the price shows, with a **Buy this piece** button. The country is only known at checkout, so checkout asks for it first. If the country isn't on the published list, checkout stops, says the piece can't be delivered there automatically, and offers to contact the gallery: "We don't deliver to {country}. Only in rare cases can we arrange a sale personally, for example if you can collect the piece in the artist's country." with a quieter Ask about an exception link, never a promise. If only the shipping quote fails, checkout turns into an enquiry with what the buyer typed kept.
-- Above the cap: **Proposal:** no price shown, as decided on 23 Nov (White Cube style). Only **Enquire about this piece**.
-- Show Buy this piece off: no price and no button. Enquire to buy stays, so buyers can always ask about a piece.
+- Under the cap: the price shows, with a **Buy this piece** button. The country is only known at checkout, so checkout asks for it first. If the country isn't on the published list, checkout stops, says the piece can't be delivered there automatically, and offers to contact the gallery: "We don't deliver to {country}. Only in rare cases can we arrange a sale personally, for example if you can collect the piece in the artist's country." with a quieter Ask about an exception link, never a promise. If only the shipping quote fails, checkout turns into an inquiry with what the buyer typed kept.
+- Above the cap: **Proposal:** no price shown, as decided on 23 Nov (White Cube style). Only **Inquire about this piece**.
+- Show Buy this piece off: no price and no button. Inquire to buy stays, so buyers can always ask about a piece.
 - Sold: "Sold", Ask about similar works, and prints if they're on.
 
 ### Buttons on the artwork page
 
-Today a work has two buttons: **Order print** and **Enquire**. The original gets its own buying button, worded by price: **Buy now** up to the cap, **Enquire to buy** above it. In this plan, "Buy this piece" means the Buy now path.
+Today a work has two buttons: **Order print** and **Inquire**. The original gets its own buying button, worded by price: **Buy now** up to the cap, **Inquire to buy** above it. In this plan, "Buy this piece" means the Buy now path.
 
 | The piece | Original | Prints (if on) |
 | --- | --- | --- |
 | Available, at or under the cap | **Buy now** (price shown) | Order print |
-| Available, above the cap | **Enquire to buy** | Order print |
-| Available, buy button hidden by the owner | **Proposal:** Enquire to buy | Order print |
-| Reserved | Reserved, with Enquire to buy to join the waiting list | Order print |
+| Available, above the cap | **Inquire to buy** | Order print |
+| Available, buy button hidden by the owner | **Proposal:** Inquire to buy | Order print |
+| Reserved | Reserved, with Inquire to buy to join the waiting list | Order print |
 | Sold | Sold, with Ask about similar works | Order print |
 | Not for sale as an original | **Proposal:** Ask a question | Order print |
 
@@ -199,13 +199,13 @@ The main menu gets one entry for everything that can be bought, with two categor
 - The main menu item is **Collect**. Its submenu: Available Artworks, Prints & Multiples, Art Fairs, Salon, Consignments, Create Account.
 - **Available Artworks** (originals): only a few works show publicly. Prices are hidden behind a free account. An artwork page shows materials, size in cm and inches, "Price upon request", **Enquire** and "Login for pricing".
 - **Prints & Multiples** is a real shop: a price on each work, a Purchase button, a cart, a currency switch, and labels such as One left, Sold out, Framed and Collection of 9. Some editions still say "Price upon request" with Enquire.
-- So their split is: originals by enquiry, editions by checkout. The Art Room adds a middle path: originals under the cap bought by checkout.
+- So their split is: originals by inquiry, editions by checkout. The Art Room adds a middle path: originals under the cap bought by checkout.
 
 ### Proposal for The Art Room
 
 | Menu item | Shows |
 | --- | --- |
-| **Originals** | Every piece with Sell as unique piece on: Available first, then Reserved and Sold. Filters: artist, medium, Buy now or Enquire to buy, available only. Links to How to buy. |
+| **Originals** | Every piece with Sell as unique piece on: Available first, then Reserved and Sold. Filters: artist, medium, Buy now or Inquire to buy, available only. Links to How to buy. |
 | **Prints** | Today's Prints page, unchanged |
 
 - The menu is explicit (owner, 13 Dec): Exhibitions, Artists, Originals, Prints, About, Contact. No Collect and no dropdown. How to buy is linked from the Originals page, every original's page, checkout and the footer.
@@ -219,7 +219,7 @@ Buyers need to know the process before they buy. A dedicated page sits in the sa
 What it covers, in this order:
 
 1. Originals and prints: the difference, in two lines.
-2. Why there are two buttons: Buy now for pieces up to the cap, paid online. Enquire to buy for more valuable pieces: we don't take automatic payments for them, so we can agree every detail with the buyer personally.
+2. Why there are two buttons: Buy now for pieces up to the cap, paid online. Inquire to buy for more valuable pieces: we don't take automatic payments for them, so we can agree every detail with the buyer personally.
 3. The steps, the same ones shown at checkout: payment on hold, confirmation with the artist, payment taken, packing, shipping, delivery.
 4. Timing: about 2 working days to confirm, 1 to 2 weeks to deliver.
 5. Payment: card on hold under the cap; bank transfer or payment link above it. Money returned in full if the piece can't be sold.
@@ -240,8 +240,8 @@ The site today speaks mostly about prints. It moves, step by step, to originals 
 | Place | Today | Originals first |
 | --- | --- | --- |
 | Main menu | Artists, Exhibitions, Prints, About, Contact | Originals is added beside Prints. The Prints page itself stays, as its own separate page |
-| Home page | A Fine-art prints block ("Every print, approved by the artist", Take a peek, Discover the prints) | An originals block first (available works, Buy now / Enquire to buy). The home page's prints section stays, as it is, after it |
-| Artwork page | Order a print is the only buying button, with "From €273" | The original leads: status, price or Enquire to buy. "Also available as a print" sits under it |
+| Home page | A Fine-art prints block ("Every print, approved by the artist", Take a peek, Discover the prints) | An originals block first (available works, Buy now / Inquire to buy). The home page's prints section stays, as it is, after it |
+| Artwork page | Order a print is the only buying button, with "From €273" | The original leads: status, price or Inquire to buy. "Also available as a print" sits under it |
 | Exhibition and artist pages | Works shown with print prices | Works show Available, Reserved or Sold first. Print prices only on the artwork page |
 | 3D rooms | Info panel offers the print | Info panel shows the original's status first, then the print |
 | Take a peek videos | Print unboxing | Kept for prints. **Proposal:** a later video for originals, once the first ones have shipped |
@@ -249,7 +249,7 @@ The site today speaks mostly about prints. It moves, step by step, to originals 
 
 ### Step by step
 
-1. **Wording and order.** Menu, home page order, artwork page order. No new features needed; it can start before originals are on sale, with Enquire to buy.
+1. **Wording and order.** Menu, home page order, artwork page order. No new features needed; it can start before originals are on sale, with Inquire to buy.
 2. **Original artworks page and How to buy page**, with the first approved pieces.
 3. **Buy now** on artwork pages, once the automatic flow is built.
 4. **Exhibitions, artist pages and 3D rooms** show status first.
@@ -277,11 +277,11 @@ A past open call drew proposals from artists who thought the gallery had physica
 
 | Fact that must be stated | Where it's said |
 | --- | --- |
-| The Art Room is an online gallery. There is no physical space to visit, and works can't be seen in person. | Home intro, About, Originals page, How to buy, every artwork page with an original, the enquiry form |
+| The Art Room is an online gallery. There is no physical space to visit, and works can't be seen in person. | Home intro, About, Originals page, How to buy, every artwork page with an original, the inquiry form |
 | The original is in the artist's studio, in {city, country}, and ships from there, not from the gallery. | Artwork page ("Ships from Vienna, Austria"), checkout, order emails |
 | The price shown is what the buyer pays for the piece. Shipping, VAT and duties are shown before payment. | Artwork page, checkout |
 | Buy now: the money is held, not taken, until the gallery confirms with the artist, within 2 working days. | Buy now button area, checkout, order email |
-| Enquire to buy: sending the form is a question, not a purchase or a reservation. | Enquiry form, its confirmation email |
+| Inquire to buy: sending the form is a question, not a purchase or a reservation. | Inquiry form, its confirmation email |
 | Delivery only to the listed countries. Elsewhere, sales are rare exceptions. | How to buy, checkout |
 | 14 days to return, return shipping paid by the buyer, damage reported within the stated time with unpacking photos and video. | How to buy, checkout, delivery email, terms |
 | A print is a reproduction, made to order; the original is a unique work. Each is labelled as such. | Artwork page, Originals and Prints pages, cart |
@@ -296,7 +296,7 @@ Each design is checked against this table before it's approved.
 A big announcement across the gallery's channels: The Art Room now sells original works.
 
 - **Channels:** Instagram, Facebook and Pinterest (the gallery's accounts linked in the footer), the newsletter, and an announcement on the home page.
-- **What it shows:** the first approved originals, with photos and video; how buying works; Buy now and Enquire to buy explained in one line each.
+- **What it shows:** the first approved originals, with photos and video; how buying works; Buy now and Inquire to buy explained in one line each.
 - **For artists:** a second message inviting artists already on the gallery to put their originals on sale, with a link to the guide.
 - **Proposal:** launch once at least 10 to 20 originals are approved and live, so the Original artworks page doesn't look empty.
 - **Proposal:** a short launch video, in the style of the existing Take a peek videos.
@@ -314,23 +314,23 @@ The buyer sees the same short list of steps on the artwork page, at checkout, on
 5. **Collected by the courier.** Insured, with tracking. Delivery usually takes 1 to 2 weeks from the order.
 6. **Delivered.** The buyer has 14 days to return the piece. The shipped email and the How to buy page ask them to photograph and film the unpacking: without it, a damage claim can't be accepted. Proposal: the same "A small request" reminder prints already show after checkout.
 
-### Enquire about this piece (above the cap, or not eligible)
+### Inquire about this piece (above the cap, or not eligible)
 
-1. **Enquiry.** A short guide to how buying an original works, then a form: name, email, country and city, message.
+1. **Inquiry.** A short guide to how buying an original works, then a form: name, email, country and city, message.
 2. **We confirm with the artist** and get a shipping quote.
 3. **One final offer.** Price, shipping and taxes, sent by email. Paid by bank transfer or, if the buyer agrees, a Stripe payment link. **Proposal:** valid for 7 days. The piece shows Reserved while it's open.
 4. **Payment.** Then the same as steps 4 to 6 above.
 
 ### Emails to the buyer
 
-One at each step: order received, confirmed and charged (or released), packed, shipped with tracking, delivered. Enquiries also get: enquiry received, offer sent, offer expiring, offer expired.
+One at each step: order received, confirmed and charged (or released), packed, shipped with tracking, delivered. Inquiries also get: inquiry received, offer sent, offer expiring, offer expired.
 
 ## The Buy now wizard
 
 Buy now opens a visual wizard of its own, like the print configurator, built for a single original: a painting, a drawing, a sculpture or a decorative object. There are no variants and nothing to configure, so the wizard shows the piece itself as clearly as possible, then deals with delivery, the total and the process. Payment is through Stripe, as for prints.
 
 1. **Your piece and how buying it works.** The exact piece being bought, shown large: its high-res photos and video (front, back, detail, scale), switchable like a gallery. Its price, materials, and where it ships from. Its \*\*real dimensions drawn to scale\*\*, as the print configurator does: height and width with arrows for a painting or drawing, plus the framed size when it has one; for a sculpture or object, a front and a side view with height, width and depth, and the weight. \*\*Proposal:\*\* a simple human or chair silhouette beside it, to show the scale at a glance. The steps on one line: payment on hold, confirmation with the artist within 2 working days, packing, insured delivery, 14 days to return. A link to the full How to buy page.
-2. **Where should we send it?** Country first. Not on the list: the wizard stops, explains why, and offers Enquire to buy with the details kept. Then name, email, phone for the courier, address, and **notes for the delivery** (floor, access, hours, a neighbour).
+2. **Where should we send it?** Country first. Not on the list: the wizard stops, explains why, and offers Inquire to buy with the details kept. Then name, email, phone for the courier, address, and **notes for the delivery** (floor, access, hours, a neighbour).
 3. **Your total.** Price of the piece, shipping (live quote), VAT, and for non-EU countries the duties, collected or payable on delivery, stated in words. The estimated delivery window.
 4. **Before you pay.** In plain words, each with a tick box: the payment is held, not taken, until confirmed; the money comes back in full if the piece can't be sold or shipped; 14 days to return, return shipping paid by the buyer; please film and photograph the unpacking. Links to the terms of sale and the return form.
 5. **Payment.** Stripe's card form and PayPal, a button reading "Place on hold €{total}", not "Pay".
@@ -354,7 +354,7 @@ The form also serves as the EU withdrawal form, so its wording follows the offic
 
 ## Order lifecycle
 
-Every unique-piece sale, bought or enquired, is one record that moves through the same stages. The card is charged only after the artist confirms.
+Every unique-piece sale, bought or inquired, is one record that moves through the same stages. The card is charged only after the artist confirms.
 
 ```
 Buy now:       On hold (money held, piece Reserved) → Owner approves (artist confirms, shipping OK)
@@ -362,10 +362,10 @@ Buy now:       On hold (money held, piece Reserved) → Owner approves (artist c
                → Return window closes (14 days) → Artist paid (against invoice, ~1 month)
 Off-ramps:     not approved → Money returned (never charged, Available)
                problem after delivery → Refund (damage claim or return)
-Enquire to buy: Enquiry → Offer sent (bank transfer or Stripe link) → joins at Payment taken
+Inquire to buy: Inquiry → Offer sent (bank transfer or Stripe link) → joins at Payment taken
 ```
 
-An enquiry joins the same path once its payment arrives, by bank transfer or payment link. Each stage has an owner and a deadline:
+An inquiry joins the same path once its payment arrives, by bank transfer or payment link. Each stage has an owner and a deadline:
 
 | Stage | Who acts | Deadline |
 | --- | --- | --- |
@@ -392,7 +392,7 @@ Like the print Orders page, unique pieces get their own **Admin › Sales › Un
 | Status | Artwork shows | Email to the buyer | Can't be set until |
 | --- | --- | --- | --- |
 | **On hold** (Buy this piece) | Reserved | Order received, payment on hold | — |
-| Awaiting payment (enquiry) | Reserved | Offer with bank details or payment link | — |
+| Awaiting payment (inquiry) | Reserved | Offer with bank details or payment link | — |
 | Paid | Sold | Payment taken | The owner approved after the artist confirmed, and the capture succeeded; or the payment link was paid, or the bank transfer arrived |
 | Packing | Sold | — | — |
 | Ready for pickup | Sold | — | All four sets of packing photos are in, and the insurance policy number is recorded |
@@ -445,7 +445,7 @@ Gallerists earn a cut on the unique pieces of the artists they manage, the same 
 - A refund before closing cancels the cut. After the gallerist was paid, it comes off their next statement.
 - The gallerist sees the date, artwork, artist, percentage and cut. On originals they also see the price, the gallery's commission (rate and amount) and what the artist earns, so the whole split is open to them (owner, 13 Dec: transparency at all times). They never see the buyer's personal details.
 - **Artists never see the gallerist's cut** (owner, 13 Dec): not the percentage, not the amount, nowhere in their admin, emails or statements. It is between the gallerist and the owner. Artists see only the gallery's commission rate on their piece and what they earn.
-- An enquiry sale with a negotiated commission: the cut is the percentage of that negotiated commission.
+- An inquiry sale with a negotiated commission: the cut is the percentage of that negotiated commission.
 
 ### When money goes back
 
@@ -480,16 +480,16 @@ The Buy now wizard's shipping price comes from the carrier's live rates (DHL Exp
 
 **Steps, each time a buyer reaches "Your total":**
 
-1. **Check eligibility first, before calling the carrier:** status Available, Buy now shown, buyer's price at or under the cap, buyer's country on the published list, artist's country accepted, no open order on the piece. Any no: no quote, Enquire to buy instead.
+1. **Check eligibility first, before calling the carrier:** status Available, Buy now shown, buyer's price at or under the cap, buyer's country on the published list, artist's country accepted, no open order on the piece. Any no: no quote, Inquire to buy instead.
 2. **Build the packed box** from the piece: its height, width, depth and weight, plus the packing allowance for its packing type (a table in the owner's settings, the same numbers as the packing guide). Sent as `parcels[].box` (cm) and `total_actual_weight` (kg).
 3. **Describe the contents** for customs: `description` "Original artwork: {title} by {artist}", the HS code by kind (9701 paintings and drawings, 9703 sculptures; to confirm with the gestor), `declared_customs_value` = the buyer's price of the piece, `declared_currency` EUR.
 4. **Addresses:** `origin_address` = the artist's private pickup address; `destination_address` = what the buyer typed, validated first. Units cm and kg.
 5. **Duties:** `incoterms` DDP or DDU, the owner's choice still open. With DDU, `calculate_tax_and_duties` returns estimates to show the buyer; with DDP, the charges are added to the total.
-6. **Pick the service** from the returned `rates`: only courier services the owner has approved for art (a list in settings, by `courier_service.id`), that offer a pickup at the artist's address, then the best `value_for_money_rank`. None left: Enquire to buy.
+6. **Pick the service** from the returned `rates`: only courier services the owner has approved for art (a list in settings, by `courier_service.id`), that offer a pickup at the artist's address, then the best `value_for_money_rank`. None left: Inquire to buy.
 7. **Price shown to the buyer:** the rate's `total_charge` (plus DDP charges), plus the owner's shipping buffer, rounded up to the euro. The delivery window comes from `min_delivery_time` and `max_delivery_time` plus the preparation days.
 8. **Save the quote** with the order: service id, amounts, box, time. It's valid for 30 minutes; at payment, an older quote is fetched again, and a change is shown before the buyer pays.
 
-**When it fails:** The carrier's API errors or takes more than 8 seconds: "We can't calculate shipping for this piece right now", with Enquire to buy and the buyer's details kept. Never a guessed price.
+**When it fails:** The carrier's API errors or takes more than 8 seconds: "We can't calculate shipping for this piece right now", with Inquire to buy and the buyer's details kept. Never a guessed price.
 
 **Limits and cost:** identical requests (same piece and destination postcode) are reused for 15 minutes; each IP is rate-limited with the existing limiter; a daily ceiling caps calls, as for Google Places.
 
@@ -533,7 +533,7 @@ The insurer isn't chosen yet. Arta and Convelio are ruled out (owner, 12 Dec: to
 | --- | --- | --- | --- |
 | **Arta Shipping Protection** | Ruled out by the owner: too expensive. Per-shipment "all risks" cover, quoted and booked by API, also for shipments the seller packs and ships with their own carrier ([terms](https://www.arta.io/legal/arta-transit-insurance), [policies](https://manual.arta.io/guides/insurance/transit-insurance/policies)) | Close to this plan: its self-ship rules ask for photos or video of the packing and of the labelled box, a scanned handover to the carrier, no drop boxes, and no "art" on the outside | Available for a Spanish seller and EU routes? Premium? Claims must be reported within 7 days of delivery |
 | **A gallery policy from a fine-art insurer** | An annual policy for an art dealer, extended to transit of works sold until delivered, placed through a broker. In Spain: Hiscox ([art dealers](https://www.hiscox.es/sites/spain/files/2021-10/DPID%20Hiscox%20Art%20Dealers_0.pdf)), AXA XL, Chubb; brokers such as [Howden](https://www.howdengroup.com/es-es/producto/obras-de-arte-y-especies/seguro-de-bellas-artes) | One policy for everything, including works the gallery holds and the return trip | Does it cover works the gallery sells but never holds, shipped from the artists' studios in other countries? Annual premium? |
-| A one-off transport policy per shipment | Bought for each transfer | Simple for rare, high-value enquiry sales | Indicatively from about €100 per transfer ([Roams](https://roams.es/seguros/seguro-obras-arte/)): too costly for each €2,000 piece |
+| A one-off transport policy per shipment | Bought for each transfer | Simple for rare, high-value inquiry sales | Indicatively from about €100 per transfer ([Roams](https://roams.es/seguros/seguro-obras-arte/)): too costly for each €2,000 piece |
 
 Whichever is chosen, the policy must cover:
 
@@ -547,7 +547,7 @@ The insurer's claim deadline sets how fast buyers must report damage. Specialist
 
 The owner runs the gallery alone and can't absorb a refund of several thousand euros. Insurance is therefore a hard rule, enforced by the system, not a choice per sale.
 
-- **No launch without it.** Buy now and Enquire to buy stay off until an insurance policy for originals is in force.
+- **No launch without it.** Buy now and Inquire to buy stay off until an insurance policy for originals is in force.
 - **No shipment without it.** A sale can't reach Ready for pickup until its insurance is booked and its policy number is on the sale record. The return trip is insured the same way before a return label is issued.
 - **Manual deliveries** (buyer collects, artist delivers or ships with their own service) are the only exception, because the risk sits with the buyer or the artist, in writing, before payment.
 
@@ -572,7 +572,7 @@ The gallery is only exposed if an artist is paid before the window closes, or a 
 
 ### The manual option
 
-Every original can always be sold manually, through Enquire to buy, when the owner agrees. It covers what the automatic flow can't: a buyer in the artist's own country who collects the piece, or an artist who ships it with a service they know and trust. The owner decides each case.
+Every original can always be sold manually, through Inquire to buy, when the owner agrees. It covers what the automatic flow can't: a buyer in the artist's own country who collects the piece, or an artist who ships it with a service they know and trust. The owner decides each case.
 
 | Delivery | Example | Who carries the risk |
 | --- | --- | --- |
@@ -707,10 +707,10 @@ Each case has a rule, so nothing is decided on the spot. All rules here are **Pr
 | The buyer types a wrong address | As for prints: the buyer bears the cost of a failed delivery. |
 | Fraud or a stolen card | 3D Secure on every payment. Orders over about €1,000 reviewed by hand through Stripe Radar. |
 | The artist leaves the gallery mid-order | Full refund if the piece can't ship. Covered in the artist agreement. |
-| The buyer wants to collect in person | Enquire only. |
+| The buyer wants to collect in person | Inquire only. |
 | A cart with a print and an original | Not allowed: originals have their own one-piece checkout. |
 | The piece hangs in a 3D room | Its info panel shows the same status: Available, Reserved or Sold. |
-| Several people enquire while it's Reserved | Each enquiry is stored as a lead. If the sale falls through, they're offered the piece first, in order. |
+| Several people inquire while it's Reserved | Each inquiry is stored as a lead. If the sale falls through, they're offered the piece first, in order. |
 
 ## Legal and business checks before launch
 
@@ -722,7 +722,7 @@ None of these is code. Each one changes a rule above, so each needs an answer be
 | VAT on originals | Standard VAT or the margin scheme (REBU). Changes the price shown and the invoice. (Q-U7) | Gestor |
 | Artist agreement for unique pieces | Never selling the piece cheaper elsewhere (no exclusivity), response times, the artist's sole responsibility for packing (damage from bad packing: the buyer is refunded, the artist isn't paid), legal invoicing, payment about one month after the sale, what happens if the artist leaves | Lawyer |
 | Terms of sale for originals | Delivery times, damage reporting window, returns, duties | Lawyer |
-| Anti-money laundering | Identification duties for art sales start around €10,000. The cap must stay well below, and enquiry sales above it may need ID checks. | Gestor |
+| Anti-money laundering | Identification duties for art sales start around €10,000. The cap must stay well below, and inquiry sales above it may need ID checks. | Gestor |
 | Insurance | Carrier insurance isn't enough for original art, so the gallery takes out a separate policy for originals: which insurer, what it covers (artist pickup to the buyer's door, EU and non-EU), its packing rules, and its cost | Owner, with DHL Express |
 | DHL Express account | A business account for The Art Room Gallery SL with written approval for works of art, collections from artists in other countries (import account), MyDHL API access, negotiated rates. Request sent 13 Dec; DHL will call. | Owner |
 | Stripe | Manual capture for a new product type, a Radar rule over about €1,000 | Owner |
@@ -733,7 +733,7 @@ An EU consumer who buys an original online can return it within 14 days of deliv
 
 | Rule | What it means for The Art Room |
 | --- | --- |
-| 14 days from delivery, no reason needed ([Art. 9](https://www.legislation.gov.uk/eudr/2011/83/article/9), [Your Europe](https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm)) | Any EU consumer can return a Buy now piece, and an Enquire to buy piece sold at a distance. A reason can be asked for, never required. |
+| 14 days from delivery, no reason needed ([Art. 9](https://www.legislation.gov.uk/eudr/2011/83/article/9), [Your Europe](https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm)) | Any EU consumer can return a Buy now piece, and an Inquire to buy piece sold at a distance. A reason can be asked for, never required. |
 | The buyer pays the direct cost of the return, if told beforehand ([Art. 14](https://www.legislation.gov.uk/eudr/2011/83/article/14)) | The terms and the How to buy page say so before purchase. For goods that can't go by post, the expected cost must be stated, at least as an estimate ([Annex I](https://www.legislation.gov.uk/eudr/2011/83/annexes/data.htm)). |
 | The buyer is liable for loss of value from handling beyond what's needed to inspect it (Art. 14) | Unpacking and looking is allowed. Hanging, framing or damaging it can be deducted. Condition photos at both ends prove it. |
 | Refund within 14 days of the withdrawal, including the original standard delivery cost ([Art. 13](https://www.legislation.gov.uk/eudr/2011/83/article/13/data.html)) | The refund includes the outbound shipping the buyer paid. |
@@ -749,8 +749,8 @@ An EU consumer who buys an original online can return it within 14 days of deliv
 **Proposal:** build in this order. Each phase can ship on its own, and money moves automatically only in the last ones, once the manual flow has been tested on real sales. Designs come first, once this plan has no open points.
 
 1. **Decisions and checks.** This plan settled, the legal checks answered, a DHL Express account approved for art, with API test credentials.
-2. **Listing.** The Sell as unique piece section, the artist checklist and help, the data change (a Sell as unique piece flag, one set of size fields). The public artwork page shows the original first, with its status, and Enquire. Originals added to the menu beside Prints.
-3. **Enquiry sales in admin.** Stored enquiries, the sale record with its stages, payment links, statuses and timeline, payouts after delivery.
+2. **Listing.** The Sell as unique piece section, the artist checklist and help, the data change (a Sell as unique piece flag, one set of size fields). The public artwork page shows the original first, with its status, and Inquire. Originals added to the menu beside Prints.
+3. **Inquiry sales in admin.** Stored inquiries, the sale record with its stages, payment links, statuses and timeline, payouts after delivery.
 4. **The artist's side of a sale.** Confirm by email and dashboard, the packing guide in the Artist Guide, photo uploads, deadlines and reminders.
 5. **Shipping in admin (DHL Express).** Quotes from the sale record, label, pickup booking, tracking, insurance.
 6. **Buy this piece.** The one-piece checkout under the cap: eligibility, live quote, authorize, confirm, capture.
@@ -766,7 +766,7 @@ Each answer closes a gap above. Tick one when it's decided, and the plan is upda
 - [ ] Decided: a default commission for originals, set in Admin › Pricing, editable for any piece or sale.
 - [ ] Decided: the cap is €2,000.
 - [ ] Decided: under the cap the price is public, to everyone. No surprises.
-- [ ] Decided: when Buy now is hidden, Enquire to buy stays. Buyers can always ask about a piece.
+- [ ] Decided: when Buy now is hidden, Inquire to buy stays. Buyers can always ask about a piece.
 - [ ] Decided: the artist fills in the section and presses Start selling. Nothing goes live until the admin approves.
 - [ ] Decided: prints of an original can be any edition type.
 
@@ -787,7 +787,7 @@ Each answer closes a gap above. Tick one when it's decided, and the plan is upda
 - [ ] How bad packing is judged: the courier's or insurer's damage report compared with the artist's packing photos? Who decides, and can the artist appeal?
 - [ ] Decided (13 Dec): 14-day returns for every buyer, wherever they live, not only where the law requires it. The buyer pays the insured return shipping and any customs costs; the refund follows once the piece is back and checked.
 - [ ] Decided (13 Dec): damage is reported within 48 hours of delivery, with the unpacking filmed and photographed.
-- [ ] Artists outside the EU: allowed for Buy this piece, or Enquire only?
+- [ ] Artists outside the EU: allowed for Buy this piece, or Inquire only?
 
 ### Who may sell
 
@@ -802,7 +802,7 @@ Each answer closes a gap above. Tick one when it's decided, and the plan is upda
 
 ### Launch
 
-- [ ] When to announce: with Enquire to buy only (phase 3), or wait until Buy now works (phase 6)?
+- [ ] When to announce: with Inquire to buy only (phase 3), or wait until Buy now works (phase 6)?
 - [ ] How many originals must be live before the announcement?
 
 ### Insurance

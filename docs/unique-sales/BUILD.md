@@ -213,7 +213,7 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
   piece ships from, through the artwork's API. `canSeePickupAddress` now takes whose address it is. Found by UQ5's test
   before anything was pushed. UQ3's page wasn't affected.
 - Differences from the board: it draws the sales, not the approval, so the review page has no board (Q-UP1 in
-  `docs/admin-redesign/questions.md`). "Print orders", Enquiries, and Shipping and insurance aren't in the menu yet.
+  `docs/admin-redesign/questions.md`). "Print orders", Inquiries, and Shipping and insurance aren't in the menu yet.
 - **For UQ6:** ask `isOriginalOnSale` before anything of the original shows.
 - Tests: `e2e/unique-approval.spec.ts` (who decides, the note, the emails' words, what refuses an approval, what a visitor
   can read, then both pages), `e2e/unique-piece-rules.spec.ts`. Each rule was broken on purpose: each break fails a test.

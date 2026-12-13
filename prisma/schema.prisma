@@ -538,14 +538,14 @@ model Artwork {
   // cap, so the client leaves it out of every query unless one names it, with the other private
   // fields here (`PRIVATE_ARTWORK_OMIT`, src/lib/artworkFields.ts).
   priceCents             Int?
-  // The lowest the gallery accepts in an Enquire to buy negotiation. Admin only: never the artist,
+  // The lowest the gallery accepts in an Inquire to buy negotiation. Admin only: never the artist,
   // their gallerist or the public.
   lowestPriceCents       Int?
   // This piece's own commission, in percent of its price, and why. Super admin only. NULL = the
   // general rate (SiteSettings.originalsCommissionPct).
   commissionPctOverride  Float?
   commissionOverrideNote String?
-  // The owner's switch to hide Buy now at any time; Enquire to buy stays.
+  // The owner's switch to hide Buy now at any time; Inquire to buy stays.
   buyNowShown            Boolean @default(true)
 
   // Approval: "draft" | "submitted" | "changes_requested" | "approved". Nothing is public before
@@ -1649,7 +1649,7 @@ model SiteSettings {
   // taken out of it, not added on top as for prints. NULL = not set yet: no original can be approved
   // for sale until the owner sets it. One piece can have its own (Artwork.commissionPctOverride).
   originalsCommissionPct  Float?
-  // Buy now is for originals priced at or under this; above it, Enquire to buy.
+  // Buy now is for originals priced at or under this; above it, Inquire to buy.
   originalsBuyNowCapCents Int    @default(200000)
 
   updatedAt DateTime @updatedAt
