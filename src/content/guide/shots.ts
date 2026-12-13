@@ -31,9 +31,14 @@ export const GUIDE_SHOTS = {
   'studio-menu': { name: 'The studio’s menu' },
   'studio-home': { name: 'Home: your exhibitions' },
   'studio-profile': { name: 'Profile' },
+  'studio-sales': { name: 'Print sales' },
+  // Article 1b
   'studio-pickup-address': { name: 'Pickup address for originals' },
   'artwork-sell-original': { name: 'Sell as unique piece, in an artwork' },
-  'studio-sales': { name: 'Print sales' },
+  'original-price': { name: 'Artwork price, what buyers pay for the original' },
+  'original-photos': { name: 'Photos and video: front, back, detail and scale' },
+  'original-send': { name: 'Check before you send it, with Send for approval' },
+  'original-sent-back': { name: 'An original sent back, with The Art Room’s note' },
   // Article 2
   'home-new-exhibition': { name: 'My exhibitions, New exhibition' },
   'new-exhibition-dialog': { name: 'New Exhibition: its title and space' },

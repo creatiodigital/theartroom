@@ -13,10 +13,10 @@
   "artwork-sell-original": {
     "width": 1688,
     "height": 632,
-    "v": "bbda751d",
+    "v": "ec854526",
     "markers": [
       {
-        "x": 91.7,
+        "x": 88.4,
         "y": 12.2
       }
     ]
@@ -281,6 +281,30 @@
         "y": 72.1
       }
     ]
+  },
+  "original-photos": {
+    "width": 1688,
+    "height": 1294,
+    "v": "3c0e645c",
+    "markers": []
+  },
+  "original-price": {
+    "width": 1102,
+    "height": 152,
+    "v": "df322b20",
+    "markers": []
+  },
+  "original-send": {
+    "width": 1120,
+    "height": 456,
+    "v": "55f00d8e",
+    "markers": []
+  },
+  "original-sent-back": {
+    "width": 1688,
+    "height": 380,
+    "v": "d18cd1c5",
+    "markers": []
   },
   "panels-panel": {
     "width": 768,

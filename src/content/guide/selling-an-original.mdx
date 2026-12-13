@@ -1,0 +1,76 @@
+export const meta = {
+  title: 'Selling an original',
+  group: 'getting-started',
+  audience: 'all',
+  order: 1.5,
+  summary: 'Your pickup address, the price and our commission, the photos, and approval.',
+  minutes: 2,
+  reviewed: '2026-12-13',
+  thumb: 'artwork-sell-original',
+  covers: [
+    'src/components/shared/ArtworkEditForm/Unique*',
+    'src/components/shared/ArtworkEditForm/uniqueForm.ts',
+    'src/components/dashboard/profile/PickupAddress/**',
+    'src/components/dashboard/PickupAddressFields/**',
+    'src/lib/uniqueSales/piece.ts',
+    'src/lib/uniqueSales/originalsPricing.ts',
+  ],
+}
+
+<Steps>
+
+<Step title="Add your pickup address" shot="studio-pickup-address">
+At the foot of **Profile**, click **Add pickup address**. You fill it in once, for all your
+originals.
+
+It’s private: gallerists and visitors never see it. Buyers see only the city and country.
+
+</Step>
+
+<Step title="Turn on Sell as unique piece" shot="artwork-sell-original">
+In **Artworks**, open a painting, a drawing or an Object. It works with or without prints.
+
+The list says what’s still missing. Accept the **Unique-piece terms** once, for all your originals.
+
+</Step>
+
+<Step title="Set the price buyers pay" shot="original-price">
+Our commission is already in it. What you earn shows beside it.
+
+<StepMore>
+  <Boxes>
+    <Box label="Originals" title="Our commission is taken out of the price">
+      You set what buyers pay. You earn the rest, after our commission.
+    </Box>
+    <Box label="Prints" title="Our commission is added on top">
+      You set what you earn. Buyers pay that, our commission and the print itself.
+    </Box>
+  </Boxes>
+</StepMore>
+
+</Step>
+
+<Step title="Show it and describe it" shot="original-photos">
+  Buyers never see it in person. Add its photos, size, weight, care and condition, with every mark.
+</Step>
+
+<Step title="Send for approval" shot="original-send">
+  When the list is done, **Send for approval**, at the foot of the section. Check the price: once
+  it’s on sale, only The Art Room can change it.
+</Step>
+
+<Step title="Approved, or sent back with a note" shot="original-sent-back">
+You get an email either way. Approved, it’s on sale.
+
+Sent back, the note under **Status** says what to change. Change it, then send it again.
+
+</Step>
+
+</Steps>
+
+<Tip>Sold it elsewhere? Tell us at once: **Sold elsewhere…**, under **Status**.</Tip>
+
+<Note for="gallerist">
+  You can fill it all in for your artist and send it. Only they can add their pickup address and
+  accept the terms, and you never see the address. Agree on the price with them first.
+</Note>

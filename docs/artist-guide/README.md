@@ -104,6 +104,8 @@ where it helps.
    edition: ask us or your gallerist; admins and gallerists, also viewing as the artist, change and unblock); a
    published limited size's size, copies and price are final for everyone but the admin, emergencies only. (8) You prepare, The Art Room publishes.
 1. Your studio at a glance (artworks, exhibitions, where things are).
+1b. Selling an original (pickup address, Sell as unique piece, the price and our commission, photos, approval). Built
+   2026-12-13.
 2. Create an exhibition (settings: title, space, dates, the second language).
 
 **In the 3D editor**
@@ -257,9 +259,6 @@ Claude Design when the article is updated. Format: `date · branch · what chang
 - 2026-12-09 · feat/AR-199-add-artist-guide · GU0 renames (`labels.md`), with the differences in Built notes GU0 and Q-G13–Q-G16 · articles 4, 5, 6, 7
 - 2026-12-09 · feat/AR-199-add-artist-guide · Price and edition lock (`docs/price-lock`, P1–P4): Check before you start selling, Ask to change it, This size is on sale, only The Art Room deletes a work on sale · introduction section 7 and "What deleting does"
 - 2026-12-11 · feat/AR-200-newsletter-flow · The editor's toolbar has **Sound**: article 9b written and its pictures taken; the **clips** that show the toolbar still need recording again · every article with a clip of the editor
-- 2026-12-13 · feat/AR-201-unique-sales · New page Profile › **Pickup address for originals** (unique pieces, UQ3): a short part with its picture is in article 1, and article 12 says gallerists never see it; its own article comes with UQ7 · new article
-- 2026-12-13 · feat/AR-201-unique-sales · The artwork page starts with **Sell as unique piece** (unique pieces, UQ4): a short part with its picture is in article 1, article 12 and What gallerists can do say who does what; its own article comes with UQ7 · new article
-- 2026-12-13 · feat/AR-201-unique-sales · An original sent for approval is approved or **sent back with a note** (unique pieces, UQ5): the note shows in Sell as unique piece, and the artist and their gallerist get an email; a line each in articles 1 and 12 · the same new article, with a picture of the note
 
 ## Owner's answers (2026-12-09)
 
@@ -647,3 +646,19 @@ Claude Design when the article is updated. Format: `date · branch · what chang
     `gallerist-exhibitions`, `gallerist-exhibition-status`.
   - Owner, later that day (on AR-200): **What gallerists can do** moved out of the foot too, under Guide, full-size.
     "Working for your artists" says so; re-shot the four `gallerist-*` pictures with the menu.
+- **Selling an original** (2026-12-13, docs/unique-sales UQ7, branch `feat/AR-201-unique-sales`):
+  - New article 1b, `selling-an-original.mdx`, for artists and gallerists: 6 steps, each with its picture, one tip, one
+    note for gallerists. How the commission works is in step 3, two boxes side by side: originals, taken out of the
+    price; prints, added on top. **No percentage, in the words or in a picture**: the rate is the owner's setting, so
+    `studio.shots.ts` takes it out of what the page reads.
+  - "Your studio at a glance" gives up its two parts on originals and points here; "Working for your artists" and "How
+    The Art Room works" point here too.
+  - Four new pictures (`original-price`, `original-photos`, `original-send`, `original-sent-back`) and
+    `artwork-sell-original` taken again. They show a filled-in piece through the page's own read (`originalAt`), like
+    `home-ready`: nothing is saved in the demo.
+  - The eight articles `guide:check` flagged were checked against what changed in their code since Dec 10: comments,
+    spelling, the **?** links and the server only, no screen. `gallerist-mark-ready` taken again: the same picture.
+  - "Your studio at a glance" said "0 steps" on its card, with a blank picture: now "Where things are" and Profile.
+  - **How selling works** › Unique pieces now says how an original is priced and paid (it said "by inquiry, agreed with
+    you one by one").
+  - No clip for this article.

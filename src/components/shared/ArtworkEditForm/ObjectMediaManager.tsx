@@ -343,7 +343,7 @@ export const ObjectMediaManager = ({
   return (
     <div className={styles.manager}>
       <p className={styles.count}>
-        {summary ? `${summary} · ` : ''}up to {LIMITS.maxImages} photos and {LIMITS.maxVideos}{' '}
+        {summary ? `${summary} · up` : 'Up'} to {LIMITS.maxImages} photos and {LIMITS.maxVideos}{' '}
         videos
       </p>
 

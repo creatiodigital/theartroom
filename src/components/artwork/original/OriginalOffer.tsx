@@ -96,7 +96,9 @@ export function OriginalNotes({ original }: { original: PublicOriginal }) {
           </h2>
           <ol className={styles.steps}>
             <li>You write to us. It’s a question, not a purchase or a reservation.</li>
-            <li>We check with the artist, and agree the price, shipping and delivery with you.</li>
+            <li>
+              We check with the artist, and agree on the price, shipping and delivery with you.
+            </li>
             <li>You pay one final price, by bank transfer or a secure payment link.</li>
             <li>The artist packs the piece, and it ships to you insured.</li>
           </ol>
