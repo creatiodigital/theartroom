@@ -267,9 +267,10 @@ export function OriginalsCard({ canEdit, terms }: { canEdit: boolean; terms: Ori
       )}
 
       <p className={styles.footnote}>
-        Originals priced up to the Buy now cap can be bought online. Above it, the buyer writes to
-        the gallery first. Changing the commission moves no price: it changes what the artist earns
-        on originals sold from then on.{!canEdit && ' Only the super admin can change these.'}
+        Originals priced up to the Buy now cap show their price and can be bought online. Above it,
+        the price isn’t shown and the buyer inquires first. Changing the commission moves no price:
+        it changes what the artist earns on originals sold from then on.
+        {!canEdit && ' Only the super admin can change these.'}
       </p>
 
       {confirmOpen && pct !== undefined && cap !== null && (
@@ -291,8 +292,9 @@ export function OriginalsCard({ canEdit, terms }: { canEdit: boolean; terms: Ori
               )}
               {capChanged && (
                 <p>
-                  Originals up to <strong>{formatDisplayPrice(cap)}</strong> can be bought online,
-                  instead of up to {formatDisplayPrice(saved.buyNowCapCents)}.
+                  Originals up to <strong>{formatDisplayPrice(cap)}</strong> show their price and
+                  can be bought online, instead of up to {formatDisplayPrice(saved.buyNowCapCents)}.
+                  Above it, the price isn’t shown.
                 </p>
               )}
             </div>

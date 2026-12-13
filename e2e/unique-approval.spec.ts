@@ -516,6 +516,7 @@ test('To approve: the super admin opens a piece, sends it back, then approves it
     const main = page.getByRole('main')
     for (const text of [
       '€1,087.50',
+      'Buy now, with its price shown',
       'Oil on linen',
       'Ready to hang',
       'E2E a small scratch',
@@ -564,9 +565,15 @@ test('To approve: the super admin opens a piece, sends it back, then approves it
 })
 
 test('another admin reads a piece, without its address or the buttons', async () => {
-  await setWaiting()
+  // Over the cap, whose price buyers never see.
+  const { originalsBuyNowCapCents } = await prisma.siteSettings.findUniqueOrThrow({
+    where: { id: 1 },
+    select: { originalsBuyNowCapCents: true },
+  })
+  await setWaiting({ priceCents: originalsBuyNowCapCents + 100 })
   await plainAdmin.page.goto(`/admin/unique-pieces/${id}`)
   const main = plainAdmin.page.getByRole('main')
+  await expect(main).toContainText('Inquire to buy, with no price shown')
   await expect(main).toContainText('Only the super admin can approve it or send it back.')
   await expect(main.getByRole('button', { name: /Approve|Send back/ })).toHaveCount(0)
   expect(await plainAdmin.page.content()).not.toContain(CITY)

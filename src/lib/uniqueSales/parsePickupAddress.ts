@@ -13,9 +13,8 @@ import {
 } from './pickupAddress'
 
 /**
- * The countries an original can be collected in. The owner's own list is still to come (PLAN.md,
- * "The list of accepted artist countries"); until then, the countries prints ship to, its "natural
- * starting point". THE one place to change.
+ * The countries an original can be collected in: the ones prints ship to (owner, 2026-12-13). THE
+ * one place to change.
  */
 export const PICKUP_COUNTRIES: readonly string[] = TPS_SUPPORTED_COUNTRIES
 

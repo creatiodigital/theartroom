@@ -176,8 +176,8 @@ export function PieceReviewPage({
               'How it sells',
               priceCents !== null &&
                 (priceCents <= piece.buyNowCapCents
-                  ? `Buyers can buy it at once: it’s within the ${formatDisplayPrice(piece.buyNowCapCents)} cap.`
-                  : `Buyers write to us first: it’s over the ${formatDisplayPrice(piece.buyNowCapCents)} cap.`),
+                  ? `Buy now, with its price shown: it’s within the ${formatDisplayPrice(piece.buyNowCapCents)} cap.`
+                  : `Inquire to buy, with no price shown: it’s over the ${formatDisplayPrice(piece.buyNowCapCents)} cap.`),
             ],
           ]}
         />

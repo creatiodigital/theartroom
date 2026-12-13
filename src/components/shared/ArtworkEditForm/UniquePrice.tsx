@@ -149,8 +149,9 @@ export function UniquePrice({
         </p>
         <p className={styles.quiet}>
           Shipping is paid by the buyer and never commissioned. Up to {euros(view.buyNowCapCents)},
-          buyers can buy the piece at once; above that, they write to us first. Once it’s on sale,
-          only The Art Room can change the price.
+          buyers see the price and can buy the piece at once. Above that, the price isn’t shown and
+          they use <strong>Inquire to buy</strong> to write to us. Once it’s on sale, only The Art
+          Room can change the price.
         </p>
       </div>
     </UniqueRow>

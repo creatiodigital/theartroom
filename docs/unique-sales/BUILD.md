@@ -10,11 +10,20 @@ database **and production** (pushed 2026-11-25; 3.16.5 reads `saleMode` on every
 `saleMode`, a copy of the print switch, so there is nothing to migrate, but a column may only be dropped once no live
 version reads it.
 
+## Decided after the plan (owner, 13 Dec)
+
+PLAN.md is an export and still has the older wording: these win.
+- The button is **Inquire to buy** (American English), and an "enquiry" is an **inquiry** everywhere people read it.
+- **Above the Buy now cap (€2,000) the price isn't shown** to the public, anywhere: page, lists, APIs, search data.
+- Artists can sell originals from **the same 38 countries prints ship to** (`PICKUP_COUNTRIES`).
+- Shipping is planned with **DHL Express, but the service can still change**: in phase 4, keep everything that knows the
+  carrier in one place, and name it nowhere a buyer or an artist reads.
+
 ## Phases (PLAN.md › Build phases)
 
-1. **Listing** (this file, UQ1–UQ7): the piece is described, priced, approved and shown. Buyers can Enquire to buy.
+1. **Listing** (this file, UQ1–UQ7): the piece is described, priced, approved and shown. Buyers can Inquire to buy.
    Nothing here needs the carrier, Stripe changes or the insurer.
-2. Enquiry sales in admin (sale record, stages, payment links, payouts).
+2. Inquiry sales in admin (sale record, stages, payment links, payouts).
 3. The artist's side of a sale (confirm, packing photos, reminders).
 4. Shipping in admin through DHL Express's API, MyDHL API (quotes, labels, pickups, tracking). Easyship is not used: its policy refuses unique pieces (owner, 13 Dec). Waits for DHL's written approval for works of art.
 5. Buy now (the one-piece checkout under the cap: quote, hold, confirm, capture; card and PayPal).
@@ -30,9 +39,9 @@ version reads it.
   `suggestedPriceCents`', are dropped after the release: see Built, UQ1).
 - `priceCents Int?`: the piece's price, what buyers pay (agreed by the artist and their gallerist, approved by the
   owner; the same price as anywhere else). Replaces `suggestedPriceCents`. Public when under the cap.
-- `lowestPriceCents`: kept for now, admin only (the floor for an Enquire to buy negotiation). To confirm.
+- `lowestPriceCents`: kept for now, admin only (the floor for an Inquire to buy negotiation). To confirm.
 - `commissionPctOverride Float?` + `commissionOverrideNote String?`: super admin only. Null = the general rate.
-- `buyNowShown Boolean @default(true)`: the owner's switch to hide Buy now at any time (Enquire to buy stays).
+- `buyNowShown Boolean @default(true)`: the owner's switch to hide Buy now at any time (Inquire to buy stays).
 - `uniqueReview String @default("draft")`: draft | submitted | changes_requested | approved, with
   `uniqueReviewNote String?`, `uniqueSubmittedAt`, `uniqueApprovedAt`, `uniqueApprovedById`.
 - The piece: `packingType String?` (flat_parcel | box | crate), `displayCare String[]` (chip ids: ready_to_hang,
@@ -75,7 +84,7 @@ Admin › Sales › Unique pieces gets a **To approve** tab: approve, or send ba
 see it in the section).
 
 ### UQ6 · Public pages
-- Artwork page (board Main): original first, status, price under the cap, **Enquire to buy** (Buy now arrives in
+- Artwork page (board Main): original first, status, price under the cap, **Inquire to buy** (Buy now arrives in
   phase 5), print block below when prints are on, real-size drawing, display and care, condition.
 - Menu: Exhibitions · Artists · Originals · Prints · About · Contact (selected item in red, no underline).
 - Originals page (board CollectOriginals) and How to buy page (board HowToBuy).
@@ -96,7 +105,7 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
   `PRIVATE_USER_OMIT` (`src/lib/userFields.ts`) holds `pickupAddress`. Test: `e2e/unique-private-prices.spec.ts`.
 - Added for UQ2: `GalleristCutChange.kind` ("prints" | "originals"). In UQ2, the cut history must read by `kind`, and a
   change of gallerist must reset `galleristOriginalsCutPct` as it resets `galleristCutPct` (`cutHistory.ts`).
-- Still open: whether a price above the cap is shown (needed for UQ6); keep or remove `lowestPriceCents`.
+- Still open: keep or remove `lowestPriceCents`.
 - Guide: no visible change.
 
 ### UQ2 · Settings (2026-12-13)
@@ -116,7 +125,6 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
   page. Another admin reads them; a gallerist, or the owner viewing as one, is refused. The prints' commission and cuts
   stay open to every admin, as before.
 - Tests: `e2e/originals-pricing.spec.ts`, `e2e/gallerist-originals-cut.spec.ts`.
-- Open for UQ6: the button is called "Enquire to buy", but the site is in American English, where it's "Inquire".
 - Guide: no visible change (admin only).
 
 ### UQ3 · Pickup address (2026-12-13)
@@ -137,8 +145,8 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
   there is no courier connection yet (phase 4). The country help says why in the line itself instead of a "Why" link.
   Ground floor, Elevator and Stairs only are one choice; the van is separate. Hours are picked from a list, every half
   hour. The blue note is the studio's own white one.
-- **Open (owner): the list of accepted artist countries** (PLAN.md). Until it's set, the form offers the 38 countries
-  prints ship to. One place to change: `PICKUP_COUNTRIES` (`src/lib/uniqueSales/parsePickupAddress.ts`).
+- **Accepted artist countries: the 38 prints ship to** (owner, 13 Dec). One place to change: `PICKUP_COUNTRIES`
+  (`src/lib/uniqueSales/parsePickupAddress.ts`).
 - Tests: `e2e/pickup-address.spec.ts` (who can read it, who can save it, and that no page or API gives it to a gallerist,
   another admin or a visitor). Checked by breaking the rule on purpose: each break fails it.
 - Guide: "Your studio at a glance" (new part, with its picture), "Working for your artists", and What gallerists can do
@@ -171,8 +179,7 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
   can (PLAN.md, 12 Dec: the owner controls statuses, prices and approvals).
 - Differences from the board: **Exclusivity** became the **Unique-piece terms**, with "never cheaper elsewhere" (owner,
   13 Dec: no exclusivity). 8 steps, not 9: there is no packing guide to read yet, and no invoicing details to fill in.
-  "Enquire to buy" is worded "they write to us first" until its name is decided (UQ6). Two questions the board joined
-  (assembly, fragile) are apart, as in PLAN.md. **Hide when sold** (a proposal) isn't built.
+  Two questions the board joined (assembly, fragile) are apart, as in PLAN.md. **Hide when sold** (a proposal) isn't built.
 - **For UQ5:** run `pieceSteps` again before approving (the piece can be edited while it waits), refuse while the
   commission is null, and write `uniqueReviewNote`: the section already shows it.
 - **Open (owner):** the wording of the terms (`UniqueTerms.tsx`); change `TERMS_VERSION` with it.

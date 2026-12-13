@@ -1363,7 +1363,7 @@ draws the sales and a "To approve" tab, not what is in the tab. Built the conser
   care, Condition, Ships from, and Your decision at the end, with Approve… and Send back…, each with a dialog.
 - "To approve" is the only tab. The sales' tabs and their search come in phase 2.
 - The menu says "Unique pieces", with the board's red count. "Orders" keeps its name (the board says "Print orders"), and
-  Enquiries and Shipping and insurance aren't there yet.
+  Enquiries ("Inquiries" once built: American English) and Shipping and insurance aren't there yet.
 - The red "Original · Changes requested" in the artwork's header isn't on a board either.
 
 **Q-AN2 (Code Claude, 2026-11-20): Analytics, cleaning the numbers (owner: "let's tackle" the fixes after reading the
