@@ -20,6 +20,8 @@ import { publicPageMetadata } from '@/lib/seo/pageMetadata'
 import { movedArtworkPath } from '@/lib/seo/slugRedirects'
 import { saleFromRow } from '@/lib/editions/artworkSale'
 import { getGalleryCommissionRates } from '@/lib/settings'
+import { getPublicOriginal } from '@/lib/uniqueSales/publicOriginals'
+import type { PublicOriginal } from '@/lib/uniqueSales/publicOriginal'
 import { JsonLd } from '@/components/seo/JsonLd'
 
 // Render per request and read straight from the DB so artwork edits appear
@@ -79,6 +81,9 @@ const getArtwork = cache((slug: string) =>
     },
   }),
 )
+
+/** The original, once approved for sale; shared as `getArtwork` is. */
+const getOriginal = cache(getPublicOriginal)
 
 interface ArtworkPageProps {
   params: Promise<{ slug: string }>
@@ -197,13 +202,13 @@ export async function generateMetadata({ params }: ArtworkPageProps): Promise<Me
   }
 
   const artistName = `${artwork.user.name} ${artwork.user.lastName}`
-  const sale = await printSaleOf(artwork)
+  const [sale, original] = await Promise.all([printSaleOf(artwork), getOriginal(artwork.id)])
 
   return publicPageMetadata({
     path: `/artworks/${artwork.slug}`,
     ownShareImage: true,
     title: `${artistName} | ${artwork.title}`,
-    description: artworkMetaDescription(seoInputOf(artwork, sale)),
+    description: artworkMetaDescription(seoInputOf(artwork, sale, original)),
   })
 }
 
@@ -219,6 +224,7 @@ async function printSaleOf(artwork: ArtworkRow) {
 const seoInputOf = (
   artwork: ArtworkRow,
   sale: Awaited<ReturnType<typeof printSaleOf>>,
+  original: PublicOriginal | null,
 ): Parameters<typeof artworkJsonLd>[0] => ({
   slug: artwork.slug,
   title: artwork.title || artwork.name,
@@ -228,6 +234,7 @@ const seoInputOf = (
   imageUrl: artwork.imageUrl,
   artist: { name: `${artwork.user.name} ${artwork.user.lastName}`, handler: artwork.user.handler },
   sale,
+  original: original?.status,
 })
 
 const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
@@ -251,6 +258,8 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
   // must never see it.
   const { user, limitedVariants, printPriceCents, printOptions, ...artworkData } = artwork
 
+  const original = await getOriginal(artwork.id)
+
   // An Object (docs/objects O5): its own page, no print anything (Objects are not prints).
   if (artwork.artworkType === 'object') {
     const [media, neighbors, more] = await Promise.all([
@@ -262,7 +271,7 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
     ])
     return (
       <>
-        <JsonLd data={artworkJsonLd(seoInputOf(artwork, null))} />
+        <JsonLd data={artworkJsonLd(seoInputOf(artwork, null, original))} />
         <ObjectDetailPage
           artwork={{
             // Without the artist's cut (`printPriceCents`) and the variants: never sent to the browser.
@@ -276,6 +285,7 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
           media={media}
           more={more}
           neighbors={neighbors}
+          original={original}
         />
       </>
     )
@@ -315,6 +325,8 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
     ],
   )
 
+  const sizes = getArtworkSizes({ ...artworkData, printOptions, variants: limitedVariants })
+
   return (
     <>
       {/* The work, and its print while one is on sale (AR-193). */}
@@ -327,23 +339,37 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
               minPriceCents: commerce.minPriceCents,
               maxPriceCents: commerce.maxPriceCents,
             },
+            original,
           ),
         )}
       />
-      <ArtworkDetailPage
-        artwork={{
-          ...artworkData,
-          liveVariantCount: limitedVariants.length,
-          availableNumberCount,
-          sizes: getArtworkSizes({ ...artworkData, printOptions, variants: limitedVariants }),
-        }}
-        artist={user}
-        media={media}
-        commerce={commerce}
-        neighbors={neighbors}
-        presentation={presentations[artwork.id] ?? null}
-        more={more}
-      />
+      {original ? (
+        // Its original is for sale: the original leads, the print comes under it.
+        <ObjectDetailPage
+          artwork={{ ...artworkData, model: null }}
+          artist={user}
+          media={media}
+          more={more}
+          neighbors={neighbors}
+          original={original}
+          print={commerce && { commerce, sizes }}
+        />
+      ) : (
+        <ArtworkDetailPage
+          artwork={{
+            ...artworkData,
+            liveVariantCount: limitedVariants.length,
+            availableNumberCount,
+            sizes,
+          }}
+          artist={user}
+          media={media}
+          commerce={commerce}
+          neighbors={neighbors}
+          presentation={presentations[artwork.id] ?? null}
+          more={more}
+        />
+      )}
     </>
   )
 }

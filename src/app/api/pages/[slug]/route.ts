@@ -2,6 +2,7 @@ import { revalidatePath, revalidateTag } from 'next/cache'
 import { NextResponse } from 'next/server'
 
 import { requireAdmin } from '@/lib/authUtils'
+import { defaultPage } from '@/lib/cms/pageDefaults'
 import { PAGE_ROUTE_BY_SLUG } from '@/lib/cms/pageRoutes'
 import prisma from '@/lib/prisma'
 
@@ -24,13 +25,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
     // Create page with default content if it doesn't exist
     if (!page) {
-      page = await prisma.pageContent.create({
-        data: {
-          slug,
-          title: formatSlugToTitle(slug),
-          content: '<p>Content coming soon...</p>',
-        },
-      })
+      page = await prisma.pageContent.create({ data: defaultPage(slug) })
     }
 
     return NextResponse.json(page)
@@ -72,16 +67,4 @@ export async function PUT(request: Request, { params }: RouteParams) {
     console.error('Error updating page:', error)
     return NextResponse.json({ error: 'Failed to update page' }, { status: 500 })
   }
-}
-
-function formatSlugToTitle(slug: string): string {
-  const titles: Record<string, string> = {
-    about: 'About Us',
-    terms: 'Terms and Conditions',
-    privacy: 'Privacy Policy',
-    accessibility: 'Accessibility Policy',
-    'sale-terms': 'Online Terms of Sale',
-    prints: 'Prints',
-  }
-  return titles[slug] || slug.charAt(0).toUpperCase() + slug.slice(1)
 }

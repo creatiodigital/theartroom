@@ -1379,3 +1379,8 @@ prod page).** Built without a board, the conservative way; please confirm or adj
 - Artworks: a 40 px thumbnail (the web image, `--radius-sm`, gray while missing) before each title, through BarList's new
   `media`. Ten works are titled "La memoria de las puertas". Open: is a thumbnail right here, and should
   Dashboard › Most viewed artworks get one too?
+
+**Q-UP2 (Code Claude, 2026-12-13): Admin › Content › Originals, built without a board.** The Originals page (AR-201, UQ6)
+has a banner and a text like Prints, so Content › Pages lists **Originals** above Prints and opens the same editor, with
+its banner. It starts from the text visitors already read, not "Content coming soon…". How to buy isn't there: its
+wording follows what's built, and it's changed in code.

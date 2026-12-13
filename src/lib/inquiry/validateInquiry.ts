@@ -1,3 +1,4 @@
+import { isInquiryAbout, type InquiryAbout } from '@/lib/uniqueSales/publicOriginal'
 import { isEmail } from '@/lib/validation'
 import { sanitizeLine, sanitizeMultiline } from '@/utils/sanitizeLine'
 
@@ -29,6 +30,8 @@ export type InquiryInput = {
   artworkSlug: string
   artworkTitle: string
   artworkArtist: string
+  /** From an original's page: what it is about. Anything unknown is left out. */
+  about?: InquiryAbout
 }
 
 export type InquiryValidation =
@@ -91,6 +94,7 @@ export function validateInquiry(body: Record<string, unknown>): InquiryValidatio
     artworkSlug: typeof body.artworkSlug === 'string' ? sanitizeLine(body.artworkSlug) : '',
     artworkTitle: typeof body.artworkTitle === 'string' ? sanitizeLine(body.artworkTitle) : '',
     artworkArtist: typeof body.artworkArtist === 'string' ? sanitizeLine(body.artworkArtist) : '',
+    ...(isInquiryAbout(body.about) && { about: body.about }),
   }
 
   for (const [field, limit] of Object.entries(LINE_LIMITS)) {

@@ -10,9 +10,11 @@ import { Button } from '@/components/ui/Button'
 import Logo from '@/icons/logo.svg'
 import styles from './Navigation.module.scss'
 
+/** Explicit, in the owner's order (13 Dec 2026, docs/unique-sales). */
 const navItems = [
-  { label: 'Artists', href: '/artists' },
   { label: 'Exhibitions', href: '/exhibitions' },
+  { label: 'Artists', href: '/artists' },
+  { label: 'Originals', href: '/originals' },
   { label: 'Prints', href: '/prints' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
@@ -58,6 +60,7 @@ export const Navigation = () => {
                   <Link
                     href={item.href}
                     className={`${styles.navLink} ${isActive ? styles.active : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
                   >
                     {item.label}
                   </Link>
@@ -110,6 +113,7 @@ export const Navigation = () => {
                   <Link
                     href={item.href}
                     className={`${styles.mobileNavLink} ${isActive ? styles.active : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => setIsMenuOpen(false)}
                   >
                     {item.label}

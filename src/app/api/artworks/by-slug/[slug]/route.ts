@@ -9,6 +9,7 @@ import { buildArtworkCommerce, COMMERCE_SELECT } from '@/lib/editions/artworkCom
 import { getArtworkSizes } from '@/lib/editions/artworkSizes'
 import { LIVE_VARIANT_WHERE } from '@/lib/editions/printable'
 import prisma from '@/lib/prisma'
+import { getPublicOriginal } from '@/lib/uniqueSales/publicOriginals'
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ slug: string }> }) {
   try {
@@ -67,7 +68,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ sl
       }
     }
 
-    const [availableNumberCount, commerce, media, more] = await Promise.all([
+    const [availableNumberCount, commerce, media, more, original] = await Promise.all([
       // Numbers still available across the live variants — an exhibition
       // visitor must see "Sold out" rather than a CTA into a wizard that
       // refuses.
@@ -89,6 +90,8 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ sl
       getPublicArtworkMedia(artwork.id),
       // And the same "More by the artist" (public works only; empty for an unpublished artist).
       getMoreByArtist(artwork.user.handler, artwork.slug),
+      // Null unless the original is approved for sale (docs/unique-sales UQ6).
+      getPublicOriginal(artwork.id),
     ])
 
     const { published: _published, ...artist } = artwork.user
@@ -116,6 +119,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ sl
       commerce,
       media,
       more,
+      original,
     })
   } catch (error) {
     console.error('[GET /api/artworks/by-slug/[slug]] error:', error)

@@ -26,7 +26,8 @@ const SOCIAL = [
 /**
  * The site footer (docs/public-redesign/home.md §8 and docs/newsletter N2, owner 2026-12-11), the
  * same on every screen, all on the left with a hairline between each part: the wordmark, one line,
- * the email and the networks; the newsletter; the legal links (Cookie settings among them); the ©.
+ * the email and the networks; the newsletter; How to buy and the legal links (Cookie settings among them);
+ * the ©.
  * The company's details are on the Terms and conditions page (and in every newsletter).
  */
 export const Footer = () => {
@@ -56,7 +57,8 @@ export const Footer = () => {
         </div>
         <NewsletterForm />
         <div className={styles.bottom}>
-          <nav aria-label="Legal" className={styles.legal}>
+          <nav aria-label="Information" className={styles.legal}>
+            <Link href="/how-to-buy">How to buy</Link>
             <Link href="/terms-and-conditions">Terms and conditions</Link>
             <Link href="/terms-of-sale">Online terms of sale</Link>
             <Link href="/privacy-policy">Privacy policy</Link>

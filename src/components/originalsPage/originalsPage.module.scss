@@ -1,0 +1,195 @@
+@use '@/styles/mixins' as *;
+
+// docs/unique-sales/designs/2026-12/CollectOriginals.dc.html, on the Prints page's structure. Square
+// corners (visitor rule).
+.page {
+  margin: 0 auto;
+}
+
+// After a hairline, as Prints' Take a peek.
+.howToBuy {
+  margin-top: var(--space-3);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-gray-25);
+}
+
+.heading {
+  margin: 0;
+  padding-bottom: var(--space-4);
+  font-family: var(--font-serif), var(--font-serif-fallback);
+  font-size: var(--text-3xl-mobile);
+  font-weight: var(--font-regular);
+  line-height: 1.15;
+  color: var(--public-text);
+
+  @include media-down(md) {
+    font-size: var(--text-2xl-mobile);
+  }
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--color-gray-30);
+  border-bottom: 1px solid var(--color-gray-30);
+
+  @include media-down(md) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.menu {
+  @include media-down(md) {
+    width: 100%;
+  }
+}
+
+// Two classes: Button's bare reset would win over one.
+.filters .check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-12);
+  padding: 0 var(--space-2);
+  font-family: var(--font-sans), var(--font-sans-fallback);
+  font-size: var(--text-sm);
+  color: var(--public-text);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--public-text);
+    outline-offset: 2px;
+  }
+
+  @include media-down(md) {
+    padding: 0;
+  }
+}
+
+.box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border: 1px solid var(--public-text);
+  background: var(--color-white);
+}
+
+// The artwork grid's columns and spacing (ArtworkGrid.module.scss): the same cards everywhere.
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-14) var(--space-10);
+  margin: var(--space-10) 0 var(--space-18);
+
+  @include media-down(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8) var(--space-4);
+    margin-bottom: var(--space-14);
+  }
+
+  @include media-down(md) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-12);
+    margin-top: var(--space-8);
+  }
+}
+
+.noMatch {
+  margin: var(--space-10) 0 var(--space-18);
+}
+
+.none {
+  margin: 0;
+  padding: var(--space-10) 0 var(--space-18);
+  font-family: var(--font-sans), var(--font-sans-fallback);
+  font-size: var(--text-md);
+  line-height: 1.6;
+  color: var(--public-body);
+
+  a {
+    font-weight: var(--font-bold);
+    color: var(--public-text);
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// The same square on the render wall for every piece, the work contained with a margin all round.
+.picture {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  background: var(--public-render-wall);
+
+  &:focus-visible {
+    outline: 2px solid var(--public-text);
+    outline-offset: 2px;
+  }
+}
+
+.image {
+  padding: 8%;
+  object-fit: contain;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-4);
+  font-family: var(--font-sans), var(--font-sans-fallback);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif), var(--font-serif-fallback);
+  font-size: var(--text-xl-mobile);
+  font-weight: var(--font-medium);
+  line-height: 1.25;
+  color: var(--public-text);
+
+  a {
+    color: inherit;
+  }
+}
+
+// Its <p>s: size and line height pinned (globals.scss gives every <p> 16–18px).
+.line {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.price {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-md);
+  font-weight: var(--font-medium);
+  line-height: 1.4;
+  color: var(--public-text);
+}
+
+.inquire {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}

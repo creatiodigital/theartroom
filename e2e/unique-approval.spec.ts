@@ -412,11 +412,16 @@ test('nothing of a piece is public until it is approved', async () => {
   expect(await leaks(), 'sent back').toEqual([])
   await setWaiting()
   expect((await approve(owner.request)).status()).toBe(200)
-  // Approved: its photos show. The note, the address and the rest stay private.
-  expect(await leaks()).toEqual([
-    `/api/artworks/by-slug/${slug}: ${id}-front.jpg`,
-    `/artworks/${slug}: ${id}-front.jpg`,
-  ])
+  // Approved: its page shows it (UQ6, unique-public.spec.ts). The street and the note never do, and
+  // the editor's own API gives a visitor nothing.
+  const shown = await leaks()
+  for (const path of [`/api/artworks/by-slug/${slug}`, `/artworks/${slug}`]) {
+    for (const open of [`${id}-front.jpg`, 'E2E a small scratch', CITY]) {
+      expect(shown).toContain(`${path}: ${open}`)
+    }
+  }
+  expect(shown.filter((leak) => leak.endsWith(STREET) || leak.endsWith(NOTE))).toEqual([])
+  expect(shown.filter((leak) => leak.startsWith(`/api/artworks/${id}`))).toEqual([])
 })
 
 // ── Approving it ──────────────────────────────────────────────────────────

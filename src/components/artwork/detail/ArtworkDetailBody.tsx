@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 
 import c from 'classnames'
@@ -8,16 +8,14 @@ import c from 'classnames'
 import { PrintPresentation } from '@/components/printPresentation/PrintPresentation'
 import { Button } from '@/components/ui/Button'
 import { InquireSidebar } from '@/components/ui/InquireSidebar'
-import { TakeAPeek } from '@/components/ui/TakeAPeek'
 import { usePurchasesPaused } from '@/hooks/usePurchasesPaused'
-import { artworkToGa, CURRENCY, euros } from '@/lib/analytics/events'
 import { track } from '@/lib/analytics/track'
 import { artworkSizesText, type ArtworkSizes } from '@/lib/editions/artworkSizes'
 import type { VariantEditionLineParts } from '@/lib/editions/variantEditionLines'
 import { ArtworkPrintDetails, ArtworkPurchase } from './ArtworkAvailabilityCard'
 import { ArtworkViews, printViewTiles, VIEW_COUNT, viewAlt } from './ArtworkViews'
-import { PrintAnswers } from './PrintAnswers'
-import { usePrintWizard } from './usePrintWizard'
+import { PrintExtras } from './PrintExtras'
+import { usePrintViewed } from './usePrintViewed'
 import { SHOW_NEIGHBOR_ARROWS } from './neighborArrows'
 import { reportImageError } from '@/lib/observability/reportImageError'
 import { PHOTO_VIEWS, type PresentationView } from '@/lib/printPresentation/record'
@@ -146,7 +144,6 @@ export const ArtworkDetailBody = ({
   // the artwork grids, so moving between a listing and a work doesn't re-read.
   const purchasesPaused = usePurchasesPaused()
   const { unit } = useUnits()
-  const openWizard = usePrintWizard(artwork.slug)
 
   const displayTitle = artwork.title || artwork.name || ''
   const displayAuthor = artwork.author || `${artist.name} ${artist.lastName}`.trim()
@@ -160,8 +157,6 @@ export const ArtworkDetailBody = ({
   // so it is correct even when opened as a modal over the exhibition route.
   const shareUrl = `${SITE_URL}/artworks/${artwork.slug}`
 
-  // GA4 view_item: a work shown with a print on offer, once per work, on the page or in the room's
-  // details (where the offer arrives after a fetch). Works not for sale send nothing here.
   const forSale = !!commerce && !purchasesPaused
   // Not for sale: the sizes are the size line under the year (owner, 2026-11-25); for sale, the
   // print block says them, so they never show twice.
@@ -169,25 +164,13 @@ export const ArtworkDetailBody = ({
   const viewTiles = withPhotos
     ? printViewTiles(withPhotos, artwork.imageUrl!, displayTitle || 'Artwork')
     : null
-  const reportedSlug = useRef<string | null>(null)
-  useEffect(() => {
-    if (!forSale || !commerce || reportedSlug.current === artwork.slug) return
-    reportedSlug.current = artwork.slug
-    track('view_item', {
-      currency: CURRENCY,
-      value: commerce.minPriceCents ? euros(commerce.minPriceCents) : undefined,
-      surface,
-      items: [
-        artworkToGa({
-          slug: artwork.slug,
-          title: displayTitle,
-          artistName: displayAuthor,
-          editionType: commerce.editionType,
-          priceCents: commerce.minPriceCents,
-        }),
-      ],
-    })
-  }, [forSale, commerce, artwork.slug, displayTitle, displayAuthor, surface])
+  usePrintViewed({
+    print: forSale ? commerce : null,
+    slug: artwork.slug,
+    title: displayTitle,
+    artistName: displayAuthor,
+    surface,
+  })
 
   const openInquire = () => {
     track('inquire_open', { item_id: artwork.slug, surface, for_sale: forSale })
@@ -271,21 +254,13 @@ export const ArtworkDetailBody = ({
               className={styles.viewsGrid}
             />
           )}
-          {/* At the bottom of the column, above Share (owner, 2026-11-27: "move the accordions to
-              the bottom", "move the take a peek before the share buttons"); only while there is a
-              print to order, as before. What's in the box, time, shipping, returns (docs/take-a-peek
-              T7), then what arrives at your door (P2), whose window orders this work. */}
-          {commerce && forSale && commerce.minPriceCents !== null && (
-            <>
-              <PrintAnswers editionType={commerce.editionType} />
-              <div className={styles.peek}>
-                <TakeAPeek
-                  size="inline"
-                  placement={surface === 'room' ? 'room' : 'artwork'}
-                  order={{ title: displayTitle, onOrder: openWizard }}
-                />
-              </div>
-            </>
+          {commerce && forSale && (
+            <PrintExtras
+              print={commerce}
+              slug={artwork.slug}
+              title={displayTitle}
+              surface={surface}
+            />
           )}
         </ArtworkInfoColumn>
 

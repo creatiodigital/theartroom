@@ -1,5 +1,6 @@
 import { Resend } from 'resend'
 
+import { INQUIRY_ABOUT, type InquiryAbout } from '@/lib/uniqueSales/publicOriginal'
 import { escapeHtml } from '@/utils/escapeHtml'
 import {
   emailDetailRows,
@@ -21,6 +22,7 @@ export type InquiryAdminNotificationArgs = {
   artworkTitle: string
   artworkArtist: string
   artworkSlug?: string
+  about?: InquiryAbout
 }
 
 /**
@@ -44,6 +46,7 @@ export function renderInquiryAdminNotificationEmail(args: InquiryAdminNotificati
   const artworkRows = [
     { label: 'Artwork', value: safeArtworkTitle },
     { label: 'Artist', value: safeArtworkArtist },
+    ...(args.about ? [{ label: 'About', value: INQUIRY_ABOUT[args.about] }] : []),
     ...(safeArtworkSlug ? [{ label: 'Artwork Ref', value: safeArtworkSlug }] : []),
   ]
 

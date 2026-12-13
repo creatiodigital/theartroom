@@ -13,6 +13,7 @@ import { useBackdropClose } from '@/hooks/useBackdropClose'
 import { useFormValidation } from '@/hooks/useFormValidation'
 import { track } from '@/lib/analytics/track'
 import type { PresentationView } from '@/lib/printPresentation/record'
+import type { InquiryAbout } from '@/lib/uniqueSales/publicOriginal'
 import { email, minLength, name, phone, type Validator } from '@/lib/validation'
 
 import styles from './InquireSidebar.module.scss'
@@ -29,6 +30,13 @@ type InquireSidebarProps = {
     /** The photo of the print, as the artwork page shows it; without one, the plain image. */
     presentation?: PresentationView | null
   }
+  /** From an original's page (docs/unique-sales UQ6): what it asks about. */
+  about?: InquiryAbout
+}
+
+const TITLE: Record<InquiryAbout, string> = {
+  original: 'Inquire to buy this work',
+  similar: 'Ask about similar works',
 }
 
 type FormErrors = {
@@ -52,7 +60,7 @@ const inquireValidators: Record<FieldName, Validator> = {
   message: minLength(10, 'Please enter a message of at least 10 characters.'),
 }
 
-export const InquireSidebar = ({ isOpen, onClose, artwork }: InquireSidebarProps) => {
+export const InquireSidebar = ({ isOpen, onClose, artwork, about }: InquireSidebarProps) => {
   const [fullName, setFullName] = useState('')
   const [emailField, setEmailField] = useState('')
   const [phoneField, setPhoneField] = useState('')
@@ -106,6 +114,7 @@ export const InquireSidebar = ({ isOpen, onClose, artwork }: InquireSidebarProps
           artworkSlug: artwork.slug,
           artworkTitle: artwork.title,
           artworkArtist: artwork.artistName,
+          about,
           // Sent so the SERVER can enforce the decoy. The early return above
           // only stops a bot driving this component; a script posting straight
           // to the API never runs it.
@@ -178,7 +187,7 @@ export const InquireSidebar = ({ isOpen, onClose, artwork }: InquireSidebarProps
       >
         <div className={styles.header}>
           <h2 id="inquire-title" className={styles.title}>
-            Inquire about this work
+            {about ? TITLE[about] : 'Inquire about this work'}
           </h2>
           <Button
             variant="bare"
@@ -237,6 +246,12 @@ export const InquireSidebar = ({ isOpen, onClose, artwork }: InquireSidebarProps
             </div>
           ) : (
             <form onSubmit={handleSubmit} className={styles.form} noValidate>
+              {about === 'original' && (
+                <p className={styles.disclaimer}>
+                  Sending an inquiry is a question, not a purchase or a reservation. The Art Room is
+                  an online gallery, so the piece can’t be seen in person.
+                </p>
+              )}
               {/* Honeypot field */}
               <input
                 type="text"

@@ -22,6 +22,8 @@ const cmsPages: Array<{ label: string; path: string }> = [
   { label: 'Online Terms of Sale', path: '/terms-of-sale' },
   { label: 'Privacy Policy', path: '/privacy-policy' },
   { label: 'Accessibility Policy', path: '/accessibility-policy' },
+  { label: 'Originals', path: '/originals' },
+  { label: 'How to buy', path: '/how-to-buy' },
 ]
 
 for (const { label, path } of cmsPages) {

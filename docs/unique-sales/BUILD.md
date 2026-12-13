@@ -218,3 +218,39 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
 - Tests: `e2e/unique-approval.spec.ts` (who decides, the note, the emails' words, what refuses an approval, what a visitor
   can read, then both pages), `e2e/unique-piece-rules.spec.ts`. Each rule was broken on purpose: each break fails a test.
 - Guide: a line each in "Your studio at a glance" and "Working for your artists". The full article stays for UQ7.
+
+### UQ6 · Public pages (2026-12-13)
+- No schema change.
+- **What a visitor may know of an original** is written once, `src/lib/uniqueSales/publicOriginal.ts`, and read once,
+  `publicOriginals.ts`: approved pieces of published artists only; the price only while it's available, shown, and at or
+  under the Buy now cap; the city and country it ships from, never more of the address. If the cap can't be read, no price
+  shows. **Later phases: read an original for the public only through these.**
+- **Artwork page:** a work with an approved original shows the original first (status, price or none, **Inquire to buy**),
+  then "Print · reproduction" when its prints are on sale, how buying works, where it ships from and "online gallery".
+  The prints' folded answers sit under **About the print**: a print can't come back for a change of mind, an original can.
+  Its views are the original's own (cover, labeled photos, View in 3D), not the photos of its print. Under the two
+  columns: Display and care, Condition and details, then **Real size**: the measured drawing to scale, or the piece in 3D
+  in a room beside a person. Same page for a picture and an Object (`src/components/artwork/original/`), and the same in
+  the 3D room's window. A work with no approved original keeps its page as it was.
+- **Reserved** offers to join the waiting list; **Sold** asks about similar works, and its prints keep selling. The
+  inquiry form says it's a question, not a purchase or a reservation, and the gallery's email says what it's about.
+- **Originals** (`/originals`, `src/components/originalsPage/`): the Prints page's structure, sharing its banner and
+  description (`ui/BannerIntro`), then Featured originals with the Artist, Medium and Available only filters: Available
+  first, then Reserved, then Sold. Image and text are in **Admin › Content › Originals**; before anyone edits them the
+  page reads the default in `src/lib/cms/pageDefaults.ts`.
+- **How to buy** (`/how-to-buy`, `src/components/howToBuy/`), in the text pages' template with "On this page", linked from
+  the footer, Originals and each original. The cap is read from the settings. **Waiting for the owner, in
+  [PLACEHOLDERS]:** the countries originals are delivered to, how long an offer is valid, the delivery time, how import
+  duties are paid outside the EU, how soon we reply. **Fill them in before this branch is released.**
+- **Menu:** Exhibitions · Artists · Originals · Prints · About · Contact; the selected item in the brand's red, as before.
+- Search engines: both pages and every approved original are in the sitemap; a piece's description says its original is for
+  sale, and no search data gives its price.
+- Differences from the boards: **Buy now is named nowhere** until phase 5 (no filter, no steps, no "held, not charged").
+  "Many more originals can be found on each exhibition and artist page" is left out: every approved original is on the
+  page. No visible count, no italic titles, no underlined links (public rules). British spellings corrected. No return
+  form yet: How to buy says to write to us.
+- Open, for the owner: an **Object with no 3D model has no 3D view**: should a model be required before Send for approval?
+  The frame's color isn't asked, so the 3D view draws it neutral and says so. "Featured originals" shows them all: a
+  hand-picked list would need a table.
+- Tests: `e2e/unique-public.spec.ts`. Each rule was broken on purpose: each break fails a test.
+- Guide: no visible change in the studio.

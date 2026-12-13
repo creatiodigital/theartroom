@@ -1,0 +1,196 @@
+import type { ReactNode } from 'react'
+
+import { ArrowLink } from '@/components/ui/ArrowLink'
+import { ContentFrame, OnThisPage } from '@/components/ui/ContentPage'
+import type { PageHeading } from '@/lib/richText/headingAnchors'
+
+import styles from './howToBuy.module.scss'
+
+/** In the page's order: its sections, and "On this page". */
+const HEADINGS = {
+  original: { id: 'buying-an-original', text: 'Buying an original' },
+  deliver: { id: 'where-we-deliver', text: 'Where we deliver originals' },
+  price: { id: 'price-shipping-and-duties', text: 'Price, shipping and duties' },
+  damage: { id: 'unpacking-and-damage', text: 'Unpacking and damage' },
+  returns: { id: 'returning-an-original', text: 'Returning an original' },
+  certificate: { id: 'certificate-of-authenticity', text: 'Certificate of authenticity' },
+  print: { id: 'buying-a-print', text: 'Buying a print' },
+  question: { id: 'still-have-a-question', text: 'Still have a question?' },
+} satisfies Record<string, PageHeading>
+
+const Section = ({ heading, children }: { heading: PageHeading; children: ReactNode }) => (
+  <section aria-labelledby={heading.id} className={styles.section}>
+    <h2 id={heading.id} className={styles.heading}>
+      {heading.text}
+    </h2>
+    {children}
+  </section>
+)
+
+/** In the order it happens. Buy now's own steps join in phase 5. */
+const STEPS: { title: string; text: string }[] = [
+  {
+    title: 'You write to us',
+    text: 'Choose Inquire to buy on the piece’s page. An inquiry is a question, not a purchase or a reservation.',
+  },
+  {
+    title: 'We check with the artist',
+    text: 'That the piece is available, and that it can be shipped safely to you.',
+  },
+  {
+    title: 'We agree every detail with you',
+    text: 'You get one final price: the piece, the shipping and any taxes. [HOW LONG THE OFFER IS VALID]',
+  },
+  {
+    title: 'You pay',
+    text: 'By bank transfer or a secure payment link. Then the piece is yours.',
+  },
+  {
+    title: 'The artist packs it',
+    text: 'Following our packing guide, with the certificate of authenticity, signed by the artist, inside.',
+  },
+  {
+    title: 'It ships to you, insured',
+    text: 'From the artist to your door. [DELIVERY TIME]',
+  },
+]
+
+/**
+ * /how-to-buy (docs/unique-sales UQ6, designs/2026-12/HowToBuy.dc.html): only what is true today, with
+ * a [PLACEHOLDER] for what the owner hasn't decided. Buy now isn't here until it exists (phase 5).
+ */
+export const HowToBuyPage = ({
+  priceShownUpTo,
+}: {
+  /** The Buy now cap, written out; null when it can't be read. */
+  priceShownUpTo: string | null
+}) => (
+  <ContentFrame
+    title="How to buy"
+    subtitle={
+      <>
+        The Art Room is an <strong>online gallery</strong>. We have no physical space, so you can’t
+        see a work in person before you buy. If anything is unclear, ask us first.
+      </>
+    }
+    withList
+  >
+    <OnThisPage headings={Object.values(HEADINGS)} />
+    <div className={styles.column}>
+      <div className={styles.pair}>
+        <div className={styles.kind}>
+          <h2 className={styles.kindTitle}>An original</h2>
+          <p className={styles.small}>
+            A unique work, one of a kind, made by the artist. Sold once, and shipped from the
+            artist.
+          </p>
+          <ArrowLink href="/originals" size="small">
+            See the originals
+          </ArrowLink>
+        </div>
+        <div className={styles.kind}>
+          <h2 className={styles.kindTitle}>A print</h2>
+          <p className={styles.small}>
+            A fine-art reproduction of a work, approved by the artist and printed to order. Not the
+            original.
+          </p>
+          <ArrowLink href="/prints" size="small">
+            See the prints
+          </ArrowLink>
+        </div>
+      </div>
+
+      <Section heading={HEADINGS.original}>
+        <p className={styles.text}>
+          Originals are sold personally, never with an automatic payment.{' '}
+          {priceShownUpTo
+            ? `Pieces up to ${priceShownUpTo} may show their price. For the others, we tell you the price when you write to us.`
+            : 'Some pieces show their price. For the others, we tell you the price when you write to us.'}
+        </p>
+        <ol className={styles.steps}>
+          {STEPS.map((step, index) => (
+            <li key={step.title} className={styles.step}>
+              <span className={styles.number} aria-hidden>
+                {index + 1}
+              </span>
+              <div>
+                <h3 className={styles.stepTitle}>{step.title}</h3>
+                <p className={styles.small}>{step.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section heading={HEADINGS.deliver}>
+        <p className={styles.text}>We only deliver originals to these countries:</p>
+        <p className={styles.panel}>[THE LIST OF COUNTRIES WE DELIVER ORIGINALS TO]</p>
+        <p className={styles.text}>
+          We don’t deliver anywhere else. In rare cases, for example if you can collect the piece in
+          the artist’s own country, we can arrange a sale personally. You can write to us, but most
+          requests can’t be accepted.
+        </p>
+      </Section>
+
+      <Section heading={HEADINGS.price}>
+        <p className={styles.text}>
+          The price on a piece is the price of the work. Shipping depends on the piece and on your
+          address, and VAT is added where it applies. We tell you each amount before you pay.
+        </p>
+        <p className={styles.text}>
+          Outside the EU, import duties may apply. [HOW IMPORT DUTIES ARE PAID OUTSIDE THE EU]
+        </p>
+      </Section>
+
+      <Section heading={HEADINGS.damage}>
+        <div className={styles.panel}>
+          <h3 className={styles.stepTitle}>Please film and photograph the unpacking</h3>
+          <p className={styles.small}>
+            From the sealed box to the piece. If something arrived damaged, these photos and videos
+            are the proof we need to make it right with the insurer.
+          </p>
+        </div>
+        <p className={styles.text}>
+          Write to us within <strong>48 hours of delivery</strong>, with your photos and video. We
+          refund you or arrange a repair, as you prefer.
+        </p>
+      </Section>
+
+      <Section heading={HEADINGS.returns}>
+        <p className={styles.text}>
+          You can return an original within{' '}
+          <strong>14 days of delivery, without giving a reason</strong>. Write to us first. You pay
+          the return shipping, and the piece must travel back in its original packing. We refund
+          you, including the original delivery cost, once the piece is back with the artist and
+          checked.
+        </p>
+      </Section>
+
+      <Section heading={HEADINGS.certificate}>
+        <p className={styles.text}>
+          Every original arrives with a certificate of authenticity from The Art Room, signed by the
+          artist by hand.
+        </p>
+      </Section>
+
+      <Section heading={HEADINGS.print}>
+        <p className={styles.text}>
+          You order prints online, from the work’s own page. Each one is made to order by our
+          fine-art print partner and usually ships within 2 weeks. If it arrives damaged, faulty or
+          not what you ordered, write to us within 7 days of delivery with a few photos. Because
+          each print is made for you, we can’t take it back for a change of mind.
+        </p>
+        <ArrowLink href="/terms-of-sale" size="small">
+          Online terms of sale
+        </ArrowLink>
+      </Section>
+
+      <Section heading={HEADINGS.question}>
+        <p className={styles.text}>
+          Write to us about any work, before or after you buy. [HOW SOON WE REPLY]
+        </p>
+        <ArrowLink href="/contact">Write to us</ArrowLink>
+      </Section>
+    </div>
+  </ContentFrame>
+)

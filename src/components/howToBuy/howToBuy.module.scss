@@ -1,0 +1,130 @@
+@use '@/styles/mixins' as *;
+
+// docs/unique-sales/designs/2026-12/HowToBuy.dc.html, in the text pages' template
+// (ContentPage): "On this page" beside the text.
+// Square corners (visitor rule).
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  max-width: var(--measure);
+  min-width: 0;
+  font-family: var(--font-sans), var(--font-sans-fallback);
+
+  @include media-down(md) {
+    gap: var(--space-12);
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+
+  @include media-down(md) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.kind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--color-gray-30);
+
+  a {
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+}
+
+.kindTitle {
+  margin: 0;
+  font-family: var(--font-serif), var(--font-serif-fallback);
+  font-size: var(--text-xl);
+  font-weight: var(--font-regular);
+  line-height: 1.25;
+  color: var(--public-text);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-serif), var(--font-serif-fallback);
+  font-size: var(--text-2xl-mobile);
+  font-weight: var(--font-regular);
+  line-height: 1.15;
+  color: var(--public-text);
+
+  // "On this page" scrolls to it: clear of the sticky header (83px from 1024px, 73px below).
+  scroll-margin-top: calc(83px + var(--space-6));
+
+  @include media-down(lg) {
+    scroll-margin-top: calc(73px + var(--space-6));
+  }
+}
+
+// Every <p>: size and line height pinned (globals.scss gives them 16–18px).
+.text {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.65;
+  color: var(--public-body);
+}
+
+.small {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--public-secondary);
+}
+
+.steps {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-gray-30);
+}
+
+.step {
+  display: grid;
+  grid-template-columns: var(--space-10) minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-gray-30);
+}
+
+.number {
+  font-family: var(--font-serif), var(--font-serif-fallback);
+  font-size: var(--text-2xl);
+  line-height: 1;
+  color: var(--public-text);
+}
+
+.stepTitle {
+  margin: 0 0 var(--space-1);
+  font-family: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--font-bold);
+  line-height: 1.4;
+  color: var(--public-text);
+}
+
+.panel {
+  width: 100%;
+  margin: 0;
+  padding: var(--space-5);
+  background: var(--public-off-white);
+  font-size: var(--text-md);
+  line-height: 1.6;
+  color: var(--public-text);
+}

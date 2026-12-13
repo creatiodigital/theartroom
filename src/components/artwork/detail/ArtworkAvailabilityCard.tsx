@@ -58,7 +58,7 @@ const isLimitedSale = (editionType: string, editionLines: VariantEditionLinePart
   editionType === 'limited' && editionLines.length > 0
 
 /** The price under the year: "From €303", "€284", or the in-stock range "€445–€653". */
-function purchasePrice({ editionType, minPriceCents, editionLines = [] }: PrintSaleProps) {
+export function purchasePrice({ editionType, minPriceCents, editionLines = [] }: PrintSaleProps) {
   if (minPriceCents === null) return null
   if (!isLimitedSale(editionType, editionLines)) {
     return (

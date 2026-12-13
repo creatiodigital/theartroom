@@ -2,12 +2,20 @@
 
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Bounds, OrbitControls, useBounds, useGLTF } from '@react-three/drei'
+import {
+  Bounds,
+  OrbitControls,
+  useBounds,
+  useGLTF,
+  type OrbitControlsProps,
+} from '@react-three/drei'
 import {
   Box3,
   PMREMGenerator,
   Spherical,
   Vector3,
+  type Camera,
+  type Object3D,
   type PerspectiveCamera,
   type Texture,
   type WebGLRenderer,
@@ -30,6 +38,9 @@ import styles from './ModelViewer.module.scss'
  *
  * `onResult` reports what the GLB checker needs: it loaded, compiled and drew (or why not), its
  * world bounds in meters, and its textures' sizes.
+ *
+ * The stage (canvas, light, turning, zoom) is `ViewerStage`: an original without a GLB, or shown in a
+ * room, uses it too (docs/unique-sales UQ6, components/artwork/original/PieceViewer).
  */
 export type ModelViewerResult =
   | {
@@ -93,13 +104,22 @@ const FRAME_MARGIN = 1.25
 const ZOOM_IN = 0.75
 const ZOOM_OUT = 1.5
 /** Where the view starts (and Reset view goes back to): front, a little right and above. */
-const START: [number, number, number] = [2, 1.5, 3]
-/** Stable, so a re-render never re-applies it to the camera. */
-const CAMERA = { fov: 35, position: START }
-/** Stable, like CAMERA: nothing for R3F to re-apply when the page re-renders. */
+export type Start = [number, number, number]
+const START: Start = [2, 1.5, 3]
+/** Stable: nothing for R3F to re-apply when the page re-renders. */
 const DPR: [number, number] = [1, 2]
 /** The viewer's own size only: scrolling the page never re-measures the canvas. */
 const RESIZE = { scroll: false }
+
+/** How far drei's Bounds puts the camera from an object; null when it has nothing to draw. */
+export function framedDistance(object: Object3D, camera: Camera): number | null {
+  const box = new Box3().setFromObject(object)
+  if (box.isEmpty()) return null
+  const size = box.getSize(new Vector3())
+  const lens = camera as PerspectiveCamera
+  const fitHeight = Math.max(size.x, size.y, size.z) / (2 * Math.atan((Math.PI * lens.fov) / 360))
+  return FRAME_MARGIN * Math.max(fitHeight, fitHeight / (lens.aspect || 1))
+}
 
 type DistanceControls = { minDistance: number; maxDistance: number }
 
@@ -107,50 +127,15 @@ type DistanceControls = { minDistance: number; maxDistance: number }
 const pendingRelease = new Map<string, ReturnType<typeof setTimeout>>()
 const RELEASE_DELAY_MS = 1000
 
-function Model({
-  url,
-  shaderError,
-  framedRef,
-  onResult,
-}: {
-  url: string
-  shaderError: { current: boolean }
-  framedRef: { current: number | null }
-  onResult?: (result: ModelViewerResult) => void
-}) {
+/** A stored model, or a file being checked, with the 3D room's loaders. Suspends while it loads. */
+export function useModel(url: string) {
   const gl = useThree((state) => state.gl)
-  const camera = useThree((state) => state.camera)
   const ktx2Ref = useRef<KTX2Loader | null>(null)
   const gltf = useGLTF(url, false, true, (loader) => {
     const ktx2 = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(gl)
     ktx2Ref.current = ktx2
     loader.setKTX2Loader(ktx2)
   })
-
-  useEffect(() => {
-    // Compile every material now, so a shader that fails is known before "ok" is said.
-    gl.compile(gltf.scene, camera)
-    const box = new Box3().setFromObject(gltf.scene)
-    if (shaderError.current) onResult?.({ ok: false, error: SHADER_ERROR })
-    else if (box.isEmpty()) onResult?.({ ok: false, error: 'Nothing to draw: no geometry found' })
-    else
-      onResult?.({
-        ok: true,
-        bounds: { min: box.min.toArray(), max: box.max.toArray() },
-        textureSizes: textureSizesOf(gltf.scene),
-      })
-  }, [gltf, gl, camera, shaderError, onResult])
-
-  // The distance drei's Bounds frames the model at (its largest side, the lens, the viewer's
-  // shape, the margin): the wheel stays near it (ZoomLimits).
-  useEffect(() => {
-    const box = new Box3().setFromObject(gltf.scene)
-    if (box.isEmpty()) return
-    const size = box.getSize(new Vector3())
-    const lens = camera as PerspectiveCamera
-    const fitHeight = Math.max(size.x, size.y, size.z) / (2 * Math.atan((Math.PI * lens.fov) / 360))
-    framedRef.current = FRAME_MARGIN * Math.max(fitHeight, fitHeight / (lens.aspect || 1))
-  }, [gltf, camera, framedRef])
 
   // Free the model when the viewer goes, a moment later: React (Strict Mode, in development) runs
   // this cleanup once right after mounting, and clearing the cache then made the next re-render
@@ -173,6 +158,44 @@ function Model({
       )
     }
   }, [url])
+
+  return gltf
+}
+
+function Model({
+  url,
+  shaderError,
+  framedRef,
+  onResult,
+}: {
+  url: string
+  shaderError: { current: boolean }
+  framedRef: { current: number | null }
+  onResult?: (result: ModelViewerResult) => void
+}) {
+  const gl = useThree((state) => state.gl)
+  const camera = useThree((state) => state.camera)
+  const gltf = useModel(url)
+
+  useEffect(() => {
+    // Compile every material now, so a shader that fails is known before "ok" is said.
+    gl.compile(gltf.scene, camera)
+    const box = new Box3().setFromObject(gltf.scene)
+    if (shaderError.current) onResult?.({ ok: false, error: SHADER_ERROR })
+    else if (box.isEmpty()) onResult?.({ ok: false, error: 'Nothing to draw: no geometry found' })
+    else
+      onResult?.({
+        ok: true,
+        bounds: { min: box.min.toArray(), max: box.max.toArray() },
+        textureSizes: textureSizesOf(gltf.scene),
+      })
+  }, [gltf, gl, camera, shaderError, onResult])
+
+  // The distance drei's Bounds frames the model at (its largest side, the lens, the viewer's
+  // shape, the margin): the wheel stays near it (ZoomLimits).
+  useEffect(() => {
+    framedRef.current = framedDistance(gltf.scene, camera) ?? framedRef.current
+  }, [gltf, camera, framedRef])
 
   return <primitive object={gltf.scene} />
 }
@@ -209,7 +232,7 @@ type OrbitTarget = { target: Vector3; update: () => void }
  * model back to the starting angle and the framed distance, always aimed at it (the angles and the
  * distance are eased together; turning and moving separately made it look away for a moment).
  */
-function Reframe({ resetKey }: { resetKey: number }) {
+function Reframe({ resetKey, start }: { resetKey: number; start: Start }) {
   const bounds = useBounds()
   const camera = useThree((state) => state.camera)
   const controls = useThree((state) => state.controls) as unknown as OrbitTarget | null
@@ -225,14 +248,14 @@ function Reframe({ resetKey }: { resetKey: number }) {
     if (resetKey === 0 || !controls) return
     const { center, distance } = bounds.refresh().getSize()
     const from = new Spherical().setFromVector3(camera.position.clone().sub(controls.target))
-    const to = new Spherical().setFromVector3(new Vector3(...START).sub(center).setLength(distance))
+    const to = new Spherical().setFromVector3(new Vector3(...start).sub(center).setLength(distance))
     // The short way round.
     let turn = to.theta - from.theta
     if (turn > Math.PI) turn -= 2 * Math.PI
     if (turn < -Math.PI) turn += 2 * Math.PI
     to.theta = from.theta + turn
     glide.current = { from, to, fromTarget: controls.target.clone(), toTarget: center, t: 0 }
-  }, [resetKey, bounds, camera, controls])
+  }, [resetKey, start, bounds, camera, controls])
 
   useFrame((_, delta) => {
     const g = glide.current
@@ -307,51 +330,60 @@ function ZoomLimits({ framedRef }: { framedRef: { current: number | null } }) {
   return null
 }
 
-export default function ModelViewer({
-  url,
-  onResult,
+/**
+ * The canvas, the studio light, turning and zoom, round whatever `children` draws inside the framing
+ * (they set `framedRef`: how near the zoom may go). `around` is drawn but not framed: a room.
+ */
+export function ViewerStage({
+  children,
+  around,
+  start = START,
+  controls,
+  shadows = false,
   resetKey = 0,
   hint,
   tone = 'dark',
   className,
-}: ModelViewerProps) {
-  const shaderError = useRef(false)
+  onCreated,
+  onError,
+}: {
+  children: (framedRef: { current: number | null }) => ReactNode
+  around?: ReactNode
+  /** Where the view starts, seen from what is framed. A constant of the caller's. */
+  start?: Start
+  /** How far it may be turned (OrbitControls). */
+  controls?: Pick<OrbitControlsProps, 'minAzimuthAngle' | 'maxAzimuthAngle' | 'maxPolarAngle'>
+  shadows?: boolean
+  onCreated?: (state: { gl: WebGLRenderer }) => void
+  onError?: (message: string) => void
+} & Pick<ModelViewerProps, 'resetKey' | 'hint' | 'tone' | 'className'>) {
   const framedRef = useRef<number | null>(null)
   const [zoom, setZoom] = useState<{ n: number; dir: 1 | -1 }>({ n: 0, dir: 1 })
   const step = (dir: 1 | -1) => setZoom((z) => ({ n: z.n + 1, dir }))
-  const onCreated = ({ gl }: { gl: WebGLRenderer }) => {
-    // Three only logs a shader that fails to compile; the checker must know.
-    gl.debug.onShaderError = () => {
-      shaderError.current = true
-      onResult?.({ ok: false, error: SHADER_ERROR })
-    }
-  }
+  // Stable, so a re-render never re-applies it to the camera.
+  const [camera] = useState(() => ({ fov: 35, position: start }))
 
   return (
     <div className={`${styles.viewer} ${tone === 'light' ? styles.light : ''} ${className ?? ''}`}>
-      <Canvas dpr={DPR} camera={CAMERA} resize={RESIZE} onCreated={onCreated}>
+      <Canvas dpr={DPR} camera={camera} resize={RESIZE} shadows={shadows} onCreated={onCreated}>
         <StudioEnvironment />
         <hemisphereLight args={['#ffffff', '#666666', 1.5]} />
-        <directionalLight position={[3, 5, 4]} intensity={2.5} />
+        <directionalLight position={[3, 5, 4]} intensity={2.5} castShadow={shadows} />
         <directionalLight position={[-4, 3, -3]} intensity={1} />
         <ambientLight intensity={0.4} />
-        <LoadBoundary onError={(error) => onResult?.({ ok: false, error })}>
+        {around}
+        <LoadBoundary onError={(error) => onError?.(error)}>
           <Suspense fallback={null}>
             {/* No `observe`: the view is framed once (a refit on resize turns the camera); Reset
                 view glides back to it. */}
             <Bounds fit clip margin={FRAME_MARGIN}>
-              <Model
-                url={url}
-                shaderError={shaderError}
-                framedRef={framedRef}
-                onResult={onResult}
-              />
-              <Reframe resetKey={resetKey} />
+              {children(framedRef)}
+              <Reframe resetKey={resetKey} start={start} />
             </Bounds>
           </Suspense>
         </LoadBoundary>
         {/* No wheel (or pinch) zoom: over the viewer the wheel scrolls the page; + / − zoom. */}
-        <OrbitControls makeDefault enableZoom={false} />
+        <OrbitControls makeDefault enableZoom={false} {...controls} />
         <ZoomLimits framedRef={framedRef} />
         <ZoomStep zoom={zoom} framedRef={framedRef} />
       </Canvas>
@@ -379,5 +411,27 @@ export default function ModelViewer({
         </Button>
       </div>
     </div>
+  )
+}
+
+export default function ModelViewer({ url, onResult, ...stage }: ModelViewerProps) {
+  const shaderError = useRef(false)
+  const onCreated = ({ gl }: { gl: WebGLRenderer }) => {
+    // Three only logs a shader that fails to compile; the checker must know.
+    gl.debug.onShaderError = () => {
+      shaderError.current = true
+      onResult?.({ ok: false, error: SHADER_ERROR })
+    }
+  }
+  return (
+    <ViewerStage
+      {...stage}
+      onCreated={onCreated}
+      onError={(error) => onResult?.({ ok: false, error })}
+    >
+      {(framedRef) => (
+        <Model url={url} shaderError={shaderError} framedRef={framedRef} onResult={onResult} />
+      )}
+    </ViewerStage>
   )
 }
