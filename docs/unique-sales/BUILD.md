@@ -13,10 +13,10 @@ version reads it.
 ## Phases (PLAN.md › Build phases)
 
 1. **Listing** (this file, UQ1–UQ7): the piece is described, priced, approved and shown. Buyers can Enquire to buy.
-   Nothing here needs Easyship, Stripe changes or the insurer.
+   Nothing here needs the carrier, Stripe changes or the insurer.
 2. Enquiry sales in admin (sale record, stages, payment links, payouts).
 3. The artist's side of a sale (confirm, packing photos, reminders).
-4. Easyship in admin (quotes, labels, pickups, tracking).
+4. Shipping in admin through DHL Express's API, MyDHL API (quotes, labels, pickups, tracking). Easyship is not used: its policy refuses unique pieces (owner, 13 Dec). Waits for DHL's written approval for works of art.
 5. Buy now (the one-piece checkout under the cap: quote, hold, confirm, capture; card and PayPal).
 6. Returns and claims; buyer emails and the private order page.
 

@@ -1,6 +1,6 @@
 # Selling unique pieces: the plan
 
-> Exported from the Claude Doc https://claude.ai/artifact/NHxA7xeCoMW72CFA9vHP18 on 13 Dec 2026 (rev 169). Designs: https://claude.ai/artifact/LTWW8QpZpVScsSUrrU3Zg1 (sample data). The doc is the source of truth; re-export after changes. This plan supersedes README.md in this folder wherever they differ. Build steps: BUILD.md.
+> Exported from the Claude Doc https://claude.ai/artifact/NHxA7xeCoMW72CFA9vHP18 on 13 Dec 2026 (rev 192). Designs: https://claude.ai/artifact/LTWW8QpZpVScsSUrrU3Zg1 (sample data). The doc is the source of truth; re-export after changes. This plan supersedes README.md in this folder wherever they differ. Build steps: BUILD.md.
 
 Dec 12, 2026 · @Eduardo Plaza
 
@@ -42,7 +42,7 @@ These are the owner's decisions. The 12 Dec ones replace the earlier rule that a
 | 12 Dec | Every sale has a preparation time: the owner confirms availability with the artist, that the piece can ship to the buyer's country or city, and its packing needs. |
 | 12 Dec | Buyers are shown a clear step-by-step of what will happen, and a dedicated page explains how buying works. No false hopes, for buyers or artists: every page and message says plainly what can and can't happen. Extra clear and explicit everywhere, including that the gallery is online only, with no physical space. |
 | 12 Dec | Artists pack their own artworks, following very clear packing guidance like Saatchi Art's, because insurance won't pay for a badly packed work. The artist alone is responsible: if a piece arrives damaged because of bad packing, the buyer is refunded and the artist isn't paid. This goes in the contract. |
-| 12 Dec | Shipping uses Easyship, for shipping only (quotes, labels, pickups, tracking), connected by API. Originals are insured by a separate policy the gallery takes out, because Easyship's insurance excludes fine art. Insurance is mandatory: no original is sold before a policy is in force, and none ships uninsured. |
+| 12 Dec | Shipping goes directly through DHL Express (quotes, labels, pickups, tracking), connected by its API, once DHL approves the account for art (13 Dec: Easyship refuses unique pieces). Originals are insured by a separate policy the gallery takes out, because carrier cover isn't enough for art. Insurance is mandatory: no original is sold before a policy is in force, and none ships uninsured. |
 | 12 Dec | A piece too delicate, or too complex to pack or ship, is not sold as a unique piece. |
 | 12 Dec | Artists in countries with difficult customs or unreliable couriers don't sell unique pieces. The same for buyers: nothing ships where safe arrival can't be guaranteed (for example Africa or South America). Outside the published list there's no automatic sale. A manual sale is always possible, case by case, when the owner agrees: for example the buyer collects the piece in the artist's country, or the artist ships it with a service they trust. |
 | 12 Dec | The main menu is explicit, with no Collect: Exhibitions, Artists, Originals, Prints, About, Contact (owner, 13 Dec). One page per artwork, with both buttons when it sells both: Buy now or Enquire to buy for the original, Order a print for prints. |
@@ -386,7 +386,7 @@ Like the print Orders page, unique pieces get their own **Admin › Sales › Un
 
 - **The list:** one tab per status with its count, and a callout under the tabs saying what to do next. Search by reference, buyer, artist or artwork.
 - **The sale page:** buyer, artwork, price and split, payment, shipping and tracking, the artist's photos and invoice, documents, and a timeline. A **Status** control sets the next status. Each change asks for confirmation and is logged with date, time and who made it.
-- **Proposal:** the system fills in only what it knows for sure: the card authorized at checkout, and a payment link paid. Everything else is the owner's click. Easyship tracking can suggest "Delivered", but the owner confirms it.
+- **Proposal:** the system fills in only what it knows for sure: the card authorized at checkout, and a payment link paid. Everything else is the owner's click. Carrier tracking can suggest "Delivered", but the owner confirms it.
 - **Proposal:** each status change offers to send the buyer's email for that step, so the owner can stay silent when needed.
 
 | Status | Artwork shows | Email to the buyer | Can't be set until |
@@ -463,24 +463,24 @@ Gallerists earn a cut on the unique pieces of the artists they manage, the same 
 
 ## Shipping
 
-Shipping runs through Easyship's API: live quotes at checkout, then the label, pickup and tracking once the piece is packed. The artist packs, and the courier collects from the artist.
+Shipping runs directly through DHL Express and its API (MyDHL API), once DHL has approved the account for art (owner, 13 Dec: Easyship refuses unique pieces): live quotes at checkout, then the label, pickup and tracking once the piece is packed. The artist packs, and the courier collects from the artist.
 
 ### Quote at checkout
 
-- Easyship's [rates API](https://www.easyship.com/developers/shipping-rates-api) prices a parcel from its dimensions, weight, origin and destination. It can also return import [taxes and duties](https://developers.easyship.com/docs/how-to-calculate-taxes-and-duties) (DDP or DDU).
+- The carrier's rates API prices a parcel from its dimensions, weight, origin and destination. Whether DHL's can also return import taxes and duties (DDP or DDU) is to confirm with DHL.
 - At checkout the box doesn't exist yet. **Proposal:** the box is worked out from the piece's size and weight plus its packing type. For example, an unframed canvas adds 10 cm per side and 1.5 kg. The packing guide holds these numbers.
 - Origin: the artist's pickup address. Destination: the buyer's address.
 - The quote plus the shipping buffer is what the buyer pays.
 
-### Instant quote logic (Easyship API)
+### Instant quote logic (carrier API: DHL Express)
 
-The Buy now wizard's shipping price comes from Easyship's live rates, called from the server only, the same way Google Places is (the token never reaches the browser). Checked against the API docs on 13 Dec 2026.
+The Buy now wizard's shipping price comes from the carrier's live rates (DHL Express, MyDHL API), called from the server only, the same way Google Places is (the token never reaches the browser). The steps below hold for any carrier; the exact calls are checked against DHL's API docs once the account is open.
 
-**The call:** `POST https://public-api.easyship.com/2024-09/rates` with `Authorization: Bearer {token}` ([guide](https://developers.easyship.com/docs/how-to-get-shipping-rates)). Sandbox: `https://public-api-sandbox.easyship.com/`, tokens starting `sand_`; production tokens start `prod_` ([sandbox](https://developers.easyship.com/docs/sandbox)). Sandbox rates are illustrative and its courier list incomplete, so real rates for Spanish and Austrian origins must be tested in production once the courier account is linked.
+**The call:** `[[DHL Express's rating endpoint in MyDHL API, with the gallery's account credentials, from the server only. DHL provides test credentials with the account; real rates from each artist country are checked in production before launch`](https://developers.easyship.com/docs/how-to-get-shipping-rates)](https://developers.easyship.com/docs/sandbox).
 
 **Steps, each time a buyer reaches "Your total":**
 
-1. **Check eligibility first, before calling Easyship:** status Available, Buy now shown, buyer's price at or under the cap, buyer's country on the published list, artist's country accepted, no open order on the piece. Any no: no quote, Enquire to buy instead.
+1. **Check eligibility first, before calling the carrier:** status Available, Buy now shown, buyer's price at or under the cap, buyer's country on the published list, artist's country accepted, no open order on the piece. Any no: no quote, Enquire to buy instead.
 2. **Build the packed box** from the piece: its height, width, depth and weight, plus the packing allowance for its packing type (a table in the owner's settings, the same numbers as the packing guide). Sent as `parcels[].box` (cm) and `total_actual_weight` (kg).
 3. **Describe the contents** for customs: `description` "Original artwork: {title} by {artist}", the HS code by kind (9701 paintings and drawings, 9703 sculptures; to confirm with the gestor), `declared_customs_value` = the buyer's price of the piece, `declared_currency` EUR.
 4. **Addresses:** `origin_address` = the artist's private pickup address; `destination_address` = what the buyer typed, validated first. Units cm and kg.
@@ -489,13 +489,13 @@ The Buy now wizard's shipping price comes from Easyship's live rates, called fro
 7. **Price shown to the buyer:** the rate's `total_charge` (plus DDP charges), plus the owner's shipping buffer, rounded up to the euro. The delivery window comes from `min_delivery_time` and `max_delivery_time` plus the preparation days.
 8. **Save the quote** with the order: service id, amounts, box, time. It's valid for 30 minutes; at payment, an older quote is fetched again, and a change is shown before the buyer pays.
 
-**When it fails:** Easyship errors or takes more than 8 seconds: "We can't calculate shipping for this piece right now", with Enquire to buy and the buyer's details kept. Never a guessed price.
+**When it fails:** The carrier's API errors or takes more than 8 seconds: "We can't calculate shipping for this piece right now", with Enquire to buy and the buyer's details kept. Never a guessed price.
 
 **Limits and cost:** identical requests (same piece and destination postcode) are reused for 15 minutes; each IP is rate-limited with the existing limiter; a daily ceiling caps calls, as for Google Places.
 
 **After approval (admin):** the same service id goes to `POST /shipments` with an `Idempotency-Key` equal to the sale reference, then the label is bought (`POST /shipments/{id}/label`) and a pickup booked (`POST /pickups`) once the packing photos and insurance are in. Before buying the label, the rate is fetched again with the real packed box; a difference above the buffer goes to the owner ([flow](https://developers.easyship.com/docs/overview-flow-guide)).
 
-**Tracking:** Easyship webhooks (`shipment.label.created`, `shipment.tracking.status.changed`) fill in tracking and suggest Shipped and Delivered; the owner confirms each status.
+**Tracking:** `the carrier's tracking (DHL's tracking API or push notifications, to confirm) fills` in tracking and suggest Shipped and Delivered; the owner confirms each status.
 
 **Settings needed:** API token (sandbox and production), approved courier services, packing allowances per packing type, shipping buffer %, quote validity, daily ceiling.
 
@@ -507,12 +507,12 @@ The Buy now wizard's shipping price comes from Easyship's live rates, called fro
 
 ### Insurance
 
-- **Easyship's insurance does not cover originals.** Its terms exclude "Fine Art: unique or one-of-a-kind artworks, including paintings, sculptures, and drawings" ([terms](https://www.easyship.com/legal/insurance-terms-and-conditions)). Prints are not excluded.
-- Originals are insured separately: the gallery takes out its own insurance for them, apart from Easyship (owner, 12 Dec). Its packing and proof requirements go into the packing guide and the contract.
+- **Carrier cover doesn't protect originals: DHL's own liability is limited, and Easyship (dropped 13 Dec) excluded them outright.** Its terms exclude "Fine Art: unique or one-of-a-kind artworks, including paintings, sculptures, and drawings" ([terms](https://www.easyship.com/legal/insurance-terms-and-conditions)). Prints are not excluded.
+- Originals are insured separately: the gallery takes out its own insurance for them, apart from the carrier (owner, 12 Dec). Its packing and proof requirements go into the packing guide and the contract.
 - Whatever the insurer, claims need proof: condition photos before packing, photos of each packing layer and the sealed box, the buyer's unpacking photos and video, and the courier's damage report.
 - Carriers restrict artwork on their own: FedEx lists artwork as restricted, and several DHL parcel services refuse it. Each courier's rules must be checked before it's offered for originals.
 
-### Easyship: what it offers (checked 12 Dec 2026)
+### Easyship: what it offered (checked 12 Dec 2026; dropped 13 Dec, kept as history)
 
 | Topic | Finding | What it means for The Art Room |
 | --- | --- | --- |
@@ -523,7 +523,7 @@ The Buy now wizard's shipping price comes from Easyship's live rates, called fro
 | Insurance | Up to USD 10,000, **fine art excluded**, claims within 90 days, packing must meet the carrier's rules | Fine for prints, not for originals |
 | Insurance cost | 1% domestic, 1.5% international of the declared value ([insurance](https://www.easyship.com/insurance)) | For prints only |
 
-**Decision (owner, 12 Dec): Easyship is used for shipping only.** Easyship can run the shipping (quotes, labels, pickups, tracking) through a linked courier account, but it doesn't serve Spain or Austria with its own rates. Originals are insured separately, so Easyship's exclusion of fine art doesn't block it. The remaining check is a linked DHL Express or UPS account, and those couriers' own rules on art.
+**Decision (owner, 13 Dec): no Easyship.** Easyship confirmed that its policy refuses unique pieces, and the other multi-carrier services (Packlink, Sendify, DPD and others) refuse art too; UPS lists works of art as prohibited. Shipping goes directly through **DHL Express**, which carries works of art once it has approved the account in writing. The request was sent on 13 Dec and DHL will call. If DHL says no, shipping of originals is manual (the owner books each shipment by hand) until another carrier is found. The table above is kept as history.
 
 ### Insurance for originals: options (researched 12 Dec 2026)
 
@@ -567,7 +567,7 @@ The gallery is only exposed if an artist is paid before the window closes, or a 
 
 - **Pieces that are too delicate, or too complex to pack or ship, are not sold as unique pieces at all.** No art shipper, no special handling. The admin approves each piece before it goes on sale, and refuses these.
 - **Artists living in countries where customs is difficult or couriers are unreliable don't sell unique pieces.** The owner keeps the list of artist countries that are accepted. An artist elsewhere can still sell prints, and sell an original manually when the owner agrees (see The manual option).
-- Artists shipping across the EU border, in either direction, need customs documents. Easyship generates them with the label.
+- Artists shipping across the EU border, in either direction, need customs documents. The carrier generates them with the label.
 - The countries where buyers can have an original delivered are published, as they are for prints: the same "Where we ship" window at checkout and a list on the How to buy page. The list is the owner's setting, its own for originals. The 38 print countries are a natural starting point, but originals may need a shorter list.
 
 ### The manual option
@@ -576,7 +576,7 @@ Every original can always be sold manually, through Enquire to buy, when the own
 
 | Delivery | Example | Who carries the risk |
 | --- | --- | --- |
-| Easyship, as in the automatic flow | A large piece in a covered country | Insurance, if packed following the guide; otherwise the artist |
+| DHL Express, as in the automatic flow | A large piece in a covered country | Insurance, if packed following the guide; otherwise the artist |
 | The buyer collects | Buyer and artist both in Venezuela | The buyer, from the handover |
 | The artist delivers in person | Same city | The artist, until the handover |
 | The artist ships with their own service | A courier the artist trusts | The artist, until delivery |
@@ -723,8 +723,8 @@ None of these is code. Each one changes a rule above, so each needs an answer be
 | Artist agreement for unique pieces | Never selling the piece cheaper elsewhere (no exclusivity), response times, the artist's sole responsibility for packing (damage from bad packing: the buyer is refunded, the artist isn't paid), legal invoicing, payment about one month after the sale, what happens if the artist leaves | Lawyer |
 | Terms of sale for originals | Delivery times, damage reporting window, returns, duties | Lawyer |
 | Anti-money laundering | Identification duties for art sales start around €10,000. The cap must stay well below, and enquiry sales above it may need ID checks. | Gestor |
-| Insurance | Easyship's insurance excludes original art, so the gallery takes out a separate policy for originals: which insurer, what it covers (artist pickup to the buyer's door, EU and non-EU), its packing rules, and its cost | Owner, with Easyship |
-| Easyship account | Premier plan or above (several pickup addresses), and a DHL Express or UPS business account linked to it, because Easyship has no own rates from Spain or Austria | Owner |
+| Insurance | Carrier insurance isn't enough for original art, so the gallery takes out a separate policy for originals: which insurer, what it covers (artist pickup to the buyer's door, EU and non-EU), its packing rules, and its cost | Owner, with DHL Express |
+| DHL Express account | A business account for The Art Room Gallery SL with written approval for works of art, collections from artists in other countries (import account), MyDHL API access, negotiated rates. Request sent 13 Dec; DHL will call. | Owner |
 | Stripe | Manual capture for a new product type, a Radar rule over about €1,000 | Owner |
 
 ### Returns under EU law
@@ -748,11 +748,11 @@ An EU consumer who buys an original online can return it within 14 days of deliv
 
 **Proposal:** build in this order. Each phase can ship on its own, and money moves automatically only in the last ones, once the manual flow has been tested on real sales. Designs come first, once this plan has no open points.
 
-1. **Decisions and checks.** This plan settled, the legal checks answered, an Easyship test account.
+1. **Decisions and checks.** This plan settled, the legal checks answered, a DHL Express account approved for art, with API test credentials.
 2. **Listing.** The Sell as unique piece section, the artist checklist and help, the data change (a Sell as unique piece flag, one set of size fields). The public artwork page shows the original first, with its status, and Enquire. Originals added to the menu beside Prints.
 3. **Enquiry sales in admin.** Stored enquiries, the sale record with its stages, payment links, statuses and timeline, payouts after delivery.
 4. **The artist's side of a sale.** Confirm by email and dashboard, the packing guide in the Artist Guide, photo uploads, deadlines and reminders.
-5. **Easyship in admin.** Quotes from the sale record, label, pickup booking, tracking, insurance.
+5. **Shipping in admin (DHL Express).** Quotes from the sale record, label, pickup booking, tracking, insurance.
 6. **Buy this piece.** The one-piece checkout under the cap: eligibility, live quote, authorize, confirm, capture.
 7. **Returns and claims.** Return labels, damage claims and refunds driven from the sale record.
 
