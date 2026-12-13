@@ -10,6 +10,8 @@ export const ARTWORK_EDIT_FORM_ID = 'artwork-edit-form'
  * the form's field ids (`title`, `author`, …) or anything in the wall view.
  */
 export const ARTWORK_SECTION = {
+  // docs/unique-sales UQ4.
+  unique: { id: 'artwork-section-unique', title: 'Sell as unique piece' },
   printSales: { id: 'artwork-section-print-sales', title: 'Print sales' },
   videoFile: { id: 'artwork-section-video-file', title: 'Video file' },
   image: { id: 'artwork-section-image', title: 'Artwork image' },

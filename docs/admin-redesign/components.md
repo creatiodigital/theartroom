@@ -574,11 +574,18 @@ like the real Pause switch). Logic and dialogs unchanged.
   "3D model in preparation" (`requested`), else nothing; library rows and the artwork editor's header.
 - **Removed 2026-11-25** · `shared/ArtworkEditForm/ObjectCover.tsx` (`CoverCropFrame`, `CoverPreviews`): an Object's
   cover is the image upload itself (owner: "it's a cover image, same as the rest"), shown whole everywhere.
-- **Built** · `shared/ArtworkEditForm/ObjectFields.tsx` · `ObjectSize { fields; onChange }` (2026-11-25: no Edition, no Technical info)
-  and `objectFormFields(stored)`.
+- **Built** · `shared/ArtworkEditForm/ObjectFields.tsx` · `ObjectSize { fields; onChange; help? }` (2026-11-25: no Edition, no Technical info),
+  `FramedSize { fields; onChange }` (UQ4) and `objectFormFields(stored)`.
 - **Built** · `shared/ArtworkEditForm/ObjectMediaManager.tsx` · `{ artworkId }`: Photos & reels (labels, captions, drag to
   reorder, the Object limits). Upload helpers in `uploadArtworkMedia.ts` (`uploadArtworkMediaFile`, `measureMedia`),
-  shared with `ArtworkMediaManager`.
+  shared with `ArtworkMediaManager`. UQ4 (originals): `artworkType?` (its limits), `views?` (`{ role; label; required }[]`,
+  a dashed tile for each photo still missing), `labelRequired?`, `onMediaChange?`.
+- **Built** · `shared/ArtworkEditForm/UniquePieceSection.tsx` (UQ4) · Sell as unique piece, the artwork page's first
+  panel: `UniqueRow` (title left, fields right), `UniquePrice`, `UniqueCommission`, `UniqueCare`, `UniqueShipsFrom`,
+  `UniqueTerms`. Its form state and payload: `uniqueForm.ts`; errors only on Save: `useUniqueErrors.ts`.
+- **Built** · `dashboard/PickupAddressFields` (UQ4) · `CollectFields { form; onChange; fieldError; countries; autocomplete;
+  addressKnown }` and `AccessFields { form; onChange; fieldError }`: the pickup address' fields, in the Profile and in an
+  original's own address.
 - **Built** · `objects/ModelViewer` · `{ url; onResult?; resetKey?; hint?; className? }` (next/dynamic, client-only):
   an Object's .glb to turn and zoom, with the 3D room's loaders; `onResult` reports load / compile / bounds for the
   checker. Reused by O5's artwork page.

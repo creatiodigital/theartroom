@@ -53,6 +53,17 @@ export const PRIVATE_ARTWORK_OMIT = {
   uniqueReviewNote: true,
   shipFromAddress: true,
   soldElsewherePriceCents: true,
+  // The rest of the section (UQ4): nothing of a piece is public before it is approved, so a public
+  // read (UQ6) names these only after checking that. The editor gets them in `uniquePiece`.
+  uniqueEnabled: true,
+  uniqueReview: true,
+  uniqueSubmittedAt: true,
+  uniqueApprovedAt: true,
+  uniqueApprovedById: true,
+  buyNowShown: true,
+  packingType: true,
+  displayCare: true,
+  conditionNote: true,
   // A raw 3D scan's and a master's place in the private bucket (docs/gallerists G4, G5): only the
   // routes that store them and the admin's downloads name them, to sign a 5-minute link.
   rawModelKey: true,

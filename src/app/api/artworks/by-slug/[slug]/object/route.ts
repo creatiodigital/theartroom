@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-import { getArtworkMedia } from '@/lib/artwork/artworkMedia'
+import { getPublicArtworkMedia } from '@/lib/artwork/artworkMedia'
 import { getMoreByArtist } from '@/lib/queries/getMoreByArtist'
 import prisma from '@/lib/prisma'
 
@@ -41,7 +41,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ sl
   }
   const { user, modelStatus, modelUrl, ...artwork } = row
   const [media, more] = await Promise.all([
-    getArtworkMedia(row.id),
+    getPublicArtworkMedia(row.id),
     getMoreByArtist(user.handler, slug),
   ])
   return NextResponse.json({

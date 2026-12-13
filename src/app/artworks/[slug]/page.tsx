@@ -5,7 +5,7 @@ import type { Metadata } from 'next'
 import { ArtworkDetailPage } from '@/components/artwork/detail'
 import { ObjectDetailPage } from '@/components/artwork/object/ObjectDetailPage'
 import type { ArtworkNeighbors } from '@/components/artwork/detail/ArtworkDetailBody'
-import { getArtworkMedia } from '@/lib/artwork/artworkMedia'
+import { getPublicArtworkMedia } from '@/lib/artwork/artworkMedia'
 import { getPublicExhibitionByUrl } from '@/lib/queries/getPublicExhibitionByUrl'
 import { getGallerySelection } from '@/lib/queries/getGallerySelection'
 import { getMoreByArtist } from '@/lib/queries/getMoreByArtist'
@@ -254,7 +254,7 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
   // An Object (docs/objects O5): its own page, no print anything (Objects are not prints).
   if (artwork.artworkType === 'object') {
     const [media, neighbors, more] = await Promise.all([
-      getArtworkMedia(artwork.id),
+      getPublicArtworkMedia(artwork.id),
       (async () =>
         (await getExhibitionNeighbors(slug, exhibitionSlug)) ??
         (await getArtistNeighbors(slug, artistHandler)))(),
@@ -293,7 +293,7 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
         printOptions,
         limitedVariants,
       }),
-      getArtworkMedia(artwork.id),
+      getPublicArtworkMedia(artwork.id),
       getPrintPresentations([artwork.id]),
       // Narrowest set first, matching the order ArtworkGrid resolves its context
       // in. Each walker returns null immediately when its own param is absent, so

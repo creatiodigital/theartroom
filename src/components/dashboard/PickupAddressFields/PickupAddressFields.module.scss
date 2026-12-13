@@ -1,0 +1,74 @@
+@use '@/styles/mixins' as *;
+
+// The pickup address' own rows (StudioPickupAddress.dc.html), in the Profile and in an artwork. The
+// fields' look is ../StudioPanel/studioPage.module.scss.
+
+// Side by side from a tablet; one column on phones. `start`: an error under one field leaves its
+// neighbor where it was.
+.two,
+.three {
+  display: grid;
+  align-items: start;
+  gap: var(--space-5) var(--space-4);
+
+  @include media-up(tablet) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.three {
+  @include media-up(tablet) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.address .manual {
+  align-self: flex-start;
+  padding: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-primary);
+  text-decoration: underline;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// Taller under 900px, for the finger (Q7).
+.chips .chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-12);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-gray-60);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+
+  &:hover {
+    background: var(--color-gray-15);
+  }
+
+  @include media-up(tablet) {
+    min-height: var(--space-10);
+  }
+}
+
+.chips .chipOn {
+  border-color: var(--color-dark-surface);
+  background: var(--color-dark-surface);
+  color: var(--color-white);
+
+  &:hover {
+    background: var(--color-dark-surface-raised);
+  }
+}
+
+.hours {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}

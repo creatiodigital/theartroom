@@ -1,0 +1,160 @@
+import { expect, test } from '@playwright/test'
+
+import {
+  isOriginalOnSale,
+  parsePriceCents,
+  questionsFor,
+  readAnswers,
+  toggleAnswer,
+  uniqueSteps,
+  writeAnswers,
+  type PieceFacts,
+} from '@/lib/uniqueSales/piece'
+
+/**
+ * "Sell as unique piece" (docs/unique-sales UQ4), the rules the editor and the server share: the
+ * price as typed, what each kind of piece is asked, and the steps before it can be sent for
+ * approval. No browser, no database.
+ */
+
+const COMPLETE: PieceFacts = {
+  artworkType: 'image',
+  termsAccepted: true,
+  pickup: 'added',
+  priceCents: 145_000,
+  materials: '<p>Oil on linen</p>',
+  heightCm: 80,
+  widthCm: 60,
+  depthCm: 3.5,
+  weightKg: 2.4,
+  packingType: 'unframed_canvas',
+  answers: {
+    chosen: [
+      'ready_to_hang',
+      'hang_wire',
+      'assembly_none',
+      'indoor_only',
+      'fragile_none',
+      'matte',
+      'unframed',
+      'edges_painted',
+      'signed_back',
+    ],
+    notes: { care: 'Dust with a dry soft brush only.' },
+  },
+  condition: 'condition_clean',
+  conditionNote: '',
+  views: ['front', 'back', 'detail', 'room'],
+}
+const missing = (patch: Partial<PieceFacts>) =>
+  uniqueSteps({ ...COMPLETE, ...patch })
+    .filter((step) => !step.done)
+    .map((step) => step.id)
+
+test('a price is read as it is usually typed, never a thousand times smaller', () => {
+  const cases: [string, number][] = [
+    ['1450', 145_000],
+    ['1,450', 145_000],
+    ['1.450', 145_000],
+    ['€1,450', 145_000],
+    [' 1 450 ', 145_000],
+    ['1450.50', 145_050],
+    ['1450,5', 145_050],
+    ['1,450.50', 145_050],
+    ['1.450,50', 145_050],
+    ['12,500,000', 1_250_000_000],
+  ]
+  for (const [typed, cents] of cases) expect(parsePriceCents(typed), typed).toBe(cents)
+  for (const bad of ['', '0', '-5', 'abc', '1,45,0', '1450.505', '1e5', '99999999999']) {
+    expect(parsePriceCents(bad), bad).toBeNull()
+  }
+})
+
+test('the questions follow the kind of piece', () => {
+  const ids = (packingType: PieceFacts['packingType'], artworkType = 'image') =>
+    questionsFor({ artworkType, packingType, chosen: [] }).map((question) => question.id)
+  // A sculpture isn't asked about canvas edges or framing.
+  expect(ids('sculpture', 'object')).not.toContain('edges')
+  expect(ids('sculpture', 'object')).not.toContain('framing')
+  expect(ids('unframed_canvas')).toContain('edges')
+  expect(ids('works_on_paper')).not.toContain('edges')
+
+  const displayOptions = (packingType: PieceFacts['packingType']) =>
+    questionsFor({ artworkType: 'image', packingType, chosen: [] })
+      .find((question) => question.id === 'display')
+      ?.options.map((option) => option.id)
+  // A drawing isn't offered a pedestal; a sculpture is.
+  expect(displayOptions('works_on_paper')).not.toContain('needs_pedestal')
+  expect(displayOptions('sculpture')).toContain('needs_pedestal')
+
+  // How it hangs is asked of a sculpture only when it goes on a wall.
+  const hangs = (chosen: string[]) =>
+    questionsFor({ artworkType: 'object', packingType: 'sculpture', chosen }).some(
+      (question) => question.id === 'hang',
+    )
+  expect(hangs(['stands_alone'])).toBe(false)
+  expect(hangs(['wall_mounted'])).toBe(true)
+})
+
+test('answers that contradict each other replace one another', () => {
+  expect(toggleAnswer(['matte', 'varnished'], 'gloss')).toEqual(['varnished', 'gloss'])
+  expect(toggleAnswer(['framed', 'glass'], 'unframed')).toEqual(['unframed'])
+  expect(toggleAnswer(['indoor_only', 'no_direct_sun'], 'outdoor_ok')).toEqual([
+    'no_direct_sun',
+    'outdoor_ok',
+  ])
+  // A second press takes it off.
+  expect(toggleAnswer(['matte'], 'matte')).toEqual([])
+})
+
+test('answers and their notes survive being stored', () => {
+  const answers = {
+    chosen: ['framed', 'fragile_yes', 'matte'],
+    notes: { framed: 'Oak: natural, 2 cm', fragile_yes: 'The left wing', care: 'Dry brush: only.' },
+  }
+  expect(readAnswers(writeAnswers(answers))).toEqual(answers)
+  // A note without its answer isn't kept, but for the care note, which has no chip.
+  expect(readAnswers(writeAnswers({ chosen: [], notes: { framed: 'Oak', care: 'Dust' } }))).toEqual(
+    {
+      chosen: [],
+      notes: { care: 'Dust' },
+    },
+  )
+})
+
+test('a complete piece has no step left; each gap leaves its own', () => {
+  expect(missing({})).toEqual([])
+  expect(missing({ termsAccepted: false })).toEqual(['terms'])
+  expect(missing({ pickup: 'missing' })).toEqual(['pickup'])
+  expect(missing({ priceCents: null })).toEqual(['price'])
+  // Empty rich text is empty.
+  expect(missing({ materials: '<p></p>' })).toEqual(['piece'])
+  expect(missing({ weightKg: null })).toEqual(['piece'])
+  expect(missing({ depthCm: null })).toEqual(['piece'])
+  expect(missing({ views: ['front', 'detail'] })).toEqual(['photos'])
+  expect(missing({ condition: null })).toEqual(['condition'])
+  // Marks need describing.
+  expect(missing({ condition: 'condition_marks' })).toEqual(['condition'])
+  expect(missing({ condition: 'condition_marks', conditionNote: 'A scratch, top left' })).toEqual(
+    [],
+  )
+  expect(missing({ answers: { chosen: [], notes: {} } })).toEqual(['care'])
+  // "Framed" needs its material and color.
+  const framed = COMPLETE.answers.chosen.map((id) => (id === 'unframed' ? 'framed' : id))
+  const notes = COMPLETE.answers.notes
+  expect(missing({ answers: { chosen: framed, notes } })).toEqual(['care'])
+  expect(missing({ answers: { chosen: framed, notes: { ...notes, framed: 'Oak' } } })).toEqual([])
+  // Without a packing type it also isn't asked the right questions, but only that step is named.
+  expect(missing({ packingType: null })).toContain('packing')
+  // A sheet of paper has no depth worth measuring.
+  const paper = COMPLETE.answers.chosen.filter((id) => id !== 'edges_painted')
+  expect(
+    missing({ packingType: 'works_on_paper', depthCm: null, answers: { chosen: paper, notes } }),
+  ).toEqual([])
+})
+
+test('on sale means switched on and approved', () => {
+  expect(isOriginalOnSale({ uniqueEnabled: true, uniqueReview: 'approved' })).toBe(true)
+  expect(isOriginalOnSale({ uniqueEnabled: true, uniqueReview: 'submitted' })).toBe(false)
+  expect(isOriginalOnSale({ uniqueEnabled: false, uniqueReview: 'approved' })).toBe(false)
+})

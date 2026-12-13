@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 
 import { auth } from '@/auth'
 import { actorFromSession, seesOwnerView } from '@/lib/gallerists/actor'
-import { getArtworkMedia } from '@/lib/artwork/artworkMedia'
+import { getPublicArtworkMedia } from '@/lib/artwork/artworkMedia'
 import { getMoreByArtist } from '@/lib/queries/getMoreByArtist'
 import { buildArtworkCommerce, COMMERCE_SELECT } from '@/lib/editions/artworkCommerce'
 import { getArtworkSizes } from '@/lib/editions/artworkSizes'
@@ -86,7 +86,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ sl
       buildArtworkCommerce(artwork.id, artwork),
       // The modal mirrors the artwork page, so it needs the same supplementary
       // media. Empty for most works, which is the normal case.
-      getArtworkMedia(artwork.id),
+      getPublicArtworkMedia(artwork.id),
       // And the same "More by the artist" (public works only; empty for an unpublished artist).
       getMoreByArtist(artwork.user.handler, artwork.slug),
     ])

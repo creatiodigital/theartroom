@@ -68,6 +68,12 @@ export const PERMISSIONS = {
    */
   'limited.change': ['admin'],
   /**
+   * docs/unique-sales UQ4 (owner, 2026-12-13): an original's status (Available, Sold), Show Buy now,
+   * and once it is on sale its price and taking it off sale. Stricter than a print's price: not a
+   * gallerist either.
+   */
+  'original.control': ['admin'],
+  /**
    * Mark ready to publish, and take it back to draft (owner, 2026-12-04): whoever prepares it in the
    * studio, the artist on their own or their gallerist (as the artist), on records they may edit.
    */
@@ -217,6 +223,19 @@ export function canSeePickupAddress(
 
 /** What anyone else is told. */
 export const PICKUP_ADDRESS_REFUSED = 'Only the artist and the super admin can see this address.'
+
+/**
+ * The unique-piece terms (docs/unique-sales UQ4) are the artist's own promise: accepted from their
+ * own account, never by anyone viewing as them, whoever that is.
+ */
+export const canAcceptUniqueTerms = (
+  actor: ActorLike & { person: { id: string } },
+  artistId: string,
+): boolean => actor.as === null && actor.id === artistId && actor.person.id === artistId
+
+/** What anyone else is told. */
+export const UNIQUE_TERMS_REFUSED =
+  'Only the artist can accept these terms, from their own account.'
 
 /**
  * Stripe payouts (connect, disconnect, the Stripe dashboard) are the artist's own banking: only the

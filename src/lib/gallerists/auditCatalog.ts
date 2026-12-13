@@ -48,6 +48,8 @@ export const AUDIT_ACTIONS = {
   'artist.delete': { label: 'Deleted', group: 'edits' },
   // docs/unique-sales UQ3: that it changed, never the address.
   'artist.pickup-address': { label: 'Changed the pickup address', group: 'edits' },
+  // UQ4: the artist accepted the unique-piece terms (once). `uniqueTermsAcceptedAt` reads it.
+  'artist.unique-terms': { label: 'Accepted the unique-piece terms', group: 'edits' },
   'artwork.create': { label: 'Created', group: 'edits' },
   'artwork.update': { label: 'Updated', group: 'edits' },
   'artwork.upload': { label: 'Uploaded', group: 'edits' },
@@ -88,6 +90,12 @@ export const AUDIT_ACTIONS = {
   // and every unblock (open edition, limited work, limited size).
   'artwork.price': { label: 'Set or changed a price', group: 'prices' },
   'artwork.unblock': { label: 'Unblocked', group: 'prices' },
+
+  // docs/unique-sales UQ4: one piece's own commission (old → new, never the note), its status, and
+  // the piece sent for approval.
+  'original.commission': { label: 'Changed an original’s commission', group: 'prices' },
+  'original.status': { label: 'Changed an original’s status', group: 'prices' },
+  'original.submit': { label: 'Sent an original for approval', group: 'review' },
 
   // docs/unique-sales UQ2: the commission on originals and the Buy now cap (old → new).
   'pricing.originals': { label: 'Changed the originals’ terms', group: 'prices' },

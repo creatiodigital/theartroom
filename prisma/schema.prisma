@@ -556,9 +556,11 @@ model Artwork {
   uniqueApprovedAt   DateTime?
   uniqueApprovedById String?
 
-  // "flat_parcel" | "box" | "crate": how much the packing adds to size and weight.
+  // PACKING_TYPES (src/lib/uniqueSales/piece.ts): how much the packing adds to size and weight.
   packingType     String?
-  // Display and care, as choice ids ("ready_to_hang", "needs_pedestal", "indoor_only", …).
+  // Display and care, as choice ids ("ready_to_hang", "needs_pedestal", "indoor_only", …), each with
+  // its note if it has one ("framed:Oak, natural"), and the condition. Read and written only with
+  // readAnswers / writeAnswers (src/lib/uniqueSales/piece.ts).
   displayCare     String[] @default([])
   // Marks, signs of age, repairs.
   conditionNote   String?

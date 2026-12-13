@@ -1,0 +1,47 @@
+import type { PackingType, UniqueReview } from './piece'
+import type { PickupAddress } from './pickupAddress'
+
+/**
+ * The section as the editor receives it (`uniquePiece` in the artwork's own read, ./pieceStore).
+ * The optional parts are simply absent for whoever may not have them.
+ */
+export type UniquePieceView = {
+  enabled: boolean
+  review: UniqueReview
+  /** The gallery's note when it sends a piece back (UQ5). */
+  reviewNote: string | null
+  submittedAt: string | null
+  /** "available" | "reserved" | "sold". */
+  status: string
+  buyNowShown: boolean
+  /** What buyers pay. */
+  priceCents: number | null
+  /** The rate that applies to this piece; null until the general one is set. */
+  commissionPct: number | null
+  commissionSource: 'general' | 'piece'
+  buyNowCapCents: number
+  packingType: PackingType | null
+  displayCare: string[]
+  conditionNote: string | null
+  termsAccepted: boolean
+  pickup: 'added' | 'missing'
+  /** It ships from an address of its own. */
+  shipsFromOther: boolean
+  /** The labels on its photos and videos. */
+  views: string[]
+  /** This viewer sets its status and Show Buy now, and its price once on sale (`original.control`). */
+  canControl: boolean
+
+  // ── The super admin only ──
+  override?: { pct: number | null; note: string | null }
+  generalPct?: number | null
+
+  // ── The artist and the super admin only (`canSeePickupAddress`) ──
+  pickupPlace?: { city: string; country: string } | null
+  shipFromAddress?: PickupAddress | null
+  addressForm?: {
+    contact: { name: string; email: string }
+    countries: string[]
+    autocomplete: boolean
+  }
+}

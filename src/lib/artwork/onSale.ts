@@ -32,6 +32,9 @@ export const ON_SALE_MESSAGES = {
   limitedSize: 'This size is on sale. Its size, copies and price are final.',
   limitedWork: 'This limited edition is on sale, so only The Art Room can change it.',
   delete: 'This work is on sale, so only The Art Room can delete it.',
+  // docs/unique-sales UQ4, the original.
+  originalPrice: 'This piece is on sale, so only The Art Room can change its price.',
+  originalOff: 'This piece is on sale, so only The Art Room can take it off sale.',
 } as const
 
 /** "€1,250.00" (the audit log's amounts; null: no price). */

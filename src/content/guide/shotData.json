@@ -10,6 +10,17 @@
       }
     ]
   },
+  "artwork-sell-original": {
+    "width": 1688,
+    "height": 632,
+    "v": "bbda751d",
+    "markers": [
+      {
+        "x": 91.7,
+        "y": 12.2
+      }
+    ]
+  },
   "bake-out-of-date": {
     "width": 1480,
     "height": 1240,
@@ -144,7 +155,7 @@
   "gallerist-permissions": {
     "width": 1760,
     "height": 1100,
-    "v": "cd0c118b",
+    "v": "6668e11c",
     "markers": []
   },
   "home-live-pending": {

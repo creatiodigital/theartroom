@@ -1,3 +1,4 @@
+import type { Prisma } from '@/generated/prisma'
 import prisma from '@/lib/prisma'
 
 import type { ArtworkMediaItem } from './artworkMediaTypes'
@@ -17,9 +18,28 @@ export {
  * uploaded at the same position keeps a stable, predictable sequence rather
  * than shuffling between requests.
  */
-export async function getArtworkMedia(artworkId: string): Promise<ArtworkMediaItem[]> {
+export const getArtworkMedia = (artworkId: string): Promise<ArtworkMediaItem[]> =>
+  findMedia({ artworkId })
+
+/**
+ * What a visitor sees of it. A labeled photo of an image (Front, Back…) shows the original
+ * (docs/unique-sales UQ4), added by its artist before anyone approved it: only once it's on sale.
+ * The gallery's own media has no label, and an Object's photos are its page.
+ */
+export const getPublicArtworkMedia = (artworkId: string): Promise<ArtworkMediaItem[]> =>
+  findMedia({
+    artworkId,
+    OR: [
+      { role: null },
+      { artwork: { artworkType: 'object' } },
+      // `isOriginalOnSale`
+      { artwork: { uniqueEnabled: true, uniqueReview: 'approved' } },
+    ],
+  })
+
+async function findMedia(where: Prisma.ArtworkMediaWhereInput): Promise<ArtworkMediaItem[]> {
   const rows = await prisma.artworkMedia.findMany({
-    where: { artworkId },
+    where,
     orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
     select: {
       id: true,

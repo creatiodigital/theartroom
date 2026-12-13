@@ -143,3 +143,40 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
   another admin or a visitor). Checked by breaking the rule on purpose: each break fails it.
 - Guide: "Your studio at a glance" (new part, with its picture), "Working for your artists", and What gallerists can do
   (picture retaken). The full article stays for UQ7.
+
+### UQ4 · Artwork editor › Sell as unique piece (2026-12-13)
+- No schema change. The terms' acceptance is an audit event (`artist.unique-terms`, with the wording's version); the
+  answers and their short notes share `displayCare` (`"matte"`, `"framed:Oak, natural"`, `"care:…"`).
+- First panel of the artwork page, images and Objects, with its own switch: prints and the original are independent.
+  While it's on, Details no longer asks for the technique and the size, and Photos & reels / Supplementary media
+  move into it. The 3D editor's artwork window doesn't have it and never changes it.
+- **Who does what** (checked on the server, `src/lib/uniqueSales/pieceStore.ts`; rules in `lib/gallerists/permissions.ts`):
+
+| | Artist | Gallerist | Admin | Super admin |
+| --- | --- | --- | --- | --- |
+| Price, rate that applies, what the artist earns | sees | sees | sees | sees |
+| Commission for this piece, internal note | — | — | — | sets |
+| Ships from: the address | sets | only whether there is one | only whether there is one | sets |
+| Unique-piece terms | accepts, on their own account | — | — | — |
+| Send for approval | yes | yes | yes | yes |
+| Once on sale: price, taking it off sale, deleting it | asks | — | yes | yes |
+| Available / Sold, Show Buy now | — | — | yes | yes |
+
+- The gallerist's cut isn't in anything the section receives.
+- **Send for approval** saves, then checks the 8 steps again from the database (`pieceSteps`), and sets `uniqueReview` to
+  "submitted". Switching the section off takes it back to "draft": it needs approval again.
+- **Nothing is public before approval**: the section's fields are in `PRIVATE_ARTWORK_OMIT`, and an image's labeled photos
+  (Front, Back…) wait too (`getPublicArtworkMedia`). Media without a label is the gallery's, public as before.
+- Once on sale only The Art Room changes the price or takes the piece off sale: stricter than prints, where a gallerist
+  can (PLAN.md, 12 Dec: the owner controls statuses, prices and approvals).
+- Differences from the board: **Exclusivity** became the **Unique-piece terms**, with "never cheaper elsewhere" (owner,
+  13 Dec: no exclusivity). 8 steps, not 9: there is no packing guide to read yet, and no invoicing details to fill in.
+  "Enquire to buy" is worded "they write to us first" until its name is decided (UQ6). Two questions the board joined
+  (assembly, fragile) are apart, as in PLAN.md. **Hide when sold** (a proposal) isn't built.
+- **For UQ5:** run `pieceSteps` again before approving (the piece can be edited while it waits), refuse while the
+  commission is null, and write `uniqueReviewNote`: the section already shows it.
+- **Open (owner):** the wording of the terms (`UniqueTerms.tsx`); change `TERMS_VERSION` with it.
+- Tests: `e2e/unique-piece.spec.ts` (one per permission rule, then the page as each person), `e2e/unique-piece-rules.spec.ts`
+  (prices, questions, steps). Each permission rule was broken on purpose: each break fails a test.
+- Guide: "Your studio at a glance" (new part, with its picture), "Working for your artists", and What gallerists can do
+  (picture retaken). The full article stays for UQ7.

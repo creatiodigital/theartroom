@@ -89,6 +89,33 @@ test('studio pages', async ({ page }) => {
   }
 })
 
+/** An artwork's editor with Sell as unique piece switched on, never saved. */
+test('sell an original', async ({ page }) => {
+  test.skip(!wanted('artwork-sell-original'))
+  const works = page.waitForResponse(/\/api\/artworks\?/)
+  await page.goto('/dashboard/artworks')
+  const listed = (await (await works).json()) as { id: string; artworkType: string }[]
+  const image = listed.find((work) => work.artworkType === 'image')
+  if (!image) throw new Error('Guide shot: the demo has no image')
+  await page.goto(`/dashboard/artworks/${image.id}/edit`)
+  const section = page.getByRole('region', { name: 'Sell as unique piece' })
+  await section.waitFor()
+  await page.waitForLoadState('networkidle')
+  await section.locator('label', { has: page.getByRole('switch') }).click()
+  const heading = section.getByRole('heading', { name: 'Sell as unique piece' })
+  await heading.scrollIntoViewIfNeeded()
+  await settle(page, 600)
+  await saveShot(page, 'artwork-sell-original', {
+    pad: 16,
+    area: await around(
+      heading,
+      section.getByRole('switch').locator('..'),
+      section.getByRole('list').first().locator('..'),
+    ),
+    markers: [{ on: section.getByRole('switch').locator('..'), side: 'left' }],
+  })
+})
+
 test('new exhibition', async ({ page }) => {
   test.skip(!anyWanted(['home-new-exhibition', 'new-exhibition-dialog']))
   await openHome(page)

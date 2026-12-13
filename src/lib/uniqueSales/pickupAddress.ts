@@ -91,6 +91,35 @@ export const pickupValidators: Record<PickupField, Validator> = {
   exit: required('Please choose how the parcel gets out.'),
 }
 
+/** The form: every line a string, and maybe no way out chosen yet. */
+export type PickupForm = Required<Omit<PickupAddress, 'exit'>> & { exit: PickupExit | '' }
+
+/** A saved address to edit, or a new one that starts from the artist's name and email. */
+export const pickupFormFrom = (
+  address: PickupAddress | null,
+  contact: { name: string; email: string },
+  countries: readonly string[],
+): PickupForm => ({
+  contactName: contact.name,
+  company: '',
+  line1: '',
+  line2: '',
+  city: '',
+  postalCode: '',
+  region: '',
+  phone: '',
+  email: contact.email,
+  days: ['mon', 'tue', 'wed', 'thu', 'fri'],
+  from: '10:00',
+  to: '17:00',
+  exit: '',
+  vanCanPark: false,
+  accessNotes: '',
+  ...address,
+  // The list may have changed since.
+  country: address && countries.includes(address.country) ? address.country : '',
+})
+
 export const pickupFieldValues = (
   address: Omit<PickupAddress, 'exit'> & { exit: PickupExit | '' },
 ): Record<PickupField, string> => ({

@@ -24,6 +24,7 @@ export const OBJECT_MEDIA_ROLE_LABEL = {
   side: 'Side',
   detail: 'Detail',
   room: 'In a room',
+  signature: 'Signature',
   process: 'Process',
   reel: 'Reel',
 } as const satisfies Record<TObjectMediaRole, string>
@@ -55,6 +56,10 @@ export type ObjectFieldsInput = {
   widthCm?: number | null
   depthCm?: number | null
   weightKg?: number | null
+  /** Framed, optional (docs/unique-sales). */
+  framedHeightCm?: number | null
+  framedWidthCm?: number | null
+  framedDepthCm?: number | null
 }
 
 export type ParsedObjectFields =
@@ -69,6 +74,9 @@ const SIZE_FIELDS = [
   ['heightCm', 'Height'],
   ['widthCm', 'Width'],
   ['depthCm', 'Depth'],
+  ['framedHeightCm', 'Framed height'],
+  ['framedWidthCm', 'Framed width'],
+  ['framedDepthCm', 'Framed depth'],
 ] as const
 
 class FieldError extends Error {}

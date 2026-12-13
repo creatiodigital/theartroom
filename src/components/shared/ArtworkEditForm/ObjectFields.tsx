@@ -15,6 +15,10 @@ export type ObjectFormFields = {
   widthCm: string
   depthCm: string
   weightKg: string
+  /** With its frame, optional (docs/unique-sales). */
+  framedHeightCm: string
+  framedWidthCm: string
+  framedDepthCm: string
 }
 
 type Stored = {
@@ -22,6 +26,9 @@ type Stored = {
   widthCm?: number | null
   depthCm?: number | null
   weightKg?: number | null
+  framedHeightCm?: number | null
+  framedWidthCm?: number | null
+  framedDepthCm?: number | null
 }
 
 const text = (n: number | null | undefined) => (typeof n === 'number' ? String(n) : '')
@@ -32,6 +39,9 @@ export const objectFormFields = (data: Stored): ObjectFormFields => ({
   widthCm: text(data.widthCm),
   depthCm: text(data.depthCm),
   weightKg: text(data.weightKg),
+  framedHeightCm: text(data.framedHeightCm),
+  framedWidthCm: text(data.framedWidthCm),
+  framedDepthCm: text(data.framedDepthCm),
 })
 
 /** A typed amount, for the help lines only (the server validates what is saved). */
@@ -89,7 +99,14 @@ function UnitField({
  * Details › Size (objects-editor.dc.html). No Edition: an Object is always sold as a unique piece
  * (owner, 2026-11-25), so there are no edition numbers or artist's proofs.
  */
-export function ObjectSize({ fields, onChange }: FieldsProps) {
+export function ObjectSize({
+  fields,
+  onChange,
+  help,
+}: FieldsProps & {
+  /** Instead of how visitors read the size. */
+  help?: string
+}) {
   const size = objectDimensionsText({
     heightCm: typed(fields.heightCm),
     widthCm: typed(fields.widthCm),
@@ -133,12 +150,51 @@ export function ObjectSize({ fields, onChange }: FieldsProps) {
             onChange={(v) => onChange('weightKg', v)}
           />
         </div>
-        {size && (
-          <span className={formStyles.help}>
-            Visitors see it as {size}, or in inches if they switch.
-          </span>
+        {help ? (
+          <span className={formStyles.help}>{help}</span>
+        ) : (
+          size && (
+            <span className={formStyles.help}>
+              Visitors see it as {size}, or in inches if they switch.
+            </span>
+          )
         )}
       </fieldset>
     </>
+  )
+}
+
+/** The size with its frame, on its own line (docs/unique-sales). */
+export function FramedSize({ fields, onChange }: FieldsProps) {
+  return (
+    <fieldset className={styles.group}>
+      <legend className={formStyles.label}>Size with its frame (optional)</legend>
+      <div className={styles.sizeRow}>
+        <UnitField
+          id="framed-height"
+          label="Framed height"
+          unit="cm"
+          unitName="cm"
+          value={fields.framedHeightCm}
+          onChange={(v) => onChange('framedHeightCm', v)}
+        />
+        <UnitField
+          id="framed-width"
+          label="Framed width"
+          unit="cm"
+          unitName="cm"
+          value={fields.framedWidthCm}
+          onChange={(v) => onChange('framedWidthCm', v)}
+        />
+        <UnitField
+          id="framed-depth"
+          label="Framed depth"
+          unit="cm"
+          unitName="cm"
+          value={fields.framedDepthCm}
+          onChange={(v) => onChange('framedDepthCm', v)}
+        />
+      </div>
+    </fieldset>
   )
 }

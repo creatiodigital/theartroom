@@ -1,0 +1,318 @@
+@use '@/styles/mixins' as *;
+
+// "Sell as unique piece" (docs/unique-sales, StudioSellUnique.dc.html). Labels, inputs, help lines
+// and the price box come from ArtworkEditForm.module.scss; this adds the section's rows and boxes.
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+// The title beside its fields; on a narrow column the fields wrap under it.
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--color-gray-20);
+  scroll-margin-top: var(--space-6);
+
+  &:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.rowHead {
+  flex: 1 1 var(--space-40);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.rowBody {
+  flex: 1000 1 var(--space-80);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+// The font is set here: globals.scss makes headings serif.
+.rowTitle,
+.explainerTitle {
+  margin: 0;
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-normal);
+  color: var(--color-black);
+
+  label {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+// <p>s: size and line height pinned (globals.scss gives every <p> 16–18px).
+.line,
+.note,
+.done {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+}
+
+.note {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.link,
+.stepOpen a {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+// ── The two quiet boxes: the checklist, and what happens when it sells ──
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--studio-3d-caution);
+}
+
+.checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-40) * 1.75)), 1fr));
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepDone,
+.stepOpen,
+.done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+
+  svg {
+    flex: 0 0 auto;
+    color: var(--color-green-70);
+  }
+}
+
+.stepOpen svg {
+  color: var(--color-red-50);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+ul.list {
+  list-style: disc;
+}
+
+ol.list {
+  list-style: decimal;
+}
+
+.read summary {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.read[open] summary {
+  margin-bottom: var(--space-3);
+}
+
+// ── Artwork price ──
+
+.priceLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+
+  strong {
+    font-weight: var(--font-semibold);
+    color: var(--color-black);
+  }
+
+  > :first-child {
+    flex: 0 1 calc(var(--space-40) + var(--space-10));
+  }
+}
+
+.explainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+
+  p {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+  }
+
+  strong {
+    font-weight: var(--font-semibold);
+    color: var(--color-black);
+  }
+}
+
+.explainer .rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 0 var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-gray-15);
+
+  span {
+    color: var(--color-text-secondary);
+  }
+}
+
+.explainer .quiet {
+  color: var(--color-text-secondary);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: var(--space-1) var(--space-6);
+  margin: 0;
+  font-size: var(--text-xs);
+
+  dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-black);
+  }
+
+  .total {
+    font-weight: var(--font-semibold);
+    color: var(--color-black);
+  }
+}
+
+// The percent box: as wide as the price's, its text in line with the other fields'.
+.rateBox {
+  max-width: calc(var(--space-40) + var(--space-10));
+  padding-left: var(--space-2);
+}
+
+.unit {
+  padding-right: var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+// The super admin's own block: across the panel, in the amber of what others never see.
+.row.ownerOnly {
+  margin: 0 calc(var(--space-4) * -1);
+  padding: var(--space-5) var(--space-4);
+  border: 1px dashed var(--admin-amber-border);
+  background: var(--admin-amber-bg);
+}
+
+// ── Status: The Art Room's own controls ──
+
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4) var(--space-6);
+
+  > :first-child {
+    flex: 0 1 calc(var(--space-40) + var(--space-10));
+  }
+}
+
+.switchLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+// ── Ships from ──
+
+.address {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-gray-10);
+}
+
+// The shared RadioGroup sets its labels in the public sans (one class).
+.rowBody label span {
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+}
+
+// Two classes: Button's bare reset would win over one.
+.rowBody .outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--space-12);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-gray-60);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+
+  &:hover {
+    background: var(--color-gray-15);
+  }
+
+  @include media-up(tablet) {
+    min-height: var(--space-10);
+  }
+}
+
+// ── Send for approval ──
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.left {
+  flex: 1 1 var(--space-40);
+  color: var(--color-text-secondary);
+}
+
+.footer button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

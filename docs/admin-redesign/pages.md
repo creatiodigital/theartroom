@@ -1233,9 +1233,16 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
   Profile opens `/dashboard/profile/pickup-address`, an 880 px form page with Cancel and Save at its end (the board), not
   the fixed save bar. Artist and super admin only. Details and differences: `docs/unique-sales/BUILD.md`, Built, UQ3.
   Look: both pages, desktop and phone.
+- **UQ4 · Artwork editor, Sell as unique piece (2026-12-13, on AR-201):** the first panel of the artwork page (images and
+  Objects), with its switch, checklist, price and split, a super-admin commission block, the piece, its answers, photos,
+  address, terms and Send for approval. While it's on, Details stops asking for the technique and the size, and the
+  photos' own panel moves in. The header says "Original · 3 of 8 steps left". Details, who does what and differences:
+  `docs/unique-sales/BUILD.md`, Built, UQ4. Look: an image and an Object, as the artist, the gallerist and the super
+  admin, desktop and phone.
 
 | F1 | **Gallery › Feedback** (owner 2026-11-14): new menu item and page `/admin/feedback`, a table of every visitor feedback, newest first, filter Home page / 3D rooms, delete each one (asks first). No schema change. | `feedback-list.md` · `designs/admin-feedback-*.dc.html` | — | Built | See Built notes (F1). Pager: Q165. |
 | P1 | **Sales › Pricing** (owner 2026-11-18): new menu item and page `/admin/pricing`, the gallery commission as a setting (no longer hardcoded), Save asks first. Schema: 3 new `SiteSettings` columns. | `pricing.md` · `designs/admin-pricing*.dc.html` | — | Built | See Built notes (P1). Open points: Q-PR1. |
 | N5 | **Gallery › Subscribers** and **Gallery › Newsletter** (owner 2026-12-11): the newsletter's list and its editor. Schema: 3 new tables. | `docs/newsletter/README.md` · `docs/newsletter/designs/admin-*.dc.html` | — | Built | See Built notes (N5). |
 | UQ2 | **Sales › Pricing**, an Originals card, and **Team › Gallerists**, an originals cut per artist (owner 2026-12-13): super admin only. No schema change. | `docs/unique-sales/BUILD.md` (no board) | — | Built | See Built notes (UQ2). Open points: Q-PR3. |
 | UQ3 | **Artist studio › Profile › Pickup address for originals** (owner 2026-12-13): private, the artist and the super admin only. No schema change. | `docs/unique-sales/designs/2026-12/StudioPickupAddress.dc.html` | — | Built | See Built notes (UQ3). |
+| UQ4 | **Artist studio › an artwork › Sell as unique piece** (owner 2026-12-13): the original, beside its prints. The commission for one piece is the super admin's alone. No schema change. | `docs/unique-sales/designs/2026-12/StudioSellUnique.dc.html` | — | Built | See Built notes (UQ4). |

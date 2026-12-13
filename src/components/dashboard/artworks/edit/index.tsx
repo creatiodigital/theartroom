@@ -19,6 +19,8 @@ import {
   getInitialFormData,
   populateFormData,
 } from '@/components/shared/ArtworkEditForm'
+import { stepsNow, uniquePayload } from '@/components/shared/ArtworkEditForm/uniqueForm'
+import { uniqueStatusOf } from '@/components/shared/ArtworkEditForm/UniquePieceSection'
 import {
   artworkDraftFields,
   richTextChanged as richTextChangedFrom,
@@ -31,6 +33,7 @@ import type {
 } from '@/components/shared/ArtworkEditForm'
 import type { LimitedVariantDraft } from '@/lib/editions/types'
 import type { PrintRecommendations, PrintRestrictions } from '@/lib/print-providers'
+import type { UniquePieceView } from '@/lib/uniqueSales/pieceView'
 import { describeUploadFailure } from '@/lib/upload/describeUploadFailure'
 import { UploadStopped, putWithProgress } from '@/lib/upload/putWithProgress'
 
@@ -72,6 +75,31 @@ const isSellingNow = (artwork: Artwork): boolean =>
       )
     : Boolean(artwork.printPriceCents))
 
+/** The original's own state beside the prints': "Original · 3 of 8 steps left" while it's a draft. */
+function OriginalStatusPill({
+  view,
+  formData,
+}: {
+  view: UniquePieceView
+  formData: ArtworkFormData
+}) {
+  const { label, tone } = uniqueStatusOf(view)
+  const drafting =
+    view.status === 'available' && (view.review === 'draft' || view.review === 'changes_requested')
+  if (!drafting) return <StatusPill tone={tone} shape="tag" label={`Original · ${label}`} />
+  const steps = stepsNow(formData.unique, view, formData)
+  const left = steps.filter(({ done }) => !done).length
+  return (
+    <StatusPill
+      tone="amber"
+      shape="tag"
+      label={
+        left === 0 ? 'Original · ready to send' : `Original · ${left} of ${steps.length} steps left`
+      }
+    />
+  )
+}
+
 /**
  * Display only (the save bar's "Unsaved changes"; never sent): the artwork fields
  * a Save sends, in a form that compares equal when nothing that would be saved
@@ -92,6 +120,7 @@ const savedFieldsKey = (data: ArtworkFormData): string => {
     exhibitionSections,
     printOptions,
     printRecommendations,
+    unique,
     ...rest
   } = data
   const parsed = Number(printPriceEuros)
@@ -100,8 +129,11 @@ const savedFieldsKey = (data: ArtworkFormData): string => {
       ? null
       : Math.round(parsed * 100)
   const ticked = [...exhibitionIds].sort()
+  const { displayCare, ...piece } = uniquePayload(unique)
   return JSON.stringify({
     ...rest,
+    // As it would be sent: the answers in any order are the same answers.
+    unique: { ...piece, displayCare: displayCare && [...displayCare].sort() },
     printPriceCents,
     exhibitionIds: ticked,
     exhibitionSections: Object.fromEntries(
@@ -302,6 +334,20 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   const handleChange = (field: string, value: ArtworkFormValue) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
+
+  const handleUniqueChange = useCallback(
+    (update: (form: ArtworkFormData['unique']) => ArtworkFormData['unique']) =>
+      setFormData((prev) => ({ ...prev, unique: update(prev.unique) })),
+    [],
+  )
+  // What its own routes stored already (the terms, its photos): nothing to save here.
+  const handleUniqueViewChange = useCallback(
+    (patch: Partial<UniquePieceView>) =>
+      setArtwork((prev) =>
+        prev?.uniquePiece ? { ...prev, uniquePiece: { ...prev.uniquePiece, ...patch } } : prev,
+      ),
+    [],
+  )
 
   const handlePrintOptionsChange = (next: PrintRestrictions | null) => {
     setFormData((prev) => {
@@ -661,7 +707,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
 
       // Step 3: Update artwork metadata. Transform the euros-string the UI
       // tracks back into the cents-integer the DB uses.
-      const { printPriceEuros, ...rest } = formData
+      const { printPriceEuros, unique, ...rest } = formData
       const parsed = Number(printPriceEuros)
       const printPriceCents =
         printPriceEuros.trim() === '' || !Number.isFinite(parsed) || parsed < 0
@@ -677,6 +723,10 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
         ...rest,
         exhibitionSections,
         printPriceCents,
+        // Never on and still off: nothing to say about it.
+        ...((unique.enabled || artwork?.uniquePiece?.enabled) && {
+          unique: uniquePayload(unique),
+        }),
         // G3: the version this form loaded; refused if someone saved since.
         editVersion: artwork?.editVersion,
       }
@@ -716,6 +766,44 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
       setSaving(false)
       if (outcome === 'failed') setFailedSave(sent)
     }
+  }
+
+  /**
+   * Saves and stays on the page, showing what is stored (docs/unique-sales UQ4: its photos need the
+   * switch saved; Send for approval reads the database). `then`, once saved, says what was refused.
+   */
+  const saveAndStay = async (then?: () => Promise<string | null>): Promise<string | null> => {
+    if (guardRef.current?.saveBlocked) return null
+    setSaving(true)
+    const sent = { key: comparableKey(formData), withFile: pendingFile !== null }
+    const outcome = await saveArtwork()
+    if (outcome !== 'saved') {
+      setSaving(false)
+      if (outcome === 'failed') setFailedSave(sent)
+      return null
+    }
+    setFailedSave(null)
+    try {
+      const refused = then ? await then() : null
+      const after: Artwork = await fetch(`/api/artworks/${artworkId}`).then((r) => r.json())
+      setArtwork(after)
+      setOriginalImageUrl(after.imageUrl)
+      setPendingImageRemoval(false)
+      setFormData(populateFormData(after))
+      setBaseline(populateFormData(after))
+      return refused
+    } catch {
+      return 'Your changes were saved, but something went wrong after. Please reload the page.'
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const submitOriginal = async (): Promise<string | null> => {
+    const res = await fetch(`/api/artworks/${artworkId}/submit-original`, { method: 'POST' })
+    if (res.ok) return null
+    const { error: refused } = await res.json().catch(() => ({ error: null }))
+    return refused || 'It could not be sent. Please try again.'
   }
 
   // Per-variant "Ready to Sell" (limited editions). Opens the confirm modal
@@ -948,7 +1036,9 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
 
   const handleRichTextReady = useCallback(
     (field: 'technique' | 'description', html: string) =>
-      setEditorForm((prev) => ({ ...prev, [field]: html })),
+      // The first one: the Materials editor starts again when Sell as unique piece takes it over,
+      // with what was typed meanwhile.
+      setEditorForm((prev) => ({ ...prev, [field]: prev[field] ?? html })),
     [],
   )
 
@@ -1063,6 +1153,9 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
             {artwork && isSellingNow(artwork) && (
               <StatusPill tone="green" shape="tag" dot label="Selling prints" />
             )}
+            {artwork?.uniquePiece?.enabled && (
+              <OriginalStatusPill view={artwork.uniquePiece} formData={formData} />
+            )}
             {artworkType === 'object' && (
               <ObjectSpaceChip
                 modelStatus={artwork?.modelStatus}
@@ -1137,6 +1230,18 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           onCancel={() => router.push(backLink)}
           onRichTextReady={handleRichTextReady}
           onVariantsDirtyChange={setVariantsDirty}
+          unique={
+            artwork?.uniquePiece
+              ? {
+                  artistId: artwork.userId,
+                  view: artwork.uniquePiece,
+                  onChange: handleUniqueChange,
+                  onViewChange: handleUniqueViewChange,
+                  onSave: () => void saveAndStay(),
+                  onSend: () => saveAndStay(submitOriginal),
+                }
+              : undefined
+          }
           objectModel={
             artwork?.artworkType === 'object'
               ? {

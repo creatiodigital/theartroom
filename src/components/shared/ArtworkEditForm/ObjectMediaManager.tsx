@@ -36,6 +36,8 @@ import {
   objectMediaSummary,
 } from '@/lib/artwork/objectArtwork'
 
+import type { TObjectMediaRole } from '@/types/artwork'
+
 import styles from './ObjectMediaManager.module.scss'
 import { measureMedia, uploadArtworkMediaFile } from './uploadArtworkMedia'
 
@@ -46,10 +48,12 @@ import { measureMedia, uploadArtworkMediaFile } from './uploadArtworkMedia'
  * immediate, like the image artworks' supplementary media, with the Object limits
  * (`mediaLimitsFor`): 40 photos and 6 videos; a reel (vertical) up to 60 s, a landscape video
  * up to 3 min.
+ *
+ * Also the photos of a piece sold as unique (docs/unique-sales UQ4), an image's too, with that
+ * type's limits: `views` adds a dashed tile for each one still missing.
  */
 const ACCEPT = 'image/jpeg,image/png,image/webp,video/mp4,video/webm'
 const ACCEPTED_TYPES = ACCEPT.split(',')
-const LIMITS = mediaLimitsFor('object')
 const MAX_REEL_SECONDS = 60
 const MAX_VIDEO_SECONDS = 180
 const EDIT_TITLE_ID = 'object-media-edit-title'
@@ -140,7 +144,27 @@ function MediaTile({
   )
 }
 
-export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
+/** A photo to ask for. `video`: any video. */
+export type MediaView = { role: TObjectMediaRole | 'video'; label: string; required: boolean }
+
+type ObjectMediaManagerProps = {
+  artworkId: string
+  artworkType?: string
+  views?: readonly MediaView[]
+  /** Every photo keeps a label (the server's rule for an artist's photos of an image). */
+  labelRequired?: boolean
+  /** What is stored, after each load. Keep its identity: a new one loads again. */
+  onMediaChange?: (media: ArtworkMediaItem[]) => void
+}
+
+export const ObjectMediaManager = ({
+  artworkId,
+  artworkType = 'object',
+  views = [],
+  labelRequired = false,
+  onMediaChange,
+}: ObjectMediaManagerProps) => {
+  const LIMITS = mediaLimitsFor(artworkType)
   const [media, setMedia] = useState<ArtworkMediaItem[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -150,6 +174,8 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
   const [editCaption, setEditCaption] = useState('')
   const [editError, setEditError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  /** The label for the photos about to be picked, from a missing view's tile. */
+  const pickingRef = useRef<TObjectMediaRole | null>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -158,8 +184,11 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/artwork-media?artworkId=${artworkId}`)
-    if (res.ok) setMedia((await res.json()).media)
-  }, [artworkId])
+    if (!res.ok) return
+    const stored: ArtworkMediaItem[] = (await res.json()).media
+    setMedia(stored)
+    onMediaChange?.(stored)
+  }, [artworkId, onMediaChange])
 
   useEffect(() => {
     void load()
@@ -169,7 +198,16 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
   const videoCount = counts.videos + counts.reels
   const full = counts.photos >= LIMITS.maxImages && videoCount >= LIMITS.maxVideos
 
-  const upload = async (files: File[]) => {
+  const missing = views.filter(
+    ({ role }) =>
+      !media.some((item) => (role === 'video' ? item.kind === 'video' : item.role === role)),
+  )
+  const pick = (role: MediaView['role'] | null) => {
+    pickingRef.current = role === 'video' ? null : role
+    inputRef.current?.click()
+  }
+
+  const upload = async (files: File[], photoRole: TObjectMediaRole | null = null) => {
     setBusy(true)
     setError(null)
     let photos = counts.photos
@@ -202,7 +240,7 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
           file,
           width,
           height,
-          role: isVideo && vertical ? 'reel' : null,
+          role: isVideo ? (vertical ? 'reel' : null) : photoRole,
         })
         if (isVideo) videos += 1
         else photos += 1
@@ -316,7 +354,9 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
         multiple
         className={styles.input}
         tabIndex={-1}
-        onChange={(e) => e.target.files?.length && upload(Array.from(e.target.files))}
+        onChange={(e) =>
+          e.target.files?.length && upload(Array.from(e.target.files), pickingRef.current)
+        }
       />
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -324,6 +364,21 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
           <ul className={styles.grid}>
             {media.map((item, i) => (
               <MediaTile key={item.id} item={item} position={i + 1} onEdit={openEditor} />
+            ))}
+            {missing.map((view) => (
+              <li key={view.role} className={styles.item}>
+                <Button
+                  variant="bare"
+                  font="dashboard"
+                  className={c(styles.add, view.required && styles.addRequired)}
+                  disabled={busy || full}
+                  onClick={() => pick(view.role)}
+                >
+                  <Plus size={22} weight="light" aria-hidden />
+                  <strong>{view.label}</strong>
+                  <span>{view.required ? 'Required' : 'Recommended'}</span>
+                </Button>
+              </li>
             ))}
             {/* The add tile also takes dropped files: the same upload, after the picker's types. */}
             <li
@@ -339,7 +394,7 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
                 font="dashboard"
                 className={c(styles.add, dragging && styles.addActive)}
                 disabled={busy || full}
-                onClick={() => inputRef.current?.click()}
+                onClick={() => pick(null)}
               >
                 <Plus size={22} weight="light" aria-hidden />
                 <strong>{busy ? 'Uploading…' : 'Add photos or videos'}</strong>
@@ -353,8 +408,8 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
 
       <div className={styles.note}>
         <span>
-          <strong>Label each one</strong> (Front, Back, Side, Detail, In a room, Process). Labels
-          help visitors and screen readers.
+          <strong>Label each one</strong> (Front, Back, Side, Detail, In a room, Signature,
+          Process). Labels help visitors and screen readers.
         </span>
         <span>
           <strong>Reels</strong>: vertical 9:16 videos up to 60 s play silently as they scroll by.
@@ -393,7 +448,7 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
               value={editRole}
               onChange={setEditRole}
             >
-              <option value="">No label</option>
+              {(!labelRequired || !editing.role) && <option value="">No label</option>}
               {roleOptions.map((role) => (
                 <option key={role} value={role}>
                   {OBJECT_MEDIA_ROLE_LABEL[role]}

@@ -192,6 +192,15 @@
   }
 }
 
+// A photo a unique piece can't be sent without.
+.item .addRequired {
+  border-color: var(--color-red-50);
+
+  span {
+    color: var(--color-red-50);
+  }
+}
+
 .item .addActive {
   border-color: var(--color-dark-surface);
   background: var(--studio-nav-active);

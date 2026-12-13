@@ -75,6 +75,7 @@ const FIELD_LABELS: Record<string, string> = {
   userType: 'role',
   title: 'title',
   imageUrl: 'image',
+  unique: 'sell as unique piece',
 }
 
 const fieldLabel = (key: string) =>
