@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your order, return or damage form</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&amp;family=Lato:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+.serif{font-family:'EB Garamond',Georgia,serif}
+.caps{font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+a{color:#1a1a1a;text-decoration:none}a:hover{color:#000}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#555}
+input[type=text],input[type=date],textarea{font:inherit;font-size:15px;color:#1a1a1a;border:1px solid #d6d6d6;background:#fff;padding:0 14px;min-height:48px;box-sizing:border-box;border-radius:0}
+textarea{padding:12px 14px;min-height:96px;resize:none}
+</style>
+</helmet>
+<div style="font-family: Lato, -apple-system, sans-serif; color: #1a1a1a; background: #ffffff">
+<header style="min-height: 82px; border-bottom: 1px solid #ececec; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 40px; box-sizing: border-box">
+<span class="serif" style="font-size: 24px; letter-spacing: 0.04em; color: #bd1622">THE ART ROOM</span>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px"><a class="caps" href="#" style="font-size: 13px">Exhibitions</a><a class="caps" href="#" style="font-size: 13px">Artists</a><a class="caps" href="CollectOriginals.dc.html" style="font-size: 13px">Originals</a><a class="caps" href="#" style="font-size: 13px">Prints</a><a class="caps" href="#" style="font-size: 13px">About</a><a class="caps" href="#" style="font-size: 13px">Contact</a></nav>
+</header>
+
+<div style="max-width: 1040px; margin: 0 auto; padding: 56px 40px 112px; box-sizing: border-box; display: flex; flex-direction: column; gap: 56px">
+
+<section style="display: flex; flex-direction: column; gap: 22px">
+<span class="caps" style="color: #888">Your order · UP-0042</span>
+<div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+<div data-picture-slot style="width: 140px; height: 175px; flex: none; background: #f2f2f2; color: #888; display: flex; align-items: center; justify-content: center; font-size: 12px">Photo</div>
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 6px">
+<h1 class="serif" style="margin: 0; font-weight: 400; font-size: 40px; line-height: 1.1">Delivered on 23 December</h1>
+<span style="font-size: 16px; color: #444"><i class="serif" style="font-size: 18px">Tidal Study III</i>, Ana Ferreira · Original</span>
+<span style="font-size: 15px; color: #555">You can return it until <strong style="color: #1a1a1a">6 January</strong>. Report any damage by <strong style="color: #1a1a1a">25 December</strong>.</span>
+</div>
+</div>
+
+<ol aria-label="Order progress" style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+<li style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 3px solid #1a1a1a; font-size: 13px"><strong>On hold</strong><span style="color: #666">13 Dec</span></li>
+<li style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 3px solid #1a1a1a; font-size: 13px"><strong>Confirmed, paid</strong><span style="color: #666">14 Dec</span></li>
+<li style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 3px solid #1a1a1a; font-size: 13px"><strong>Packed</strong><span style="color: #666">17 Dec</span></li>
+<li style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 3px solid #1a1a1a; font-size: 13px"><strong>Shipped</strong><span style="color: #666">18 Dec · <a href="#" style="border-bottom: 1px solid rgba(26,26,26,.35)">Tracking</a></span></li>
+<li aria-current="step" style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 3px solid #1a1a1a; font-size: 13px"><strong>Delivered</strong><span style="color: #666">23 Dec</span></li>
+</ol>
+
+<div style="background: #fbf6ea; padding: 18px 22px; display: flex; flex-direction: column; gap: 6px"><strong style="font-size: 15px; color: #5c4503">Unpacking? Please film and photograph it</strong><span style="font-size: 14px; line-height: 1.55; color: #5c4503">From the sealed box to the piece. If anything is damaged, those photos and videos are what we need to make it right.</span></div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 22px; padding-top: 40px; border-top: 1px solid #ececec">
+<h2 class="serif" style="margin: 0; font-weight: 400; font-size: 34px">Return, damage or missing parcel</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #444">Tell us here and we'll answer within 1 to 2 working days. This form is also your official notice of withdrawal under EU consumer law.</p>
+
+<div role="radiogroup" aria-label="What happened" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid #d6d6d6; cursor: pointer"><span style="display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700"><input type="radio" name="what" style="accent-color: #1a1a1a">I want to return it</span><span style="font-size: 13px; line-height: 1.5; color: #555">No reason needed, until 6 January. You pay the return shipping.</span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 2px solid #1a1a1a; cursor: pointer"><span style="display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700"><input type="radio" name="what" checked style="accent-color: #1a1a1a">It arrived damaged</span><span style="font-size: 13px; line-height: 1.5; color: #555">Within 48 hours of delivery, with your unpacking photos and video.</span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid #d6d6d6; cursor: pointer"><span style="display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700"><input type="radio" name="what" style="accent-color: #1a1a1a">It hasn't arrived</span><span style="font-size: 13px; line-height: 1.5; color: #555">We check the tracking and claim from the insurer if it's lost.</span></label>
+</div>
+
+<form style="display: flex; flex-direction: column; gap: 18px; max-width: 720px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<label class="f">Order reference<input type="text" value="UP-0042"></label>
+<label class="f">Date it arrived<input type="date" value="2026-12-23"></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #555">Photos and video of the unpacking and the damage (required)
+<div style="border: 1px dashed #bdbdbd; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #555; font-size: 14px"><svg width="22" height="22" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M222,144v64a6,6,0,0,1-6,6H40a6,6,0,0,1-6-6V144a6,6,0,0,1,12,0v58H210V144a6,6,0,0,1,12,0ZM92.24,76.24,122,46.49V144a6,6,0,0,0,12,0V46.49l29.76,29.75a6,6,0,0,0,8.48-8.48l-40-40a6,6,0,0,0-8.48,0l-40,40a6,6,0,0,0,8.48,8.48Z"></path></svg><span><strong style="color: #1a1a1a">Choose files</strong> or drop them here</span><span style="font-size: 12px; color: #888">Photos and videos, up to 200 MB in all</span></div>
+</div>
+<label class="f">What's damaged?<textarea>The bottom-left corner of the frame is split, and the box was crushed on that corner.</textarea></label>
+<label class="f">What would you prefer?<span style="display: flex; flex-wrap: wrap; gap: 20px; font-size: 15px; color: #1a1a1a"><span style="display: inline-flex; align-items: center; gap: 8px"><input type="radio" name="fix" checked style="accent-color: #1a1a1a">A full refund</span><span style="display: inline-flex; align-items: center; gap: 8px"><input type="radio" name="fix" style="accent-color: #1a1a1a">A repair, if possible</span></span></label>
+<p style="margin: 0; font-size: 13px; line-height: 1.55; color: #666">Please keep the piece and all its packing until we've answered: the insurer may ask to see them.</p>
+<button type="button" style="align-self: flex-start; font: inherit; min-height: 50px; padding: 0 28px; background: #1a1a1a; color: #fff; border: 0; font-size: 13px; letter-spacing: .12em; text-transform: uppercase">Send to The Art Room</button>
+</form>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

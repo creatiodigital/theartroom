@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Confirmation email with the private order link</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&amp;family=Lato:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#efefed}
+.serif{font-family:'EB Garamond',Georgia,serif}
+.caps{font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+a{color:#1a1a1a;text-decoration:none}
+</style>
+</helmet>
+<div style="font-family: Lato, -apple-system, sans-serif; color: #1a1a1a; background: #efefed; padding: 40px 0 64px; display: flex; flex-direction: column; align-items: center; gap: 20px">
+
+<div style="width: 640px; background: #fff; border: 1px solid #e2e2e2; padding: 16px 24px; box-sizing: border-box; display: grid; grid-template-columns: 70px 1fr; gap: 6px 12px; font-size: 14px">
+<span style="color: #888">From</span><span>The Art Room &lt;orders@theartroom.gallery&gt;</span>
+<span style="color: #888">To</span><span>clara.weber@example.com</span>
+<span style="color: #888">Subject</span><strong>Your payment for Tidal Study III is on hold · UP-0042</strong>
+</div>
+
+<div style="width: 640px; background: #fff; box-sizing: border-box; padding: 40px 48px 36px; display: flex; flex-direction: column; gap: 20px">
+<span class="serif" style="font-size: 22px; letter-spacing: 0.04em; color: #bd1622">THE ART ROOM</span>
+<h1 class="serif" style="margin: 8px 0 0; font-weight: 400; font-size: 34px; line-height: 1.15">Your payment is on hold.</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.7; color: #333">Dear Clara, thank you for choosing <i class="serif" style="font-size: 17px">Tidal Study III</i> by Ana Ferreira. Nothing has been charged yet. We're confirming the piece with the artist and checking the shipping, and we'll write to you by <strong>Tuesday 15 December</strong>. If it can't be sold or shipped to you, the hold is released and you're never charged.</p>
+
+<div style="display: flex; gap: 16px; align-items: center; padding: 16px; background: #f8f8f6">
+<div data-picture-slot style="width: 72px; height: 90px; flex: none; background: #e9e9e7; color: #888; display: flex; align-items: center; justify-content: center; font-size: 11px">Photo</div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 14px">
+<span><i class="serif" style="font-size: 17px">Tidal Study III</i> · Ana Ferreira</span>
+<span style="color: #555">Oil on linen · 60 × 45 cm, framed</span>
+<span style="color: #555">Order reference <strong style="font-family: ui-monospace, Menlo, monospace; color: #1a1a1a">UP-0042</strong> · €[TOTAL] on hold</span>
+</div>
+</div>
+
+<a href="OrderReturn.dc.html" style="align-self: flex-start; min-height: 50px; padding: 0 28px; background: #1a1a1a; color: #fff; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; display: inline-flex; align-items: center">Follow your order</a>
+<p style="margin: -6px 0 0; font-size: 13px; line-height: 1.6; color: #666">This link opens your own order page: its status, tracking once shipped, and the return or damage form after delivery. No account or password needed. It's private to this order, so please don't forward this email.</p>
+
+<div>
+<span style="font-size: 15px; font-weight: 700">What happens next</span>
+<table style="width: 100%; border-collapse: collapse; margin-top: 8px">
+<tr><td style="padding: 12px 0; border-top: 1px solid #ececec; width: 36px; vertical-align: top"><span style="display: inline-flex; width: 24px; height: 24px; border-radius: 50%; align-items: center; justify-content: center; font-size: 12px; box-sizing: border-box; background: #1a1a1a; color: #fff">1</span></td><td style="padding: 12px 0; border-top: 1px solid #ececec; font-size: 14px; line-height: 1.5"><strong>Payment on hold</strong><br><span style="color: #555">Today. Your card is authorised, not charged.</span></td></tr>
+<tr><td style="padding: 12px 0; border-top: 1px solid #ececec; width: 36px; vertical-align: top"><span style="display: inline-flex; width: 24px; height: 24px; border-radius: 50%; align-items: center; justify-content: center; font-size: 12px; box-sizing: border-box; border: 1.5px solid #bbb; color: #666">2</span></td><td style="padding: 12px 0; border-top: 1px solid #ececec; font-size: 14px; line-height: 1.5"><strong>Confirmed with the artist</strong><br><span style="color: #555">By 15 December. Then the payment is taken, and we email you.</span></td></tr>
+<tr><td style="padding: 12px 0; border-top: 1px solid #ececec; width: 36px; vertical-align: top"><span style="display: inline-flex; width: 24px; height: 24px; border-radius: 50%; align-items: center; justify-content: center; font-size: 12px; box-sizing: border-box; border: 1.5px solid #bbb; color: #666">3</span></td><td style="padding: 12px 0; border-top: 1px solid #ececec; font-size: 14px; line-height: 1.5"><strong>Packed and collected by an insured courier</strong><br><span style="color: #555">You get tracking by email.</span></td></tr>
+<tr><td style="padding: 12px 0; border-top: 1px solid #ececec; width: 36px; vertical-align: top"><span style="display: inline-flex; width: 24px; height: 24px; border-radius: 50%; align-items: center; justify-content: center; font-size: 12px; box-sizing: border-box; border: 1.5px solid #bbb; color: #666">4</span></td><td style="padding: 12px 0; border-top: 1px solid #ececec; font-size: 14px; line-height: 1.5"><strong>Delivered</strong><br><span style="color: #555">Film and photograph the unpacking. You have 14 days to return.</span></td></tr>
+</table>
+</div>
+
+<p style="margin: 0; font-size: 13px; line-height: 1.6; color: #666">Every change of status comes by email, with the same link. Questions? Just reply to this email.</p>
+
+<div style="border-top: 1px solid #ececec; padding-top: 18px; font-size: 12px; line-height: 1.6; color: #888">The Art Room is an online gallery with no physical space. Originals ship directly from the artist's studio. <a href="HowToBuy.dc.html" style="color: #555; font-weight: 700">How to buy</a> · <a href="FindMyOrder.dc.html" style="color: #555; font-weight: 700">Lost this email? Find my order</a></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

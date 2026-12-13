@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Artist profile, pickup address</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;600;700&amp;family=EB+Garamond:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f9f9f9}
+a{color:#333333}a:hover{color:#000000}
+.panel{background:#fff;border:1px solid #eaeaea;border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:18px}
+.help{font-size:13px;color:#666;line-height:1.5}
+.lbl{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#333}
+.in{font:inherit;font-size:14px;font-weight:400;border:1px solid #dcdcdc;border-radius:4px;min-height:40px;padding:0 12px;box-sizing:border-box;background:#fff;color:#000}
+textarea.in{padding:10px 12px;min-height:84px;resize:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:13px;font-weight:400;min-height:36px;padding:0 12px;border:1px solid #dcdcdc;border-radius:999px;background:#fff;color:#333}
+.chip.on{background:#1a1a1a;border-color:#1a1a1a;color:#fff}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400;line-height:1.45;color:#333}
+</style>
+</helmet>
+<div style="background: #f9f9f9; color: #333333; font-family: Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+
+<nav aria-label="Artist" style="flex: 1 1 248px; background: #ffffff; border-right: 1px solid #eaeaea; padding: 28px 16px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<a href="#" style="display: flex; flex-direction: column; gap: 2px; padding: 0 10px; color: #000000; text-decoration: none"><span style="font-family: 'EB Garamond', Georgia, serif; font-weight: 500; font-size: 24px; line-height: 1.1">The Art Room</span><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #bd1622">Artist studio</span></a>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="#" style="padding: 10px 12px; border-radius: 8px; text-decoration: none">Home</a>
+<a href="StudioSellUnique.dc.html" style="padding: 10px 12px; border-radius: 8px; text-decoration: none">Artworks</a>
+<a href="StudioPickupAddress.dc.html" aria-current="page" style="padding: 10px 12px; border-radius: 8px; background: #f2f0ec; color: #000; font-weight: 600; text-decoration: none">Profile</a>
+<a href="#" style="padding: 10px 12px; border-radius: 8px; text-decoration: none">Payouts</a>
+<a href="#" style="padding: 10px 12px; border-radius: 8px; text-decoration: none">Guide</a>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box">
+<div style="max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<nav aria-label="Breadcrumb" style="font-size: 13px; color: #666"><a href="#" style="color: #666">Profile</a> <span aria-hidden="true">/</span> <span style="color: #000">Pickup address</span></nav>
+<header style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-weight: 700; font-size: 30px; letter-spacing: -0.02em; line-height: 1.15; color: #000">Pickup address for originals</h1>
+<span class="help" style="font-size: 14px">Where the courier collects your originals, door to door, when one sells. You fill this in once; it's used for every sale. Needed before any original can go on sale.</span>
+</header>
+
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 6px; background: #f2f6fc; border: 1px solid #d6e2f3; color: #1a3d7c"><span style="font-weight: 700">i</span><span><strong>Private.</strong> Only The Art Room and the courier see this address. Buyers see only the city and country, as "Ships from Lisbon, Portugal". Gallerists never see it.</span></div>
+
+<section class="panel">
+<h2 style="margin: 0; font-size: 17px; font-weight: 700; color: #000">Where we collect</h2>
+<label class="lbl">Country
+<select class="in"><option>Portugal</option></select>
+<span class="help" style="font-weight: 400">Only countries where we can guarantee a safe pickup are listed. Not yours? You can still sell prints. <a href="#">Why</a></span>
+</label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<label class="lbl">Contact name<input class="in" type="text" value="Ana Ferreira"></label>
+<label class="lbl">Studio or company (optional)<input class="in" type="text" value="Atelier Ferreira"></label>
+</div>
+<label class="lbl">Address<input class="in" type="text" value="Rua das Janelas Verdes 45"><a href="#" style="font-size: 13px; font-weight: 400; align-self: flex-start">Enter address manually</a></label>
+<label class="lbl">Building, floor, door (optional)<input class="in" type="text" value="Building B, 2nd floor, studio 4"></label>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+<label class="lbl">Postal code<input class="in" type="text" value="1200-690"></label>
+<label class="lbl">City<input class="in" type="text" value="Lisbon"></label>
+<label class="lbl">Region (optional)<input class="in" type="text" value=""></label>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<label class="lbl">Phone, for the courier<input class="in" type="tel" value="+351 912 345 678"></label>
+<label class="lbl">Email for pickup notices<input class="in" type="email" value="ana@atelierferreira.pt"></label>
+</div>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #1e5e33"><span style="width: 8px; height: 8px; border-radius: 50%; background: #2e8b57"></span>Address checked with the courier service</span>
+</section>
+
+<section class="panel">
+<h2 style="margin: 0; font-size: 17px; font-weight: 700; color: #000">Access for the courier</h2>
+<div class="lbl">When can the courier come?
+<span class="chips"><button type="button" class="chip on">Mon</button><button type="button" class="chip on">Tue</button><button type="button" class="chip on">Wed</button><button type="button" class="chip on">Thu</button><button type="button" class="chip on">Fri</button><button type="button" class="chip">Sat</button></span>
+<span style="display: flex; align-items: center; gap: 10px; font-weight: 400"><input class="in" type="text" value="10:00" style="width: 96px">to<input class="in" type="text" value="17:00" style="width: 96px"></span>
+</div>
+<div class="lbl">Getting the parcel out
+<span class="chips"><button type="button" class="chip">Ground floor</button><button type="button" class="chip on">Lift</button><button type="button" class="chip">Stairs only</button><button type="button" class="chip">Large van can park nearby</button></span>
+</div>
+<label class="lbl">Notes for the courier (optional)<textarea class="in">Ring "Atelier 4". The lift fits boxes up to 1.2 m tall.</textarea></label>
+<label class="ck"><input type="checkbox" checked style="margin-top: 3px">I or someone I trust will be there to hand over the parcel on the booked day. If not, I'll rebook through The Art Room in advance.</label>
+</section>
+
+<section class="panel">
+<h2 style="margin: 0; font-size: 17px; font-weight: 700; color: #000">If you move or travel</h2>
+<span class="help">Change the address here before a piece sells. If one of your originals is already sold and waiting for pickup, write to us first: the booked pickup uses the address it was sold with.</span>
+</section>
+
+<div style="display: flex; justify-content: flex-end; gap: 12px">
+<button type="button" style="font: inherit; font-size: 13px; font-weight: 600; min-height: 40px; padding: 0 14px; background: #fff; border: 1px solid #dcdcdc; border-radius: 4px">Cancel</button>
+<button type="button" style="font: inherit; font-size: 13px; font-weight: 600; min-height: 40px; padding: 0 16px; background: #1a1a1a; color: #fff; border: 1px solid #1a1a1a; border-radius: 4px">Save pickup address</button>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

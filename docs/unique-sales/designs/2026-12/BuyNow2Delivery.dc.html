@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buy now, step 2: delivery</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&amp;family=Lato:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+.serif{font-family:'EB Garamond',Georgia,serif}
+.caps{font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+a{color:#1a1a1a;text-decoration:none}a:hover{color:#000}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#555}
+input,select,textarea{font:inherit;font-size:15px;color:#1a1a1a;border:1px solid #d6d6d6;background:#fff;padding:0 14px;min-height:48px;box-sizing:border-box;border-radius:0}
+textarea{padding:12px 14px;min-height:84px;resize:none}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1200px; box-sizing: border-box; font-family: Lato, -apple-system, sans-serif; color: #1a1a1a; background: #ffffff; display: flex; flex-direction: column">
+<header style="height: 72px; flex: none; border-bottom: 1px solid #ececec; display: flex; align-items: center; justify-content: space-between; padding: 0 32px">
+<span class="serif" style="font-size: 22px; letter-spacing: 0.04em; color: #bd1622">THE ART ROOM</span>
+<span style="font-size: 14px; color: #555">Buy this original<span style="margin: 0 10px; color: #bbb">·</span><i class="serif" style="font-size: 17px; color: #1a1a1a">Tidal Study III</i>, Ana Ferreira</span>
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px"><svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M204.24,195.76a6,6,0,1,1-8.48,8.48L128,136.49,60.24,204.24a6,6,0,0,1-8.48-8.48L119.51,128,51.76,60.24a6,6,0,0,1,8.48-8.48L128,119.51l67.76-67.75a6,6,0,0,1,8.48,8.48L136.49,128Z"></path></svg>Close</a>
+</header>
+<nav aria-label="Steps" style="flex: none; display: flex; padding: 0 32px; border-bottom: 1px solid #ececec">
+<a href="BuyNow1Piece.dc.html" style="padding: 16px 24px 14px 0; font-size: 14px; color: #555">1 Your piece</a>
+<span aria-current="step" style="padding: 16px 24px 14px; font-size: 14px; font-weight: 700; border-bottom: 2px solid #1a1a1a">2 Delivery</span>
+<span style="padding: 16px 24px 14px; font-size: 14px; color: #888">3 Total and payment</span>
+<span style="padding: 16px 24px 14px; font-size: 14px; color: #888">4 On hold</span>
+</nav>
+
+<div style="flex: 1 1 auto; min-height: 0; display: flex">
+<main style="flex: 1 1 auto; min-width: 0; padding: 40px 64px; box-sizing: border-box">
+<form style="max-width: 640px; display: flex; flex-direction: column; gap: 18px">
+<h1 class="serif" style="margin: 0 0 4px; font-weight: 400; font-size: 34px">Where should we send it?</h1>
+<label>Country
+<select><option>Germany</option></select>
+<span style="font-size: 13px; color: #666">We only deliver originals to the countries on our list. <a href="#" style="border-bottom: 1px solid rgba(26,26,26,.35)">See where we deliver</a></span>
+</label>
+<label>Full name<input type="text" value="Clara Weber"></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<label>Email<input type="email" value="clara.weber@example.com"></label>
+<label>Phone, for the courier<input type="tel" value="+49 30 1234 5678"></label>
+</div>
+<label>Address<input type="text" value="Kastanienallee 12"><a href="#" style="font-size: 13px; color: #555; align-self: flex-start">Enter address manually</a></label>
+<label>Apartment, floor, etc. (optional)<input type="text" value="3rd floor, rear building"></label>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<label>City<input type="text" value="Berlin"></label>
+<label>Region (optional)<input type="text" value=""></label>
+<label>Postal code<input type="text" value="10435"></label>
+</div>
+<label>Notes for the delivery (optional)
+<textarea>Ring “Weber”. Lift is small: the courier may need the stairs. Weekdays after 2 pm.</textarea>
+<span style="font-size: 13px; color: #666">Access, hours, a neighbour who can take it. The courier sees this.</span>
+</label>
+<p style="margin: 4px 0 0; padding: 14px 16px; background: #fbf6ea; font-size: 13px; line-height: 1.55; color: #5c4503">Please check your address. We print it on the parcel exactly as written. A delivery that fails because of a wrong or incomplete address can't be reshipped at our cost.</p>
+</form>
+</main>
+
+<aside style="flex: 0 0 380px; border-left: 1px solid #ececec; background: #fafaf8; padding: 32px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<div data-picture-slot style="width: 88px; height: 110px; flex: none; background: #ececea; color: #888; display: flex; align-items: center; justify-content: center; font-size: 11px">Photo</div>
+<div style="display: flex; flex-direction: column; gap: 3px"><span class="serif" style="font-size: 20px"><i>Tidal Study III</i></span><span style="font-size: 13px; color: #555">Ana Ferreira, 2025</span><span class="caps" style="font-size: 10px; color: #888">Original · unique work</span><span style="font-size: 13px; color: #555">60 × 45 × 3 cm</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-top: 1px solid #e4e4e0; border-bottom: 1px solid #e4e4e0; font-size: 14px">
+<span style="display: flex; justify-content: space-between"><span>Piece</span><span>€1,450</span></span>
+<span style="display: flex; justify-content: space-between; color: #777"><span>Shipping, VAT and duties</span><span>Next step</span></span>
+</div>
+<span style="font-size: 13px; line-height: 1.5; color: #555">Ships from Lisbon, Portugal, from the artist's studio, insured.</span>
+<a href="BuyNow3Pay.dc.html" style="margin-top: auto; display: flex; align-items: center; justify-content: center; min-height: 50px; background: #1a1a1a; color: #fff; font-size: 13px; letter-spacing: .12em; text-transform: uppercase">Calculate my total</a>
+<span style="font-size: 12px; color: #777; text-align: center">Nothing is charged yet.</span>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
