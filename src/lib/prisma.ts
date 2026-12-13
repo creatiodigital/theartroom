@@ -2,6 +2,7 @@ import { PrismaNeon } from '@prisma/adapter-neon'
 
 import { PrismaClient } from '../generated/prisma/client'
 import { PRIVATE_ARTWORK_OMIT } from './artworkFields'
+import { PRIVATE_USER_OMIT } from './userFields'
 
 // Supabase uses Neon under the hood, so we use the Neon adapter
 // POSTGRES_PRISMA_URL is the connection pooler URL from Supabase
@@ -14,9 +15,13 @@ if (!connectionString) {
 // PrismaNeon expects a PoolConfig object with connectionString
 const adapter = new PrismaNeon({ connectionString })
 
-// The unique pieces' private prices are left out of every query unless one names them
-// (PRIVATE_ARTWORK_OMIT, docs/unique-sales U1).
-const createClient = () => new PrismaClient({ adapter, omit: { artwork: PRIVATE_ARTWORK_OMIT } })
+// The unique pieces' private fields and the artists' pickup addresses are left out of every query
+// unless one names them (PRIVATE_ARTWORK_OMIT, PRIVATE_USER_OMIT, docs/unique-sales UQ1).
+const createClient = () =>
+  new PrismaClient({
+    adapter,
+    omit: { artwork: PRIVATE_ARTWORK_OMIT, user: PRIVATE_USER_OMIT },
+  })
 
 const globalForPrisma = globalThis as unknown as { prisma?: ReturnType<typeof createClient> }
 

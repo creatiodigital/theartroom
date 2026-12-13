@@ -34,17 +34,24 @@ export const PUBLIC_ARTWORK_OMIT = {
 } satisfies Prisma.ArtworkOmit
 
 /**
- * A unique piece's private prices (docs/unique-sales U1): the artist's suggested price (artist and
- * gallery only), the lowest the gallery accepts (admin only) and the artist's own sale price when
- * sold elsewhere. The public never sees any of them; the artist never sees the lowest.
+ * A unique piece's private fields (docs/unique-sales UQ1). The Prisma client leaves them out of
+ * EVERY query (src/lib/prisma.ts), so no page or API returns them by accident, whatever it selects
+ * or spreads. A query that needs one names it (`omit: { priceCents: false }` or a `select`).
  *
- * The Prisma client leaves them out of EVERY query (src/lib/prisma.ts), so no page or API returns
- * them by accident, whatever it selects or spreads. A query that needs one names it
- * (`omit: { suggestedPriceCents: false }` or a `select`), and only the editor's own routes may.
+ *   - The piece's price: public only once approved and at or under the Buy now cap, so a public
+ *     read names it only after checking both. The artist, their gallerist and the admin see it.
+ *   - The lowest price and the commission override with its note: the admin only, never the artist
+ *     or the gallerist.
+ *   - The gallery's review note, the address it ships from and the artist's own price when sold
+ *     elsewhere: never the public.
  */
 export const PRIVATE_ARTWORK_OMIT = {
-  suggestedPriceCents: true,
+  priceCents: true,
   lowestPriceCents: true,
+  commissionPctOverride: true,
+  commissionOverrideNote: true,
+  uniqueReviewNote: true,
+  shipFromAddress: true,
   soldElsewherePriceCents: true,
   // A raw 3D scan's and a master's place in the private bucket (docs/gallerists G4, G5): only the
   // routes that store them and the admin's downloads name them, to sign a 5-minute link.

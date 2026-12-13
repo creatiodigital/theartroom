@@ -5,9 +5,10 @@ Source of truth: `PLAN.md` in this folder (exported from the Claude Doc) and the
 `canvas.json` gives each board's title). The older boards directly in `designs/` (November) are superseded. Branch
 `feat/AR-201-unique-sales`. Build in order; each step gets a "Built" note at the end of this file.
 
-The November build (README.md, step U1) is the starting point: its fields and tables are in the schema and the DEV
-database, never in production, and only `src/lib/artwork/saleMode.ts` and `src/app/api/artworks/[id]/route.ts` read
-them. So U1 can be reshaped freely in UQ1, without a production data migration.
+The November build (README.md, step U1) is the starting point: its fields and tables are in the schema, the dev
+database **and production** (pushed 2026-11-25; 3.16.5 reads `saleMode` on every artwork save). The app only ever wrote
+`saleMode`, a copy of the print switch, so there is nothing to migrate, but a column may only be dropped once no live
+version reads it.
 
 ## Phases (PLAN.md › Build phases)
 
@@ -25,10 +26,11 @@ them. So U1 can be reshaped freely in UQ1, without a production data migration.
 
 `Artwork`
 - `uniqueEnabled Boolean @default(false)`: "Sell as unique piece". Independent of `printEnabled`: both can be on
-  (owner 2026-12-12). Replaces `saleMode`, which is removed with `src/lib/artwork/saleMode.ts`.
+  (owner 2026-12-12). Replaces `saleMode`, which is removed with `src/lib/artwork/saleMode.ts` (its column, and
+  `suggestedPriceCents`', are dropped after the release: see Built, UQ1).
 - `priceCents Int?`: the piece's price, what buyers pay (agreed by the artist and their gallerist, approved by the
   owner; the same price as anywhere else). Replaces `suggestedPriceCents`. Public when under the cap.
-- `lowestPriceCents`: kept, admin only (the floor for an Enquire to buy negotiation). To confirm.
+- `lowestPriceCents`: kept for now, admin only (the floor for an Enquire to buy negotiation). To confirm.
 - `commissionPctOverride Float?` + `commissionOverrideNote String?`: super admin only. Null = the general rate.
 - `buyNowShown Boolean @default(true)`: the owner's switch to hide Buy now at any time (Enquire to buy stays).
 - `uniqueReview String @default("draft")`: draft | submitted | changes_requested | approved, with
@@ -46,8 +48,9 @@ them. So U1 can be reshaped freely in UQ1, without a production data migration.
   `galleristCutPct` on prints (owner 2026-12-13).
 
 `SiteSettings`
-- `originalsCommissionPct Float`: the general commission on originals, a percentage OF the price (taken out of it,
-  not added on top as for prints; owner 2026-12-13). Default: to confirm.
+- `originalsCommissionPct Float?`: the general commission on originals, a percentage OF the price (taken out of it,
+  not added on top as for prints; owner 2026-12-13). No default: the owner sets it in the dashboard (UQ2), never in
+  code. Null = not set yet, and no original can be approved until it is.
 - `originalsBuyNowCapCents Int @default(200000)`: the €2,000 cap.
 
 `UniqueSale` is left for phase 2 (it will freeze the rate used, its source and the gallerist's cut).
@@ -81,3 +84,17 @@ see it in the section).
 Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the guide current").
 
 ## Built
+
+### UQ1 · Data (2026-12-13)
+- Schema as above, columns only added; pushed to the dev database (shared with staging). **Production needs the same
+  push before this branch is released.**
+- `saleMode` and `suggestedPriceCents` are gone from the code and the Prisma client (`@ignore`), but their columns stay:
+  production and staging still read them. **After the release is live, delete those two schema lines and push again.**
+  `scripts/backfill-sale-mode.ts` is deleted too: the backfill production still owed is no longer needed.
+- Private by default: `PRIVATE_ARTWORK_OMIT` also has `priceCents` and `uniqueReviewNote`, so a draft price or a review
+  note can't reach a public page. UQ6 names `priceCents` only for an approved piece at or under the cap.
+  `PRIVATE_USER_OMIT` (`src/lib/userFields.ts`) holds `pickupAddress`. Test: `e2e/unique-private-prices.spec.ts`.
+- Added for UQ2: `GalleristCutChange.kind` ("prints" | "originals"). In UQ2, the cut history must read by `kind`, and a
+  change of gallerist must reset `galleristOriginalsCutPct` as it resets `galleristCutPct` (`cutHistory.ts`).
+- Still open: whether a price above the cap is shown (needed for UQ6); keep or remove `lowestPriceCents`.
+- Guide: no visible change.

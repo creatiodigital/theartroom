@@ -90,6 +90,19 @@ model User {
   galleristCutChangedAt   DateTime?
   galleristCutChangedById String?
 
+  // docs/unique-sales UQ1. The same on originals: its own percentage of the gallery commission,
+  // separate from the prints' one above (owner, 2026-12-13). null = no cut set.
+  galleristOriginalsCutPct         Float?
+  galleristOriginalsCutChangedAt   DateTime?
+  galleristOriginalsCutChangedById String?
+
+  // docs/unique-sales UQ1. Where the courier collects this artist's originals: { contactName, line1,
+  // line2?, city, postalCode, region?, country, phone, accessNotes? }. Only for the artist, The Art
+  // Room and the courier, never gallerists or the public: the client leaves it out of every query
+  // unless one names it (`PRIVATE_USER_OMIT`, src/lib/userFields.ts).
+  pickupAddress          Json?
+  pickupAddressUpdatedAt DateTime?
+
   // docs/gallerists G3. The last heartbeat of any signed-in page: "Active now" (the last 2 minutes)
   // and "Last active". `editVersion` goes up with each profile form save (the stale-save check);
   // not `updatedAt`, which background writes change too.
@@ -190,6 +203,8 @@ model GalleristCutChange {
   // The gallerist managing the artist from then on; null = The Art Room (no cut).
   galleristId   String?
   galleristName String?
+  // Which cut changed: "prints" | "originals" (docs/unique-sales UQ1).
+  kind          String   @default("prints")
   // The cut before and after; null = no cut set.
   oldPct        Float?
   newPct        Float?
@@ -487,6 +502,8 @@ model Artwork {
   // image fields above (imageUrl, originalImageUrl, originalWidth/Height). Objects never sell
   // prints: printEnabled stays false (enforced by every write route). `dimensions` above keeps a
   // "64 × 38 × 31 cm" copy of the structured size for older displays; these fields are the truth.
+  // Since docs/unique-sales UQ1 they are also the real size and weight of any unique piece
+  // (paintings, drawings, photographs), with framed*Cm below.
   heightCm       Float?
   widthCm        Float?
   depthCm        Float?
@@ -511,18 +528,49 @@ model Artwork {
   rawModelUploadedAt     DateTime?
   rawModelUploadedByName String?
 
-  // ── Selling (docs/unique-sales/README.md) ──
-  // One way of selling per artwork (owner, 2026-11-25): "prints" (image works only: the print
-  // pipeline above) | "unique" (an original sold by inquiry: image works and Objects) | "none"
-  // (not for sale, Inquire only). `printEnabled` stays in step with "prints", so the print
-  // pipeline reads exactly what it read before (src/lib/artwork/saleMode.ts).
-  saleMode                String    @default("none")
-  // A unique piece's private prices: the artist's suggested price (the artist and the gallery see
-  // it) and the lowest the gallery accepts (admin only). Neither is EVER shown to the public, and
-  // the artist never sees the lowest. The client leaves both out of every query unless a query
-  // names them (`PRIVATE_ARTWORK_OMIT`, src/lib/prisma.ts).
-  suggestedPriceCents     Int?
-  lowestPriceCents        Int?
+  // ── Sell as unique piece (docs/unique-sales/PLAN.md, BUILD.md UQ1) ──
+  // The original is for sale. Independent of `printEnabled`: one artwork can sell both (owner,
+  // 2026-12-12).
+  uniqueEnabled Boolean @default(false)
+
+  // What the buyer pays for the piece; the gallery's commission is taken OUT of it (unlike prints,
+  // where it is added on top). Public only once the piece is approved and at or under the Buy now
+  // cap, so the client leaves it out of every query unless one names it, with the other private
+  // fields here (`PRIVATE_ARTWORK_OMIT`, src/lib/artworkFields.ts).
+  priceCents             Int?
+  // The lowest the gallery accepts in an Enquire to buy negotiation. Admin only: never the artist,
+  // their gallerist or the public.
+  lowestPriceCents       Int?
+  // This piece's own commission, in percent of its price, and why. Super admin only. NULL = the
+  // general rate (SiteSettings.originalsCommissionPct).
+  commissionPctOverride  Float?
+  commissionOverrideNote String?
+  // The owner's switch to hide Buy now at any time; Enquire to buy stays.
+  buyNowShown            Boolean @default(true)
+
+  // Approval: "draft" | "submitted" | "changes_requested" | "approved". Nothing is public before
+  // "approved". The note is the gallery's, to the artist and their gallerist.
+  uniqueReview       String    @default("draft")
+  uniqueReviewNote   String?
+  uniqueSubmittedAt  DateTime?
+  uniqueApprovedAt   DateTime?
+  uniqueApprovedById String?
+
+  // "flat_parcel" | "box" | "crate": how much the packing adds to size and weight.
+  packingType     String?
+  // Display and care, as choice ids ("ready_to_hang", "needs_pedestal", "indoor_only", …).
+  displayCare     String[] @default([])
+  // Marks, signs of age, repairs.
+  conditionNote   String?
+  // Where this piece ships from, when not the artist's `User.pickupAddress` (same shape). Private.
+  shipFromAddress Json?
+
+  // Replaced by `uniqueEnabled` and `priceCents` (UQ1) and gone from the Prisma client. The columns
+  // stay until the release with UQ1 is live everywhere: the version before it still reads them.
+  // Then delete these two lines.
+  saleMode            String @default("none") @ignore
+  suggestedPriceCents Int?   @ignore
+
   // The framed size, optional, for images and Objects ("… (framed)" on its own line).
   framedHeightCm          Float?
   framedWidthCm           Float?
@@ -1594,6 +1642,13 @@ model SiteSettings {
   // first save.
   galleryCommissionChangedAt   DateTime?
   galleryCommissionChangedById String?
+
+  // Originals (docs/unique-sales UQ1). The general commission, a percentage OF the piece's price,
+  // taken out of it, not added on top as for prints. NULL = not set yet: no original can be approved
+  // for sale until the owner sets it. One piece can have its own (Artwork.commissionPctOverride).
+  originalsCommissionPct  Float?
+  // Buy now is for originals priced at or under this; above it, Enquire to buy.
+  originalsBuyNowCapCents Int    @default(200000)
 
   updatedAt DateTime @updatedAt
 }
