@@ -5,6 +5,7 @@ import {
 } from '@/lib/galleryCommission'
 import prisma from '@/lib/prisma'
 import { captureError } from '@/lib/observability/captureError'
+import { DEFAULT_ORIGINALS_BUY_NOW_CAP_CENTS } from '@/lib/uniqueSales/originalsPricing'
 
 // Single-row SiteSettings accessors (row id 1). Absence of the row means
 // every flag sits at its default — the first toggle creates it.
@@ -164,4 +165,38 @@ export async function setGalleryCommissions(
   })
   lastKnownCommission = { ...pcts }
   return changedAt
+}
+
+export type OriginalsPricing = {
+  /** The general commission on originals, in percent OF the piece's price; null = not set yet. */
+  commissionPct: number | null
+  /** Buy now is for pieces priced at or under this. */
+  buyNowCapCents: number
+  /** The read failed and the values are the fallback. */
+  readFailed: boolean
+}
+
+/**
+ * The originals' terms (docs/unique-sales UQ2), read per request. FAILS SAFE: a failed read says
+ * "not set", with which no original can be approved or sold, never a made-up commission.
+ */
+export async function getOriginalsPricing(): Promise<OriginalsPricing> {
+  try {
+    const settings = await prisma.siteSettings.findUnique({
+      where: { id: 1 },
+      select: { originalsCommissionPct: true, originalsBuyNowCapCents: true },
+    })
+    return {
+      commissionPct: settings?.originalsCommissionPct ?? null,
+      buyNowCapCents: settings?.originalsBuyNowCapCents ?? DEFAULT_ORIGINALS_BUY_NOW_CAP_CENTS,
+      readFailed: false,
+    }
+  } catch (err) {
+    captureError(err, { flow: 'checkout', stage: 'originals-pricing-read', level: 'error' })
+    return {
+      commissionPct: null,
+      buyNowCapCents: DEFAULT_ORIGINALS_BUY_NOW_CAP_CENTS,
+      readFailed: true,
+    }
+  }
 }

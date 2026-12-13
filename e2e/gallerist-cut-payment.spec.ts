@@ -172,7 +172,7 @@ test('changing the % or moving the artist never changes a line already paid', as
     galleristCutChangedById: adminId,
   })
   const history = await prisma.galleristCutChange.findMany({
-    where: { artistId: fx.managedId },
+    where: { artistId: fx.managedId, kind: 'prints' },
     orderBy: { at: 'desc' },
     take: 1,
   })

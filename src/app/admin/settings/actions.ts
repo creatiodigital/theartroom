@@ -1,13 +1,19 @@
 'use server'
 
 /**
- * Site-wide settings the admin changes: the purchases kill switch (dashboard) and the gallery's
- * commissions (Sales › Pricing) — see SiteSettings in schema.prisma.
+ * Site-wide settings the admin changes: the purchases kill switch (dashboard), the gallery's
+ * commissions on prints and the originals' terms (Sales › Pricing) — see SiteSettings in
+ * schema.prisma.
  */
 import { requireAdminAction } from '@/lib/authUtils'
+import { getActor } from '@/lib/gallerists/actor'
 import { isValidGalleryCommissionPct } from '@/lib/galleryCommission'
 import { getPurchasesPaused, setGalleryCommissions, setPurchasesPaused } from '@/lib/settings'
 import { captureError } from '@/lib/observability/captureError'
+import {
+  saveOriginalsPricing,
+  type SaveOriginalsPricingResult,
+} from '@/lib/uniqueSales/saveOriginalsPricing'
 
 type SettingsResult = { ok: true; paused: boolean } | { ok: false; error: string }
 
@@ -64,5 +70,21 @@ export async function saveGalleryCommission(pcts: {
   } catch (err) {
     captureError(err, { flow: 'admin', stage: 'save-gallery-commission' })
     return { ok: false, error: 'The commission wasn’t saved. Please try again.' }
+  }
+}
+
+/**
+ * Sales › Pricing › Originals (docs/unique-sales UQ2): the general commission, taken out of the
+ * piece's price, and the Buy now cap. The super admin only (checked in saveOriginalsPricing).
+ */
+export async function saveOriginalsTerms(input: {
+  commissionPct: number | null
+  buyNowCapCents: number
+}): Promise<SaveOriginalsPricingResult> {
+  try {
+    return await saveOriginalsPricing(await getActor(), input)
+  } catch (err) {
+    captureError(err, { flow: 'admin', stage: 'save-originals-pricing' })
+    return { ok: false, error: 'The originals’ terms weren’t saved. Please try again.' }
   }
 }

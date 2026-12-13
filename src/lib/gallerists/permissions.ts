@@ -129,6 +129,17 @@ export type ActorLike = {
   as: { id: string } | null
 }
 
+/**
+ * The terms of originals (docs/unique-sales UQ2; owner, 2026-12-13): their general commission, the
+ * Buy now cap, and each artist's gallerist cut on them. The super admin only: another admin reads
+ * them. Not in the matrix, whose roles don't tell the two admins apart.
+ */
+export const canSetOriginalsTerms = (actor: Pick<ActorLike, 'role' | 'userType'>): boolean =>
+  actor.role === 'admin' && actor.userType === 'superAdmin'
+
+/** What anyone else is told. */
+export const ORIGINALS_TERMS_REFUSED = 'Only the super admin can change this.'
+
 /** The account a request acts on: the one viewed as, else the person's own. */
 export const effectiveIdOf = (actor: ActorLike) => actor.as?.id ?? actor.id
 

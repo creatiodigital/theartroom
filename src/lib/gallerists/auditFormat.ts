@@ -140,6 +140,7 @@ export function detailsText(event: AuditEventLike): string {
   }
   // docs/gallerist-cut: "Cut 15% → 20%", "Cut 20% → no cut set"; whose artist, on a cut change.
   if (typeof details.cut === 'string') parts.push(`Cut ${details.cut}`)
+  if (typeof details.originalsCut === 'string') parts.push(`Originals cut ${details.originalsCut}`)
   if (typeof details.cutGallerist === 'string') parts.push(`Gallerist ${details.cutGallerist}`)
   if (typeof details.cutEnabled === 'boolean') {
     parts.push(details.cutEnabled ? 'Cut on' : 'Cut off')
@@ -155,6 +156,11 @@ export function detailsText(event: AuditEventLike): string {
   // docs/price-lock: "Large · Price €80.00 → €120.00".
   if (typeof details.variant === 'string') parts.push(details.variant)
   if (typeof details.price === 'string') parts.push(`Price ${details.price}`)
+  // docs/unique-sales UQ2: "Commission on originals not set → 40% · Buy now cap €2,000 → €2,500".
+  if (typeof details.originalsCommission === 'string') {
+    parts.push(`Commission on originals ${details.originalsCommission}`)
+  }
+  if (typeof details.buyNowCap === 'string') parts.push(`Buy now cap ${details.buyNowCap}`)
   if (typeof details.note === 'string' && details.note.trim()) {
     const note = details.note.trim()
     parts.push(`“${note.length > 80 ? `${note.slice(0, 77)}…` : note}”`)

@@ -87,6 +87,9 @@ export const AUDIT_ACTIONS = {
   'artwork.price': { label: 'Set or changed a price', group: 'prices' },
   'artwork.unblock': { label: 'Unblocked', group: 'prices' },
 
+  // docs/unique-sales UQ2: the commission on originals and the Buy now cap (old → new).
+  'pricing.originals': { label: 'Changed the originals’ terms', group: 'prices' },
+
   // docs/newsletter N5: how many, never an address.
   'subscribers.delete': { label: 'Deleted subscribers', group: 'newsletter' },
   'subscribers.export': { label: 'Exported the subscribers', group: 'newsletter' },

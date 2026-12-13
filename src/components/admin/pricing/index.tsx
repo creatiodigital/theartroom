@@ -18,20 +18,11 @@ import {
 import { saveGalleryCommission } from '@/app/admin/settings/actions'
 
 import styles from './AdminPricing.module.scss'
+import { dateLabel, INVALID_PCT, parsePct, pctLabel } from './format'
+import { OriginalsCard, type OriginalsTerms } from './OriginalsCard'
 
 /** The example's artist price (pricing.md: "Artist's price €200"). */
 const EXAMPLE_ARTIST_CENTS = 20000
-
-/** 25 → "25%", 27.5 → "27.5%", 28.57… → "28.6%". */
-const pctLabel = (pct: number) => `${Number(pct.toFixed(1))}%`
-
-/** "18 Nov 2026", as the admin's other dates. */
-const dateLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-
-/** What the admin typed, as a percent: "30", "27.5" or "27,5". NaN when it isn't a number. */
-const parsePct = (text: string) =>
-  text.trim() === '' ? NaN : Number(text.trim().replace(',', '.'))
 
 const exampleFor = (pct: number) => {
   const commission = galleryCommissionCents(EXAMPLE_ARTIST_CENTS, pct / 100)
@@ -47,8 +38,6 @@ const KINDS: { kind: Kind; label: string; id: string }[] = [
   { kind: 'limited', label: 'Limited editions', id: 'gallery-commission-limited' },
 ]
 
-const INVALID = 'Enter a number from 0 to 100, with one decimal at most.'
-
 type AdminPricingProps = {
   /** Open editions' commission as stored (pricing.md). */
   pct: number
@@ -58,15 +47,27 @@ type AdminPricingProps = {
   changedAt: string | null
   /** The server couldn't read the setting and the percents are its fallback. */
   readFailed: boolean
+  /** The originals' general commission and Buy now cap (docs/unique-sales UQ2). */
+  originals: OriginalsTerms
+  /** The super admin: the originals' terms are theirs to change; another admin reads them. */
+  canSetOriginals: boolean
 }
 
 /**
  * Admin › Sales › Pricing (docs/admin-redesign/pricing.md, designs/admin-pricing*.dc.html): the
  * gallery's commission, added on top of every artist's price — one for open editions, one for
  * limited editions (owner 2026-11-20). One Save for both, which asks first; the change reaches every
- * price on the site at once.
+ * price on the site at once. Under it, the originals' terms (./OriginalsCard), whose commission works
+ * the other way around: the page says so first.
  */
-export function AdminPricing({ pct, limitedPct, changedAt, readFailed }: AdminPricingProps) {
+export function AdminPricing({
+  pct,
+  limitedPct,
+  changedAt,
+  readFailed,
+  originals,
+  canSetOriginals,
+}: AdminPricingProps) {
   const [saved, setSaved] = useState<{ pcts: Pcts; changedAt: string | null }>({
     pcts: { open: pct, limited: limitedPct },
     changedAt,
@@ -142,7 +143,7 @@ export function AdminPricing({ pct, limitedPct, changedAt, readFailed }: AdminPr
       <AdminPageHeader
         eyebrow="Sales"
         title="Pricing"
-        description="How the gallery’s commission is added to each print price."
+        description="How the gallery’s commission works on prints and on originals."
       />
 
       {feedback && (
@@ -168,14 +169,22 @@ export function AdminPricing({ pct, limitedPct, changedAt, readFailed }: AdminPr
         </div>
       )}
 
+      <div className={styles.feedback}>
+        <Callout tone="info" title="Prints and originals work in opposite ways.">
+          On prints, the gallery’s commission is added on top of the artist’s price, so the buyer
+          pays more. On originals, it is taken out of the piece’s price, so the buyer pays that
+          price and the artist earns the rest.
+        </Callout>
+      </div>
+
       <section className={styles.card} aria-labelledby="gallery-commission-title">
         <div className={styles.cardHead}>
           <h2 id="gallery-commission-title" className={styles.cardTitle}>
-            Gallery commission
+            Prints
           </h2>
           <span className={styles.cardSub}>
-            Added on top of each artist’s price, for every artist. Open and limited editions each
-            have their own.
+            The gallery’s commission, added on top of each artist’s price, for every artist. Open
+            and limited editions each have their own.
           </span>
         </div>
 
@@ -238,7 +247,7 @@ export function AdminPricing({ pct, limitedPct, changedAt, readFailed }: AdminPr
         </form>
         {(invalid.open || invalid.limited) && (
           <p className={styles.error} role="alert">
-            {INVALID}
+            {INVALID_PCT}
           </p>
         )}
 
@@ -261,24 +270,27 @@ export function AdminPricing({ pct, limitedPct, changedAt, readFailed }: AdminPr
           </span>
 
           <span className={styles.exampleTotalLabel}>Artwork price</span>
-          <span className={styles.exampleTotalValue}>{formatDisplayPrice(example.open.artwork)}</span>
+          <span className={styles.exampleTotalValue}>
+            {formatDisplayPrice(example.open.artwork)}
+          </span>
           <span className={styles.exampleTotalValue}>
             {formatDisplayPrice(example.limited.artwork)}
           </span>
 
           <span className={styles.exampleNote}>
             The buyer also pays the print, shipping and VAT, and the price is rounded up to a whole
-            euro. The gallery keeps {pctLabel(gallerySharePct(shown.open))} of an open
-            edition’s artwork price and {pctLabel(gallerySharePct(shown.limited))} of a limited
-            edition’s.
+            euro. The gallery keeps {pctLabel(gallerySharePct(shown.open))} of an open edition’s
+            artwork price and {pctLabel(gallerySharePct(shown.limited))} of a limited edition’s.
           </span>
         </div>
 
         <p className={styles.footnote}>
-          A change applies at once to every price on the site and to carts at checkout. Orders
+          A change applies at once to every print price on the site and to carts at checkout. Orders
           already placed keep the price they were paid at, and the artists’ payouts don’t change.
         </p>
       </section>
+
+      <OriginalsCard canEdit={canSetOriginals} terms={originals} />
 
       {confirmOpen && valid.open && valid.limited && (
         <AdminConfirmModal
@@ -299,7 +311,9 @@ export function AdminPricing({ pct, limitedPct, changedAt, readFailed }: AdminPr
                 )} to ${formatDisplayPrice(example[kind].artwork)} (${pctLabel(typed[kind])})`,
             )
             .join(', and ')}. Orders already placed don’t change.`}
-          confirmLabel={changes.length === 2 ? 'Change both' : `Change to ${pctLabel(typed[changes[0].kind])}`}
+          confirmLabel={
+            changes.length === 2 ? 'Change both' : `Change to ${pctLabel(typed[changes[0].kind])}`
+          }
           cancelLabel="Cancel"
           busyLabel="Saving…"
           busy={busy}

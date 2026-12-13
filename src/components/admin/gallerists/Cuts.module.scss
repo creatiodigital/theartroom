@@ -288,6 +288,20 @@
   white-space: nowrap;
 }
 
+// The originals cut, for an admin who only reads it.
+.cutText {
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-black);
+}
+
+// The field with its Save and Cancel beside it.
+.editInline {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
 .field {
   display: inline-flex;
   flex-direction: column;
@@ -453,6 +467,20 @@
   }
 }
 
+.histories {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.historyTitle {
+  margin: 0;
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-secondary);
+}
+
 .history {
   display: flex;
   flex-direction: column;
@@ -513,6 +541,14 @@
     font-weight: var(--font-semibold);
     color: var(--color-black);
   }
+}
+
+// "Prints cut" / "Originals cut" over each cut.
+.detailCut {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
 }
 
 .detailExample {

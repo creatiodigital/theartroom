@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
       const now = new Date()
       await prisma.galleristCutChange.createMany({
         data: cutResetRows(
-          [{ id: artist.id, galleristCutPct: null }],
+          [{ id: artist.id, galleristCutPct: null, galleristOriginalsCutPct: null }],
           gallerist,
           actor.person,
           now,

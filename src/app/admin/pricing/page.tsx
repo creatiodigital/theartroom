@@ -4,7 +4,10 @@ import { notFound } from 'next/navigation'
 import { auth } from '@/auth'
 import { AdminPricing } from '@/components/admin/pricing'
 import { isAdminOrAbove } from '@/lib/authUtils'
-import { getGalleryCommission } from '@/lib/settings'
+import { getActor } from '@/lib/gallerists/actor'
+import { canSetOriginalsTerms } from '@/lib/gallerists/permissions'
+import { getGalleryCommission, getOriginalsPricing } from '@/lib/settings'
+import { originalsPricingChangedAt } from '@/lib/uniqueSales/saveOriginalsPricing'
 
 export const metadata: Metadata = {
   title: { absolute: 'Pricing — The Art Room Admin' },
@@ -16,20 +19,32 @@ export const dynamic = 'force-dynamic'
 
 /**
  * Admin › Sales › Pricing (docs/admin-redesign/pricing.md): the gallery's commissions (open and
- * limited editions). Admins only —
- * the proxy keeps /admin to admins, and this page checks again before reading anything.
+ * limited editions), and the originals' terms (docs/unique-sales UQ2), which only the super admin
+ * changes. Admins only — the proxy keeps /admin to admins, and this page checks again before reading
+ * anything.
  */
 export default async function AdminPricingPage() {
   const session = await auth()
   if (!isAdminOrAbove(session?.user?.userType)) notFound()
 
-  const commission = await getGalleryCommission()
+  const [actor, commission, originals, originalsChangedAt] = await Promise.all([
+    getActor(),
+    getGalleryCommission(),
+    getOriginalsPricing(),
+    originalsPricingChangedAt(),
+  ])
   return (
     <AdminPricing
       pct={commission.pct}
       limitedPct={commission.limitedPct}
       changedAt={commission.changedAt?.toISOString() ?? null}
-      readFailed={commission.readFailed}
+      readFailed={commission.readFailed || originals.readFailed}
+      originals={{
+        commissionPct: originals.commissionPct,
+        buyNowCapCents: originals.buyNowCapCents,
+        changedAt: originalsChangedAt?.toISOString() ?? null,
+      }}
+      canSetOriginals={actor !== null && canSetOriginalsTerms(actor)}
     />
   )
 }

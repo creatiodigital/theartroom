@@ -7,6 +7,7 @@
 import type { CurrencyTotal } from '@/lib/artistSales/salesView'
 import { csvField, csvTextField } from '@/lib/csv'
 import { galleryCommissionCents } from '@/lib/galleryCommission'
+import { originalsSplit } from '@/lib/uniqueSales/originalsPricing'
 
 import { formatCutPct, galleristCutCents, youKeepCents } from './cutMath'
 
@@ -94,6 +95,24 @@ export function cutExample(artistPriceCents: number, ratePct: number, pct: numbe
 /** The example's artist price: €200, as drawn. */
 export const EXAMPLE_ARTIST_PRICE_CENTS = 20000
 
+/**
+ * The same on an original at this price (docs/unique-sales UQ2): the commission comes out of the
+ * price, the gallerist's cut out of the commission; the artist's share doesn't change.
+ */
+export function originalsCutExample(priceCents: number, commissionPct: number, pct: number | null) {
+  const { commissionCents } = originalsSplit(priceCents, commissionPct)
+  const cut = pct === null ? 0 : galleristCutCents(commissionCents, pct)
+  return {
+    ratePct: commissionPct,
+    commission: commissionCents,
+    cut,
+    keep: youKeepCents(commissionCents, cut),
+  }
+}
+
+/** The example's original: €1,000, here and on the Pricing page. */
+export const EXAMPLE_ORIGINAL_PRICE_CENTS = 100_000
+
 /** The row's quiet line: "since 4 Dec · was 15%", "assigned 3 Dec", or nothing. */
 export function sinceLine(row: {
   pct: number | null
@@ -120,6 +139,8 @@ export type CutCsvRow = {
   current: boolean
   pct: number | null
   since: string | null
+  /** Their cut on originals (docs/unique-sales UQ2). */
+  originalsPct: number | null
   totals: CutTotals
 }
 
@@ -133,8 +154,9 @@ export function cutsToCsv(year: number, rows: CutCsvRow[]): string {
     'Gallerist status',
     'Artist',
     'Managed now',
-    'Cut %',
-    'Cut since',
+    'Prints cut %',
+    'Prints cut since',
+    'Originals cut %',
     `Prints ${year}`,
     `Commission ${year}`,
     'Gallerist got',
@@ -156,6 +178,7 @@ export function cutsToCsv(year: number, rows: CutCsvRow[]): string {
           csvField(row.current ? 'yes' : 'no'),
           csvField(row.current ? (row.pct === null ? 'no cut set' : row.pct) : ''),
           csvField(row.current && row.since ? row.since.slice(0, 10) : ''),
+          csvField(row.current ? (row.originalsPct ?? 'no cut set') : ''),
           csvField(currencies.length > 1 && currency !== currencies[0] ? '' : row.totals.prints),
           csvField(centsToAmount(of(row.totals.commission))),
           csvField(centsToAmount(of(row.totals.got))),

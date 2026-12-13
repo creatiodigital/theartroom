@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { AdminGallerists } from '@/components/admin/gallerists/AdminGallerists'
 import { getActor } from '@/lib/gallerists/actor'
-import { can } from '@/lib/gallerists/permissions'
+import { can, canSetOriginalsTerms } from '@/lib/gallerists/permissions'
 import { loadAssignChoices } from '@/lib/gallerists/team'
 import { currentMadridYear, loadCutPanel } from '@/lib/galleristCut/panel'
 
@@ -40,5 +40,11 @@ export default async function GalleristsPage({
     name: g.invited ? `${g.name} (invited)` : g.name,
     cutEnabled: g.cutEnabled,
   }))
-  return <AdminGallerists panel={panel} targets={targets} />
+  return (
+    <AdminGallerists
+      canSetOriginals={canSetOriginalsTerms(actor)}
+      panel={panel}
+      targets={targets}
+    />
+  )
 }

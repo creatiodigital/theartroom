@@ -1,7 +1,8 @@
 import { loadGallerists, type GalleristRow } from '@/lib/gallerists/team'
 import prisma from '@/lib/prisma'
-import { getGalleryCommission } from '@/lib/settings'
+import { getGalleryCommission, getOriginalsPricing } from '@/lib/settings'
 
+import type { CutKind } from './cutMath'
 import { loadDoneCutLines, type DoneCutLine } from './doneLines'
 import { loadCutLedger } from './ledger'
 import { unpaidBalance } from './monthStates'
@@ -52,6 +53,11 @@ export type CutArtist = {
   totals: CutTotals
   /** Newest first. */
   history: CutHistoryEntry[]
+  /**
+   * Their cut on originals, set apart (docs/unique-sales UQ2): null = no cut set; 0 while the
+   * gallerist's cut is off. The money above counts prints only, until originals are sold.
+   */
+  originals: { pct: number | null; history: CutHistoryEntry[] }
 }
 
 export type CutGroup = {
@@ -73,8 +79,11 @@ export type CutPanelData = {
   year: number
   /** Years with counted cuts, and this year, newest first. */
   years: number[]
-  /** The commissions now, in percent (Sales › Pricing). */
-  rates: { openPct: number; limitedPct: number }
+  /**
+   * The commissions now, in percent (Sales › Pricing). On prints, on top of the artist's price; on
+   * originals, taken out of the piece's price, null until the super admin sets it.
+   */
+  rates: { openPct: number; limitedPct: number; originalsPct: number | null }
   groups: CutGroup[]
   totals: CutTotals
   /** "Nils Berg (Maria López)": artists with a gallerist and no cut set. */
@@ -88,6 +97,7 @@ const fullName = (u: { name: string; lastName: string }) => `${u.name} ${u.lastN
 
 type ChangeRow = {
   artistId: string
+  kind: string
   at: Date
   galleristId: string | null
   galleristName: string | null
@@ -113,12 +123,15 @@ function historyOf(
     .reverse()
 }
 
+/** A past artist with no change rows: nothing known. */
+const NO_HISTORY = { pct: null, gallerist: null, from: null }
+
 export function currentMadridYear(now = new Date()) {
   return madridYearMonth(now).year
 }
 
 export async function loadCutPanel(viewerId: string, year: number): Promise<CutPanelData> {
-  const [{ rows, onlineCount }, gallerists, lines, commission, adminManaged, ledger] =
+  const [{ rows, onlineCount }, gallerists, lines, commission, originals, adminManaged, ledger] =
     await Promise.all([
       loadGallerists(viewerId),
       prisma.user.findMany({
@@ -134,6 +147,7 @@ export async function loadCutPanel(viewerId: string, year: number): Promise<CutP
               lastName: true,
               galleristCutPct: true,
               galleristCutChangedAt: true,
+              galleristOriginalsCutPct: true,
               managedSince: true,
             },
           },
@@ -141,6 +155,7 @@ export async function loadCutPanel(viewerId: string, year: number): Promise<CutP
       }),
       loadDoneCutLines(),
       getGalleryCommission(),
+      getOriginalsPricing(),
       prisma.user.count({
         where: {
           userType: 'artist',
@@ -181,6 +196,7 @@ export async function loadCutPanel(viewerId: string, year: number): Promise<CutP
       orderBy: { at: 'asc' },
       select: {
         artistId: true,
+        kind: true,
         at: true,
         galleristId: true,
         galleristName: true,
@@ -199,7 +215,8 @@ export async function loadCutPanel(viewerId: string, year: number): Promise<CutP
       },
     }),
   ])
-  const changesOf = (artistId: string) => changes.filter((c) => c.artistId === artistId)
+  const changesOf = (artistId: string, kind: CutKind) =>
+    changes.filter((c) => c.artistId === artistId && c.kind === kind)
   const pastById = new Map(pastArtists.map((a) => [a.id, a]))
 
   // Cuts stay with whoever earned them (decision 9), also someone who is no gallerist any more.
@@ -233,7 +250,8 @@ export async function loadCutPanel(viewerId: string, year: number): Promise<CutP
     // Their cut is off (./cutSwitch): 0%, whatever each artist's stored % is. It's back once on.
     const off = !row.cutEnabled
     const current: CutArtist[] = (own?.managedArtists ?? []).map((a) => {
-      const history = changesOf(a.id)
+      const history = changesOf(a.id, 'prints')
+      const since = a.managedSince?.toISOString() ?? null
       const last = history[history.length - 1]
       // "was 15%": the cut before this one, while with the same gallerist.
       const wasPct =
@@ -257,13 +275,21 @@ export async function loadCutPanel(viewerId: string, year: number): Promise<CutP
             ? null
             : (a.galleristCutChangedAt?.toISOString() ?? null),
         wasPct,
-        assignedAt: a.managedSince?.toISOString() ?? null,
+        assignedAt: since,
         totals: totalsOf(byPair.get(`${row.id}:${a.id}`)),
         history: historyOf(history, {
           pct: a.galleristCutPct,
           gallerist: galleristName,
-          from: a.managedSince?.toISOString() ?? null,
+          from: since,
         }),
+        originals: {
+          pct: off ? 0 : a.galleristOriginalsCutPct,
+          history: historyOf(changesOf(a.id, 'originals'), {
+            pct: a.galleristOriginalsCutPct,
+            gallerist: galleristName,
+            from: since,
+          }),
+        },
       }
     })
     const currentHere = new Set(current.map((a) => a.id))
@@ -290,7 +316,11 @@ export async function loadCutPanel(viewerId: string, year: number): Promise<CutP
           wasPct: null,
           assignedAt: null,
           totals: totalsOf(byPair.get(`${row.id}:${artistId}`)),
-          history: historyOf(changesOf(artistId), { pct: null, gallerist: null, from: null }),
+          history: historyOf(changesOf(artistId, 'prints'), NO_HISTORY),
+          originals: {
+            pct: null,
+            history: historyOf(changesOf(artistId, 'originals'), NO_HISTORY),
+          },
         }
       })
       .sort((a, b) => a.name.localeCompare(b.name))
@@ -311,7 +341,11 @@ export async function loadCutPanel(viewerId: string, year: number): Promise<CutP
   return {
     year,
     years,
-    rates: { openPct: commission.pct, limitedPct: commission.limitedPct },
+    rates: {
+      openPct: commission.pct,
+      limitedPct: commission.limitedPct,
+      originalsPct: originals.commissionPct,
+    },
     groups,
     totals: sumTotals(groups.map((g) => g.totals)),
     withoutCut: groups

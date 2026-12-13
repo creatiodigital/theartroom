@@ -1345,6 +1345,17 @@ and says the price is rounded up to a whole euro. Card sub: "Added on top of eac
 Open and limited editions each have their own." Until the first save of both, the limited field shows the open value
 (the column is empty and limited prices follow it). Please design the two-field card (desktop + phone) or confirm.
 
+**Q-PR3 (Code Claude, 2026-12-13): Originals on Sales › Pricing and Team › Gallerists (UQ2).** Built without a board, the
+conservative way; please confirm or adjust.
+- Pricing: the prints' card is now titled "Prints" (it was "Gallery commission"). The Originals card repeats its layout;
+  its "Saved." bar sits inside the card, because the top of the page is off screen from there on a phone.
+- The commission not set yet: an empty field and the line "Not set yet. No original can be approved for sale until the
+  general commission is saved.", with no example box.
+- Another admin: the two values as plain text, no fields and no Save, and "Only the super admin can change these."
+- Gallerists: an originals cut that isn't set shows only a "Set cut" button, without the amber "No cut set" tag, and
+  isn't counted in "Artists without a prints cut": no original is on sale yet. Should it turn amber once they are?
+- Editing an originals cut on the list puts Save and Cancel beside the field, in its own column.
+
 **Q-AN2 (Code Claude, 2026-11-20): Analytics, cleaning the numbers (owner: "let's tackle" the fixes after reading the
 prod page).** Built without a board, the conservative way; please confirm or adjust the look.
 - Meta's crawlers are left out of every panel. They show as a 2000×2000 screen, or a phone in a Meta data-center town

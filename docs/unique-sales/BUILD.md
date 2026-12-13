@@ -98,3 +98,23 @@ Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the 
   change of gallerist must reset `galleristOriginalsCutPct` as it resets `galleristCutPct` (`cutHistory.ts`).
 - Still open: whether a price above the cap is shown (needed for UQ6); keep or remove `lowestPriceCents`.
 - Guide: no visible change.
+
+### UQ2 · Settings (2026-12-13)
+- No schema change: the columns came with UQ1.
+- **Admin › Sales › Pricing**: an **Originals** card under the prints' one (now titled Prints): General commission and
+  Buy now cap, one Save that asks first, a live example on a €1,000 piece. A note at the top of the page says prints add
+  the commission on top of the artist's price and originals take it out of the piece's price. The commission is empty
+  until the owner sets it ("Not set yet") and, once set, can change but not go back to empty. The cap is whole euros,
+  under €10,000 (identity checks start there). Code: `src/lib/uniqueSales/`; read both with `getOriginalsPricing()`
+  (`src/lib/settings.ts`), split a price with `originalsSplit()`. **UQ5 must refuse an approval while `commissionPct` is
+  null:** the card already says so.
+- **Admin › Gallerists**, the list and the gallerist's page: an **Originals cut** beside the **Prints cut** (the old
+  "Gallerist cut"), edited the same way, with its own history (`GalleristCutChange.kind`) and audit line. A change of
+  gallerist resets both. The gallerist's cut switch covers both. The money columns still count prints only: originals
+  join in phase 2, with `UniqueSale`.
+- **Only the super admin** changes the commission, the cap and the originals cuts; the server checks it, not just the
+  page. Another admin reads them; a gallerist, or the owner viewing as one, is refused. The prints' commission and cuts
+  stay open to every admin, as before.
+- Tests: `e2e/originals-pricing.spec.ts`, `e2e/gallerist-originals-cut.spec.ts`.
+- Open for UQ6: the button is called "Enquire to buy", but the site is in American English, where it's "Inquire".
+- Guide: no visible change (admin only).

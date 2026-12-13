@@ -1223,7 +1223,14 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
 - **EO2 · Gallery › Exhibitions, Featured on the site (2026-12-11, on AR-200):** a card over the table with the
   exhibitions the site shows first (drag, keyboard, ×), an amber Featured tag in the table, and ⋮ Feature on the site /
   Stop featuring. Spec, Built notes and Q-EO2: `docs/exhibition-order/README.md`. Look: `/admin/exhibitions`.
+- **UQ2 · Originals' commission, Buy now cap and gallerist cut (2026-12-13, on AR-201):** Pricing has an info `Callout`
+  first (prints add the commission on top, originals take it out), then two cards, Prints and Originals
+  (`OriginalsCard.tsx`). Gallerists has two cut columns, Prints cut and Originals cut, with the same field, example,
+  dialog and history (`CutEditing.tsx`, by `kind`). Super admin only; another admin reads the values. Details:
+  `docs/unique-sales/BUILD.md`, Built, UQ2. Differences: Q-PR3. Look: `/admin/pricing`, `/admin/gallerists`, desktop and
+  phone.
 
 | F1 | **Gallery › Feedback** (owner 2026-11-14): new menu item and page `/admin/feedback`, a table of every visitor feedback, newest first, filter Home page / 3D rooms, delete each one (asks first). No schema change. | `feedback-list.md` · `designs/admin-feedback-*.dc.html` | — | Built | See Built notes (F1). Pager: Q165. |
 | P1 | **Sales › Pricing** (owner 2026-11-18): new menu item and page `/admin/pricing`, the gallery commission as a setting (no longer hardcoded), Save asks first. Schema: 3 new `SiteSettings` columns. | `pricing.md` · `designs/admin-pricing*.dc.html` | — | Built | See Built notes (P1). Open points: Q-PR1. |
 | N5 | **Gallery › Subscribers** and **Gallery › Newsletter** (owner 2026-12-11): the newsletter's list and its editor. Schema: 3 new tables. | `docs/newsletter/README.md` · `docs/newsletter/designs/admin-*.dc.html` | — | Built | See Built notes (N5). |
+| UQ2 | **Sales › Pricing**, an Originals card, and **Team › Gallerists**, an originals cut per artist (owner 2026-12-13): super admin only. No schema change. | `docs/unique-sales/BUILD.md` (no board) | — | Built | See Built notes (UQ2). Open points: Q-PR3. |

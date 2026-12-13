@@ -17,6 +17,7 @@ import { StageChip } from '@/components/admin/ui/StageChip'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
 import { formatTotals } from '@/lib/artistSales/salesView'
+import type { CutKind } from '@/lib/galleristCut/cutMath'
 import type { CutGroup } from '@/lib/galleristCut/panel'
 import { ago, shortDay } from '@/lib/gallerists/stageLine'
 import type { GalleristDetail } from '@/lib/gallerists/team'
@@ -59,14 +60,18 @@ type Reassign = { artists: { id: string; name: string }[]; to?: ReassignTarget }
 /**
  * One gallerist (docs/gallerists G6, admin-gallerist-detail.dc.html): presence, her artists (select
  * some to move or remove; Assign artists…), their exhibitions with stages, recent activity, and
- * Deactivate (or Resend / Cancel invite, Reactivate). Each artist's cut and what the gallerist got
- * from them this year (docs/gallerist-cut GC2, admin-cut-states §5), edited as on the panel.
+ * Deactivate (or Resend / Cancel invite, Reactivate). Each artist's cuts, on prints and on originals
+ * (docs/unique-sales UQ2), and what the gallerist got from them this year (docs/gallerist-cut GC2,
+ * admin-cut-states §5), edited as on the panel.
  */
 export function AdminGalleristDetail({
+  canSetOriginals,
   detail,
   others,
   cuts,
 }: {
+  /** The super admin: the originals cuts are theirs to set; another admin reads them. */
+  canSetOriginals: boolean
   detail: GalleristDetail
   /** The other gallerists who can take artists ("Move to"). */
   others: ReassignTarget[]
@@ -272,6 +277,26 @@ export function AdminGalleristDetail({
               {detail.managedArtists.map((artist) => {
                 const cut = cutOf(artist.id)
                 const editing = editor.editing?.id === artist.id
+                const cutField = (kind: CutKind, label: string) =>
+                  cut && (
+                    <span className={cutStyles.detailCut}>
+                      <span className={styles.sub}>{label}</span>
+                      {editor.isEditing(artist.id, kind) ? (
+                        <span className={cutStyles.editInline}>
+                          <CutInput editor={editor} />
+                          <CutEditActions editor={editor} />
+                        </span>
+                      ) : (
+                        <CutButton
+                          artist={cut}
+                          kind={kind}
+                          off={!detail.cutEnabled}
+                          canEdit={kind === 'prints' || canSetOriginals}
+                          onEdit={() => editor.start(cut, kind)}
+                        />
+                      )}
+                    </span>
+                  )
                 return (
                   <Fragment key={artist.id}>
                     <li className={styles.row}>
@@ -285,19 +310,8 @@ export function AdminGalleristDetail({
                         />
                       </span>
                       {artist.isNew && <StatusPill tone="info" shape="tag" label="New" />}
-                      {cut &&
-                        (editing ? (
-                          <span className={styles.inline}>
-                            <CutInput editor={editor} />
-                            <CutEditActions editor={editor} />
-                          </span>
-                        ) : (
-                          <CutButton
-                            artist={cut}
-                            off={!detail.cutEnabled}
-                            onEdit={() => editor.start(cut)}
-                          />
-                        ))}
+                      {cutField('prints', 'Prints cut')}
+                      {cutField('originals', 'Originals cut')}
                       {cut && (
                         <span className={cutStyles.detailGot}>
                           <span className={styles.sub}>Cut {cuts.year}</span>
@@ -324,8 +338,17 @@ export function AdminGalleristDetail({
                                 ? [
                                     {
                                       id: 'edit-cut',
-                                      label: 'Edit cut',
+                                      label: 'Edit prints cut',
                                       onSelect: () => editor.start(cut),
+                                    },
+                                  ]
+                                : []),
+                              ...(cut && detail.cutEnabled && canSetOriginals
+                                ? [
+                                    {
+                                      id: 'edit-originals-cut',
+                                      label: 'Edit originals cut',
+                                      onSelect: () => editor.start(cut, 'originals'),
                                     },
                                   ]
                                 : []),
@@ -507,13 +530,7 @@ export function AdminGalleristDetail({
         gallerist={{ name: detail.name, firstName: first }}
         rates={cuts.rates}
       />
-      {history && (
-        <CutHistoryModal
-          name={history.name}
-          history={history.history}
-          onClose={() => setHistory(null)}
-        />
-      )}
+      {history && <CutHistoryModal artist={history} onClose={() => setHistory(null)} />}
       {assigning && (
         <AssignArtistsModal gallerist={detail} onDone={done} onClose={() => setAssigning(false)} />
       )}
