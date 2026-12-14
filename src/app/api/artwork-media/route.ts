@@ -5,6 +5,7 @@ import { auth } from '@/auth'
 import { actorFromSession, seesOwnerView } from '@/lib/gallerists/actor'
 import { getArtworkMedia, mediaLimitsFor } from '@/lib/artwork/artworkMedia'
 import { isObjectMediaRole } from '@/lib/artwork/objectArtwork'
+import { withoutLocation } from '@/lib/artwork/withoutLocation'
 import { isValidImageType } from '@/lib/imageProcessor'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
@@ -13,7 +14,10 @@ import {
   deleteFromR2,
   deleteR2KeyDirect,
   getPresignedUploadUrl,
+  getPublicBucketObjectBuffer,
   getR2ObjectSize,
+  publicUrlForKey,
+  uploadToR2,
 } from '@/lib/r2'
 import { rateLimit } from '@/lib/rateLimit'
 import { isValidVideoType } from '@/lib/videoType'
@@ -40,6 +44,9 @@ const ALLOWED = {
   'video/mp4': { ext: 'mp4', kind: 'video' as const, max: 20 * 1024 * 1024 },
   'video/webm': { ext: 'webm', kind: 'video' as const, max: 20 * 1024 * 1024 },
 }
+
+/** Reading a large photo back and saving it again takes a few seconds. */
+export const maxDuration = 60
 
 /**
  * Keys we minted, and no others:
@@ -204,27 +211,28 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      const r2PublicUrl = process.env.R2_PUBLIC_URL
-      if (!r2PublicUrl) {
-        console.error('[POST /api/artwork-media] R2_PUBLIC_URL is not configured')
-        return NextResponse.json({ error: 'Upload failed' }, { status: 500 })
-      }
-      // Rebuilt from the validated key. A client-supplied URL here would be an
-      // SSRF primitive and a substitution vector both.
-      const url = `${r2PublicUrl}/${key}`
-
       // What the client DECLARED is a string it chose; these objects sit in a
       // public bucket on a domain we own, so HTML uploaded as `image/png` would
-      // be fetchable and executable from our own host. Only the header is read.
-      const head = await fetch(url, { headers: { Range: 'bytes=0-63' } })
-      const magic = head.ok ? Buffer.from(await head.arrayBuffer()) : Buffer.alloc(0)
-      const valid = kind === 'video' ? isValidVideoType(magic) : isValidImageType(magic)
-      if (!valid) {
+      // be fetchable and executable from our own host. Read from the storage and
+      // never by its public address, which would keep a copy of it.
+      const file = await getPublicBucketObjectBuffer(key).catch(() => Buffer.alloc(0))
+      const valid = kind === 'video' ? isValidVideoType(file) : isValidImageType(file)
+      const clean = valid ? await withoutLocation(kind, file).catch(() => 'unreadable') : null
+      if (!valid || typeof clean === 'string') {
         await deleteR2KeyDirect(key).catch(() => {})
         return NextResponse.json(
           { error: 'That file is not a valid image or video.' },
           { status: 400 },
         )
+      }
+
+      // Cleaned: a new file, and the one that says where it was taken goes.
+      let url = publicUrlForKey(key)
+      if (clean) {
+        const cleanKey = await buildArtworkSupplementaryKey(artwork.userId, artworkId, ext)
+        const contentType = Object.entries(ALLOWED).find(([, spec]) => spec.ext === ext)?.[0]
+        url = await uploadToR2(cleanKey, clean, contentType as string)
+        await deleteR2KeyDirect(key)
       }
 
       const last = await prisma.artworkMedia.findFirst({

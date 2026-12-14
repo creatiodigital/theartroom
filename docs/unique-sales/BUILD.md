@@ -626,3 +626,14 @@ a connected account able to receive); refusals are.
   which don't exist yet; the copied text says they never change by email.
 - Nobody can delete an inquiry from the admin, if its sender asks for it.
 - Guide: a note at the end of **Selling an original** and of **Working for your artists**. No new picture.
+
+### Photos and videos lose their location (2026-12-14)
+A phone writes in each photo and video where it was taken: the artist's studio, so their private pickup address. They were
+kept as uploaded, in files anyone can open. Now `/api/artwork-media` cleans them before they are listed
+(`src/lib/artwork/withoutLocation.ts`): the photo is turned upright and saved again without its notes, at high quality and
+with its colors; the video keeps every frame and its notes are blanked. The clean file has a new address and the first one is
+deleted. A photo that can't be read is refused. It covers Objects and the gallery's own photos too.
+- **Files uploaded before this still have it**, also on the live site (Objects and presentation photos). Cleaning those
+  needs a script, and the owner's OK.
+- Video artworks (`/api/upload/video`) are another upload and are unchanged.
+- Test: `e2e/photo-location.spec.ts`. Also checked on a real video with a place in it: same frames, no place.
