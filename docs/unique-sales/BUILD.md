@@ -651,8 +651,14 @@ kept as uploaded, in files anyone can open. Now `/api/artwork-media` cleans them
 (`src/lib/artwork/withoutLocation.ts`): the photo is turned upright and saved again without its notes, at high quality and
 with its colors; the video keeps every frame and its notes are blanked. The clean file has a new address and the first one is
 deleted. A photo that can't be read is refused. It covers Objects and the gallery's own photos too.
-- **Files uploaded before this still have it**, also on the live site (Objects and presentation photos). Cleaning those
-  needs a script, and the owner's OK.
+- **Files from before:** `scripts/remove-photo-locations.ts` lists them, and changes nothing without `--apply` (then
+  `--restore` and `--delete-backups`). Listed on 2026-12-14: **147 print originals on the live site**, all PNGs by one artist,
+  and 184 copies of them in the test area. No piece photo, no video artwork. **Not cleaned yet: waits for the owner's OK.**
+  - A print original is never saved again: only the position inside it is blanked (`src/lib/artwork/withoutPosition.ts`), at the
+    same address. All 331 were tried in memory: same picture, color profile, DPI and size.
+  - Not read: print originals uploaded to the live site since they go to its own private bucket. The script has to run with the
+    live site's settings for those.
+  - New print originals still arrive with their position (private bucket, seen by the admins and the print lab).
 - **Video artworks too** (owner, 2026-12-14): from the artwork's editor (`/api/upload/video`, cleaned in the storage, under a
   new address) and from the 3D editor (`/api/artworks/[id]/video`, cleaned on the way in). A WebM can carry a place when it
   was converted from a phone video: its tags are blanked the same way.
