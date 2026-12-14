@@ -24,6 +24,8 @@ export type UniquePieceView = {
   displayCare: string[]
   conditionNote: string | null
   termsAccepted: boolean
+  /** The artist, or the super admin for them (`canAcceptUniqueTerms`). */
+  canAcceptTerms: boolean
   pickup: 'added' | 'missing'
   /** It ships from an address of its own. */
   shipsFromOther: boolean

@@ -289,7 +289,8 @@ function UniquePieceFields(props: UniqueSectionProps & { onSale: boolean }) {
         <UniqueTerms
           artistId={artistId}
           accepted={view.termsAccepted}
-          canAccept={isArtist}
+          canAccept={view.canAcceptTerms}
+          isArtist={isArtist}
           onAccepted={() => onViewChange({ termsAccepted: true })}
         />
       </div>

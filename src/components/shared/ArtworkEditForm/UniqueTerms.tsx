@@ -25,16 +25,18 @@ const TERMS = [
   'I’m responsible for the packing. If a piece arrives damaged because it wasn’t packed properly, the buyer is refunded and I’m not paid.',
 ]
 
-/** The unique-piece terms: the artist accepts them, from their own account (`canAcceptUniqueTerms`). */
+/** The unique-piece terms: the artist accepts them, or the super admin for them (`canAcceptUniqueTerms`). */
 export function UniqueTerms({
   artistId,
   accepted,
   canAccept,
+  isArtist,
   onAccepted,
 }: {
   artistId: string
   accepted: boolean
   canAccept: boolean
+  isArtist: boolean
   onAccepted: () => void
 }) {
   const [busy, setBusy] = useState(false)
@@ -72,7 +74,7 @@ export function UniqueTerms({
         <>
           <p className={styles.done}>
             <Check size={16} weight="bold" aria-hidden />
-            Accepted, for all {canAccept ? 'your' : 'the artist’s'} originals
+            Accepted, for all {isArtist ? 'your' : 'the artist’s'} originals
           </p>
           <details className={styles.read}>
             <summary>Read the terms</summary>
@@ -84,17 +86,24 @@ export function UniqueTerms({
           <p className={formStyles.help}>Accepted once, for all originals.</p>
           {list}
           {canAccept ? (
-            <div>
-              <Button
-                variant="bare"
-                font="dashboard"
-                className={styles.outline}
-                disabled={busy}
-                onClick={accept}
-              >
-                {busy ? 'Saving…' : 'I accept these terms'}
-              </Button>
-            </div>
+            <>
+              {!isArtist && (
+                <p className={formStyles.help}>
+                  You accept them for the artist. It’s recorded under your name.
+                </p>
+              )}
+              <div>
+                <Button
+                  variant="bare"
+                  font="dashboard"
+                  className={styles.outline}
+                  disabled={busy}
+                  onClick={accept}
+                >
+                  {busy ? 'Saving…' : 'I accept these terms'}
+                </Button>
+              </div>
+            </>
           ) : (
             <p className={formStyles.help}>{UNIQUE_TERMS_REFUSED}</p>
           )}

@@ -400,10 +400,10 @@ test('a draft is not public: nothing of the section reaches a visitor', async ({
 })
 
 test('the terms are accepted by the artist, from their own account', async () => {
-  for (const api of [gallerist.request, owner.request]) {
-    const refused = await api.post('/api/unique-terms', { data: { artistId: fx.managedId } })
-    expect(refused.status()).toBe(403)
-  }
+  const refused = await gallerist.request.post('/api/unique-terms', {
+    data: { artistId: fx.managedId },
+  })
+  expect(refused.status()).toBe(403)
   expect((await read(artist.request)).piece.termsAccepted).toBe(false)
   // Nor for someone else.
   const other = await artist.request.post('/api/unique-terms', { data: { artistId: fx.outsideId } })
@@ -421,6 +421,41 @@ test('the terms are accepted by the artist, from their own account', async () =>
       where: { recordId: fx.managedId, action: 'artist.unique-terms' },
     }),
   ).toBe(1)
+})
+
+test('the super admin can accept the terms for the artist, and the log says who did', async () => {
+  const where = { recordId: fx.managedId, action: 'artist.unique-terms' }
+  const accept = (api: APIRequestContext) =>
+    api.post('/api/unique-terms', { data: { artistId: fx.managedId } })
+  await prisma.auditEvent.deleteMany({ where })
+  // Viewing as the gallerist, the owner has only what she has.
+  expect((await viewAs(owner.request, fx.galleristId)).ok()).toBe(true)
+  expect((await accept(owner.request)).status()).toBe(403)
+  await stopViewingAs(owner.request)
+
+  await setDraft()
+  const context = await adminContext()
+  try {
+    const page = await openEditor(context)
+    const section = page.getByRole('region', { name: 'Sell as unique piece' })
+    await section.getByRole('button', { name: 'I accept these terms' }).click()
+    await expect(section.getByText('Accepted, for all the artist’s originals')).toBeVisible()
+    await page.close()
+  } finally {
+    await context.close()
+  }
+  const [event, ...more] = await prisma.auditEvent.findMany({
+    where,
+    select: { actorId: true, actorRole: true, recordLabel: true },
+  })
+  expect(more).toEqual([])
+  expect(event.actorId).not.toBe(fx.managedId)
+  expect(event.actorRole).toBe('admin')
+  // Whose terms they are, by the artist's own name.
+  expect(event.recordLabel).toContain('E2E Managed')
+  expect((await read(artist.request)).piece.termsAccepted).toBe(true)
+  // The owner's page held the artwork: the artist saves next.
+  await prisma.editLock.deleteMany({ where: { recordId: id } })
 })
 
 test('photos: the artist adds them to a unique piece of their own, not to any other image', async () => {

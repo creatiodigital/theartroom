@@ -121,11 +121,14 @@ test('a photo dropped on a box gets that box’s label', async () => {
 
   await drop(page, box(row, SIGNATURE), PHOTO)
   await expect(box(row, SIGNATURE)).toHaveCount(0)
-  expect(sent).toEqual([{ contentType: 'image/jpeg', role: 'signature' }])
+  // Polled: a box also loses its name while its file is being sent ("Uploading…").
+  await expect.poll(() => sent).toEqual([{ contentType: 'image/jpeg', role: 'signature' }])
+  // The next box takes a file once this one is stored.
+  await expect(box(row, 'In a room')).toBeEnabled()
 
   await drop(page, box(row, 'In a room'), PHOTO)
   await expect(box(row, 'In a room')).toHaveCount(0)
-  expect(sent[1]).toEqual({ contentType: 'image/jpeg', role: 'room' })
+  await expect.poll(() => sent[1]).toEqual({ contentType: 'image/jpeg', role: 'room' })
   await page.close()
 })
 

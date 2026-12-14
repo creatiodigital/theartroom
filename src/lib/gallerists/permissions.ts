@@ -238,17 +238,20 @@ export function canSeePickupAddress(
 export const PICKUP_ADDRESS_REFUSED = 'Only the artist and the super admin can see this address.'
 
 /**
- * The unique-piece terms (docs/unique-sales UQ4) are the artist's own promise: accepted from their
- * own account, never by anyone viewing as them, whoever that is.
+ * The unique-piece terms (docs/unique-sales UQ4): the artist, from their own account, or the super
+ * admin for them (owner, 2026-12-14), logged under the super admin's own name. Never a gallerist, nor
+ * the owner viewing as one, nor another admin.
  */
 export const canAcceptUniqueTerms = (
   actor: ActorLike & { person: { id: string } },
   artistId: string,
-): boolean => actor.as === null && actor.id === artistId && actor.person.id === artistId
+): boolean =>
+  canSetOriginalsTerms(actor) ||
+  (actor.as === null && actor.id === artistId && actor.person.id === artistId)
 
 /** What anyone else is told. */
 export const UNIQUE_TERMS_REFUSED =
-  'Only the artist can accept these terms, from their own account.'
+  'Only the artist, from their own account, or the super admin can accept these terms.'
 
 /**
  * Stripe payouts (connect, disconnect, the Stripe dashboard) are the artist's own banking: only the

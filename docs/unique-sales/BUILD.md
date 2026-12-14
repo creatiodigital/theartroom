@@ -465,6 +465,8 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
   already on sale keep selling; a draft or a piece waiting without a note shows the step as to do.
 - **How to buy › Delivery, unpacking and damage:** sign for it in person; look at the box, and write any damage on the
   courier's slip before signing; film the unpacking; write to us within 48 hours.
+- **The super admin can accept the unique-piece terms for an artist** (owner, 2026-12-14; until then only the artist
+  could). The audit log keeps it under the super admin's name, and the artist isn't asked again. A gallerist still can't.
 - "Kept with the sale" is the sale record's (phase 2): copy the note and the photos into it, since the artist can edit them.
 - Guide: **Selling an original**, its pickup address and Show it steps, and one picture retaken.
 - Tests: `e2e/unique-insurance.spec.ts`, and the rules in `e2e/unique-piece-rules.spec.ts` and `e2e/unique-public.spec.ts`.

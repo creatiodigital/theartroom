@@ -6,6 +6,7 @@ import type { Actor } from '@/lib/gallerists/actor'
 import { recordAudit } from '@/lib/gallerists/audit'
 import {
   can,
+  canAcceptUniqueTerms,
   canSeePickupAddress,
   canSetOriginalsTerms,
   ORIGINALS_TERMS_REFUSED,
@@ -87,11 +88,15 @@ export async function uniqueTermsAcceptedAt(artistId: string): Promise<Date | nu
 export async function acceptUniqueTerms(actor: Actor, artistId: string): Promise<Date> {
   const before = await uniqueTermsAcceptedAt(artistId)
   if (before) return before
+  const artist = await prisma.user.findUniqueOrThrow({
+    where: { id: artistId },
+    select: { name: true, lastName: true },
+  })
   await recordAudit(
     actor,
     {
       action: 'artist.unique-terms',
-      record: { type: 'artist', id: artistId, label: actor.name },
+      record: { type: 'artist', id: artistId, label: `${artist.name} ${artist.lastName}`.trim() },
       details: { terms: TERMS_VERSION },
     },
     { strict: true },
@@ -136,6 +141,7 @@ export async function readUniquePiece(
     displayCare: piece.displayCare,
     conditionNote: piece.conditionNote,
     termsAccepted: termsAcceptedAt !== null,
+    canAcceptTerms: canAcceptUniqueTerms(actor, artwork.userId),
     pickup: hasPickup ? 'added' : 'missing',
     shipsFromOther: ships.other,
     uninsured: ships.country !== null && coverFrom(ships.country) === 'none',
