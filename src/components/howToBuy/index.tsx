@@ -70,8 +70,8 @@ export const HowToBuyPage = ({
     title="How to buy"
     subtitle={
       <>
-        The Art Room is an <strong>online gallery</strong>. We have no physical space, so you can’t
-        see a work in person before you buy. If anything is unclear, ask us first.
+        The Art Room is an <strong>online gallery</strong> with no physical space, and works are not
+        available for viewing in person. Please contact us with any questions before you buy.
       </>
     }
     withList
@@ -105,14 +105,14 @@ export const HowToBuyPage = ({
         <p className={styles.text}>
           <strong>Buy now.</strong>{' '}
           {priceShownUpTo
-            ? `Pieces up to ${priceShownUpTo} that show their price can be bought online.`
-            : 'Pieces that show their price can be bought online.'}{' '}
-          Your payment is held, not taken, until we confirm the piece with the artist, within 2
-          working days.
+            ? `Pieces up to ${priceShownUpTo} that show their price can be purchased online.`
+            : 'Pieces that show their price can be purchased online.'}{' '}
+          Payment is authorized at checkout and taken only once we have confirmed the work with the
+          artist, within 2 business days.
         </p>
         <p className={styles.text}>
-          <strong>Inquire to buy.</strong> For more valuable pieces we don’t take automatic
-          payments, and we tell you the price when you write to us. This is how it goes:
+          <strong>Inquire to buy.</strong> Higher-value works are sold by inquiry, and the price is
+          given on request. The process is as follows:
         </p>
         <ol className={styles.steps}>
           {STEPS.map((step, index) => (

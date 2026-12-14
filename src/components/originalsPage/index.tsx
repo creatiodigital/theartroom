@@ -49,7 +49,7 @@ export const OriginalsPage = ({ originals, page }: OriginalsPageProps) => (
 
       <Band
         heading="Ask us before you buy"
-        line="The Art Room is an online gallery with no physical space, so a piece can’t be seen in person. If anything is missing or unclear, write to us."
+        line="The Art Room is an online gallery with no physical space, and works are not available for viewing in person. Please contact us with any questions."
         action={
           <ArrowLinkRow>
             <ArrowLink href="/how-to-buy">How to buy</ArrowLink>

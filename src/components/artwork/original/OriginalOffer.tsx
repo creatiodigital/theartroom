@@ -118,9 +118,9 @@ export function OriginalNotes({ original }: { original: PublicOriginal }) {
       <p className={styles.note}>
         <Info size={18} weight="light" aria-hidden className={styles.noteIcon} />
         <span>
-          The Art Room is an <strong>online gallery</strong>. There is no physical space, so this
-          piece can’t be seen in person.
-          {forSale && ' If anything is missing here, ask us before you buy.'}
+          The Art Room is an <strong>online gallery</strong>. There is no physical space, and works
+          are not available for viewing in person.
+          {forSale && ' Please contact us with any questions before you buy.'}
         </span>
       </p>
     </div>

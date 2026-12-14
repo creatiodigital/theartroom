@@ -16,10 +16,10 @@ const TITLES: Record<string, string> = {
  * this text must not reach visitors before the button does. No amount here: the cap is a setting.
  */
 const ORIGINALS = [
-  'Every original here is the only one of its kind: a painting, drawing, photograph, sculpture or object, made by the artist and shipped from the artist to you. You can’t see it in person, so we show each piece with its photos, its measurements drawn to scale, its condition and how to display it.',
-  '<strong>Buy now.</strong> Pieces that show their price can be bought online, without writing to us first. Your payment is held, not taken, until we confirm the piece with the artist, within 2 working days. If we can’t, the hold is released.',
-  '<strong>Inquire to buy.</strong> For more valuable pieces we don’t take automatic payments. Write to us, and we agree on the price, the shipping and every detail with you personally. Then you pay, by bank transfer or a secure payment link. An inquiry is a question, not a purchase or a reservation.',
-  '<strong>An online gallery.</strong> The Art Room has no physical space. Each original is packed by the artist with its certificate of authenticity, and shipped insured to your door, in the countries we deliver to.',
+  'Each original is a unique work made by the artist: a painting, drawing, photograph, sculpture or object. Every piece is presented with detailed photographs, measurements drawn to scale, a description of its condition, and guidance on display and care.',
+  '<strong>Buy now.</strong> Works shown with a price can be purchased online. Payment is authorized at checkout and taken only once we have confirmed the work with the artist, within 2 business days. If the work is unavailable, the authorization is released.',
+  '<strong>Inquire to buy.</strong> Higher-value works are sold by inquiry. We confirm availability with the artist, then agree on the price, shipping and delivery with you directly. Payment is by bank transfer or secure payment link. An inquiry is not a purchase or a reservation.',
+  '<strong>An online gallery.</strong> The Art Room has no physical space, and works are not available for viewing in person. Each original is packed by the artist, accompanied by its certificate of authenticity, and shipped insured to the countries we deliver to.',
 ]
   .map((paragraph) => `<p>${paragraph}</p>`)
   .join('')
