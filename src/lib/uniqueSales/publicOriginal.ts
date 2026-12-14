@@ -4,10 +4,11 @@
  * Read by ./publicOriginals, for approved pieces only.
  */
 
-export type OriginalStatus = 'available' | 'reserved' | 'sold'
-
-export const originalStatusOf = (status: string): OriginalStatus =>
-  status === 'sold' || status === 'reserved' ? status : 'available'
+/**
+ * "unavailable": its artist switched off "Available for sale" (owner, 2026-12-14). "sold_out" is the
+ * same for a piece that could be bought at once: it takes the place of Buy now.
+ */
+export type OriginalStatus = 'available' | 'reserved' | 'unavailable' | 'sold_out' | 'sold'
 
 export type PieceSize = {
   heightCm: number | null
@@ -17,7 +18,7 @@ export type PieceSize = {
 
 export type PublicOriginal = {
   status: OriginalStatus
-  /** Null: no price is shown (above the cap, hidden, reserved or sold). */
+  /** Null: no price is shown (above the cap, hidden, or not available). */
   priceCents: number | null
   size: PieceSize
   /** With its frame; null when there is none, or its size isn't known. */
@@ -54,23 +55,35 @@ export type OriginalCard = {
   hasPrint: boolean
 }
 
+type OfferedPiece = { priceCents: number | null; buyNowShown: boolean; originalStatus: string }
+
+/** Sold at its price, with no need to ask: The Art Room shows it, at or under the Buy now cap. */
+const sellsAtItsPrice = (piece: OfferedPiece, capCents: number): boolean =>
+  piece.priceCents !== null && piece.buyNowShown && piece.priceCents <= capCents
+
 /**
  * The price a visitor sees (owner, 12 and 13 Dec): only while the piece is available, The Art Room
- * shows it, and it's at or under the Buy now cap. Above the cap it's told when they inquire.
+ * shows it, and it's at or under the Buy now cap. Above the cap it's told when they inquire. Null
+ * also means it can't be bought at once: Buy now asks this, on the page and at every checkout step.
  */
-export const publicPriceCents = (
-  piece: { priceCents: number | null; buyNowShown: boolean; originalStatus: string },
-  capCents: number,
-): number | null =>
-  piece.priceCents !== null &&
-  piece.buyNowShown &&
-  originalStatusOf(piece.originalStatus) === 'available' &&
-  piece.priceCents <= capCents
-    ? piece.priceCents
-    : null
+export const publicPriceCents = (piece: OfferedPiece, capCents: number): number | null =>
+  piece.originalStatus === 'available' && sellsAtItsPrice(piece, capCents) ? piece.priceCents : null
 
-/** Available, then Reserved, then Sold. */
-export const STATUS_ORDER: Record<OriginalStatus, number> = { available: 0, reserved: 1, sold: 2 }
+/** Where it stands, for a visitor. A stored status nobody knows is never "available". */
+export const publicStatusOf = (piece: OfferedPiece, capCents: number): OriginalStatus => {
+  const { originalStatus: status } = piece
+  if (status === 'available' || status === 'reserved' || status === 'sold') return status
+  return sellsAtItsPrice(piece, capCents) ? 'sold_out' : 'unavailable'
+}
+
+/** Available, then Reserved, then the ones switched off, then Sold. */
+export const STATUS_ORDER: Record<OriginalStatus, number> = {
+  available: 0,
+  reserved: 1,
+  unavailable: 2,
+  sold_out: 2,
+  sold: 3,
+}
 
 /** What an inquiry about a piece is about, told to the gallery with the message. */
 export const INQUIRY_ABOUT = {

@@ -27,6 +27,7 @@ import {
   isPackingType,
   isValidPriceCents,
   NOTE_LIMIT,
+  priceLockReason,
   questionsFor,
   readAnswers,
   splitCondition,
@@ -226,6 +227,8 @@ export function parseUniquePiece(
       data.uniqueSubmittedAt = null
       data.uniqueApprovedAt = null
       data.uniqueApprovedById = null
+      // Approved again one day, it starts as available.
+      if (piece.originalStatus === 'unavailable') data.originalStatus = 'available'
     }
   }
 
@@ -233,6 +236,8 @@ export function parseUniquePiece(
     const price = raw.priceCents
     if (price !== null && !isValidPriceCents(price)) return refuse(400, INVALID_PRICE)
     if (price !== piece.priceCents) {
+      const locked = priceLockReason(piece.originalStatus)
+      if (locked) return refuse(409, locked)
       if (onSale && !inControl) return refuse(409, ON_SALE_MESSAGES.originalPrice)
       if (onSale && price === null) return refuse(400, 'A piece on sale needs a price.')
       data.priceCents = price
@@ -277,8 +282,13 @@ export function parseUniquePiece(
     if (sent('originalStatus')) {
       const status = raw.originalStatus
       // Reserved comes with an order, never by hand.
-      if (status !== 'available' && status !== 'sold' && status !== piece.originalStatus) {
-        return refuse(400, 'Choose Available or Sold.')
+      if (
+        status !== 'available' &&
+        status !== 'unavailable' &&
+        status !== 'sold' &&
+        status !== piece.originalStatus
+      ) {
+        return refuse(400, 'Choose Available, Not available or Sold.')
       }
       if (status !== piece.originalStatus) {
         data.originalStatus = status as string
@@ -374,6 +384,46 @@ function parseDisplayCare(
     ],
     notes,
   })
+}
+
+// ── Available for sale ────────────────────────────────────────────────────
+
+/**
+ * The artist's own switch on a piece on sale (owner, 2026-12-14): off when it sells elsewhere, or
+ * for any reason of theirs; on again without a new approval. Only between "available" and
+ * "unavailable": out of Reserved or Sold, only The Art Room moves it.
+ */
+export async function setOriginalAvailability(
+  actor: Actor,
+  artwork: { id: string; title: string | null },
+  available: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const [from, to] = available ? ['unavailable', 'available'] : ['available', 'unavailable']
+  const { count } = await prisma.artwork.updateMany({
+    where: {
+      id: artwork.id,
+      uniqueEnabled: true,
+      uniqueReview: 'approved',
+      originalStatus: from,
+    },
+    data: { originalStatus: to },
+  })
+  if (count === 0) {
+    const piece = await readStoredPiece(artwork.id)
+    // Already so: pressed twice, or changed in another tab.
+    if (isOriginalOnSale(piece) && piece.originalStatus === to) return { ok: true }
+    return {
+      ok: false,
+      error:
+        'Not changed: this piece is reserved, sold or no longer on sale. Reload the page to see, or write to The Art Room.',
+    }
+  }
+  await recordAudit(actor, {
+    action: 'original.status',
+    record: { type: 'artwork', id: artwork.id, label: artwork.title },
+    details: { status: `${from} → ${to}` },
+  })
+  return { ok: true }
 }
 
 // ── Send for approval ─────────────────────────────────────────────────────

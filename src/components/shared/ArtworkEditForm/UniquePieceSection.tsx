@@ -313,10 +313,16 @@ function Checklist({ steps }: { steps: UniqueStep[] }) {
 function UniqueStatus({
   form,
   view,
+  artworkId,
+  onSale,
   quotedTitle,
   onChange,
+  onViewChange,
   onAsk,
-}: Pick<UniqueSectionProps, 'form' | 'view' | 'onChange' | 'onAsk'> & { quotedTitle: string }) {
+}: Pick<
+  UniqueSectionProps,
+  'form' | 'view' | 'artworkId' | 'onChange' | 'onViewChange' | 'onAsk'
+> & { onSale: boolean; quotedTitle: string }) {
   const { control } = form
   const changeControl = (patch: Partial<NonNullable<typeof control>>) =>
     onChange((current) => ({
@@ -344,6 +350,7 @@ function UniqueStatus({
             onChange={(status) => changeControl({ status })}
           >
             <option value="available">Available</option>
+            <option value="unavailable">Not available</option>
             {/* Comes with an order, never by hand. */}
             {view.status === 'reserved' && <option value="reserved">Reserved</option>}
             <option value="sold">Sold</option>
@@ -367,27 +374,103 @@ function UniqueStatus({
           </div>
         </div>
       ) : (
-        <p className={formStyles.help}>
-          Available, Reserved and Sold are set by The Art Room.
-          {onAsk && (
-            <>
-              {' '}
-              If you sell this piece elsewhere, tell us at once:{' '}
-              <Button
-                variant="bare"
-                font="dashboard"
-                className={formStyles.askLink}
-                onClick={() => onAsk(`I sold the original ${quotedTitle} outside The Art Room.`)}
-              >
-                Sold elsewhere…
-              </Button>
-            </>
+        <>
+          {onSale && (view.status === 'available' || view.status === 'unavailable') && (
+            <AvailableSwitch
+              artworkId={artworkId}
+              available={view.status === 'available'}
+              onChanged={(status) => onViewChange({ status })}
+            />
           )}
-        </p>
+          <p className={formStyles.help}>
+            Reserved and Sold are set by The Art Room.
+            {onAsk && (
+              <>
+                {' '}
+                If you sell this piece elsewhere, tell us at once:{' '}
+                <Button
+                  variant="bare"
+                  font="dashboard"
+                  className={formStyles.askLink}
+                  onClick={() => onAsk(`I sold the original ${quotedTitle} outside The Art Room.`)}
+                >
+                  Sold elsewhere…
+                </Button>
+              </>
+            )}
+          </p>
+        </>
       )}
     </UniqueRow>
   )
 }
+
+/**
+ * "Available for sale" (owner, 2026-12-14), the artist's or their gallerist's for them. Stored at
+ * once, not with Save: a piece sold elsewhere must stop selling here the moment they say so.
+ */
+function AvailableSwitch({
+  artworkId,
+  available,
+  onChanged,
+}: {
+  artworkId: string
+  available: boolean
+  onChanged: (status: 'available' | 'unavailable') => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const change = async (next: boolean) => {
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/artworks/${artworkId}/availability`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ available: next }),
+      })
+      if (res.ok) onChanged(next ? 'available' : 'unavailable')
+      else setError((await res.json().catch(() => ({}))).error ?? NOT_CHANGED)
+    } catch {
+      setError(NOT_CHANGED)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <div className={styles.switchLine}>
+        <Toggle
+          tone="admin"
+          aria-labelledby="unique-available"
+          aria-describedby="unique-available-help"
+          checked={available}
+          disabled={busy}
+          onChange={(e) => void change(e.target.checked)}
+        />
+        <div>
+          <span id="unique-available" className={styles.line}>
+            Available for sale
+          </span>
+          <p id="unique-available-help" className={formStyles.help}>
+            Turn it off as soon as the piece sells elsewhere, or if you don’t want to sell it now.
+            Nobody can buy it here while it’s off. It changes at once, without Save. Prints keep
+            selling.
+          </p>
+        </div>
+      </div>
+      {error && (
+        <Callout tone="red" role="alert">
+          {error}
+        </Callout>
+      )}
+    </>
+  )
+}
+
+const NOT_CHANGED = 'That could not be changed. Please try again, or write to The Art Room.'
 
 function SendForApproval({
   form,

@@ -144,10 +144,39 @@
 
 .caption {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
   padding-top: var(--space-4);
   font-family: var(--font-sans), var(--font-sans-fallback);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+// Where Buy now would be, and still the way to its page. Two classes: Button's own rules have one.
+.caption .soldOut {
+  flex: none;
+  min-height: var(--space-12);
+  padding: 0 var(--space-4);
+  border-color: var(--public-text);
+  background: transparent;
+  color: var(--public-text);
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--public-field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--public-text);
+    outline-offset: 2px;
+  }
 }
 
 .title {

@@ -140,7 +140,8 @@ export function ObjectDetailBody({
     track('inquire_open', {
       item_id: artwork.slug,
       surface,
-      for_sale: printOnSale !== null || (original !== null && original.status !== 'sold'),
+      for_sale:
+        printOnSale !== null || original?.status === 'available' || original?.status === 'reserved',
     })
     setAbout(subject)
     setInquireOpen(true)

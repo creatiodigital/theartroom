@@ -108,6 +108,7 @@ each sale is agreed by email until phase 2.
 | UQ5 | Approve, or send back with a note; both emailed | Admin › Sales › Unique pieces |
 | UQ6 | The original on its artwork page, **Originals**, **How to buy**, the new menu | Public |
 | UQ7 | The guide's **Selling an original** | Studio and gallerist › Guide |
+| 14 Dec | **Available for sale**, the artist's switch; the price locked while a piece is being bought | Studio › Artworks, an artwork |
 
 **The rules that must hold in every later phase**
 - A pickup address reaches the artist, the super admin and, later, the courier. Never a gallerist, another admin or a
@@ -116,6 +117,9 @@ each sale is agreed by email until phase 2.
 - The gallerist's cut is never shown to artists.
 - Nothing of an original is public before approval, and no price above the cap ever is (`publicOriginal.ts`).
 - The commission on originals comes out of the price; on prints it's added on top. It's a setting, never in code or copy.
+- A piece that isn't available can't be bought, anywhere, whatever page a buyer left open. **Not available** is its
+  artist's to set; **Reserved** comes with an order.
+- Nobody changes the price while a piece is Reserved or Sold, The Art Room included (`priceLockReason`).
 
 **Before the release**
 1. Push the schema to **production** (UQ1: columns only added). The app needs them.
@@ -139,6 +143,25 @@ each sale is agreed by email until phase 2.
 **For phase 5 (Buy now):** the words are ready on Originals, How to buy (its own steps still to add), Admin › Pricing, the
 review page and the editor's price box. The artwork page's own "How buying this original works" isn't: it describes
 Inquire to buy, the only button there today (UQ6).
+
+**A piece already at someone's checkout** (owner, 2026-12-14: "we need to be careful with this"). Originals never go in
+the cart and nothing is reserved until a card is authorized (PLAN.md), so a buyer can be looking at a piece that sold, was
+switched off or changed price meanwhile. Nobody may think they can still buy it, or pay a price they didn't see:
+1. **Nothing is remembered.** Availability and price are read live when checkout opens, at each step, when the buyer comes
+   back to the tab, and on the server right before the card is authorized. `publicPriceCents` answers both: null, it can't
+   be bought.
+2. **Not available any more:** checkout says "Sold out", with no way to go on. The card isn't touched.
+3. **The price changed, up or down:** the old and the new one are shown, with the new total, and the buyer accepts it
+   before paying. The server compares what they accepted with the live price and refuses if they differ.
+4. **Two buyers at once:** the first card authorized reserves the piece, in one step that only succeeds while it's
+   available at that price. The other is told before their card is authorized.
+5. **From the hold to the end of the sale:** the piece is Reserved, then Sold. Its price is locked (already built) and the
+   order keeps its own price and commission. Its status then moves only with the order, not by hand: today the admin's
+   menu can still take a piece out of Reserved. Reserving also moves `editVersion` on, so an editor left open can't save
+   over it.
+6. **Sold elsewhere while a card is on hold:** the artist's switch is gone by then. They tell The Art Room, which releases
+   the hold; the buyer is never charged.
+7. A test for each, with the piece changed while a checkout is open.
 
 ### UQ1 · Data (2026-12-13)
 - Schema as above, columns only added; pushed to the dev database (shared with staging). **Production needs the same
@@ -214,7 +237,8 @@ Inquire to buy, the only button there today (UQ6).
 | Unique-piece terms | accepts, on their own account | — | — | — |
 | Send for approval | yes | yes | yes | yes |
 | Once on sale: price, taking it off sale, deleting it | asks | — | yes | yes |
-| Available / Sold, Show Buy now | — | — | yes | yes |
+| Available / Not available (since 2026-12-14) | yes | yes | yes | yes |
+| Sold, Show Buy now | — | — | yes | yes |
 
 - The gallerist's cut isn't in anything the section receives.
 - **Send for approval** saves, then checks the 8 steps again from the database (`pieceSteps`), and sets `uniqueReview` to
@@ -324,3 +348,24 @@ Inquire to buy, the only button there today (UQ6).
     gallerists can do as the gallerist's sales. The tests were wrong, not the pages.
 - **Still to pass before the pull request:** three specs that upload to the file storage, which this connection couldn't
   reach: `gallerist-originals`, `gallerist-production`, `upload-diagnostics-probe`.
+
+### Available for sale (owner, 2026-12-14)
+- No schema change: `originalStatus` takes one more value, "unavailable".
+- **The switch** is in the section's **Status**, once the piece is on sale: artists turn it off when a piece sells elsewhere,
+  or for any reason of theirs, and on again without a new approval. Their gallerist can too, viewing as them. The Art Room
+  has it in its own menu: Available, Not available, Sold.
+- It's stored **at once**, not with Save (`POST /api/artworks/[id]/availability`): forgetting to save would leave a sold
+  piece on sale. Each change is in the audit log. Only between Available and Not available: a Reserved or Sold piece has no
+  switch, and the server refuses it.
+- **What visitors get**, on the artwork page, in the 3D room's window and on Originals:
+  - A piece they could buy at once (price shown, at or under the cap) says **Sold out** where Buy now goes, with no price.
+    On Originals that button still opens its page, as White Cube does.
+  - A piece with only **Inquire to buy** keeps the button, and says Not available.
+  - Prints keep selling. "Available only" leaves both out; they come after Reserved and before Sold.
+  - A stored status nobody knows counts as not available.
+- **The price is locked while someone is buying it** (Reserved) and once Sold, for everyone, with a warning on the price
+  (`priceLockReason`, checked by the server too). If the sale falls through it's Available again, and the price with it.
+- A piece taken off sale while Not available starts as Available if it's approved again.
+- Open, for the owner: a piece really **Sold** says "Original sold" on Originals, without the Sold out button.
+- Guide: a 7th step in **Selling an original**, **Sold elsewhere? Switch it off**, and a line in What gallerists can do.
+- Tests: `e2e/unique-availability.spec.ts`. The permission and status rules were broken on purpose: each break fails a test.

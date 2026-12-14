@@ -14,6 +14,8 @@ import styles from './Original.module.scss'
 const STATUS_LABEL: Record<OriginalStatus, string> = {
   available: 'Available',
   reserved: 'Reserved',
+  unavailable: 'Not available',
+  sold_out: 'Sold out',
   sold: 'Sold',
 }
 
@@ -33,7 +35,9 @@ export const OriginalStatusMark = ({
 
 /**
  * The original, first under the year (docs/unique-sales UQ6, board Main): its status, its price when
- * one is shown, and Inquire to buy. Buy now arrives in phase 5, so nothing here speaks of it.
+ * one is shown, and Inquire to buy. Buy now arrives in phase 5, so nothing here speaks of it. Switched
+ * off by its artist (owner, 2026-12-14): a piece with only Inquire to buy keeps that button, one that
+ * could be bought at once says Sold out in its place.
  */
 export function OriginalOffer({
   original: { status, priceCents },
@@ -49,7 +53,8 @@ export function OriginalOffer({
         <h2 id={headingId} className={styles.caps}>
           Original · unique work
         </h2>
-        <OriginalStatusMark status={status} />
+        {/* The button says it. */}
+        {status !== 'sold_out' && <OriginalStatusMark status={status} />}
       </div>
       {priceCents !== null && <p className={styles.price}>{formatDisplayPrice(priceCents)}</p>}
       {status === 'available' && (
@@ -64,7 +69,19 @@ export function OriginalOffer({
           Reserved for another buyer. Inquire to join the waiting list.
         </p>
       )}
-      {status === 'sold' ? (
+      {status === 'unavailable' && (
+        <p className={styles.small}>
+          This piece is not available at the moment. You can still write to us about it.
+        </p>
+      )}
+      {status === 'sold_out' ? (
+        <Button
+          variant="secondary"
+          label={STATUS_LABEL.sold_out}
+          className={c(styles.outlined, styles.soldOut)}
+          disabled
+        />
+      ) : status === 'sold' ? (
         <Button
           variant="secondary"
           label="Ask about similar works"
@@ -86,7 +103,7 @@ export function OriginalOffer({
 /** How buying it works, where it ships from, and that nobody can come and see it. */
 export function OriginalNotes({ original }: { original: PublicOriginal }) {
   const headingId = useId()
-  const forSale = original.status !== 'sold'
+  const forSale = original.status === 'available' || original.status === 'reserved'
   return (
     <div className={styles.notes}>
       {forSale && (

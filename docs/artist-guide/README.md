@@ -662,3 +662,5 @@ Claude Design when the article is updated. Format: `date · branch · what chang
   - **How selling works** › Unique pieces now says how an original is priced and paid (it said "by inquiry, agreed with
     you one by one").
   - No clip for this article.
+  - 2026-12-14: a 7th step, **Sold elsewhere? Switch it off**, with its picture (`original-available`), in place of the
+    tip. `original-sent-back` and `gallerist-permissions` taken again (the Status line; a new line for gallerists).

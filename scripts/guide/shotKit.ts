@@ -50,6 +50,7 @@ export const DRIVEN = {
     'original-photos',
     'original-send',
     'original-sent-back',
+    'original-available',
     'studio-sales',
     'home-new-exhibition',
     'new-exhibition-dialog',

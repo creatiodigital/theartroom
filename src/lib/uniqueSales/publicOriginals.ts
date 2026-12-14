@@ -8,8 +8,8 @@ import { getGalleryCommissionRates, getOriginalsPricing, getPurchasesPaused } fr
 import { careLines, CONDITIONS, isPackingType, readAnswers, splitCondition } from './piece'
 import type { PickupAddress } from './pickupAddress'
 import {
-  originalStatusOf,
   publicPriceCents,
+  publicStatusOf,
   STATUS_ORDER,
   type OriginalCard,
   type PublicOriginal,
@@ -78,7 +78,7 @@ export async function getPublicOriginal(artworkId: string): Promise<PublicOrigin
   })
   const isSignature = ({ title }: { title: string }) => title === 'Signature'
   return {
-    status: originalStatusOf(row.originalStatus),
+    status: publicStatusOf(row, capCents),
     priceCents: publicPriceCents(row, capCents),
     size: { heightCm: row.heightCm, widthCm: row.widthCm, depthCm: row.depthCm },
     framed:
@@ -105,7 +105,7 @@ function placeOf(address: Prisma.JsonValue): string | null {
   return city && country ? `${city}, ${getCountryName(country)}` : null
 }
 
-/** Every approved original by a published artist: Available, then Reserved, then Sold, newest first. */
+/** Every approved original by a published artist, in `STATUS_ORDER`, newest first. */
 export async function getOriginalsOnSale(): Promise<OriginalCard[]> {
   const [rows, capCents, rates, printsPaused] = await Promise.all([
     prisma.artwork.findMany({
@@ -144,7 +144,7 @@ export async function getOriginalsOnSale(): Promise<OriginalCard[]> {
       originalHeight: row.originalHeight,
       medium: plainParagraphsOf(row.technique ?? '')[0] ?? null,
       size: { heightCm: row.heightCm, widthCm: row.widthCm, depthCm: row.depthCm },
-      status: originalStatusOf(row.originalStatus),
+      status: publicStatusOf(row, capCents),
       priceCents: publicPriceCents(row, capCents),
       // Objects are never prints.
       hasPrint:

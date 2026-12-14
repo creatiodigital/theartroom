@@ -577,7 +577,8 @@ model Artwork {
   framedHeightCm          Float?
   framedWidthCm           Float?
   framedDepthCm           Float?
-  // A unique piece's availability: "available" | "reserved" | "sold". Set by its sale record
+  // A unique piece's availability: "available" | "unavailable" (switched off by its artist) |
+  // "reserved" | "sold". Set by its sale record
   // (Agreed → reserved, Paid → sold, Cancelled / Refunded → available) and by hand in the admin
   // editor; a manual Reserved has a reminder date, never released automatically.
   originalStatus          String    @default("available")

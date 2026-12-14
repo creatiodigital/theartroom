@@ -11,7 +11,7 @@ export type UniquePieceView = {
   /** The gallery's note when it sends a piece back (UQ5). */
   reviewNote: string | null
   submittedAt: string | null
-  /** "available" | "reserved" | "sold". */
+  /** "available" | "unavailable" | "reserved" | "sold". */
   status: string
   buyNowShown: boolean
   /** What buyers pay. */

@@ -122,6 +122,12 @@
   }
 }
 
+// Not a faded button: it's the answer, and nothing happens on it.
+.offer .soldOut {
+  opacity: 1;
+  cursor: default;
+}
+
 // ── How it works, where it ships from ────────────────────────────────────
 .notes {
   display: flex;

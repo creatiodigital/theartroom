@@ -70,7 +70,8 @@ export const PERMISSIONS = {
   /**
    * docs/unique-sales UQ4 (owner, 2026-12-13): an original's status (Available, Sold), Show Buy now,
    * and once it is on sale its price and taking it off sale. Stricter than a print's price: not a
-   * gallerist either.
+   * gallerist either. Switching it between Available and Not available is also its artist's
+   * (`setOriginalAvailability`, owner 2026-12-14).
    */
   'original.control': ['admin'],
   /**

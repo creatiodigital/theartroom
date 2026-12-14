@@ -721,7 +721,7 @@ test('once on sale, the page locks its price and its switch for the artist and t
   for (const context of [artist, gallerist]) {
     const page = await openEditor(context)
     const section = page.getByRole('region', { name: 'Sell as unique piece' })
-    await expect(section.getByRole('switch')).toBeDisabled()
+    await expect(section.getByRole('switch', { name: 'Sell as unique piece' })).toBeDisabled()
     await expect(section.getByLabel('Artwork price')).toBeDisabled()
     await expect(section.getByRole('button', { name: 'Ask to change it' })).toHaveCount(
       context === artist ? 1 : 0,

@@ -21,11 +21,11 @@ export type UniqueStatus = {
   tone: 'gray' | 'amber' | 'info' | 'red' | 'green'
 }
 
-/** Where the piece stands: "Draft, not on sale", "Waiting for approval", "On sale", "Sold". */
+/** Where the piece stands: "Draft, not on sale", "Waiting for approval", "On sale", "Not available", "Sold". */
 export function uniqueStatusOf(piece: {
   enabled: boolean
   review: UniqueReview
-  /** "available" | "reserved" | "sold". */
+  /** "available" | "unavailable" | "reserved" | "sold". */
   status: string
 }): UniqueStatus {
   if (piece.status === 'sold') return { label: 'Sold', tone: 'gray' }
@@ -33,7 +33,9 @@ export function uniqueStatusOf(piece: {
   if (!piece.enabled) return { label: 'Draft, not on sale', tone: 'gray' }
   switch (piece.review) {
     case 'approved':
-      return { label: 'On sale', tone: 'green' }
+      return piece.status === 'unavailable'
+        ? { label: 'Not available', tone: 'gray' }
+        : { label: 'On sale', tone: 'green' }
     case 'submitted':
       return { label: 'Waiting for approval', tone: 'info' }
     case 'changes_requested':
@@ -44,6 +46,17 @@ export function uniqueStatusOf(piece: {
 }
 
 // ── The price ─────────────────────────────────────────────────────────────
+
+/**
+ * Why nobody changes the price now, The Art Room included (owner, 2026-12-14): from the moment a
+ * buyer's money is on hold (Reserved) to the end of the sale. Null when it may change.
+ */
+export const priceLockReason = (status: string): string | null => {
+  if (status === 'reserved') {
+    return 'Someone is buying this piece. Its price can’t change until the sale is finished or canceled.'
+  }
+  return status === 'sold' ? 'This piece is sold, so its price can’t change.' : null
+}
 
 /** €20,000,000: far above any piece here, there to catch extra zeros (and what the column holds). */
 const MAX_PRICE_CENTS = 2_000_000_000

@@ -22,6 +22,7 @@ const YOU_CAN = [
   'Change the price of an open edition that is on sale, switch it between open and limited, or unblock it, when your artist asks.',
   // docs/unique-sales UQ4.
   'Fill in an original for your artist (its price, its photos, how to care for it) and send it for approval. Your artist accepts the terms themselves.',
+  'Turn off Available for sale on an artist’s original when it sells elsewhere or they don’t want to sell it, and turn it on again.',
   SEE_CUT,
   'Keep your own artist studio, with the switch at the top of the menu.',
 ]

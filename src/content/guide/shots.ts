@@ -39,6 +39,7 @@ export const GUIDE_SHOTS = {
   'original-photos': { name: 'Photos and video: front, back, detail and scale' },
   'original-send': { name: 'Check before you send it, with Send for approval' },
   'original-sent-back': { name: 'An original sent back, with The Art Room’s note' },
+  'original-available': { name: 'Available for sale, on an original on sale' },
   // Article 2
   'home-new-exhibition': { name: 'My exhibitions, New exhibition' },
   'new-exhibition-dialog': { name: 'New Exhibition: its title and space' },

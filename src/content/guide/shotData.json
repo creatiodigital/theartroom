@@ -155,7 +155,7 @@
   "gallerist-permissions": {
     "width": 1760,
     "height": 1100,
-    "v": "6668e11c",
+    "v": "7461f1e7",
     "markers": []
   },
   "home-live-pending": {
@@ -282,6 +282,12 @@
       }
     ]
   },
+  "original-available": {
+    "width": 1688,
+    "height": 364,
+    "v": "cdd0c71f",
+    "markers": []
+  },
   "original-photos": {
     "width": 1688,
     "height": 1294,
@@ -302,8 +308,8 @@
   },
   "original-sent-back": {
     "width": 1688,
-    "height": 380,
-    "v": "d18cd1c5",
+    "height": 344,
+    "v": "2646d3f7",
     "markers": []
   },
   "panels-panel": {

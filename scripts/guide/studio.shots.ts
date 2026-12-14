@@ -16,7 +16,7 @@ import { anyWanted, around, settle, withDemo, wanted } from './shotKit'
  * `pnpm guide:shots [ids…]`, the studio's pictures for articles 1, 1b, 2, 8 and 11, as the Guide
  * demo artist. Dialogs are opened and never confirmed. Some show a state the demo isn't in, through
  * the page's own read: Home's list ready to publish (`home-ready`) or live with changes
- * (`home-live-pending`), and an artwork with its original filled in, or sent back (`originalAt`).
+ * (`home-live-pending`), and an artwork with its original filled in, sent back or on sale (`originalAt`).
  */
 
 const demo = withDemo()
@@ -185,6 +185,7 @@ test('sell an original', async ({ page }) => {
       'original-photos',
       'original-send',
       'original-sent-back',
+      'original-available',
     ]),
   )
   const id = await firstImage(page)
@@ -251,6 +252,16 @@ test('sell an original', async ({ page }) => {
     await settle(page, 600)
     const status = section.getByRole('heading', { name: 'Status' }).locator('xpath=../..')
     await saveShot(page, 'original-sent-back', { pad: 16, area: status })
+    await page.unrouteAll({ behavior: 'wait' })
+  }
+  if (wanted('original-available')) {
+    await originalAt(page, id, { review: 'approved', status: 'available' })
+    const section = await openOriginal(page, id)
+    const label = section.getByText('Available for sale', { exact: true })
+    await label.scrollIntoViewIfNeeded()
+    await settle(page, 600)
+    const status = section.getByRole('heading', { name: 'Status' }).locator('xpath=../..')
+    await saveShot(page, 'original-available', { pad: 16, area: status })
   }
 })
 

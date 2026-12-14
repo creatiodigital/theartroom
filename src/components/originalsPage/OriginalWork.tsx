@@ -5,6 +5,7 @@ import Link from 'next/link'
 
 import { OriginalStatusMark } from '@/components/artwork/original'
 import { ArrowLink } from '@/components/ui/ArrowLink'
+import { Button } from '@/components/ui/Button'
 import { ProtectedImage } from '@/components/ui/ProtectedImage/ProtectedImage'
 import { formatDisplayPrice } from '@/lib/editions/formatDisplayPrice'
 import { formatObjectSize } from '@/lib/units/format'
@@ -19,7 +20,10 @@ export const OriginalWork = ({ card }: { card: OriginalCard }) => {
   const titleId = useId()
   const href = `/artworks/${card.slug}`
   const sold = card.status === 'sold'
-  const print = card.hasPrint && (sold ? 'Prints available' : 'Also as a print')
+  const soldOut = card.status === 'sold_out'
+  const print = card.hasPrint && (sold || soldOut ? 'Prints available' : 'Also as a print')
+  const inquireOnly =
+    card.status === 'unavailable' || (card.status === 'available' && card.priceCents === null)
   return (
     <article aria-labelledby={titleId} className={styles.card}>
       <Link href={href} className={styles.picture}>
@@ -34,24 +38,43 @@ export const OriginalWork = ({ card }: { card: OriginalCard }) => {
         )}
       </Link>
       <div className={styles.caption}>
-        <h3 id={titleId} className={styles.title}>
-          <Link href={href}>{card.title}</Link>
-        </h3>
-        <p className={styles.line}>{card.artistName}</p>
-        <p className={styles.line}>
-          {[card.medium, formatObjectSize(card.size, unit)].filter(Boolean).join(' · ')}
-        </p>
-        <div className={styles.states}>
-          <OriginalStatusMark status={card.status} label={sold ? 'Original sold' : undefined} />
-          {print && <span className={styles.line}>{print}</span>}
+        <div className={styles.text}>
+          <h3 id={titleId} className={styles.title}>
+            <Link href={href}>{card.title}</Link>
+          </h3>
+          <p className={styles.line}>{card.artistName}</p>
+          <p className={styles.line}>
+            {[card.medium, formatObjectSize(card.size, unit)].filter(Boolean).join(' · ')}
+          </p>
+          {(!soldOut || print) && (
+            <div className={styles.states}>
+              {/* The button says it. */}
+              {!soldOut && (
+                <OriginalStatusMark
+                  status={card.status}
+                  label={sold ? 'Original sold' : undefined}
+                />
+              )}
+              {print && <span className={styles.line}>{print}</span>}
+            </div>
+          )}
+          {card.priceCents !== null && (
+            <p className={styles.price}>{formatDisplayPrice(card.priceCents)}</p>
+          )}
+          {inquireOnly && (
+            <ArrowLink href={href} size="small" className={styles.inquire}>
+              Inquire to buy
+            </ArrowLink>
+          )}
         </div>
-        {card.priceCents !== null && (
-          <p className={styles.price}>{formatDisplayPrice(card.priceCents)}</p>
-        )}
-        {card.status === 'available' && card.priceCents === null && (
-          <ArrowLink href={href} size="small" className={styles.inquire}>
-            Inquire to buy
-          </ArrowLink>
+        {soldOut && (
+          <Button
+            variant="secondary"
+            size="regularSquared"
+            href={href}
+            label="Sold out"
+            className={styles.soldOut}
+          />
         )}
       </div>
     </article>

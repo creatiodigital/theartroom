@@ -4,13 +4,19 @@ import Link from 'next/link'
 import { LockSimple } from '@phosphor-icons/react'
 import c from 'classnames'
 
+import { Callout } from '@/components/admin/ui/Callout'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { ErrorText } from '@/components/ui/ErrorText'
 import { Input } from '@/components/ui/Input'
 import { RadioGroup } from '@/components/ui/RadioGroup'
 import { formatCutPct } from '@/lib/galleristCut/cutMath'
 import { originalsSplit } from '@/lib/uniqueSales/originalsPricing'
-import { isOriginalOnSale, NOTE_LIMIT, parsePriceCents } from '@/lib/uniqueSales/piece'
+import {
+  isOriginalOnSale,
+  NOTE_LIMIT,
+  parsePriceCents,
+  priceLockReason,
+} from '@/lib/uniqueSales/piece'
 
 import formStyles from './ArtworkEditForm.module.scss'
 import { euros, parsePct, rateNow } from './uniqueForm'
@@ -45,7 +51,9 @@ export function UniquePrice({
   const split = priceCents !== null && pct !== null ? originalsSplit(priceCents, pct) : null
   const isArtist = viewer === 'artist'
   const onSale = isOriginalOnSale({ uniqueEnabled: view.enabled, uniqueReview: view.review })
-  const locked = onSale && !view.canControl
+  // While someone is buying it, for everyone; else once on sale, for all but The Art Room.
+  const lockReason = priceLockReason(view.status)
+  const locked = lockReason !== null || (onSale && !view.canControl)
 
   return (
     <UniqueRow step="price" title={<label htmlFor={PRICE_ID}>Artwork price</label>}>
@@ -92,7 +100,9 @@ export function UniquePrice({
           )}
         </div>
         <ErrorText>{error}</ErrorText>
+        {lockReason && <Callout tone="amber">{lockReason}</Callout>}
         {locked &&
+          !lockReason &&
           (askToChange?.(
             `Please change the price of the original ${quotedTitle} from €${form.price} to €`,
           ) ?? (
