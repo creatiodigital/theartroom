@@ -113,6 +113,67 @@ see it in the section).
 ### UQ7 · Guide
 Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the guide current").
 
+## Phase 2 · Sales in admin (written 2026-12-14, before building)
+
+Boards: AdminUniqueSales, AdminSaleRecord. Every admin reads the sales; only the super admin starts one, changes it or
+sees whether the piece has its own commission. The private rules of phase 1 hold in every step: the pickup address shows
+only as "on file" with its city, and the gallerist's cut never reaches an artist.
+
+### UQ9 · Data (one schema change: needs the owner's OK before it runs)
+- `UniqueSale` reshaped from November's table (empty, and read by no released code). Frozen in it: the price, the
+  commission rate and where it came from (general or the piece's own), the artist's and the gallery's share, the
+  insurance rate and premium (a gallery cost), and a copy of the piece: title, artist, sizes, weight, condition note and
+  its condition photos, as files of the sale's own, so a later edit of the artwork can't change them.
+- **When it freezes:** price, commission, shares and insurance when the sale starts, because the offer is made on them.
+  The gallerist and their cut when the buyer pays, as on prints (PLAN.md › Gallerist cut); until then the record shows it
+  as an estimate.
+- References run UP-0001, UP-0002…, never reused. One open sale per piece: starting it takes the piece from Available to
+  Reserved in the same step, so two sales can't hold it.
+- Settings, super admin only, every change logged: the **insurance rate** on originals and the gallery's **bank details**
+  for transfers (account name, IBAN, BIC). Never in code or copy. Without bank details no transfer offer can be made.
+- `/api/inquire` also stores the inquiry (today it only emails it).
+
+### UQ10 · Admin › Sales › Unique pieces: the list
+- Tabs with counts: To approve · All open · On hold · Awaiting payment · Packing · Shipped · Return window · Artist to
+  pay · Returns · Released · Done. On hold fills in phase 5, Returns in phase 6. Paid and Ready for pickup have no tab
+  on the board: both count under Packing, each with its own status pill.
+- Return window and Artist to pay are read from the dates, so a sale moves by itself when its window closes.
+- The callout says what to do next; search by reference, buyer, artist or artwork; rows as on the board, cards on a phone.
+- **Inquiries** in the Sales menu with its count: who asked, about what, when, handled or not, and **Start a sale**.
+
+### UQ11 · The sale record
+- **Start a sale** from an inquiry (buyer and piece filled in) or by hand. Only for an approved, available piece.
+- Stages: Awaiting payment → Paid → Packing → Ready for pickup → Shipped → Delivered → Return window → Artist paid; off
+  the line: Released, from Awaiting payment only. Each change is confirmed and logged with who and when.
+- What a stage needs: **Ready for pickup**, the Secursus reference (the four sets of packing photos join it in phase 3);
+  **Shipped**, a tracking number and the buyer's invoice; **Artist paid**, the window closed and the artist's invoice.
+- Deliveries without the courier (PLAN.md › The manual option): the buyer collects, the artist delivers or ships. No
+  insurance and no tracking number; who carries the risk is written on the record before payment.
+- Money panel as on the board. VAT reads [TO CONFIRM] and is in no total until the gestor settles it.
+- Buyer, artist and piece panels; documents as private files (buyer's invoice, artist's invoice, others), opened through
+  the admin only; notes in the timeline.
+
+### UQ12 · Payment for Inquire to buy
+- **Bank transfer**: the details to send, with the amount and the sale reference, and how long the offer stands. **Mark
+  as paid** by hand.
+- **Stripe payment link**: made from the record for this sale and amount, good for one payment, closed when the sale is
+  released. Marked Paid by the webhook (`checkout.session.completed`, to be subscribed in Stripe by the owner), once even
+  if Stripe repeats the message, and never as a print order.
+- Paid → the piece is Sold. Released → it is Available again.
+
+### UQ13 · Payouts
+- The artist's share is payable from the later of two moments: the return window closes, and their invoice is uploaded.
+  Then it shows on the Payouts page with the prints, paid by Stripe or marked paid by hand, once only.
+- The gallerist's cut joins their statement of that same month (owner, 2026-12-14; PLAN.md had it after the artist is
+  paid). Their Sales page shows the split of an original and never the buyer.
+- The artist sees the sale and what they earn, and nothing about a gallerist's cut.
+
+### UQ14 · Guide, notes and checks
+- A test for every rule above, and one that no address, commission override or gallerist's cut reaches someone it
+  shouldn't, in pages and in API answers.
+- Guide: what happens after an original sells, when the artist is paid, the invoice they send. Built notes here, in
+  `docs/admin-redesign/pages.md` and `components.md`; open points in `questions.md`.
+
 ## Insurance: Secursus (owner, 2026-12-14). Read PLAN.md › Insurance first
 
 Originals are insured parcel by parcel with Secursus (Figural, underwritten by Generali IARD), 1% of the insured value,
