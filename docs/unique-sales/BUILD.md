@@ -22,6 +22,9 @@ PLAN.md is an export and still has the older wording: these win.
   connotation"). PLAN.md asks for it on every page: no longer. Contact says where the gallery is ("Online exhibitions
   only"), and How to buy says, as a good thing, that The Art Room sells online and shows every detail. Nowhere else: not
   on Originals, an artwork's page, the inquiry form, nor in later phases' checkout and emails.
+- **The banners of Originals and Prints are shown whole, in their own proportions** (owner, 2026-12-14), on the page and
+  in the preview in Admin › Content: full width of their column, top level with the text. This replaces 3:2 in
+  `docs/public-redesign/prints.md` and "as tall as the copy" (2026-11-12).
 
 ## Phases (PLAN.md › Build phases)
 

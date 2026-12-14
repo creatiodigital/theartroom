@@ -37,13 +37,14 @@ export const BannerIntro = ({
         <div className={styles.banner}>
           {/* unoptimized: serve the already-optimized R2/CDN .webp directly; the
               Vercel optimizer's cold re-encode broke images on first load (AR-125). */}
+          {/* width / height only hold a 3:2 place until the file arrives; then its own ratio rules. */}
           <Image
             src={imageUrl}
             alt={alt}
-            fill
+            width={1200}
+            height={800}
             priority
             unoptimized
-            sizes="100vw"
             className={styles.bannerImage}
           />
         </div>

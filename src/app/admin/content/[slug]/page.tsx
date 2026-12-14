@@ -312,7 +312,8 @@ export default function PageContentEditor({ params }: PageProps) {
               Banner image
             </h2>
             <p className={styles.sub}>
-              A wide image at the top of the {label} page, as prominent as the homepage hero.
+              An image at the top of the {label} page, beside the text. It is shown whole, in its
+              own proportions.
             </p>
           </div>
           <ImageUploader
@@ -324,6 +325,7 @@ export default function PageContentEditor({ params }: PageProps) {
             loadingText="Uploading…"
             error={bannerError}
             aspectRatio="16 / 9"
+            objectFit="contain"
             note={
               <>
                 <span>JPG or PNG, up to 1 MB.</span>
