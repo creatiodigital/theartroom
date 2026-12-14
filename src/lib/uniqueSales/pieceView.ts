@@ -39,6 +39,10 @@ export type UniquePieceView = {
   /** This viewer sets its status and Show Buy original, and its price once on sale (`original.control`). */
   canControl: boolean
 
+  // ── With `canControl` only ──
+  /** The sale that holds the piece (docs/unique-sales UQ11): its status follows it. */
+  sale?: { id: string; ref: string } | null
+
   // ── The super admin only ──
   override?: { pct: number | null; note: string | null }
   generalPct?: number | null

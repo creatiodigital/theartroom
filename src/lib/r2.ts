@@ -183,6 +183,14 @@ export function buildPrivateOriginalKey(artworkId: string, ext: string): string 
 }
 
 /**
+ * A file of an original's sale (docs/unique-sales UQ9, UQ11) in the private bucket: a copy of a
+ * condition photo, or a document. `<env>/unique-sales/<saleId>/<uuid>.<ext>`.
+ */
+export function buildUniqueSaleKey(saleId: string, ext: string): string {
+  return `${getEnvPrefix()}/unique-sales/${saleId}/${randomUUID()}.${ext}`
+}
+
+/**
  * A presigned PUT into the PRIVATE bucket, for a file too large for a serverless body. The
  * bucket needs a CORS rule allowing PUT from the site's origins (the public bucket has one).
  */

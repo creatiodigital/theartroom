@@ -15,12 +15,7 @@ import { Button } from '@/components/ui/Button'
 import page from '@/components/dashboard/StudioPanel/studioPage.module.scss'
 import sales from '@/components/dashboard/Sales/Sales.module.scss'
 
-import {
-  editionNumbersText,
-  formatDay,
-  formatTotals,
-  printsLabel,
-} from '@/lib/artistSales/salesView'
+import { editionNumbersText, formatDay, formatTotals } from '@/lib/artistSales/salesView'
 import { formatCutPct } from '@/lib/galleristCut/cutMath'
 import { monthStates } from '@/lib/galleristCut/monthStates'
 import {
@@ -32,29 +27,31 @@ import {
   rowsOfArtist,
   saleArtistCount,
   saleArtists,
-  salePrints,
+  saleCount,
   saleTotals,
   saleYears,
   salesByMonth,
-  soldPrints,
+  soldCount,
   toBePaid,
   type GalleristSaleRow,
   type SaleCarry,
   type SalesYear,
   type YearMonth,
 } from '@/lib/galleristCut/salesView'
+import { soldLabel } from '@/lib/galleristCut/soldCount'
 import { isSafeImageSrc } from '@/lib/imageSafety'
 import { formatMoneyCents } from '@/lib/money'
 
 import styles from './GalleristSales.module.scss'
 
 const SUB =
-  'Every print of your artists bought in our shop, with your cut of the gallery commission. Each sale appears here once the order is Done: the print delivered and the artist paid, 14 days later. We pay you each month for the month before. Unique pieces are not included.'
+  'Every print and every original of your artists that we sell, with your cut of the gallery commission. A print appears here once its order is Done: delivered and the artist paid, 14 days later. An original appears once the buyer can no longer return it and your artist has sent us their invoice. We pay you each month for the month before.'
 const SUB_PHONE =
-  'Every print of your artists bought in our shop, once the order is Done. Paid to you monthly.'
+  'Every print and original of your artists, once the sale is final. Paid to you monthly.'
 
 /** The edition, as the desktop column draws it (two lines) or the phone card (one). */
 function Edition({ row, inline }: { row: GalleristSaleRow; inline?: boolean }) {
+  if (row.edition.kind === 'original') return <span className={sales.open}>One of one</span>
   if (row.edition.kind === 'open') return <span className={sales.open}>Open edition</span>
   const { numbers, editionSize, variantName } = row.edition
   const number = (
@@ -70,6 +67,20 @@ function Edition({ row, inline }: { row: GalleristSaleRow; inline?: boolean }) {
     </>
   )
 }
+
+/**
+ * An original's whole split, open to its gallerist (docs/unique-sales, owner 2026-12-13):
+ * "Original · €1,800.00 · commission 45% (€810.00) · artist earns €990.00".
+ */
+const whatSold = (row: GalleristSaleRow): string =>
+  row.split
+    ? [
+        'Original',
+        formatMoneyCents(row.split.priceCents, row.currency),
+        `commission ${formatCutPct(row.split.commissionPct)} (${formatMoneyCents(row.split.commissionCents, row.currency)})`,
+        `artist earns ${formatMoneyCents(row.split.artistCents, row.currency)}`,
+      ].join(' · ')
+    : 'Print'
 
 /** "Carried from November −€12.00" (Q-GC4): the month's first row, red when negative. */
 function CarryRow({ carry }: { carry: SaleCarry }) {
@@ -116,14 +127,18 @@ function SaleRow({ row, paymentMonth }: { row: GalleristSaleRow; paymentMonth: Y
         <span className={sales.workText}>
           <span className={styles.title}>{row.artworkTitle}</span>
           <span className={c(sales.muted, styles.desktopOnly)}>
-            {refund ? `Print · ${refunded}` : 'Print'}
+            {refund ? `${whatSold(row)} · ${refunded}` : whatSold(row)}
           </span>
           <span className={c(sales.muted, styles.phoneOnly)}>
             {row.artistName} · {refund ? refunded : `delivered ${delivered}`}
           </span>
-          <span className={styles.phoneOnly}>
-            <Edition row={row} inline />
-          </span>
+          {row.split ? (
+            <span className={c(sales.muted, styles.phoneOnly)}>{whatSold(row)}</span>
+          ) : (
+            <span className={styles.phoneOnly}>
+              <Edition row={row} inline />
+            </span>
+          )}
         </span>
       </span>
       <span className={styles.artist}>{row.artistName}</span>
@@ -167,10 +182,9 @@ export function GalleristSales({ rows, today, ownStudioSales }: Props) {
 
   const yearName = year === 'all' ? 'all years' : String(year)
   const inYearText = year === 'all' ? ', all years' : ` in ${year}`
-  // Q-GC5: prints refunded since aren't counted as sold.
-  const yearPrints = soldPrints(inYear)
+  // Q-GC5: what was refunded since isn't counted as sold.
+  const yearSold = soldCount(inYear)
   const yearTotal = formatTotals(saleTotals(inYear))
-  const shownPrints = salePrints(shown)
   const shownTotal = formatTotals(saleTotals(shown))
 
   const handleCsv = () => {
@@ -227,13 +241,17 @@ export function GalleristSales({ rows, today, ownStudioSales }: Props) {
           </Button>
         </div>
 
-        {/* Phones: two cards, the prints under what was earned (gallerist-sales-phone.dc.html). */}
+        {/* Phones: two cards, what sold under what was earned (gallerist-sales-phone.dc.html). */}
         <div className={styles.cards}>
           <div className={styles.desktopOnly}>
             <StatCard
-              label={`Prints sold${inYearText}`}
-              value={yearPrints}
-              hint={ofArtistsLabel(saleArtistCount(inYear))}
+              label={`${yearSold.originals === 0 ? 'Prints sold' : 'Sold'}${inYearText}`}
+              value={yearSold.prints + yearSold.originals}
+              hint={
+                yearSold.originals === 0
+                  ? ofArtistsLabel(saleArtistCount(inYear))
+                  : `${soldLabel(yearSold)}, ${ofArtistsLabel(saleArtistCount(inYear))}`
+              }
             />
           </div>
           <StatCard
@@ -242,7 +260,7 @@ export function GalleristSales({ rows, today, ownStudioSales }: Props) {
             hint={
               <>
                 <span className={styles.desktopOnly}>Your cut, before tax</span>
-                <span className={styles.phoneOnly}>{printsLabel(yearPrints)}</span>
+                <span className={styles.phoneOnly}>{soldLabel(yearSold)}</span>
               </>
             }
             size="money"
@@ -267,11 +285,11 @@ export function GalleristSales({ rows, today, ownStudioSales }: Props) {
             <Receipt size={22} weight="light" />
           </span>
           <h2 className={sales.emptyTitle}>
-            {rows.length === 0 ? 'No prints sold yet' : `No prints sold in ${yearName}`}
+            {rows.length === 0 ? 'Nothing sold yet' : `Nothing sold in ${yearName}`}
           </h2>
           <p className={sales.emptyText}>
             {rows.length === 0
-              ? 'When an order for one of your artists is Done (the print delivered and the artist paid), it appears here with your cut.'
+              ? 'When a print or an original of one of your artists is sold, delivered and final, it appears here with your cut.'
               : 'Choose another year to see your other sales.'}
           </p>
         </section>
@@ -292,7 +310,7 @@ export function GalleristSales({ rows, today, ownStudioSales }: Props) {
                 ))}
               </AdminSelect>
             </div>
-            <span className={styles.count}>{printsLabel(shownPrints)}</span>
+            <span className={styles.count}>{soldLabel(saleCount(shown))}</span>
           </div>
           <div className={styles.scroller}>
             <div className={styles.table}>
@@ -311,7 +329,7 @@ export function GalleristSales({ rows, today, ownStudioSales }: Props) {
                       <h2 className={sales.monthTitle}>{month.label}</h2>
                       <span className={sales.monthSummary}>
                         <span className={styles.desktopOnly}> · </span>
-                        {printsLabel(salePrints(month.rows))} · {formatTotals(month.totals)}
+                        {soldLabel(saleCount(month.rows))} · {formatTotals(month.totals)}
                       </span>
                     </div>
                     {month.status.tag ? (
@@ -357,10 +375,10 @@ export function GalleristSales({ rows, today, ownStudioSales }: Props) {
           <span>
             <span className={styles.desktopOnly}>
               Only completed sales are listed. Buyers stay anonymous, so no names or addresses are
-              shown. Sale prices and artists’ earnings aren’t shown either.
+              shown. For prints, the sale price and the artist’s earnings aren’t shown either.
             </span>
             <span className={styles.phoneOnly}>
-              Buyers stay anonymous. Sale prices and artists’ earnings aren’t shown.
+              Buyers stay anonymous. For prints, sale prices and artists’ earnings aren’t shown.
             </span>
           </span>
         </p>

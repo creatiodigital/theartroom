@@ -269,7 +269,8 @@ like the real Pause switch). Logic and dialogs unchanged.
 - **Built** · `ui/StageTabs.tsx` · `{ label; groups: { label; tabs: { id; label; count; step?; countTone?: 'red' | 'amber' }[] }[];
   selected: string | null; onSelect(id) }`. One `role="tablist"` per group, roving tabindex, arrow keys /
   Home / End across all groups, scrolls the selected tab into view under 900 px. `selected: null` = no
-  tab selected (searching). Count: gray at 0, `--color-gray-25` above, dark when selected; tone wins.
+  tab selected (searching). Count: gray at 0, `--color-gray-25` above, dark when selected; tone wins. From tablets up, a
+  group's tabs that don't fit go on a second line (UQ10).
 
 ### `Callout`
 - **Built** · `ui/Callout.tsx` · `{ tone: 'info' | 'plain' | 'amber' | 'red'; icon?: Icon; role?: 'note' | 'alert'; title?; children?; action? }`
@@ -591,7 +592,12 @@ like the real Pause switch). Logic and dialogs unchanged.
 - **Built** · `dashboard/PickupAddressFields` (UQ4) · `CollectFields { form; onChange; fieldError; countries; autocomplete;
   addressKnown }` and `AccessFields { form; onChange; fieldError }`: the pickup address' fields, in the Profile and in an
   original's own address.
-- **Built** · `admin/unique-pieces/ToApprove` · `{ pieces; commissionSet }` and `admin/unique-pieces/PieceReviewPage` ·
+- **Built** · `admin/unique-pieces/UniquePieces` · `{ pieces; sales; tab; commissionSet; canManage }` (UQ10), with `SalesTable`
+  · `{ sales; label; query; onQuery }`; `admin/unique-pieces/StartSale` · `{ pieces; missing; inquiry }` and
+  `admin/unique-pieces/sale/SaleRecord` · `{ sale }` (UQ11), one file a panel in `sale/`; `sale/Field` · `Field`, `NoteField`.
+  Types: `lib/uniqueSales/saleView.ts`. `admin/inquiries/AdminInquiries` · `{ inquiries; canStart }`.
+  `admin/pricing/SaleTermsCard` · `{ canEdit; terms }`. `admin/payouts` · `AdminPayouts { originalsWaiting }`.
+- **Built** · `admin/unique-pieces/ToApprove` · `{ pieces }`, `CommissionNotSet` and `admin/unique-pieces/PieceReviewPage` ·
   `{ piece; materials }` (UQ5): the originals waiting, and one to approve or send back. Types: `lib/uniqueSales/approvalView.ts`.
 - **Built** · `objects/ModelViewer` · `{ url; onResult?; resetKey?; hint?; className? }` (next/dynamic, client-only):
   an Object's .glb to turn and zoom, with the 3D room's loaders; `onResult` reports load / compile / bounds for the
@@ -631,7 +637,7 @@ like the real Pause switch). Logic and dialogs unchanged.
   title; message; noteLabel; noteHelp?; confirmLabel?; onClose }` + `postStageMove(id, move, note)`.
   `gallerist/GalleristExhibitionStatus` · `{ detail; openSubmit }`. `admin/exhibitions/AdminExhibitionReview` ·
   `{ review }`. `gallerist/ExhibitionList` gained `toolbar?`. Admin menu: an item's `badge?` (`'orders' | 'exhibitions' |
-  'originals'`, UQ5) names its count in `useNavBadges()` (was `showsReviewBadge`, `useReviewBadge`); a page that changes
+  'originals' | 'inquiries'`, UQ5, UQ10) names its count in `useNavBadges()` (was `showsReviewBadge`, `useReviewBadge`); a page that changes
   a count while it stays open calls `recountNavBadges()`.
 - **Built** · `admin/ui/NoteModal` (UQ5, out of `StageMoveModal`, which now wraps it) · `{ title; message; noteLabel?;
   noteHelp?; required?; confirmLabel; onConfirm(note); onClose }`: a decision with a note. `onConfirm` resolves to what

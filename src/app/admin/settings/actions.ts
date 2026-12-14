@@ -10,6 +10,7 @@ import { getActor } from '@/lib/gallerists/actor'
 import { isValidGalleryCommissionPct } from '@/lib/galleryCommission'
 import { getPurchasesPaused, setGalleryCommissions, setPurchasesPaused } from '@/lib/settings'
 import { captureError } from '@/lib/observability/captureError'
+import { saveSaleTerms, type SaveSaleTermsResult } from '@/lib/uniqueSales/saleTerms'
 import {
   saveOriginalsPricing,
   type SaveOriginalsPricingResult,
@@ -86,5 +87,21 @@ export async function saveOriginalsTerms(input: {
   } catch (err) {
     captureError(err, { flow: 'admin', stage: 'save-originals-pricing' })
     return { ok: false, error: 'The originals’ terms weren’t saved. Please try again.' }
+  }
+}
+
+/**
+ * Sales › Pricing › Selling an original (docs/unique-sales UQ9): the insurance rate, a cost of the
+ * gallery, and the bank details buyers pay to. The super admin only (checked in saveSaleTerms).
+ */
+export async function saveOriginalsSaleTerms(input: {
+  insurancePct: number | null
+  bank: { accountName: string; iban: string; bic: string; bankName: string }
+}): Promise<SaveSaleTermsResult> {
+  try {
+    return await saveSaleTerms(await getActor(), input)
+  } catch (err) {
+    captureError(err, { flow: 'admin', stage: 'save-sale-terms' })
+    return { ok: false, error: 'It wasn’t saved. Please try again.' }
   }
 }

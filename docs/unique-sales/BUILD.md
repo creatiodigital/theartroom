@@ -157,16 +157,19 @@ only as "on file" with its city, and the gallerist's cut never reaches an artist
 - **Bank transfer**: the details to send, with the amount and the sale reference, and how long the offer stands. **Mark
   as paid** by hand.
 - **Stripe payment link**: made from the record for this sale and amount, good for one payment, closed when the sale is
-  released. Marked Paid by the webhook (`checkout.session.completed`, to be subscribed in Stripe by the owner), once even
+  released. Marked Paid by the webhook, on `payment_intent.succeeded`, which Stripe already sends us for prints: once even
   if Stripe repeats the message, and never as a print order.
 - Paid → the piece is Sold. Released → it is Available again.
+- An offer lasts 5 days (PLAN.md rev 205; the admin can move its last day). Unpaid, it's released by itself: the daily job
+  does it the morning after.
 
 ### UQ13 · Payouts
 - The artist's share is payable from the later of two moments: the return window closes, and their invoice is uploaded.
   Then it shows on the Payouts page with the prints, paid by Stripe or marked paid by hand, once only.
 - The gallerist's cut joins their statement of that same month (owner, 2026-12-14; PLAN.md had it after the artist is
   paid). Their Sales page shows the split of an original and never the buyer.
-- The artist sees the sale and what they earn, and nothing about a gallerist's cut.
+- The artist's own page for the sale (confirm, pack, what they earn) comes with phase 3: until then The Art Room writes to
+  them. Nothing they can open says anything about a gallerist's cut.
 
 ### UQ14 · Guide, notes and checks
 - A test for every rule above, and one that no address, commission override or gallerist's cut reaches someone it
@@ -548,7 +551,7 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
 - Tests: `e2e/unique-insurance.spec.ts`, and the rules in `e2e/unique-piece-rules.spec.ts` and `e2e/unique-public.spec.ts`.
   Leaking the country to the Originals page or to a gallerist was tried on purpose: each fails a test.
 
-**Part 2, not built: "Packing approved by the insurer".** It needs five new columns on `Artwork`, only added, and the
+**Part 2, "Packing approved by the insurer": its columns are in the development database since 14 Dec.** It needs five new columns on `Artwork`, only added, and the
 owner's OK first (`packingPlan`, `packingPhotoKeys`, `packingApprovalKey`, `packingApprovalFileName`, `packingApprovedAt`).
 
 **Read in Secursus's own terms (14 Dec 2026), for the owner to settle with them in writing before release**
@@ -560,3 +563,66 @@ owner's OK first (`packingPlan`, `packingPhotoKeys`, `packingApprovalKey`, `pack
   it for international shipments only; the [US terms](https://www.secursus.com/en-us/terms-and-conditions/) (Figural USA)
   cover it in full, as in the list above. If the gallery's contract is the European one, move `US` to the second list.
 - Cover ends 14 days after pickup. A parcel handed over without a signature isn't covered.
+
+### Phase 2 · Sales of originals in admin, UQ9–UQ14 (2026-12-14)
+The gallery sells an original by hand: it starts a sale once it has agreed with a buyer, follows it to the delivery, and pays
+the artist. No email leaves from a sale yet, and buyers, artists and gallerists have no page for one: those are phase 3.
+
+| Step | What it added | Where |
+| --- | --- | --- |
+| UQ9 | `UniqueSale` reshaped, its timeline, `Inquiry`, the insurance rate and the bank details | `prisma/schema.prisma`, Sales › Pricing › **Selling an original** |
+| UQ10 | The list with its stages, and the inquiries | Sales › **Unique pieces**, Sales › **Inquiries** |
+| UQ11 | **Start a sale**, and the sale's record | `/admin/unique-pieces/sales/new` and `/[id]` |
+| UQ12 | Bank details to copy, or a Stripe link of the sale's own; offers that end by themselves | the record, the Stripe webhook, the daily job |
+| UQ13 | The artist's payout and the gallerist's cut | the record, Sales › Payouts, the gallerist's Sales page |
+
+**Who does what** (checked on the server: `canManageOriginalSales`, `src/lib/gallerists/permissions.ts`)
+
+| | Super admin | Another admin | Gallerist | Artist |
+| --- | --- | --- | --- | --- |
+| Start a sale, move it on, upload, pay | yes | — | — | — |
+| Read a sale, open its files | yes | yes | — | — |
+| The city it ships from, "its own commission", the bank details | yes | not sent to their page | — | — |
+| Read the inquiries and tick them as handled | yes | yes | — | — |
+| The split of an original of their artists, once payable | — | — | yes, never the buyer | — |
+
+**The rules, and where they are** (`src/lib/uniqueSales/`)
+- `sale.ts`: the stages, what each one needs (`whyNot`), when the artist is payable (`payableAt`), the tabs. No database.
+- `saleStart.ts`: an approved and available piece only, one open sale each, everything frozen, the condition photos copied
+  as the sale's own files. Where the insurer doesn't cover the route, only a delivery without the courier.
+- `salePayment.ts`: Paid and Released. A payment by link that matches no waiting sale changes nothing: it's written in the
+  timeline and the gallery gets an alert email.
+- `salePayout.ts`: once only. A payment Stripe refuses gives the share back to be paid; one Stripe doesn't answer can only be
+  tried again by Stripe, under the same key, never by hand.
+- `saleRead.ts`: what each viewer receives.
+- While a sale holds a piece its status can't be changed by hand, nor the piece taken off sale.
+
+**Differences from the boards**
+- No Status menu on the record: from each stage there is one way on, so **Next step** has its button, with what is missing.
+- The gallerist's cut is in the Money panel and is taken off **Gallery keeps** (the board shows neither).
+- A panel of its own for the artist's share. The certificate, the thank-you letter and the packing photos are phase 3's.
+- Start a sale and Inquiries have no board: made of the admin's own parts (Q-UP3).
+- The tabs go on two lines: eleven don't fit on one.
+
+**Not here yet:** undoing a stage; returns and refunds (phase 6); the emails of a sale, the artist's confirmation and their
+Sales page (phase 3).
+
+**Tests:** `e2e/unique-sale-rules.spec.ts` (the stages and the money), `e2e/unique-sales.spec.ts` (each rule, through the
+app's routes), `e2e/unique-sales-pages.spec.ts` (one sale from its inquiry to the payout, with the buttons). Seven secrecy
+rules were broken on purpose, one at a time: each break failed a test. **Never tried: a payout that Stripe accepts** (it needs
+a connected account able to receive); refusals are.
+
+**Before the release**
+1. Push the schema to **production** (with UQ1's). It warns about three new unique constraints, on new or empty columns.
+2. Owner: the insurance rate and the bank details, in Sales › Pricing. Without the rate, no sale by courier can start.
+3. The Privacy policy must say that inquiries are kept (name, email, phone, message), and for how long.
+
+**Open, for the owner**
+- **PLAN.md rev 205 came while this was being built.** Built from it: the 5 days, and the release by itself. Two things in it
+  need new columns, so an OK first: the inquiry form asking for the delivery country and city (with company, VAT number and
+  a date, optional), and the **master switch** that hides originals from buyers until launch.
+- VAT, on the buyer's invoice and on the artist's: [TO CONFIRM] everywhere until the gestor answers.
+- The bank details are in an email the gallery sends by hand. PLAN.md wants them only on the invoice and the order page,
+  which don't exist yet; the copied text says they never change by email.
+- Nobody can delete an inquiry from the admin, if its sender asks for it.
+- Guide: a note at the end of **Selling an original** and of **Working for your artists**. No new picture.

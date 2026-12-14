@@ -2,6 +2,7 @@ import {
   Article,
   ChartLine,
   ChatCircle,
+  ChatsCircle,
   ClockCounterClockwise,
   Code,
   Door,
@@ -25,9 +26,9 @@ import type { AttentionMetric } from '@/lib/orders/orderBuckets'
 
 /**
  * Orders: the attention badge (sum of the dashboard's five counts). Exhibitions: to publish
- * (docs/gallerists G2). Unique pieces: to approve (docs/unique-sales UQ5).
+ * (docs/gallerists G2). Unique pieces: to approve; Inquiries: to answer (docs/unique-sales).
  */
-export type NavBadge = 'orders' | 'exhibitions' | 'originals'
+export type NavBadge = 'orders' | 'exhibitions' | 'originals' | 'inquiries'
 
 export type AdminNavItemDef = {
   label: string
@@ -59,13 +60,14 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
       // GA4: visitors, the way to an order, the 3D room (owner, 2026-11-18; questions.md Q-AN1).
       { label: 'Analytics', href: '/admin/analytics', icon: ChartLine },
       { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, badge: 'orders' },
-      // docs/unique-sales UQ5: the originals waiting for approval; their sales come with phase 2.
+      // docs/unique-sales: the originals waiting for approval, and their sales.
       {
         label: 'Unique pieces',
         href: '/admin/unique-pieces',
         icon: PaintBrush,
         badge: 'originals',
       },
+      { label: 'Inquiries', href: '/admin/inquiries', icon: ChatsCircle, badge: 'inquiries' },
       { label: 'Edition sales', href: '/admin/edition-sales', icon: ListNumbers },
       { label: 'Gift orders', href: '/admin/gift-orders', icon: Gift },
       { label: 'Invoices', href: '/admin/invoices', icon: Invoice },

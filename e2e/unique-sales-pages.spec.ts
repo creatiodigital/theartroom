@@ -1,0 +1,294 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+
+import prisma from '@/lib/prisma'
+import { salePath } from '@/lib/uniqueSales/saleView'
+
+import {
+  adminApi,
+  setupGalleristFixture,
+  stopViewingAs,
+  teardownGalleristFixture,
+  type GalleristFixture,
+} from './gallerist-helpers'
+import { signInAsPlainAdmin } from './plain-admin-helpers'
+import { approvedPiece, BANK, BUYER, CITY, PDF, pickup, useSaleTerms } from './unique-sale-helpers'
+
+/**
+ * Admin › Sales of originals on screen (docs/unique-sales UQ10–UQ13): one sale started from its
+ * inquiry and taken to the artist's payout with the buttons, the list and its tabs, Inquiries, Pricing
+ * and Payouts; then what another admin sees. The rules themselves: unique-sales.spec.ts.
+ */
+
+test.describe.configure({ mode: 'serial' })
+test.use({ storageState: 'e2e/.auth/admin.json' })
+
+const CUT = 20
+
+let fx: GalleristFixture
+let artworkId: string
+let title: string
+let inquiryId: string
+let plainAdmin: Awaited<ReturnType<typeof signInAsPlainAdmin>>
+let context: BrowserContext
+let page: Page
+let restoreTerms: () => Promise<void>
+
+const theSale = () =>
+  prisma.uniqueSale.findFirstOrThrow({
+    where: { artworkId },
+    select: { id: true, ref: true, status: true },
+  })
+/** One term and its value, in a panel's list. */
+const fact = (on: Page, panel: string, term: string) =>
+  on
+    .getByRole('region', { name: panel })
+    .locator('dl > div')
+    .filter({ has: on.locator('dt', { hasText: new RegExp(`^${term}$`) }) })
+    .locator('dd')
+/** Presses the way on, reads the question, and says yes. */
+async function goOn(button: string, question: RegExp, confirm: string) {
+  await page.getByRole('button', { name: button, exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText(question)
+  await dialog.getByRole('button', { name: confirm, exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+}
+const addFile = (kind: string, name: string) =>
+  page
+    .locator(`#sale-file-${kind}`)
+    .setInputFiles({ name, mimeType: 'application/pdf', buffer: PDF })
+
+test.beforeAll(async ({ browser }, testInfo) => {
+  const baseURL = testInfo.project.use.baseURL ?? 'http://localhost:3001'
+  restoreTerms = await useSaleTerms()
+  fx = await setupGalleristFixture()
+  artworkId = fx.managedArtworkId
+  await approvedPiece(artworkId)
+  title = (
+    await prisma.artwork.findUniqueOrThrow({ where: { id: artworkId }, select: { title: true } })
+  ).title as string
+  await prisma.user.update({
+    where: { id: fx.managedId },
+    data: {
+      galleristOriginalsCutPct: CUT,
+      pickupAddress: pickup('PT'),
+      pickupAddressUpdatedAt: new Date(),
+    },
+    select: { id: true },
+  })
+  inquiryId = (
+    await prisma.inquiry.create({
+      data: {
+        artworkId,
+        name: BUYER.name,
+        email: BUYER.email,
+        phone: BUYER.phone,
+        message: 'E2E could you send it to Berlin?',
+        about: 'original',
+        artworkStatusAtInquiry: 'available',
+      },
+      select: { id: true },
+    })
+  ).id
+  plainAdmin = await signInAsPlainAdmin(browser, baseURL)
+  context = await browser.newContext({ baseURL, storageState: 'e2e/.auth/admin.json' })
+  page = await context.newPage()
+})
+
+test.afterAll(async ({ browser }, testInfo) => {
+  await restoreTerms?.()
+  const owner = await adminApi(
+    browser,
+    testInfo.project.use.baseURL ?? 'http://localhost:3001',
+  ).catch(() => null)
+  if (owner) {
+    await stopViewingAs(owner.request)
+    await owner.close()
+  }
+  await plainAdmin?.close()
+  await context?.close()
+  await teardownGalleristFixture(fx)
+})
+
+test('an inquiry starts a sale with its buyer and its piece filled in', async () => {
+  await page.goto('/admin/inquiries')
+  const inquiry = page.getByRole('listitem').filter({ hasText: title })
+  await expect(inquiry).toContainText('E2E could you send it to Berlin?')
+  await inquiry.getByRole('link', { name: /^Start a sale/ }).click()
+
+  await expect(page.getByLabel('Original', { exact: true })).toHaveValue(artworkId)
+  await expect(page.getByLabel('Price agreed, in euros')).toHaveValue(/^1,?450/)
+  await expect(page.getByLabel('Full name')).toHaveValue(BUYER.name)
+  await expect(page.getByLabel('Email')).toHaveValue(BUYER.email)
+
+  // Silent until asked, then it says what is missing.
+  await page.getByLabel(/^Street and number/).fill(BUYER.address.line1)
+  await page.getByRole('button', { name: 'Start the sale' }).click()
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(/country/)
+  await page.getByLabel('Country').selectOption('DE')
+  await page.getByLabel(/^Postal code/).fill(BUYER.address.postalCode)
+  await page.getByLabel(/^City/).fill(BUYER.address.city)
+  await page.getByLabel(/^Shipping charged/).fill('43.50')
+  await page.getByRole('button', { name: 'Start the sale' }).click()
+
+  await expect(page.getByRole('heading', { level: 1, name: /^UP-\d{4}$/ })).toBeVisible()
+  const sale = await theSale()
+  expect(page.url()).toContain(salePath(sale.id))
+  await expect(page.getByRole('main')).toContainText('Awaiting payment')
+})
+
+test('its money: what the buyer pays, and what everybody earns', async () => {
+  const money = (term: string) => fact(page, 'Money', term)
+  await expect(money('Piece')).toHaveText(/1,450/)
+  await expect(money('Shipping charged')).toContainText('43.50')
+  await expect(money('VAT')).toHaveText('[TO CONFIRM]')
+  await expect(money('Buyer pays, before VAT')).toContainText('1,493.50')
+  await expect(money('Artist earns')).toContainText('1,087.50')
+  await expect(money('Gallery commission')).toContainText('362.50')
+  await expect(money('Insurance, paid by the gallery')).toContainText('14.50')
+  await expect(money('Gallerist cut, today’s rate')).toContainText('72.50')
+  // 362.50 − 14.50 − 72.50
+  await expect(money('Gallery keeps')).toContainText('275.50')
+})
+
+test('how to pay: the bank details with the sale’s reference, and marked as paid by hand', async () => {
+  const { id, ref } = await theSale()
+  const payment = page.getByRole('region', { name: 'Payment' })
+  await expect(payment).toContainText('GB82 WEST 1234 5698 7654 32')
+  await expect(payment).toContainText(ref)
+
+  await goOn('Mark as paid…', /1,493\.50/, 'Mark as paid')
+  await expect(page.getByRole('main')).toContainText('The piece is sold.')
+  const piece = await prisma.artwork.findUniqueOrThrow({
+    where: { id: artworkId },
+    select: { originalStatus: true },
+  })
+  expect(piece.originalStatus).toBe('sold')
+  expect((await theSale()).status).toBe('paid')
+  expect((await theSale()).id).toBe(id)
+})
+
+test('it isn’t ready for pickup without its insurance, nor shipped without its invoice', async () => {
+  await goOn('Start packing…', /packs it/, 'Start packing')
+  const ready = page.getByRole('button', { name: 'Ready for pickup…' })
+  await expect(ready).toBeDisabled()
+  await page.getByLabel(/^Secursus reference/).fill('SEC-E2E-1')
+  await page.getByRole('button', { name: 'Save the reference' }).click()
+  await expect(ready).toBeEnabled()
+  await goOn('Ready for pickup…', /SEC-E2E-1/, 'Ready for pickup')
+
+  const shipped = page.getByRole('button', { name: 'Mark as shipped…' })
+  await expect(shipped).toBeDisabled()
+  await page.getByLabel(/^Courier/).fill('E2E Courier')
+  await page.getByLabel('Tracking number').fill('E2E123')
+  await page.getByRole('button', { name: 'Save the tracking' }).click()
+  await expect(shipped).toBeDisabled()
+  await addFile('buyer_invoice', 'E2E invoice.pdf')
+  await expect(page.getByRole('link', { name: 'E2E invoice.pdf' })).toBeVisible()
+  await expect(shipped).toBeEnabled()
+  await goOn('Mark as shipped…', /E2E123/, 'Mark as shipped')
+})
+
+test('the artist is paid after the return window, with their invoice', async () => {
+  await goOn('Mark as delivered…', /within 14 days/, 'Mark as delivered')
+  const share = page.getByRole('region', { name: 'Artist’s share' })
+  const byHand = share.getByRole('button', { name: 'Mark as paid by hand…' })
+  await expect(byHand).toBeDisabled()
+  await addFile('artist_invoice', 'E2E artist invoice.pdf')
+  await expect(page.getByRole('link', { name: 'E2E artist invoice.pdf' })).toBeVisible()
+  // Its invoice is in, but the buyer can still return it.
+  await expect(byHand).toBeDisabled()
+
+  const { id } = await theSale()
+  await prisma.uniqueSale.update({
+    where: { id },
+    data: { returnsUntil: new Date(Date.now() - 1000) },
+    select: { id: true },
+  })
+  await page.goto('/admin/payouts')
+  await page.getByRole('link', { name: 'Open Unique pieces' }).click()
+  await page.getByRole('row').filter({ hasText: title }).getByRole('link', { name: /^UP-/ }).click()
+  await byHand.click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('How you paid').fill('SEPA')
+  await dialog.getByRole('button', { name: 'Mark as paid', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('main')).toContainText('Done: the artist is paid.')
+
+  await page.goto('/admin/payouts')
+  const row = page.getByRole('row').filter({ hasText: title })
+  await expect(row).toContainText('· original')
+  await expect(row).toContainText('1,087.50')
+  await expect(row.getByRole('link', { name: /UP-/ })).toHaveAttribute('href', salePath(id))
+})
+
+test('the list: each sale in its tab, and a search looks in every stage', async () => {
+  await page.goto('/admin/unique-pieces?tab=done')
+  const row = page.getByRole('row').filter({ hasText: title })
+  await expect(row).toHaveCount(1)
+  await page.getByRole('tab', { name: /^All open/ }).click()
+  await expect(page).toHaveURL(/tab=open/)
+  await expect(row).toHaveCount(0)
+  await page.getByLabel('Search sales').fill(BUYER.email)
+  await expect(row).toHaveCount(1)
+})
+
+test('an inquiry with a sale is handled, and links to it', async () => {
+  await page.goto('/admin/inquiries')
+  const inquiry = page.getByRole('listitem').filter({ hasText: title })
+  await expect(inquiry).toHaveCount(0)
+  await page.getByRole('tab', { name: /^Handled/ }).click()
+  await expect(inquiry.getByRole('link', { name: /^UP-/ })).toBeVisible()
+  await inquiry.getByRole('button', { name: /^Not handled yet/ }).click()
+  await expect(inquiry).toHaveCount(0)
+  expect(
+    (await prisma.inquiry.findUniqueOrThrow({ where: { id: inquiryId } })).handledAt,
+  ).toBeNull()
+})
+
+test('Pricing has the insurance and the bank details: the super admin’s to change', async () => {
+  await page.goto('/admin/pricing')
+  const card = page.getByRole('region', { name: 'Selling an original' })
+  await expect(card.getByLabel('IBAN')).toHaveValue('GB82 WEST 1234 5698 7654 32')
+  await card.getByLabel('IBAN').fill('GB82 WEST 1234 5698 7654 33')
+  await card.getByRole('button', { name: 'Save' }).click()
+  await expect(card.getByRole('alert')).toContainText('IBAN')
+  // The same account typed without spaces: saved, and nothing for the audit log to keep.
+  await card.getByLabel('IBAN').fill(BANK.iban)
+  await card.getByRole('button', { name: 'Save' }).click()
+  await expect(card).toContainText('Saved.')
+  await expect(card.getByLabel('IBAN')).toHaveValue('GB82 WEST 1234 5698 7654 32')
+
+  const html = await (await plainAdmin.request.get('/admin/pricing')).text()
+  expect(html).not.toContain(BANK.iban)
+  expect(html).not.toContain(BANK.accountName)
+  await plainAdmin.page.goto('/admin/pricing')
+  const read = plainAdmin.page.getByRole('region', { name: 'Selling an original' })
+  await expect(read).toContainText('Only the super admin can change these.')
+  await expect(read).toContainText('1%')
+  await expect(read.getByRole('textbox')).toHaveCount(0)
+})
+
+test('another admin reads it all and changes nothing', async () => {
+  const { id } = await theSale()
+  await prisma.uniqueSale.update({
+    where: { id },
+    data: { status: 'packing', artistPaidAt: null },
+    select: { id: true },
+  })
+  const other = plainAdmin.page
+  await other.goto(salePath(id))
+  const main = other.getByRole('main')
+  await expect(main).toContainText(BUYER.name)
+  await expect(main).not.toContainText(CITY)
+  await expect(main.getByRole('button')).toHaveCount(0)
+  await expect(main.getByRole('textbox')).toHaveCount(0)
+  await other.goto('/admin/unique-pieces?tab=open')
+  await expect(other.getByRole('row').filter({ hasText: title })).toHaveCount(1)
+  await expect(other.getByRole('link', { name: 'Start a sale' })).toHaveCount(0)
+  const form = await plainAdmin.request.get('/admin/unique-pieces/sales/new')
+  expect(await form.text()).not.toContain('Price agreed')
+  await other.goto('/admin/inquiries')
+  const inquiry = other.getByRole('listitem').filter({ hasText: title })
+  await expect(inquiry.getByRole('button', { name: /^Mark as handled/ })).toBeVisible()
+})

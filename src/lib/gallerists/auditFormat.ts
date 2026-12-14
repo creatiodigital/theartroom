@@ -162,6 +162,12 @@ export function detailsText(event: AuditEventLike): string {
     parts.push(`Commission on originals ${details.originalsCommission}`)
   }
   if (typeof details.buyNowCap === 'string') parts.push(`Buy original cap ${details.buyNowCap}`)
+  if (typeof details.originalsInsurance === 'string') {
+    parts.push(`Insurance on originals ${details.originalsInsurance}`)
+  }
+  if (typeof details.bankAccount === 'string') parts.push(`Bank account ${details.bankAccount}`)
+  // docs/unique-sales UQ11: a sale's reference and where it went, never its buyer.
+  if (typeof details.sale === 'string') parts.push(details.sale)
   if (typeof details.note === 'string' && details.note.trim()) {
     const note = details.note.trim()
     parts.push(`“${note.length > 80 ? `${note.slice(0, 77)}…` : note}”`)

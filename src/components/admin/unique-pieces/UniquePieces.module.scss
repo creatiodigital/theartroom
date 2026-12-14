@@ -53,6 +53,28 @@
   color: var(--color-text-secondary);
 }
 
+// ── The sales ──
+.ref {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-admin-mono), var(--font-admin-mono-fallback);
+  color: var(--color-black);
+
+  @include media-up(tablet) {
+    min-height: 0;
+  }
+}
+
+.saleTitle {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.todo {
+  color: var(--color-text-secondary);
+}
+
 .table .number {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -126,6 +148,30 @@
 
   .row .next {
     grid-area: next;
+  }
+}
+
+// A sale's card: what it is, who buys it and for how much, where it stands.
+@media (max-width: #{bp(tablet) - 0.02px}) {
+  .sales .row {
+    grid-template-areas:
+      'artwork artwork'
+      'artist number'
+      'status sent'
+      'todo todo';
+    align-items: start;
+  }
+
+  .status {
+    grid-area: status;
+  }
+
+  .todo {
+    grid-area: todo;
+
+    &:empty {
+      display: none;
+    }
   }
 }
 

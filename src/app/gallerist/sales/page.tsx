@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Sales', robots: { index: false } }
 
 /**
  * Gallerist › Sales (docs/gallerist-cut GC5): the signed-in gallerist's own cuts only (or, for an
- * admin viewing as one, theirs), read on the server. Rows carry no buyer, sale price or artist's
+ * admin viewing as one, theirs), read on the server. Rows carry no buyer; of prints, no sale price or artist’s
  * earnings.
  */
 export default async function GalleristSalesPage() {

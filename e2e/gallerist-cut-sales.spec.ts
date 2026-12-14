@@ -8,9 +8,9 @@ import {
   refundText,
   saleArtistCount,
   salesByMonth,
-  salePrints,
+  saleCount,
   saleTotals,
-  soldPrints,
+  soldCount,
   toBePaid,
   toSaleRow,
   type GalleristSaleRow,
@@ -247,8 +247,8 @@ test('the page’s months, To be paid, refund line and CSV', () => {
   expect(months[0].status).toEqual({ text: 'so far · comes off your next cuts', tag: null })
   expect(months[1].status).toEqual({ text: 'Paid 5 Dec', tag: 'paid' })
   // A refund row is money only: one print in December, three in November.
-  expect(salePrints(months[0].rows)).toBe(1)
-  expect(salePrints(months[1].rows)).toBe(3)
+  expect(saleCount(months[0].rows)).toEqual({ prints: 1, originals: 0 })
+  expect(saleCount(months[1].rows)).toEqual({ prints: 3, originals: 0 })
   expect(months[0].totals).toEqual([{ currency: 'eur', cents: 960 - 1820 }])
   expect(months.every((m) => m.carries.length === 0)).toBe(true)
   expect(refundText(rows[1], months[0].paymentMonth)).toBe(
@@ -317,7 +317,7 @@ test('Q-GC4: a negative month carries into the next, which starts with the carry
   ])
   // The month's amount is its total with the carry; the prints are its own.
   expect(december.totals).toEqual([{ currency: 'eur', cents: 200 }])
-  expect(salePrints(december.rows)).toBe(1)
+  expect(saleCount(december.rows)).toEqual({ prints: 1, originals: 0 })
   expect(november.status).toEqual({ text: 'carried to December', tag: null })
   expect(november.totals).toEqual([{ currency: 'eur', cents: -700 }])
   // November's refund comes off where November went: the December payment.
@@ -378,12 +378,12 @@ test('Q-GC5: the yearly prints count leaves out prints refunded since', () => {
     row({ key: 'cut:item:3', month: 12 }),
   ]
   // The month rows stay as built: October still lists its two prints.
-  expect(salePrints(rows.filter((r) => r.month === 10))).toBe(2)
-  expect(salePrints(rows)).toBe(4)
+  expect(saleCount(rows.filter((r) => r.month === 10))).toEqual({ prints: 2, originals: 0 })
+  expect(saleCount(rows)).toEqual({ prints: 4, originals: 0 })
   // The year: 2 prints sold, of 2 artists (the refunded line's prints aren't counted).
-  expect(soldPrints(rows)).toBe(2)
+  expect(soldCount(rows)).toEqual({ prints: 2, originals: 0 })
   expect(saleArtistCount(rows)).toBe(2)
   expect(saleArtistCount(rows.filter((r) => r.key !== 'cut:item:2'))).toBe(1)
   // The Home card says the same.
-  expect(homeSales(rows, 2026)?.prints).toBe(2)
+  expect(homeSales(rows, 2026)?.sold).toEqual({ prints: 2, originals: 0 })
 })

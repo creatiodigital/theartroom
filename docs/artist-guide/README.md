@@ -664,3 +664,6 @@ Claude Design when the article is updated. Format: `date · branch · what chang
   - No clip for this article.
   - 2026-12-14: a 7th step, **Sold elsewhere? Switch it off**, with its picture (`original-available`), in place of the
     tip. `original-sent-back` and `gallerist-permissions` taken again (the Status line; a new line for gallerists).
+  - 2026-12-14, phase 2 (sales in admin): a note at the end, **When we sell it** (Reserved, Sold, pack when asked, 14
+    days, the invoice, the payment). A note and not an 8th step: the artist has no screen for it until phase 3. "Working
+    for your artists" has a note on originals in the gallerist's **Sales**. Nothing about a cut where artists read.

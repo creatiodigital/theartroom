@@ -10,6 +10,7 @@ import { logOrderEvent } from '@/lib/orders/logOrderEvent'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 import { stripe } from '@/lib/stripe/client'
+import { isSalePayment, onSalePaid } from '@/lib/uniqueSales/salePayment'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -49,6 +50,15 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    // docs/unique-sales UQ12: an original's payment link. Charged at once, never a PrintOrder, so
+    // none of the prints' steps below applies to it.
+    if (event.type.startsWith('payment_intent.')) {
+      const pi = event.data.object as PaymentIntentLike
+      if (isSalePayment(pi)) {
+        if (event.type === 'payment_intent.succeeded') await onSalePaid(pi)
+        return NextResponse.json({ received: true })
+      }
+    }
     switch (event.type) {
       case 'account.updated':
         await handleAccountUpdated(event.data.object as AccountLike)
@@ -161,6 +171,8 @@ type AccountLike = {
 
 type PaymentIntentLike = {
   id: string
+  amount_received?: number
+  currency?: string
   metadata?: Record<string, string>
   shipping?: {
     name?: string | null

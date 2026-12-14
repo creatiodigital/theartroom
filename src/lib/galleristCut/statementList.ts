@@ -2,7 +2,7 @@ import prisma from '@/lib/prisma'
 
 import { loadCutLedger, SETTLED_METHOD, type LedgerEntry } from './ledger'
 import { monthIndex, monthStates, unpaidBalance, type MonthState } from './monthStates'
-import { madridToday, salePrints, toSaleRow } from './salesView'
+import { madridToday, saleCount, toSaleRow } from './salesView'
 import type { StatementRow } from './statementsView'
 
 /**
@@ -120,7 +120,7 @@ export async function loadStatements(now = new Date()): Promise<StatementRow[]> 
         year: state.year,
         month: state.month,
         currency: state.currency,
-        prints: salePrints(saleRows),
+        sold: saleCount(saleRows),
         totalCents: record?.totalCents ?? state.total,
         artists: [
           ...new Set(state.rows.filter((e) => e.kind === 'cut').map((e) => e.artistName)),
@@ -162,7 +162,7 @@ export async function loadStatements(now = new Date()): Promise<StatementRow[]> 
       year: record.year,
       month: record.month,
       currency: record.currency.toLowerCase(),
-      prints: 0,
+      sold: { prints: 0, originals: 0 },
       totalCents: record.totalCents,
       artists: [],
       status: record.method === SETTLED_METHOD ? 'settled' : 'paid',

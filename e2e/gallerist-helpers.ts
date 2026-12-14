@@ -7,6 +7,7 @@ import prisma from '@/lib/prisma'
 import { deleteFromR2, deletePrivateR2Key } from '@/lib/r2'
 
 import { signInThroughUi } from './auth-helpers'
+import { deleteSales } from './unique-sale-helpers'
 
 /**
  * Throwaway gallerist fixtures (docs/gallerists): a gallerist with a known password, one artist
@@ -181,6 +182,8 @@ export async function teardownGalleristFixture(fx: GalleristFixture | undefined)
       if (originalKey && imageUrl) await deleteFromR2(imageUrl).catch(() => {})
     }
     await prisma.originalUploadLink.deleteMany({ where: { artworkId: { in: artworkIds } } })
+    // docs/unique-sales UQ9: a sale holds on to its piece, its artist and its gallerist.
+    await deleteSales(artworkIds)
     await prisma.exhibition.deleteMany({ where: { userId: { in: userIds } } })
     await prisma.artwork.deleteMany({ where: { userId: { in: userIds } } })
     // Managed artists first: they point at the gallerist.

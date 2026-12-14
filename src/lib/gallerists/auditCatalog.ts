@@ -14,6 +14,7 @@ export const AUDIT_GROUPS = {
   gallerists: 'Gallerist management',
   cuts: 'Gallerist cuts',
   prices: 'Prices and unblocks',
+  sales: 'Sales of originals',
   newsletter: 'Newsletter',
 } as const
 
@@ -102,6 +103,12 @@ export const AUDIT_ACTIONS = {
 
   // docs/unique-sales UQ2: the commission on originals and the Buy original cap (old → new).
   'pricing.originals': { label: 'Changed the originals’ terms', group: 'prices' },
+
+  // docs/unique-sales UQ11: a sale started, each move (from → to), and the artist paid for it. The
+  // sale's own timeline has the rest.
+  'sale.start': { label: 'Started a sale of an original', group: 'sales' },
+  'sale.move': { label: 'Moved a sale of an original', group: 'sales' },
+  'sale.payout': { label: 'Paid the artist for an original', group: 'sales' },
 
   // docs/newsletter N5: how many, never an address.
   'subscribers.delete': { label: 'Deleted subscribers', group: 'newsletter' },

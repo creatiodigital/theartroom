@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/Input'
 import { editionNumbersText, formatDay } from '@/lib/artistSales/salesView'
 import { formatCutPct } from '@/lib/galleristCut/cutMath'
 import { monthName } from '@/lib/galleristCut/salesView'
+import { soldLabel, soldNumber } from '@/lib/galleristCut/soldCount'
 import {
   carriedFromLabel,
   carriedReason,
@@ -129,8 +130,7 @@ function StatementModal({ row, onClose }: { row: StatementRow; onClose: () => vo
       message={
         <div className={styles.statement}>
           <p className={styles.statementSub}>
-            {plural(row.prints, 'print', 'prints')} ·{' '}
-            {formatMoneyCents(row.totalCents, row.currency)}
+            {soldLabel(row.sold)} · {formatMoneyCents(row.totalCents, row.currency)}
             {recordedText(row)}
           </p>
           <DataTable className={styles.lines}>
@@ -182,7 +182,9 @@ function StatementModal({ row, onClose }: { row: StatementRow; onClose: () => vo
                   <td>
                     {line.edition.kind === 'open'
                       ? 'Open edition'
-                      : `No. ${editionNumbersText(line.edition.numbers)} of ${line.edition.editionSize} · ${line.edition.variantName}`}
+                      : line.edition.kind === 'original'
+                        ? 'Original'
+                        : `No. ${editionNumbersText(line.edition.numbers)} of ${line.edition.editionSize} · ${line.edition.variantName}`}
                   </td>
                   <td className={payouts.amount}>{formatCutPct(line.cutPct)}</td>
                   <td
@@ -292,7 +294,7 @@ function MarkPaidModal({
       message={
         <form id={FORM_ID} className={form.form} onSubmit={submit} noValidate>
           <p className={styles.statementSub}>
-            {statementMonth(row)} · {plural(row.prints, 'print', 'prints')}
+            {statementMonth(row)} · {soldLabel(row.sold)}
             {row.artists.length > 0 ? ` · cuts earned on ${nameList(row.artists)}` : ''}
             {row.carriedIn
               ? ` · ${carriedFromLabel(row).replace('Carried', 'carried')} ${formatMoneyCents(row.carriedIn.cents, row.currency)}`
@@ -671,7 +673,7 @@ export function GalleristPayouts({ statements, year: thisYear, today }: Props) {
                       </span>
                     </span>
                   </td>
-                  <td className={payouts.amount}>{row.prints}</td>
+                  <td className={payouts.amount}>{soldNumber(row.sold)}</td>
                   <td
                     className={c(
                       payouts.amount,

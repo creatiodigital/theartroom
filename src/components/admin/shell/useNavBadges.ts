@@ -52,15 +52,17 @@ const badgeOf = (
 /**
  * The menu's badges, for the side menu and the phone's: Orders; Exhibitions marked ready to publish
  * or re-publish (docs/gallerists G2); Unique pieces waiting for approval (docs/unique-sales UQ5,
- * red on its board). Hidden at 0 and when unknown.
+ * red on its board) and Inquiries to answer (UQ10). Hidden at 0 and when unknown.
  */
 export function useNavBadges(): Record<NavBadge, OrdersBadge | null> {
   const { metrics } = useAttentionCounts()
   const exhibitions = useCount('/api/admin/exhibitions/review-count')
   const originals = useCount('/api/admin/unique-pieces/count')
+  const inquiries = useCount('/api/admin/inquiries/count')
   return {
     orders: ordersBadge(metrics),
     exhibitions: badgeOf(exhibitions, 'amber', 'exhibition to publish', 'exhibitions to publish'),
     originals: badgeOf(originals, 'red', 'piece to approve', 'pieces to approve'),
+    inquiries: badgeOf(inquiries, 'red', 'inquiry to answer', 'inquiries to answer'),
   }
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { Check, Circle } from '@phosphor-icons/react'
 
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
@@ -24,6 +25,7 @@ import {
   type UniqueStep,
 } from '@/lib/uniqueSales/piece'
 import type { UniquePieceView } from '@/lib/uniqueSales/pieceView'
+import { salePath } from '@/lib/uniqueSales/saleView'
 
 import formStyles from './ArtworkEditForm.module.scss'
 import { EditorPanel } from './EditorPanel'
@@ -131,7 +133,7 @@ export function UniquePieceSection(props: UniqueSectionProps) {
           aria-describedby={panelDescriptionId(section)}
           checked={form.enabled}
           // On sale, only The Art Room takes it off (docs/price-lock).
-          disabled={onSale && !view.canControl}
+          disabled={(onSale && !view.canControl) || Boolean(view.sale)}
           onChange={(e) => {
             const enabled = e.target.checked
             onChange((current) => ({ ...current, enabled }))
@@ -385,6 +387,7 @@ function UniqueStatus({
             label="The original is"
             size="form"
             value={control.status}
+            disabled={Boolean(view.sale)}
             onChange={(status) => changeControl({ status })}
           >
             <option value="available">Available</option>
@@ -393,6 +396,11 @@ function UniqueStatus({
             {view.status === 'reserved' && <option value="reserved">Reserved</option>}
             <option value="sold">Sold</option>
           </AdminSelect>
+          {view.sale && (
+            <p className={formStyles.help}>
+              It follows its sale, <Link href={salePath(view.sale.id)}>{view.sale.ref}</Link>.
+            </p>
+          )}
           <div className={styles.switchLine}>
             <Toggle
               tone="admin"

@@ -43,6 +43,7 @@ import {
 import type { PickupAddress } from './pickupAddress'
 import { hasPickupAddress, readPickupAddress } from './pickupAddressStore'
 import type { UniquePieceView } from './pieceView'
+import { CLOSED_STATUSES } from './sale'
 
 /**
  * "Sell as unique piece" on the server (docs/unique-sales UQ4): what the editor receives, what a
@@ -63,7 +64,13 @@ const STORED = {
   packingType: true,
   displayCare: true,
   conditionNote: true,
-} as const satisfies Prisma.ArtworkSelect
+  // The sale that holds it: one at a time (docs/unique-sales UQ9).
+  uniqueSales: {
+    where: { status: { notIn: [...CLOSED_STATUSES] } },
+    select: { id: true, ref: true },
+    take: 1,
+  },
+} satisfies Prisma.ArtworkSelect
 
 export type StoredPiece = Prisma.ArtworkGetPayload<{ select: typeof STORED }>
 
@@ -147,6 +154,7 @@ export async function readUniquePiece(
     uninsured: ships.country !== null && coverFrom(ships.country) === 'none',
     views: media,
     canControl: can(actor.role, 'original.control'),
+    ...(can(actor.role, 'original.control') && { sale: piece.uniqueSales[0] ?? null }),
     ...(canSetOriginalsTerms(actor) && {
       override: { pct: piece.commissionPctOverride, note: piece.commissionOverrideNote },
       generalPct: pricing.commissionPct,
@@ -229,6 +237,9 @@ export function parseUniquePiece(
   const sent = (key: string) => raw[key] !== undefined
   const onSale = isOriginalOnSale(piece)
   const inControl = can(actor.role, 'original.control')
+  // It moves with its sale, not by hand (owner, 2026-12-14): released there, it's Available again.
+  const sale = piece.uniqueSales[0]
+  const held = sale && `This piece is in sale ${sale.ref}. Its status follows the sale.`
   const data: Prisma.ArtworkUpdateInput = {}
   const log: ((artwork: SavedArtwork) => Promise<void>)[] = []
 
@@ -238,6 +249,7 @@ export function parseUniquePiece(
       return refuse(400, 'Only an image or an object can be sold as a unique piece.')
     }
     if (!enabled && onSale && !inControl) return refuse(409, ON_SALE_MESSAGES.originalOff)
+    if (!enabled && held && inControl) return refuse(409, held)
     data.uniqueEnabled = enabled
     if (!enabled) {
       // Off is off sale and out of the queue: switched on again, it needs approval again.
@@ -309,6 +321,7 @@ export function parseUniquePiece(
         return refuse(400, 'Choose Available, Not available or Sold.')
       }
       if (status !== piece.originalStatus) {
+        if (held) return refuse(409, held)
         data.originalStatus = status as string
         log.push((artwork) =>
           recordAudit(actor, {

@@ -20,6 +20,7 @@ import { saveGalleryCommission } from '@/app/admin/settings/actions'
 import styles from './AdminPricing.module.scss'
 import { dateLabel, INVALID_PCT, parsePct, pctLabel } from './format'
 import { OriginalsCard, type OriginalsTerms } from './OriginalsCard'
+import { SaleTermsCard, type SaleTermsView } from './SaleTermsCard'
 
 /** The example's artist price (pricing.md: "Artist's price €200"). */
 const EXAMPLE_ARTIST_CENTS = 20000
@@ -51,6 +52,8 @@ type AdminPricingProps = {
   originals: OriginalsTerms
   /** The super admin: the originals' terms are theirs to change; another admin reads them. */
   canSetOriginals: boolean
+  /** The insurance and the bank details (docs/unique-sales UQ9). */
+  saleTerms: SaleTermsView
 }
 
 /**
@@ -67,6 +70,7 @@ export function AdminPricing({
   readFailed,
   originals,
   canSetOriginals,
+  saleTerms,
 }: AdminPricingProps) {
   const [saved, setSaved] = useState<{ pcts: Pcts; changedAt: string | null }>({
     pcts: { open: pct, limited: limitedPct },
@@ -291,6 +295,7 @@ export function AdminPricing({
       </section>
 
       <OriginalsCard canEdit={canSetOriginals} terms={originals} />
+      <SaleTermsCard canEdit={canSetOriginals} terms={saleTerms} />
 
       {confirmOpen && valid.open && valid.limited && (
         <AdminConfirmModal

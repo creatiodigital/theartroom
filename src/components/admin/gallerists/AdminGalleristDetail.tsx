@@ -316,7 +316,7 @@ export function AdminGalleristDetail({
                         <span className={cutStyles.detailGot}>
                           <span className={styles.sub}>Cut {cuts.year}</span>
                           <strong>
-                            {cut.pct === null && cut.totals.prints === 0
+                            {cut.pct === null && cut.totals.prints + cut.totals.originals === 0
                               ? '—'
                               : formatTotals(cut.totals.got)}
                           </strong>

@@ -30,6 +30,7 @@ import { formatTotals } from '@/lib/artistSales/salesView'
 import { formatCutPct } from '@/lib/galleristCut/cutMath'
 import type { CutArtist, CutGroup, CutPanelData } from '@/lib/galleristCut/panel'
 import { cutsToCsv, sinceLine, type CutTotals } from '@/lib/galleristCut/panelView'
+import { soldLabel, soldNumber } from '@/lib/galleristCut/soldCount'
 import { ago, shortDay } from '@/lib/gallerists/stageLine'
 import type { GalleristStatus } from '@/lib/gallerists/team'
 
@@ -382,10 +383,10 @@ export function AdminGallerists({
 
   const amounts = (totals: CutTotals, noCut = false) => (
     <>
-      <td className={styles.num}>{totals.prints}</td>
+      <td className={styles.num}>{soldNumber(totals)}</td>
       <td className={styles.num}>{money(totals.commission)}</td>
       <td className={c(styles.num, styles.strong)}>
-        {noCut && totals.prints === 0 ? '—' : money(totals.got)}
+        {noCut && totals.prints + totals.originals === 0 ? '—' : money(totals.got)}
       </td>
       <td className={styles.num}>{money(totals.kept)}</td>
     </>
@@ -558,7 +559,7 @@ export function AdminGallerists({
             </td>
           ) : (
             <>
-              <td className={c(styles.num, styles.strong)}>{group.totals.prints}</td>
+              <td className={c(styles.num, styles.strong)}>{soldNumber(group.totals)}</td>
               <td className={c(styles.num, styles.strong)}>{money(group.totals.commission)}</td>
               <td className={c(styles.num, styles.strong)}>{money(group.totals.got)}</td>
               <td className={c(styles.num, styles.strong)}>{money(group.totals.kept)}</td>
@@ -639,7 +640,7 @@ export function AdminGallerists({
               size="money"
               label={`Commission on gallerists’ artists, ${year}`}
               value={money(panel.totals.commission)}
-              hint={`${plural(panel.totals.prints, 'print', 'prints')}, open and limited`}
+              hint={soldLabel(panel.totals)}
             />
             <StatCard
               size="money"
@@ -786,7 +787,7 @@ export function AdminGallerists({
                     <th scope="row" colSpan={4}>
                       All gallerists, {year}
                     </th>
-                    <td className={styles.num}>{panel.totals.prints}</td>
+                    <td className={styles.num}>{soldNumber(panel.totals)}</td>
                     <td className={styles.num}>{money(panel.totals.commission)}</td>
                     <td className={styles.num}>{money(panel.totals.got)}</td>
                     <td className={styles.num}>{money(panel.totals.kept)}</td>
@@ -806,8 +807,8 @@ export function AdminGallerists({
               </Link>
             </span>
             <span>
-              Amounts: prints whose order was Done in {year}. Each sale keeps the cut it was paid
-              with.
+              Amounts: prints whose order was Done in {year}, and originals whose artist can be
+              paid. Each sale keeps the cut it was paid with.
             </span>
           </div>
         </>

@@ -158,6 +158,17 @@ export const canApproveOriginals = (actor: Pick<ActorLike, 'role' | 'userType'>)
 /** What anyone else is told. */
 export const APPROVE_ORIGINALS_REFUSED = 'Only the super admin can approve it or send it back.'
 
+/**
+ * The sales of originals (docs/unique-sales UQ10–UQ13; AdminUniqueSales: "Only you change statuses"):
+ * the super admin starts them, moves them on and pays the artist. Another admin reads them, without
+ * where the piece ships from or whether its commission is its own.
+ */
+export const canManageOriginalSales = (actor: Pick<ActorLike, 'role' | 'userType'>): boolean =>
+  actor.role === 'admin' && actor.userType === 'superAdmin'
+
+/** What anyone else is told. */
+export const ORIGINAL_SALES_REFUSED = 'Only the super admin can change a sale of an original.'
+
 /** The account a request acts on: the one viewed as, else the person's own. */
 export const effectiveIdOf = (actor: ActorLike) => actor.as?.id ?? actor.id
 

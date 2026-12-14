@@ -3,7 +3,7 @@ export const meta = {
   group: 'getting-started',
   audience: 'all',
   order: 1.5,
-  summary: 'Your pickup address, the price and our commission, the photos, approval, and switching it off.',
+  summary: 'Your pickup address, the price and our commission, the photos, approval, and what happens when it sells.',
   minutes: 2,
   reviewed: '2026-12-14',
   thumb: 'artwork-sell-original',
@@ -17,6 +17,7 @@ export const meta = {
     'src/lib/uniqueSales/piece.ts',
     'src/lib/uniqueSales/insurer.ts',
     'src/lib/uniqueSales/originalsPricing.ts',
+    'src/lib/uniqueSales/sale.ts',
   ],
 }
 
@@ -88,6 +89,12 @@ If it sold, tell us too: **Sold elsewhere…**.
 </Step>
 
 </Steps>
+
+<Note>
+  **When we sell it:** we write to you. Its status says **Reserved**, then **Sold** once the buyer has
+  paid. Pack it only when we ask you to. After it’s delivered, the buyer has 14 days to return it. Then
+  send us your invoice for what you earn, and we pay you.
+</Note>
 
 <Note for="gallerist">
   You can fill it all in for your artist and send it. Only they can add their pickup address and

@@ -1384,3 +1384,12 @@ prod page).** Built without a board, the conservative way; please confirm or adj
 has a banner and a text like Prints, so Content › Pages lists **Originals** above Prints and opens the same editor, with
 its banner. It starts from the text visitors already read, not "Content coming soon…". How to buy isn't there: its
 wording follows what's built, and it's changed in code.
+
+**Q-UP3 (Code Claude, 2026-12-14): the sales of originals, what has no board (UQ10–UQ13).** Built the conservative way;
+please confirm or adjust.
+- **Start a sale** (`/admin/unique-pieces/sales/new`): three panels, The piece, The buyer, Delivery and payment.
+- **Inquiries**: To answer and Handled, each inquiry whole with its message, Start a sale and Mark as handled. PLAN.md rev 205
+  asks for more in the form (delivery country, city) and for "whether the route works" at a glance: both need new columns.
+- **Pricing › Selling an original**: the insurance rate and the bank details.
+- On the record: no Status menu (one way on at a time), the gallerist's cut in Money, and Artist's share as its own panel.
+- The eleven tabs go on two lines at 1440 px. Are On hold and Returns worth a tab before phases 5 and 6 fill them?

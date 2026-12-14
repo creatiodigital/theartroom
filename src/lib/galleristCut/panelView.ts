@@ -10,18 +10,24 @@ import { galleryCommissionCents } from '@/lib/galleryCommission'
 import { originalsSplit } from '@/lib/uniqueSales/originalsPricing'
 
 import { formatCutPct, galleristCutCents, youKeepCents } from './cutMath'
+import type { SoldCount } from './soldCount'
 
 export type { CurrencyTotal }
 
-/** Prints, the commission on them, the gallerists' cuts and what the gallery kept, per currency. */
-export type CutTotals = {
-  prints: number
+/** Prints and originals, the commission on them, the gallerists' cuts and what the gallery kept, per currency. */
+export type CutTotals = SoldCount & {
   commission: CurrencyTotal[]
   got: CurrencyTotal[]
   kept: CurrencyTotal[]
 }
 
-export const emptyTotals = (): CutTotals => ({ prints: 0, commission: [], got: [], kept: [] })
+export const emptyTotals = (): CutTotals => ({
+  prints: 0,
+  originals: 0,
+  commission: [],
+  got: [],
+  kept: [],
+})
 
 /** Add cents in one currency; never across currencies (rule 6). Euros first. */
 export function addMoney(list: CurrencyTotal[], currency: string, cents: number): CurrencyTotal[] {
@@ -38,10 +44,18 @@ export function addMoney(list: CurrencyTotal[], currency: string, cents: number)
 /** One counted line into a total: what the gallery kept is the rest of its commission (Q-GC3). */
 export function addLine(
   totals: CutTotals,
-  line: { quantity: number; galleryCents: number; cutCents: number; currency: string },
+  line: {
+    quantity: number
+    galleryCents: number
+    cutCents: number
+    currency: string
+    edition: { kind: string }
+  },
 ): CutTotals {
+  const original = line.edition.kind === 'original'
   return {
-    prints: totals.prints + line.quantity,
+    prints: totals.prints + (original ? 0 : line.quantity),
+    originals: totals.originals + (original ? line.quantity : 0),
     commission: addMoney(totals.commission, line.currency, line.galleryCents),
     got: addMoney(totals.got, line.currency, line.cutCents),
     kept: addMoney(totals.kept, line.currency, youKeepCents(line.galleryCents, line.cutCents)),
@@ -52,6 +66,7 @@ export function sumTotals(list: CutTotals[]): CutTotals {
   return list.reduce(
     (sum, t) => ({
       prints: sum.prints + t.prints,
+      originals: sum.originals + t.originals,
       commission: t.commission.reduce((m, x) => addMoney(m, x.currency, x.cents), sum.commission),
       got: t.got.reduce((m, x) => addMoney(m, x.currency, x.cents), sum.got),
       kept: t.kept.reduce((m, x) => addMoney(m, x.currency, x.cents), sum.kept),
@@ -158,6 +173,7 @@ export function cutsToCsv(year: number, rows: CutCsvRow[]): string {
     'Prints cut since',
     'Originals cut %',
     `Prints ${year}`,
+    `Originals ${year}`,
     `Commission ${year}`,
     'Gallerist got',
     'You kept',
@@ -179,7 +195,8 @@ export function cutsToCsv(year: number, rows: CutCsvRow[]): string {
           csvField(row.current ? (row.pct === null ? 'no cut set' : row.pct) : ''),
           csvField(row.current && row.since ? row.since.slice(0, 10) : ''),
           csvField(row.current ? (row.originalsPct ?? 'no cut set') : ''),
-          csvField(currencies.length > 1 && currency !== currencies[0] ? '' : row.totals.prints),
+          csvField(currency !== currencies[0] ? '' : row.totals.prints),
+          csvField(currency !== currencies[0] ? '' : row.totals.originals),
           csvField(centsToAmount(of(row.totals.commission))),
           csvField(centsToAmount(of(row.totals.got))),
           csvField(centsToAmount(of(row.totals.kept))),

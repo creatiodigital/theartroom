@@ -7,6 +7,8 @@ import { isAdminOrAbove } from '@/lib/authUtils'
 import { getActor } from '@/lib/gallerists/actor'
 import { canSetOriginalsTerms } from '@/lib/gallerists/permissions'
 import { getGalleryCommission, getOriginalsPricing } from '@/lib/settings'
+import { maskIban } from '@/lib/uniqueSales/bankTransfer'
+import { getSaleTerms } from '@/lib/uniqueSales/saleTerms'
 import { originalsPricingChangedAt } from '@/lib/uniqueSales/saveOriginalsPricing'
 
 export const metadata: Metadata = {
@@ -27,12 +29,14 @@ export default async function AdminPricingPage() {
   const session = await auth()
   if (!isAdminOrAbove(session?.user?.userType)) notFound()
 
-  const [actor, commission, originals, originalsChangedAt] = await Promise.all([
+  const [actor, commission, originals, originalsChangedAt, terms] = await Promise.all([
     getActor(),
     getGalleryCommission(),
     getOriginalsPricing(),
     originalsPricingChangedAt(),
+    getSaleTerms(),
   ])
+  const canSetOriginals = actor !== null && canSetOriginalsTerms(actor)
   return (
     <AdminPricing
       pct={commission.pct}
@@ -44,7 +48,12 @@ export default async function AdminPricingPage() {
         buyNowCapCents: originals.buyNowCapCents,
         changedAt: originalsChangedAt?.toISOString() ?? null,
       }}
-      canSetOriginals={actor !== null && canSetOriginalsTerms(actor)}
+      canSetOriginals={canSetOriginals}
+      saleTerms={{
+        insurancePct: terms.insurancePct,
+        maskedIban: terms.bank && maskIban(terms.bank.iban),
+        ...(canSetOriginals && { bank: terms.bank }),
+      }}
     />
   )
 }

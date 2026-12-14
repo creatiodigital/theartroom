@@ -93,6 +93,7 @@ export async function settleBalance(
           create: unpaid.map((e) => ({
             orderItemId: e.line.itemId,
             orderId: e.line.orderId,
+            uniqueSaleId: e.line.saleId,
             kind: e.kind,
             cents: e.cents,
           })),

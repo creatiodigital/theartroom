@@ -21,8 +21,9 @@ import { shortDay } from '@/lib/gallerists/stageLine'
 import type { PieceReview, Told } from '@/lib/uniqueSales/approvalView'
 import { originalsSplit } from '@/lib/uniqueSales/originalsPricing'
 import { REQUIRED_VIEWS, uniqueStatusOf } from '@/lib/uniqueSales/piece'
+import { UNIQUE_PIECES_PATH } from '@/lib/uniqueSales/saleView'
 
-import { CommissionNotSet, UNIQUE_PIECES_PATH } from './ToApprove'
+import { CommissionNotSet } from './ToApprove'
 
 import styles from './UniquePieces.module.scss'
 

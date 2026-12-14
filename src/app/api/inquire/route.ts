@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getClientIp } from '@/lib/getClientIp'
+import { storeInquiry } from '@/lib/inquiry/inquiries'
 import { validateInquiry } from '@/lib/inquiry/validateInquiry'
 import { rateLimit } from '@/lib/rateLimit'
 import { sendInquiryAdminNotificationEmail } from '@/lib/emails/inquiryAdminNotification'
@@ -69,6 +70,9 @@ export async function POST(request: NextRequest) {
       windowSeconds: DAY_SECONDS,
     })
     if (!daily.success) return tooManyRequests()
+
+    // First: an email that doesn't go out must not lose who asked (Admin › Sales › Inquiries).
+    await storeInquiry(result.value)
 
     // Sanitized but not yet escaped — the renderer escapes internally, and it
     // must, because these values are attacker-controlled by definition.
