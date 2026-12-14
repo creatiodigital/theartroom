@@ -122,6 +122,9 @@ each sale is agreed by email until phase 2.
 2. Owner: set the commission on originals in Admin › Sales › Pricing. Until then nothing can be approved.
 3. Owner: fill in the five [PLACEHOLDERS] of How to buy (UQ6), and OK the unique-piece terms (UQ4).
 4. Owner: image and text of Originals, in Admin › Content › Originals (optional: it has a default).
+5. **Buy now is named but not built.** Originals, How to buy and the artist's editor tell people that pieces showing
+   their price can be bought online (owner, 2026-12-14), and the button comes in phase 5. Either release once it's
+   there, or take those words out for the release. Open, for the owner.
 
 **After the release is live:** delete the `saleMode` and `suggestedPriceCents` lines of the schema and push again (UQ1).
 
@@ -133,8 +136,9 @@ each sale is agreed by email until phase 2.
 - **How selling works** says everything on it is part of the artist's agreement. It now includes the commission taken out
   of an original's price and "paid about one month after it sells" (UQ7).
 
-**For phase 5 (Buy now):** the words that wait for it are Admin › Pricing's ("can be bought online"), the review page's
-and the editor's price box (UQ7), How to buy and the artwork page (UQ6).
+**For phase 5 (Buy now):** the words are ready on Originals, How to buy (its own steps still to add), Admin › Pricing, the
+review page and the editor's price box. The artwork page's own "How buying this original works" isn't: it describes
+Inquire to buy, the only button there today (UQ6).
 
 ### UQ1 · Data (2026-12-13)
 - Schema as above, columns only added; pushed to the dev database (shared with staging). **Production needs the same
@@ -287,7 +291,8 @@ and the editor's price box (UQ7), How to buy and the artwork page (UQ6).
 - **Menu:** Exhibitions · Artists · Originals · Prints · About · Contact; the selected item in the brand's red, as before.
 - Search engines: both pages and every approved original are in the sitemap; a piece's description says its original is for
   sale, and no search data gives its price.
-- Differences from the boards: **Buy now is named nowhere** until phase 5 (no filter, no steps, no "held, not charged").
+- Differences from the boards: no Buy now button, filter or steps until phase 5. Since 2026-12-14 (owner) the texts of
+  Originals and How to buy do name it, as the boards do.
   "Many more originals can be found on each exhibition and artist page" is left out: every approved original is on the
   page. No visible count, no italic titles, no underlined links (public rules). British spellings corrected. No return
   form yet: How to buy says to write to us.
@@ -309,8 +314,6 @@ and the editor's price box (UQ7), How to buy and the artwork page (UQ6).
 - "Your studio at a glance", "Working for your artists" and "How The Art Room works" point to it. `guide:check`: every
   article current.
 - Corrected on the way:
-  - The editor told artists that, up to the cap, buyers "can buy the piece at once". Buy now is phase 5: it now says they
-    write to us with Inquire to buy.
   - Studio › **How selling works** said originals are sold "by inquiry, agreed with you one by one". It now says how they
     are priced, approved and paid, as PLAN.md asks.
   - "Agree the price" was British: "agree on the price", on the artwork page and in Originals' default text.

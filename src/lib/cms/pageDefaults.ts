@@ -11,10 +11,14 @@ const TITLES: Record<string, string> = {
   'sale-terms': 'Online Terms of Sale',
 }
 
-/** Only what's true today (docs/unique-sales UQ6): buying online arrives in phase 5. */
+/**
+ * Both ways to buy an original (owner, 2026-12-14). BUY NOW IS BUILT IN PHASE 5 (docs/unique-sales):
+ * this text must not reach visitors before the button does. No amount here: the cap is a setting.
+ */
 const ORIGINALS = [
   'Every original here is the only one of its kind: a painting, drawing, photograph, sculpture or object, made by the artist and shipped from the artist to you. You can’t see it in person, so we show each piece with its photos, its measurements drawn to scale, its condition and how to display it.',
-  '<strong>Inquire to buy.</strong> Write to us about a piece. We check with the artist and agree on the price, the shipping and every detail with you personally. Then you pay, by bank transfer or a secure payment link. An inquiry is a question, not a purchase or a reservation.',
+  '<strong>Buy now.</strong> Pieces that show their price can be bought online, without writing to us first. Your payment is held, not taken, until we confirm the piece with the artist, within 2 working days. If we can’t, the hold is released.',
+  '<strong>Inquire to buy.</strong> For more valuable pieces we don’t take automatic payments. Write to us, and we agree on the price, the shipping and every detail with you personally. Then you pay, by bank transfer or a secure payment link. An inquiry is a question, not a purchase or a reservation.',
   '<strong>An online gallery.</strong> The Art Room has no physical space. Each original is packed by the artist with its certificate of authenticity, and shipped insured to your door, in the countries we deliver to.',
 ]
   .map((paragraph) => `<p>${paragraph}</p>`)

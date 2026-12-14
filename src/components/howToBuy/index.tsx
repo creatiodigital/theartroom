@@ -27,7 +27,7 @@ const Section = ({ heading, children }: { heading: PageHeading; children: ReactN
   </section>
 )
 
-/** In the order it happens. Buy now's own steps join in phase 5. */
+/** Inquire to buy, in the order it happens. Buy now's own steps join in phase 5. */
 const STEPS: { title: string; text: string }[] = [
   {
     title: 'You write to us',
@@ -38,7 +38,7 @@ const STEPS: { title: string; text: string }[] = [
     text: 'That the piece is available, and that it can be shipped safely to you.',
   },
   {
-    title: 'We agree every detail with you',
+    title: 'We agree on every detail with you',
     text: 'You get one final price: the piece, the shipping and any taxes. [HOW LONG THE OFFER IS VALID]',
   },
   {
@@ -56,8 +56,9 @@ const STEPS: { title: string; text: string }[] = [
 ]
 
 /**
- * /how-to-buy (docs/unique-sales UQ6, designs/2026-12/HowToBuy.dc.html): only what is true today, with
- * a [PLACEHOLDER] for what the owner hasn't decided. Buy now isn't here until it exists (phase 5).
+ * /how-to-buy (docs/unique-sales UQ6, designs/2026-12/HowToBuy.dc.html), with a [PLACEHOLDER] for
+ * what the owner hasn't decided. It names both ways to buy (owner, 2026-12-14): BUY NOW IS BUILT IN
+ * PHASE 5, so this text must not reach visitors before the button does.
  */
 export const HowToBuyPage = ({
   priceShownUpTo,
@@ -102,10 +103,16 @@ export const HowToBuyPage = ({
 
       <Section heading={HEADINGS.original}>
         <p className={styles.text}>
-          Originals are sold personally, never with an automatic payment.{' '}
+          <strong>Buy now.</strong>{' '}
           {priceShownUpTo
-            ? `Pieces up to ${priceShownUpTo} may show their price. For the others, we tell you the price when you write to us.`
-            : 'Some pieces show their price. For the others, we tell you the price when you write to us.'}
+            ? `Pieces up to ${priceShownUpTo} that show their price can be bought online.`
+            : 'Pieces that show their price can be bought online.'}{' '}
+          Your payment is held, not taken, until we confirm the piece with the artist, within 2
+          working days.
+        </p>
+        <p className={styles.text}>
+          <strong>Inquire to buy.</strong> For more valuable pieces we don’t take automatic
+          payments, and we tell you the price when you write to us. This is how it goes:
         </p>
         <ol className={styles.steps}>
           {STEPS.map((step, index) => (

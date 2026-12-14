@@ -549,7 +549,7 @@ test('the Originals page: available first, then reserved, then sold, with its fi
   await expect(page.getByText('No originals match these filters.')).toBeVisible()
 })
 
-test('How to buy says what is true today, and marks what isn’t decided', async ({ page }) => {
+test('How to buy names both ways to buy, and marks what isn’t decided', async ({ page }) => {
   await open(page, '/how-to-buy')
   await expect(page.getByRole('heading', { level: 1, name: 'How to buy' })).toBeVisible()
   const main = page.getByRole('main')
@@ -559,7 +559,8 @@ test('How to buy says what is true today, and marks what isn’t decided', async
   await expect(
     main.getByText('[THE LIST OF COUNTRIES WE DELIVER ORIGINALS TO]', { exact: false }),
   ).toBeVisible()
-  await expect(main.getByText(/buy now/i)).toHaveCount(0)
+  await expect(main.getByText('Buy now.', { exact: true })).toBeVisible()
+  await expect(main.getByText('Inquire to buy.', { exact: true })).toBeVisible()
   await expect(
     page.getByRole('contentinfo').getByRole('link', { name: 'How to buy' }),
   ).toHaveAttribute('href', '/how-to-buy')
