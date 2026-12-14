@@ -488,8 +488,8 @@ export const ObjectMediaManager = ({
 
       <div className={styles.note}>
         <span>
-          <strong>Label each one</strong> (Front, Back, Side, Detail, In a room, Signature,
-          Process). Labels help visitors and screen readers.
+          <strong>Label each one</strong> (Front, Back, Side, Detail, Marks or flaws, In a room,
+          Signature, Process). Labels help visitors and screen readers.
         </span>
         <span>
           <strong>Reels</strong>: vertical 9:16 videos up to 60 s play silently as they scroll by.

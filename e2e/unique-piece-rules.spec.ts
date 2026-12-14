@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { canBuyAtOnce, coverFrom } from '@/lib/uniqueSales/insurer'
 import {
   careLines,
   isOriginalOnSale,
@@ -46,7 +47,7 @@ const COMPLETE: PieceFacts = {
     notes: { care: 'Dust with a dry soft brush only.' },
   },
   condition: 'condition_clean',
-  conditionNote: '',
+  conditionNote: 'As new, never framed.',
   views: ['front', 'back', 'detail', 'room'],
 }
 const missing = (patch: Partial<PieceFacts>) =>
@@ -136,11 +137,6 @@ test('a complete piece has no step left; each gap leaves its own', () => {
   expect(missing({ depthCm: null })).toEqual(['piece'])
   expect(missing({ views: ['front', 'detail'] })).toEqual(['photos'])
   expect(missing({ condition: null })).toEqual(['condition'])
-  // Marks need describing.
-  expect(missing({ condition: 'condition_marks' })).toEqual(['condition'])
-  expect(missing({ condition: 'condition_marks', conditionNote: 'A scratch, top left' })).toEqual(
-    [],
-  )
   expect(missing({ answers: { chosen: [], notes: {} } })).toEqual(['care'])
   // "Framed" needs its material and color.
   const framed = COMPLETE.answers.chosen.map((id) => (id === 'unframed' ? 'framed' : id))
@@ -157,6 +153,48 @@ test('a complete piece has no step left; each gap leaves its own', () => {
   expect(
     missing({ packingType: 'works_on_paper', depthCm: 0.1, answers: { chosen: paper, notes } }),
   ).toEqual([])
+})
+
+test('the condition is always described, and its marks photographed', () => {
+  const step = (patch: Partial<PieceFacts>, id: string) =>
+    uniqueSteps({ ...COMPLETE, ...patch }).find((one) => one.id === id)
+  // The insurer pays for no damage that was there before (docs/unique-sales, UQ8): with marks or
+  // without, it's written down.
+  for (const condition of ['condition_clean', 'condition_marks'] as const) {
+    const views = [...COMPLETE.views, 'marks']
+    expect(missing({ condition, views, conditionNote: ' ' })).toEqual(['condition'])
+    expect(missing({ condition, views, conditionNote: 'A note' })).toEqual([])
+  }
+  expect(step({ conditionNote: '' }, 'condition')?.label).toBe('Condition: describe it in a note')
+  expect(step({ condition: null }, 'condition')?.label).toBe('Condition')
+
+  const marks = { condition: 'condition_marks', conditionNote: 'A scratch, top left' } as const
+  expect(missing(marks)).toEqual(['photos'])
+  expect(step(marks, 'photos')?.label).toBe('Photos missing: marks or flaws')
+  expect(missing({ ...marks, views: [...COMPLETE.views, 'marks'] })).toEqual([])
+})
+
+test('where the insurer covers a shipment from', () => {
+  for (const country of ['PT', 'ES', 'GB', 'IS', 'LI', 'US']) {
+    expect(coverFrom(country), country).toBe('everywhere')
+  }
+  for (const country of ['CA', 'JP', 'KR', 'CH', 'SG', 'AU', 'HK', 'NO', 'NZ', 'IL']) {
+    expect(coverFrom(country), country).toBe('abroad')
+  }
+  // Nowhere else, nor when nobody knows where it is.
+  for (const country of ['MX', 'BR', 'ZA', 'IN', 'RU', 'UA', '', null, undefined]) {
+    expect(coverFrom(country), String(country)).toBe('none')
+  }
+})
+
+test('a piece is bought at once only where its shipment is covered', () => {
+  expect(canBuyAtOnce({ from: 'PT', to: 'PT' })).toBe(true)
+  expect(canBuyAtOnce({ from: 'PT', to: 'JP' })).toBe(true)
+  // Covered abroad only: never to a buyer in the same country.
+  expect(canBuyAtOnce({ from: 'CH', to: 'DE' })).toBe(true)
+  expect(canBuyAtOnce({ from: 'CH', to: 'CH' })).toBe(false)
+  expect(canBuyAtOnce({ from: 'MX', to: 'ES' })).toBe(false)
+  expect(canBuyAtOnce({ from: null, to: 'ES' })).toBe(false)
 })
 
 test('every question is in words anyone knows', () => {

@@ -67,7 +67,7 @@ const PIECE = {
     'condition_clean',
     'care:Dust with a dry soft brush only.',
   ],
-  conditionNote: null,
+  conditionNote: 'As new, never framed.',
 }
 const SIZES = { heightCm: 80, widthCm: 60, depthCm: 3.5, weightKg: 2.4 }
 

@@ -20,6 +20,7 @@ export type TObjectMediaRole =
   | 'back'
   | 'side'
   | 'detail'
+  | 'marks'
   | 'room'
   | 'signature'
   | 'process'

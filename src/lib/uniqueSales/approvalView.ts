@@ -1,5 +1,6 @@
 import type { ArtworkMediaItem } from '@/lib/artwork/artworkMediaTypes'
 
+import type { InsurerCover } from './insurer'
 import type { UniqueReview, UniqueStep } from './piece'
 
 /** One row of Admin › Sales › Unique pieces › To approve (docs/unique-sales UQ5). */
@@ -49,8 +50,12 @@ export type PieceReview = {
   media: ArtworkMediaItem[]
 
   shipsFromOther: boolean
+  /** Inquire to buy only: our insurer doesn't cover shipments from where it is. */
+  uninsured: boolean
   /** "Porto, Portugal", for the super admin only; absent for another admin. */
   shipsFrom?: string | null
+  /** With `shipsFrom`. */
+  cover?: InsurerCover | null
 
   /** The same steps Send for approval checked: the piece can be edited while it waits. */
   steps: UniqueStep[]

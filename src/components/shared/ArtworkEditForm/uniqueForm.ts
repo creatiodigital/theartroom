@@ -1,4 +1,5 @@
 import { formatEuros } from '@/lib/artwork/onSale'
+import { coverFrom, type InsurerCover } from '@/lib/uniqueSales/insurer'
 import {
   INVALID_PRICE,
   parsePriceCents,
@@ -105,7 +106,7 @@ export function uniquePayload(form: UniqueForm): UniquePayload {
       ...answers,
       chosen: [...answers.chosen, ...(condition ? [condition] : [])],
     }),
-    conditionNote: condition === 'condition_marks' ? form.conditionNote : null,
+    conditionNote: form.conditionNote,
     ...(ships && { shipFromAddress: ships.from === 'other' ? ships.address : null }),
     ...(override && {
       // Empty means the general rate applies.
@@ -144,6 +145,17 @@ export function rateNow(form: UniqueForm, view: UniquePieceView): UniqueRate {
     : { pct: own, source: 'piece' }
 }
 export type UniqueRate = { pct: number | null; source: 'general' | 'piece' }
+
+/** The country it ships from as the form stands; null for whoever may not know, or with none yet. */
+export const countryNow = (form: UniqueForm, view: UniquePieceView): string | null =>
+  (form.ships?.from === 'other' ? form.ships.address.country : view.pickupPlace?.country) || null
+
+/** What our insurer covers from there; null while there is nothing to say. */
+export function coverNow(form: UniqueForm, view: UniquePieceView): InsurerCover | null {
+  if (!form.ships) return view.uninsured ? 'none' : null
+  const country = countryNow(form, view)
+  return country === null ? null : coverFrom(country)
+}
 
 /** "€1,450", "€1,087.50". */
 export const euros = (cents: number) => formatEuros(cents).replace(/\.00$/, '')

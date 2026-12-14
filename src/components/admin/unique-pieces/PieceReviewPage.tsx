@@ -175,9 +175,11 @@ export function PieceReviewPage({
             [
               'How it sells',
               priceCents !== null &&
-                (priceCents <= piece.buyNowCapCents
-                  ? `Buy original, with its price shown: it’s within the ${formatDisplayPrice(piece.buyNowCapCents)} cap.`
-                  : `Inquire to buy, with no price shown: it’s over the ${formatDisplayPrice(piece.buyNowCapCents)} cap.`),
+                (piece.uninsured
+                  ? 'Inquire to buy, with no price shown: our insurer doesn’t cover shipments from where it is.'
+                  : priceCents <= piece.buyNowCapCents
+                    ? `Buy original, with its price shown: it’s within the ${formatDisplayPrice(piece.buyNowCapCents)} cap.`
+                    : `Inquire to buy, with no price shown: it’s over the ${formatDisplayPrice(piece.buyNowCapCents)} cap.`),
             ],
           ]}
         />
@@ -207,7 +209,7 @@ export function PieceReviewPage({
         <Facts
           facts={[
             ['Marks or flaws', piece.condition],
-            ['Which, and where', piece.conditionNote, 'optional'],
+            ['Condition note', piece.conditionNote],
           ]}
         />
       </Panel>
@@ -223,6 +225,12 @@ export function PieceReviewPage({
                   ? 'An address for this piece only'
                   : 'The artist’s pickup address',
                 piece.shipsFrom,
+              ],
+              [
+                'Insurance',
+                piece.cover === 'abroad' &&
+                  'Covered for shipments abroad only. Buyers in the same country inquire to buy.',
+                'optional',
               ],
             ]}
           />

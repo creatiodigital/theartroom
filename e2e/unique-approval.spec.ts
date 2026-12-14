@@ -180,7 +180,7 @@ test.beforeAll(async ({ browser }, testInfo) => {
     },
   })
   await prisma.artworkMedia.createMany({
-    data: ['front', 'back', 'detail', 'room'].map((role, order) => ({
+    data: ['front', 'back', 'detail', 'room', 'marks'].map((role, order) => ({
       artworkId: id,
       kind: 'image',
       url: `https://example.invalid/${id}-${role}.jpg`,

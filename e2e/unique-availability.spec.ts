@@ -81,7 +81,12 @@ test.beforeAll(async ({ browser }, testInfo) => {
   const password = `Artist-${fx.tag}-9!`
   const user = await prisma.user.update({
     where: { id: fx.managedId },
-    data: { password: await bcrypt.hash(password, 10), published: true },
+    data: {
+      password: await bcrypt.hash(password, 10),
+      published: true,
+      pickupAddress: { city: 'E2E Porto', country: 'PT' },
+      pickupAddressUpdatedAt: new Date(),
+    },
     select: { email: true },
   })
   slug = (
@@ -219,7 +224,12 @@ test('nobody changes the price of a piece being bought or sold, not even The Art
 // ── What visitors get ─────────────────────────────────────────────────────
 
 test('it has no price, and is Sold out only if people could buy it at once', () => {
-  const piece = { priceCents: PRICE, buyNowShown: true, originalStatus: 'unavailable' }
+  const piece = {
+    priceCents: PRICE,
+    buyNowShown: true,
+    originalStatus: 'unavailable',
+    shipsFromCountry: 'PT',
+  }
   expect(publicPriceCents({ ...piece, originalStatus: 'available' }, PRICE)).toBe(PRICE)
   expect(publicPriceCents(piece, PRICE)).toBeNull()
   expect(publicStatusOf(piece, PRICE)).toBe('sold_out')
@@ -227,6 +237,7 @@ test('it has no price, and is Sold out only if people could buy it at once', () 
     { priceCents: PRICE + 1 },
     { buyNowShown: false },
     { priceCents: null },
+    { shipsFromCountry: 'MX' },
   ]) {
     expect(publicStatusOf({ ...piece, ...inquireOnly }, PRICE)).toBe('unavailable')
   }
@@ -302,7 +313,9 @@ test('on Originals: after the available ones, Sold out, and still a way to its p
     data: {
       title: `Reef ${fx.tag}`,
       imageUrl: `https://example.invalid/${fx.tag}-reef.webp`,
-      user: { update: { published: true } },
+      user: {
+        update: { published: true, pickupAddress: { city: 'E2E Faro', country: 'PT' } },
+      },
     },
     select: { id: true },
   })

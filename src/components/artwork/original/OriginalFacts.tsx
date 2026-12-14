@@ -39,7 +39,7 @@ export const OriginalFacts = ({ original }: { original: PublicOriginal }) => (
       title="Condition and details"
       facts={[
         { title: 'Condition', text: original.condition },
-        { title: 'Marks', text: original.conditionNote },
+        { title: 'Condition note', text: original.conditionNote },
         { title: 'Signature', text: original.signature },
         {
           title: 'Weight',

@@ -41,11 +41,28 @@ async function priceCapCents(): Promise<number> {
   return pricing.readFailed ? 0 : pricing.buyNowCapCents
 }
 
+/** What `publicPriceCents` asks, the addresses only for their country (`offerOf`). */
 const PRICE_SELECT = {
   priceCents: true,
   buyNowShown: true,
   originalStatus: true,
+  shipFromAddress: true,
+  user: { select: { name: true, lastName: true, pickupAddress: true } },
 } as const satisfies Prisma.ArtworkSelect
+
+type PricedRow = Prisma.ArtworkGetPayload<{ select: typeof PRICE_SELECT }>
+
+/** Its own address, if it has one, before the artist's. Written only through parsePickupAddress. */
+const addressOf = (row: PricedRow) =>
+  (row.shipFromAddress ?? row.user.pickupAddress ?? {}) as Partial<PickupAddress>
+
+const offerOf = (row: PricedRow, capCents: number) => {
+  const piece = { ...row, shipsFromCountry: addressOf(row).country ?? null }
+  return {
+    status: publicStatusOf(piece, capCents),
+    priceCents: publicPriceCents(piece, capCents),
+  }
+}
 
 const SIZE_SELECT = {
   heightCm: true,
@@ -66,8 +83,6 @@ export async function getPublicOriginal(artworkId: string): Promise<PublicOrigin
         packingType: true,
         displayCare: true,
         conditionNote: true,
-        shipFromAddress: true,
-        user: { select: { pickupAddress: true } },
       },
     }),
     priceCapCents(),
@@ -82,22 +97,19 @@ export async function getPublicOriginal(artworkId: string): Promise<PublicOrigin
   })
   const isSignature = ({ title }: { title: string }) => title === SIGNED_TITLE
   return {
-    status: publicStatusOf(row, capCents),
-    priceCents: publicPriceCents(row, capCents),
+    ...offerOf(row, capCents),
     size: { heightCm: row.heightCm, widthCm: row.widthCm, depthCm: row.depthCm },
     weightKg: row.weightKg,
     care: lines.filter((line) => !isSignature(line)),
     signature: lines.find(isSignature)?.text ?? null,
     condition: CONDITIONS.find(({ id }) => id === condition)?.label ?? null,
-    conditionNote: condition === 'condition_marks' ? row.conditionNote : null,
-    shipsFrom: placeOf(row.shipFromAddress ?? row.user.pickupAddress),
+    conditionNote: row.conditionNote,
+    shipsFrom: placeOf(addressOf(row)),
   }
 }
 
 /** The city and the country, all a visitor ever reads of an address (owner, 13 Dec). */
-function placeOf(address: Prisma.JsonValue): string | null {
-  // Written only through parsePickupAddress.
-  const { city, country } = (address ?? {}) as Partial<PickupAddress>
+function placeOf({ city, country }: Partial<PickupAddress>): string | null {
   return city && country ? `${city}, ${getCountryName(country)}` : null
 }
 
@@ -120,7 +132,6 @@ export async function getOriginalsOnSale(): Promise<OriginalCard[]> {
         technique: true,
         imageUrl: true,
         artworkType: true,
-        user: { select: { name: true, lastName: true } },
       },
     }),
     priceCapCents(),
@@ -140,8 +151,7 @@ export async function getOriginalsOnSale(): Promise<OriginalCard[]> {
       originalHeight: row.originalHeight,
       medium: plainParagraphsOf(row.technique ?? '')[0] ?? null,
       size: { heightCm: row.heightCm, widthCm: row.widthCm, depthCm: row.depthCm },
-      status: publicStatusOf(row, capCents),
-      priceCents: publicPriceCents(row, capCents),
+      ...offerOf(row, capCents),
       // Objects are never prints.
       hasPrint:
         !printsPaused &&

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 
+import { Callout } from '@/components/admin/ui/Callout'
 import { AccessFields, CollectFields } from '@/components/dashboard/PickupAddressFields'
 import { RadioGroup } from '@/components/ui/RadioGroup'
 import { PICKUP_ADDRESS_REFUSED } from '@/lib/gallerists/permissions'
@@ -9,6 +10,7 @@ import { getCountryName } from '@/lib/print-providers/dialCodes'
 import type { PickupForm } from '@/lib/uniqueSales/pickupAddress'
 
 import formStyles from './ArtworkEditForm.module.scss'
+import { countryNow, coverNow } from './uniqueForm'
 import type { UniqueSectionProps } from './UniquePieceSection'
 import { UniqueRow } from './UniqueRow'
 
@@ -39,6 +41,7 @@ export function UniqueShipsFrom({
               ? 'An address for this piece only.'
               : 'The artist’s pickup address.'}
         </p>
+        <InsurerCoverNote form={form} view={view} />
         <p className={formStyles.help}>{PICKUP_ADDRESS_REFUSED}</p>
       </UniqueRow>
     )
@@ -105,10 +108,35 @@ export function UniqueShipsFrom({
           <AccessFields form={ships.address} onChange={changeAddress} fieldError={errorOf} />
         </div>
       )}
+      <InsurerCoverNote form={form} view={view} />
       <p className={formStyles.help}>
         Shipping is quoted from the address chosen here. Buyers see only the city and country.
         Change it before the piece sells.
       </p>
     </UniqueRow>
   )
+}
+
+/** What our insurer's countries (lib/uniqueSales/insurer) change about how this piece sells (UQ8). */
+function InsurerCoverNote({ form, view }: Pick<UniqueSectionProps, 'form' | 'view'>) {
+  const cover = coverNow(form, view)
+  const country = countryNow(form, view)
+  const place = country ? getCountryName(country) : 'where this piece is'
+  if (cover === 'none') {
+    return (
+      <Callout tone="amber" title="Sold by inquiry only.">
+        Our insurer doesn’t cover shipments from {place}. The price isn’t shown and nobody can buy
+        this piece at once: buyers write to us, and we arrange the sale with them.
+      </Callout>
+    )
+  }
+  if (cover === 'abroad') {
+    return (
+      <p className={formStyles.help}>
+        Our insurer covers shipments from {place} to other countries only. Buyers in {place} can’t
+        buy this piece at once: they write to us instead.
+      </p>
+    )
+  }
+  return null
 }

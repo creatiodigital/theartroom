@@ -37,7 +37,8 @@ PLAN.md is an export and still has the older wording: these win.
   presentations, its count or any grid, even if it had a render from before. Its own image shows.
 - **Height, width, depth and weight are mandatory**, on paper too, and **there is one size, with the frame if there is
   one** (owner, 2026-12-14). The framed size is gone from the form, the API and the pages. `framedHeightCm`,
-  `framedWidthCm` and `framedDepthCm` are unused: drop them once the owner agrees.
+  `framedWidthCm` and `framedDepthCm` are unused, but the version live today still reads them: drop them only once the
+  release without them is live, with `saleMode` and `suggestedPriceCents`.
 
 ## Phases (PLAN.md › Build phases)
 
@@ -112,6 +113,38 @@ see it in the section).
 ### UQ7 · Guide
 Articles for the section, the pickup address and approval (CLAUDE.md, "Keep the guide current").
 
+## Insurance: Secursus (owner, 2026-12-14). Read PLAN.md › Insurance first
+
+Originals are insured parcel by parcel with Secursus (Figural, underwritten by Generali IARD), 1% of the insured value,
+bought by the owner on secursus.com (no API at first). Its rules reach into every phase:
+
+**Phase 1 follow-up (UQ8, before release)**
+- **Where the artist ships from.** Secursus covers departures from the US, Europe and the UK (domestic and international);
+  from Canada, Japan, South Korea, Switzerland, Singapore, Australia, Hong Kong, Norway, New Zealand and Israel for
+  international shipments only; nowhere else. A pickup address (or the piece's own ships-from address) in an uncovered
+  country: the piece can only be Inquire to buy, and the section says so plainly. International-only: never Buy now to a
+  buyer in the same country. One list in code, owner-editable later, never in copy.
+- **Fragile pieces: the insurer approves the packing at listing.** Sculptures and works with glass, ceramic, porcelain,
+  mirror or other fragile parts (a framed work under glass included) need Secursus's written approval of the packaging
+  before shipping. So it is obtained before the owner approves the piece: the artist describes the packing and adds photos,
+  the owner sends them to Secursus and uploads their written approval; a new checklist step, required for those pieces
+  only. Never after a sale, so no buyer waits for it.
+- **Condition at listing.** Damage that existed before shipping isn't covered: the condition note and photos are required
+  at Send for approval, and kept with the sale.
+- **How to buy** (and later the order emails): signature on delivery, never left with a neighbor, in a mailbox, parcel
+  shop or locker; any visible damage written on the courier's slip before signing; damage reported within 48 hours with
+  the unpacking video.
+
+**Later phases**
+- The Art Room is the seller on the invoice and the shipper on every label, the artist's studio the pickup address.
+- The gallery pays the 1% from its commission (owner, 2026-12-14): buyers see no insurance charge, only "Insured for its full
+  value, door to door: included"; the sale record shows it as a gallery cost ("Gallery keeps").
+- Every sale needs the gallery's invoice (exact sale price, dated within two months of pickup) before it ships.
+- No pickup until the Secursus reference is on the sale record; signature on delivery on every booking; no branding or
+  "art" on the box; photos of the work and of the packed parcel before every pickup.
+- Damage: documents to Secursus within 3 days of delivery, the claim within 14 days of pickup: the admin alerts in time.
+- Returns after delivery are insured only with Secursus's written agreement.
+
 ## Built
 
 ### Phase 1 summary (2026-12-13)
@@ -129,6 +162,7 @@ each sale is agreed by email until phase 2.
 | UQ6 | The original on its artwork page, **Originals**, **How to buy**, the new menu | Public |
 | UQ7 | The guide's **Selling an original** | Studio and gallerist › Guide |
 | 14 Dec | **Available for sale**, the artist's switch; the price locked while a piece is being bought | Studio › Artworks, an artwork |
+| UQ8 | What the insurer asks: where it ships from, the condition in writing, delivery. **The packing step waits for the owner's OK of its data** | Studio › Artworks, an artwork; How to buy |
 
 **The rules that must hold in every later phase**
 - A pickup address reaches the artist, the super admin and, later, the courier. Never a gallerist, another admin or a
@@ -140,6 +174,7 @@ each sale is agreed by email until phase 2.
 - A piece that isn't available can't be bought, anywhere, whatever page a buyer left open. **Not available** is its
   artist's to set; **Reserved** comes with an order.
 - Nobody changes the price while a piece is Reserved or Sold, The Art Room included (`priceLockReason`).
+- Nothing is bought at once from where the insurer doesn't cover it (`src/lib/uniqueSales/insurer.ts`, its one list).
 
 **Before the release**
 1. Push the schema to **production** (UQ1: columns only added). The app needs them.
@@ -159,6 +194,11 @@ each sale is agreed by email until phase 2.
 - "Featured originals": all of them, as now, or hand-picked? (UQ6, needs a table)
 - **How selling works** says everything on it is part of the artist's agreement. It now includes the commission taken out
   of an original's price and "paid about one month after it sells" (UQ7).
+
+**For phase 5, the buyer's country** (UQ8): from a country the insurer covers for shipments abroad only, the price shows
+and a buyer in that same country must not be able to buy at once. The pages don't know the buyer, so checkout asks
+`canBuyAtOnce({ from, to })` (`insurer.ts`, built and tested) as soon as the delivery country is chosen, and again on the
+server before the card is authorized. Refused, it offers Inquire to buy.
 
 **For phase 5 (Buy now):** the words are ready on Originals, How to buy (its own steps still to add), Admin › Pricing, the
 review page and the editor's price box. The artwork page's own "How buying this original works" isn't: it describes
@@ -407,3 +447,38 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
   `useStudioUnits.ts`, `ArtworkEditForm/useLengthField.ts`.
 - Guide: **Show it and describe it** in Selling an original, with two pictures retaken.
 - Tests: `e2e/unique-editor-form.spec.ts`, `e2e/studio-units.spec.ts`, and one in `e2e/admin-print-presentations.spec.ts`.
+
+### UQ8 · What the insurer asks (2026-12-14; parts 1, 3 and 4)
+- **Where it ships from.** `src/lib/uniqueSales/insurer.ts` is the one list: covered everywhere (the EU, Iceland,
+  Liechtenstein, the UK, the US), covered abroad only (Canada, Japan, South Korea, Switzerland, Singapore, Australia, Hong
+  Kong, Norway, New Zealand, Israel), and anywhere else not at all. The piece's own address counts before the artist's.
+  - Not covered: **Inquire to buy only**, whatever its price: no price anywhere a visitor can read, and "Not available",
+    never "Sold out", when its artist switches it off. **Ships from** says why, the price box stops promising a purchase at
+    once, and the review page says it under How it sells.
+  - Abroad only: the price shows; **Ships from** tells the artist that buyers in their own country write to us.
+  - A gallerist reads that it's by inquiry only, never the country. For "abroad only" they read nothing: it would name one
+    of ten countries.
+  - **Nobody can reach "not covered" today:** an address can only be in one of the 38 countries (`PICKUP_COUNTRIES`), all
+    covered. Singapore, Hong Kong and Israel are covered, and not among the 38.
+- **Condition.** A note is required with marks or without, and marks need a photo of their own, labeled **Marks or flaws**.
+  Checked again on the server at Send for approval and at Approve. Buyers read the note under Condition and details. Pieces
+  already on sale keep selling; a draft or a piece waiting without a note shows the step as to do.
+- **How to buy › Delivery, unpacking and damage:** sign for it in person; look at the box, and write any damage on the
+  courier's slip before signing; film the unpacking; write to us within 48 hours.
+- "Kept with the sale" is the sale record's (phase 2): copy the note and the photos into it, since the artist can edit them.
+- Guide: **Selling an original**, its pickup address and Show it steps, and one picture retaken.
+- Tests: `e2e/unique-insurance.spec.ts`, and the rules in `e2e/unique-piece-rules.spec.ts` and `e2e/unique-public.spec.ts`.
+  Leaking the country to the Originals page or to a gallerist was tried on purpose: each fails a test.
+
+**Part 2, not built: "Packing approved by the insurer".** It needs five new columns on `Artwork`, only added, and the
+owner's OK first (`packingPlan`, `packingPhotoKeys`, `packingApprovalKey`, `packingApprovalFileName`, `packingApprovedAt`).
+
+**Read in Secursus's own terms (14 Dec 2026), for the owner to settle with them in writing before release**
+- **Scratches, scuffs, deformation and "other cosmetic damage" aren't covered** (6.2), and their
+  [package insurance page](https://www.secursus.com/en-gb/package-insurance/) says "We insure artworks against loss and
+  theft only". How to buy promises a refund or a repair for any damage, and the checkout boards say "insured for its full
+  value".
+- **The US:** the [European terms](https://www.secursus.com/en-gb/terms-and-conditions/) (Figural / Secursus, France) cover
+  it for international shipments only; the [US terms](https://www.secursus.com/en-us/terms-and-conditions/) (Figural USA)
+  cover it in full, as in the list above. If the gallery's contract is the European one, move `US` to the second list.
+- Cover ends 14 days after pickup. A parcel handed over without a signature isn't covered.

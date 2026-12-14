@@ -27,6 +27,11 @@ export type UniquePieceView = {
   pickup: 'added' | 'missing'
   /** It ships from an address of its own. */
   shipsFromOther: boolean
+  /**
+   * Our insurer doesn't cover shipments from where it is (./insurer): Inquire to buy only. All that
+   * whoever may not see the address learns of it.
+   */
+  uninsured: boolean
   /** The labels on its photos and videos. */
   views: string[]
   /** This viewer sets its status and Show Buy original, and its price once on sale (`original.control`). */

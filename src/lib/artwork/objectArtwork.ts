@@ -23,6 +23,7 @@ export const OBJECT_MEDIA_ROLE_LABEL = {
   back: 'Back',
   side: 'Side',
   detail: 'Detail',
+  marks: 'Marks or flaws',
   room: 'In a room',
   signature: 'Signature',
   process: 'Process',

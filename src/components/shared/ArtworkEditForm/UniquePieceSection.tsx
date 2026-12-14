@@ -15,10 +15,12 @@ import { originalsSplit } from '@/lib/uniqueSales/originalsPricing'
 import {
   CONDITIONS,
   isOriginalOnSale,
+  MARKS_VIEW,
   PACKING_TYPES,
   parsePriceCents,
-  REQUIRED_VIEWS,
+  requiredViews,
   uniqueStatusOf,
+  type Condition,
   type UniqueStep,
 } from '@/lib/uniqueSales/piece'
 import type { UniquePieceView } from '@/lib/uniqueSales/pieceView'
@@ -30,7 +32,7 @@ import { ObjectMediaManager, type MediaView } from './ObjectMediaManager'
 import { OptionChips } from './OptionChips'
 import { ARTWORK_SECTION, panelDescriptionId, panelTitleId } from './sections'
 import { NoteField, UniqueCare } from './UniqueCare'
-import { euros, rateNow, stepsNow, type UniqueField, type UniqueForm } from './uniqueForm'
+import { coverNow, euros, rateNow, stepsNow, type UniqueField, type UniqueForm } from './uniqueForm'
 import { UniqueCommission, UniquePrice } from './UniquePrice'
 import { UniqueRow, uniqueStepAnchor } from './UniqueRow'
 import { UniqueShipsFrom } from './UniqueShipsFrom'
@@ -43,11 +45,11 @@ const REQUIRED_HINTS = {
   back: 'The whole back',
   detail: 'A close-up of the surface',
   room: 'Or beside a person, to show its size',
-} as const satisfies Record<(typeof REQUIRED_VIEWS)[number]['role'], string>
+  marks: 'A close-up of each one',
+} as const satisfies Record<ReturnType<typeof requiredViews>[number]['role'], string>
 
-/** The photos asked for: the four a buyer can't do without, then two worth having. */
-const VIEWS: readonly MediaView[] = [
-  ...REQUIRED_VIEWS.map((view) => ({ ...view, hint: REQUIRED_HINTS[view.role], required: true })),
+/** Worth having. */
+const MORE_VIEWS: readonly MediaView[] = [
   // Never only "Signature": the artist's own, for the prints' certificates, is in Profile.
   {
     role: 'signature',
@@ -57,6 +59,21 @@ const VIEWS: readonly MediaView[] = [
   },
   { role: 'video', label: 'Video', hint: 'A short look at the piece', required: false },
 ]
+
+/** The photos asked for: those a buyer can't do without, then `MORE_VIEWS`. */
+const viewsFor = (condition: Condition | null): readonly MediaView[] => [
+  ...requiredViews(condition).map((view) => ({
+    ...view,
+    hint: REQUIRED_HINTS[view.role],
+    required: true,
+  })),
+  ...MORE_VIEWS,
+]
+
+const CONDITION_EXAMPLE: Record<Condition, string> = {
+  condition_clean: 'e.g. As new. Painted in 2025, never framed or shown.',
+  condition_marks: 'e.g. A small scratch, 2 cm, at the top left. Fine cracks along the lower edge.',
+}
 
 /** What the page gives the form for this section (the studio's editor only). */
 export type UniquePage = {
@@ -150,6 +167,7 @@ function UniquePieceFields(props: UniqueSectionProps & { onSale: boolean }) {
   const isObject = artworkType === 'object'
   const quotedTitle = `“${title.trim() || 'this artwork'}”`
   const steps = stepsNow(form, view, { artworkType, technique, ...sizes })
+  const condition = CONDITIONS.find(({ id }) => id === form.condition)
 
   const handleMedia = useCallback(
     (media: ArtworkMediaItem[]) => {
@@ -211,7 +229,7 @@ function UniquePieceFields(props: UniqueSectionProps & { onSale: boolean }) {
             <ObjectMediaManager
               artworkId={artworkId}
               artworkType={artworkType}
-              views={VIEWS}
+              views={viewsFor(form.condition)}
               labelRequired={!isObject && viewer !== 'admin'}
               onMediaChange={handleMedia}
             />
@@ -233,6 +251,7 @@ function UniquePieceFields(props: UniqueSectionProps & { onSale: boolean }) {
         <UniqueRow step="condition" title="Condition">
           <OptionChips
             title="Does it have any marks or flaws?"
+            required
             options={CONDITIONS.map(({ id, label }) => ({
               id,
               label,
@@ -244,21 +263,24 @@ function UniquePieceFields(props: UniqueSectionProps & { onSale: boolean }) {
                 condition:
                   current.condition === id
                     ? null
-                    : (CONDITIONS.find((condition) => condition.id === id)?.id ?? null),
+                    : (CONDITIONS.find((one) => one.id === id)?.id ?? null),
               }))
             }
           />
-          {form.condition === 'condition_marks' && (
+          {condition && (
             <NoteField
               id="unique-condition-note"
-              label="Which marks, and where?"
+              label={condition.note}
+              required
+              placeholder={CONDITION_EXAMPLE[condition.id]}
               value={form.conditionNote}
               onChange={(conditionNote) => onChange((current) => ({ ...current, conditionNote }))}
             />
           )}
           <p className={formStyles.help}>
-            Tell buyers about any mark, sign of age or repair, with a photo. This is also the
-            condition report for the insurer.
+            Tell buyers about any mark, sign of age or repair, and show it in a photo labeled{' '}
+            <strong>{MARKS_VIEW.label}</strong>. This is also the condition report for the insurer,
+            who doesn’t pay for damage that was there before.
           </p>
         </UniqueRow>
 
@@ -383,7 +405,9 @@ function UniqueStatus({
                 Show “Buy original”
               </span>
               <p id="unique-buy-now-help" className={formStyles.help}>
-                Off, its page stays and buyers can’t buy it there.
+                {coverNow(form, view) === 'none'
+                  ? 'It can’t show: our insurer doesn’t cover shipments from where this piece is.'
+                  : 'Off, its page stays and buyers can’t buy it there.'}
               </p>
             </div>
           </div>

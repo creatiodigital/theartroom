@@ -138,6 +138,7 @@ async function originalAt(page: Page, artworkId: string, change: Partial<UniqueP
       commissionPct: null,
       packingType,
       displayCare: careAnswered(packingType),
+      conditionNote: 'As new, never framed or shown.',
       termsAccepted: true,
       pickup: 'added',
       pickupPlace: { city: 'Lisbon', country: 'PT' },

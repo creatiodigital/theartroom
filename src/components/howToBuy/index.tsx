@@ -11,7 +11,7 @@ const HEADINGS = {
   original: { id: 'buying-an-original', text: 'Buying an original' },
   deliver: { id: 'where-we-deliver', text: 'Where we deliver originals' },
   price: { id: 'price-shipping-and-duties', text: 'Price, shipping and duties' },
-  damage: { id: 'unpacking-and-damage', text: 'Unpacking and damage' },
+  delivery: { id: 'delivery-and-damage', text: 'Delivery, unpacking and damage' },
   returns: { id: 'returning-an-original', text: 'Returning an original' },
   certificate: { id: 'certificate-of-authenticity', text: 'Certificate of authenticity' },
   print: { id: 'buying-a-print', text: 'Buying a print' },
@@ -27,8 +27,22 @@ const Section = ({ heading, children }: { heading: PageHeading; children: ReactN
   </section>
 )
 
+type StepText = { title: string; text: string }
+
+const Step = ({ number, title, text }: StepText & { number: number }) => (
+  <li className={styles.step}>
+    <span className={styles.number} aria-hidden>
+      {number}
+    </span>
+    <div>
+      <h3 className={styles.stepTitle}>{title}</h3>
+      <p className={styles.small}>{text}</p>
+    </div>
+  </li>
+)
+
 /** Inquire to buy, in the order it happens. Buy original's own steps join in phase 5. */
-const STEPS: { title: string; text: string }[] = [
+const STEPS: StepText[] = [
   {
     title: 'You write to us',
     text: 'Choose Inquire to buy on the piece’s page. An inquiry is a question, not a purchase or a reservation.',
@@ -51,7 +65,27 @@ const STEPS: { title: string; text: string }[] = [
   },
   {
     title: 'It ships to you, insured',
-    text: 'From the artist to your door. [DELIVERY TIME]',
+    text: 'From the artist to your door, handed over against your signature. [DELIVERY TIME]',
+  },
+]
+
+/** What the insurer asks of whoever receives it (UQ8): without these, a claim is refused. */
+const ON_DELIVERY: StepText[] = [
+  {
+    title: 'Be there to sign for it',
+    text: 'The courier hands it over at your address, against a signature. It is never left with a neighbor, in a mailbox, or at a parcel shop or locker.',
+  },
+  {
+    title: 'Look at the box first',
+    text: 'If you see any damage, write it on the courier’s slip before you sign. A signature with no note says that the box arrived in good condition.',
+  },
+  {
+    title: 'Film the unpacking',
+    text: 'From the sealed box to the piece, and take photos too. If something is damaged, they are the proof the insurer needs.',
+  },
+  {
+    title: 'Tell us within 48 hours',
+    text: 'Write to us within 48 hours of delivery if anything is damaged, with your photos and the video of the unpacking.',
   },
 ]
 
@@ -115,15 +149,7 @@ export const HowToBuyPage = ({
         </p>
         <ol className={styles.steps}>
           {STEPS.map((step, index) => (
-            <li key={step.title} className={styles.step}>
-              <span className={styles.number} aria-hidden>
-                {index + 1}
-              </span>
-              <div>
-                <h3 className={styles.stepTitle}>{step.title}</h3>
-                <p className={styles.small}>{step.text}</p>
-              </div>
-            </li>
+            <Step key={step.title} number={index + 1} {...step} />
           ))}
         </ol>
       </Section>
@@ -148,17 +174,18 @@ export const HowToBuyPage = ({
         </p>
       </Section>
 
-      <Section heading={HEADINGS.damage}>
-        <div className={styles.panel}>
-          <h3 className={styles.stepTitle}>Please film and photograph the unpacking</h3>
-          <p className={styles.small}>
-            From the sealed box to the piece. If something arrived damaged, these photos and videos
-            are the proof we need to make it right with the insurer.
-          </p>
-        </div>
+      <Section heading={HEADINGS.delivery}>
         <p className={styles.text}>
-          Write to us within <strong>48 hours of delivery</strong>, with your photos and video. We
-          refund you or arrange a repair, as you prefer.
+          An original travels insured. For the insurance to count, please follow these four steps on
+          the day it arrives:
+        </p>
+        <ol className={styles.steps}>
+          {ON_DELIVERY.map((step, index) => (
+            <Step key={step.title} number={index + 1} {...step} />
+          ))}
+        </ol>
+        <p className={styles.text}>
+          If the piece arrived damaged, we refund you or arrange a repair, as you prefer.
         </p>
       </Section>
 

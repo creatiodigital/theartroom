@@ -4,6 +4,8 @@
  * Read by ./publicOriginals, for approved pieces only.
  */
 
+import { coverFrom } from './insurer'
+
 /**
  * "unavailable": its artist switched off "Available for sale" (owner, 2026-12-14). "sold_out" is the
  * same for a piece that could be bought at once: it takes the place of Buy original.
@@ -30,7 +32,7 @@ export type PublicOriginal = {
   care: { title: string; text: string }[]
   signature: string | null
   condition: string | null
-  /** The marks, in the artist's words. */
+  /** In the artist's words. */
   conditionNote: string | null
   /** "Lisbon, Portugal": never more of the address. */
   shipsFrom: string | null
@@ -57,16 +59,29 @@ export type OriginalCard = {
   hasPrint: boolean
 }
 
-type OfferedPiece = { priceCents: number | null; buyNowShown: boolean; originalStatus: string }
-
-/** Sold at its price, with no need to ask: The Art Room shows it, at or under the Buy original cap. */
-const sellsAtItsPrice = (piece: OfferedPiece, capCents: number): boolean =>
-  piece.priceCents !== null && piece.buyNowShown && piece.priceCents <= capCents
+type OfferedPiece = {
+  priceCents: number | null
+  buyNowShown: boolean
+  originalStatus: string
+  /** ISO code. Read for this, never given to a visitor as it is. */
+  shipsFromCountry: string | null
+}
 
 /**
- * The price a visitor sees (owner, 12 and 13 Dec): only while the piece is available, The Art Room
- * shows it, and it's at or under the Buy original cap. Above the cap it's told when they inquire. Null
- * also means it can't be bought at once: Buy original asks this, on the page and at every checkout step.
+ * Sold at its price, with no need to ask: The Art Room shows it, at or under the Buy original cap, and
+ * our insurer covers shipments from where it is (UQ8).
+ */
+const sellsAtItsPrice = (piece: OfferedPiece, capCents: number): boolean =>
+  piece.priceCents !== null &&
+  piece.buyNowShown &&
+  piece.priceCents <= capCents &&
+  coverFrom(piece.shipsFromCountry) !== 'none'
+
+/**
+ * The price a visitor sees (owner, 12 and 13 Dec): only while the piece is available and
+ * `sellsAtItsPrice`. Otherwise it's told when they inquire. Null also means it can't be bought at
+ * once: Buy original asks this, on the page and at every checkout step, which also asks
+ * `canBuyAtOnce` (./insurer) with the buyer's country.
  */
 export const publicPriceCents = (piece: OfferedPiece, capCents: number): number | null =>
   piece.originalStatus === 'available' && sellsAtItsPrice(piece, capCents) ? piece.priceCents : null

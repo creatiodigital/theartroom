@@ -197,10 +197,13 @@ const QUESTIONS = {
 /** The line of the answers that says where the piece is signed (`careLines`). */
 export const SIGNED_TITLE = QUESTIONS.signature.title
 
-/** Any marks: the last question, with its note in a column of its own (`conditionNote`). */
+/**
+ * Any marks: the last question. Both answers need a note, in a column of its own (`conditionNote`):
+ * the insurer pays for no damage that was there before, so it's written down either way (UQ8).
+ */
 export const CONDITIONS = [
-  { id: 'condition_clean', label: 'No marks or flaws' },
-  { id: 'condition_marks', label: 'There are marks or flaws' },
+  { id: 'condition_clean', label: 'No marks or flaws', note: 'Describe its condition' },
+  { id: 'condition_marks', label: 'There are marks or flaws', note: 'Which marks, and where?' },
 ] as const
 export type Condition = (typeof CONDITIONS)[number]['id']
 
@@ -363,6 +366,11 @@ export const REQUIRED_VIEWS = [
   { role: 'detail', label: 'Detail' },
   { role: 'room', label: 'In a room' },
 ] as const
+/** One more, for a piece with marks (UQ8). */
+export const MARKS_VIEW = { role: 'marks', label: 'Marks or flaws' } as const
+
+export const requiredViews = (condition: Condition | null) =>
+  condition === 'condition_marks' ? [...REQUIRED_VIEWS, MARKS_VIEW] : REQUIRED_VIEWS
 
 export type PieceFacts = {
   artworkType: string
@@ -425,7 +433,8 @@ export function unanswered({
 /** In the checklist's order. Send for approval waits for all of them, here and on the server. */
 export function uniqueSteps(piece: PieceFacts): UniqueStep[] {
   const { heightCm, widthCm, depthCm, weightKg } = piece
-  const views = REQUIRED_VIEWS.filter(({ role }) => !piece.views.includes(role))
+  const views = requiredViews(piece.condition).filter(({ role }) => !piece.views.includes(role))
+  const described = piece.conditionNote.trim() !== ''
   return [
     { id: 'terms', label: 'Unique-piece terms accepted', done: piece.termsAccepted },
     { id: 'pickup', label: 'Pickup address set', done: piece.pickup === 'added' },
@@ -446,10 +455,9 @@ export function uniqueSteps(piece: PieceFacts): UniqueStep[] {
     },
     {
       id: 'condition',
-      label: 'Condition',
-      done:
-        piece.condition === 'condition_clean' ||
-        (piece.condition === 'condition_marks' && piece.conditionNote.trim() !== ''),
+      label:
+        piece.condition !== null && !described ? 'Condition: describe it in a note' : 'Condition',
+      done: piece.condition !== null && described,
     },
   ]
 }

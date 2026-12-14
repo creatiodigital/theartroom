@@ -19,7 +19,7 @@ import {
 } from '@/lib/uniqueSales/piece'
 
 import formStyles from './ArtworkEditForm.module.scss'
-import { euros, parsePct, rateNow } from './uniqueForm'
+import { coverNow, euros, parsePct, rateNow } from './uniqueForm'
 import { UniqueRow } from './UniqueRow'
 import type { UniqueSectionProps } from './UniquePieceSection'
 
@@ -158,10 +158,20 @@ export function UniquePrice({
           commission is added on top for buyers.
         </p>
         <p className={styles.quiet}>
-          Shipping is paid by the buyer and never commissioned. Up to {euros(view.buyNowCapCents)},
-          buyers see the price and can buy the piece at once. Above that, the price isn’t shown and
-          they use <strong>Inquire to buy</strong> to write to us. Once it’s on sale, only The Art
-          Room can change the price.
+          Shipping is paid by the buyer and never commissioned.{' '}
+          {coverNow(form, view) === 'none' ? (
+            <>
+              This piece is sold by inquiry only, because of where it ships from: the price isn’t
+              shown, and buyers use <strong>Inquire to buy</strong> to write to us.
+            </>
+          ) : (
+            <>
+              Up to {euros(view.buyNowCapCents)}, buyers see the price and can buy the piece at
+              once. Above that, the price isn’t shown and they use <strong>Inquire to buy</strong>{' '}
+              to write to us.
+            </>
+          )}{' '}
+          Once it’s on sale, only The Art Room can change the price.
         </p>
       </div>
     </UniqueRow>

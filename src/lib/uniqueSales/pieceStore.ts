@@ -16,6 +16,7 @@ import prisma from '@/lib/prisma'
 import { getOriginalsPricing } from '@/lib/settings'
 import { sanitizeLine, sanitizeMultiline } from '@/utils/sanitizeLine'
 
+import { coverFrom } from './insurer'
 import { parsePickupAddress, PICKUP_COUNTRIES } from './parsePickupAddress'
 import {
   CARE_NOTE,
@@ -38,6 +39,7 @@ import {
   type PieceFacts,
   type UniqueReview,
 } from './piece'
+import type { PickupAddress } from './pickupAddress'
 import { hasPickupAddress, readPickupAddress } from './pickupAddressStore'
 import type { UniquePieceView } from './pieceView'
 
@@ -110,14 +112,12 @@ export async function readUniquePiece(
 ): Promise<UniquePieceView | null> {
   if (!canBeUnique(artwork.artworkType)) return null
 
-  const [piece, pricing, termsAcceptedAt, hasPickup, other, media] = await Promise.all([
+  const [piece, pricing, termsAcceptedAt, hasPickup, ships, media] = await Promise.all([
     readStoredPiece(artwork.id),
     getOriginalsPricing(),
     uniqueTermsAcceptedAt(artwork.userId),
     hasPickupAddress(artwork.userId),
-    prisma.artwork.count({
-      where: { id: artwork.id, NOT: { shipFromAddress: { equals: Prisma.DbNull } } },
-    }),
+    shipsFromOf(artwork.id),
     viewsOf(artwork.id),
   ])
 
@@ -137,7 +137,8 @@ export async function readUniquePiece(
     conditionNote: piece.conditionNote,
     termsAccepted: termsAcceptedAt !== null,
     pickup: hasPickup ? 'added' : 'missing',
-    shipsFromOther: other > 0,
+    shipsFromOther: ships.other,
+    uninsured: ships.country !== null && coverFrom(ships.country) === 'none',
     views: media,
     canControl: can(actor.role, 'original.control'),
     ...(canSetOriginalsTerms(actor) && {
@@ -146,6 +147,17 @@ export async function readUniquePiece(
     }),
     ...(canSeePickupAddress(actor, artwork.userId) && (await addressesOf(artwork))),
   }
+}
+
+/** For the server's own rules: is it an address of its own, and the country. Never sent as it is. */
+async function shipsFromOf(artworkId: string): Promise<{ other: boolean; country: string | null }> {
+  const row = await prisma.artwork.findUniqueOrThrow({
+    where: { id: artworkId },
+    select: { shipFromAddress: true, user: { select: { pickupAddress: true } } },
+  })
+  // Written only by a save, through parsePickupAddress.
+  const address = (row.shipFromAddress ?? row.user.pickupAddress) as PickupAddress | null
+  return { other: row.shipFromAddress !== null, country: address?.country ?? null }
 }
 
 /** Only after `canSeePickupAddress`. */

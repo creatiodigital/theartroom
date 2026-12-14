@@ -15,6 +15,7 @@ import { getCountryName } from '@/lib/print-providers/dialCodes'
 import { sanitizeMultiline } from '@/utils/sanitizeLine'
 
 import type { PieceReview, PieceToApprove, Told } from './approvalView'
+import { coverFrom } from './insurer'
 import { careLines, CONDITIONS, PACKING_TYPES, readAnswers, splitCondition } from './piece'
 import { pieceSteps, readStoredPiece, readUniquePiece } from './pieceStore'
 
@@ -119,12 +120,14 @@ export async function readPieceReview(actor: Actor, id: string): Promise<PieceRe
     packing: PACKING_TYPES.find(({ id: type }) => type === view.packingType)?.label ?? null,
     care: careLines({ artworkType: artwork.artworkType, packingType: view.packingType, answers }),
     condition: CONDITIONS.find(({ id: one }) => one === condition)?.label ?? null,
-    conditionNote: condition === 'condition_marks' ? view.conditionNote : null,
+    conditionNote: view.conditionNote,
     media,
     shipsFromOther: view.shipsFromOther,
+    uninsured: view.uninsured,
     // Where from, not the street: what there is to judge is the country.
     ...(view.addressForm && {
       shipsFrom: place ? `${place.city}, ${getCountryName(place.country)}` : null,
+      cover: place && coverFrom(place.country),
     }),
   }
 

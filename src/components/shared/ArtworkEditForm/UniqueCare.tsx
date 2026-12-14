@@ -11,6 +11,7 @@ import {
 
 import formStyles from './ArtworkEditForm.module.scss'
 import { OptionChips } from './OptionChips'
+import { RequiredMark } from './RequiredMark'
 import type { UniqueSectionProps } from './UniquePieceSection'
 import { UniqueRow } from './UniqueRow'
 
@@ -92,25 +93,32 @@ export function NoteField({
   label,
   value,
   placeholder,
+  required = false,
   onChange,
 }: {
   id: string
   label: string
   value: string
   placeholder?: string
+  /** Says so beside the label while it's empty. */
+  required?: boolean
   onChange: (value: string) => void
 }) {
   return (
     <div className={formStyles.field}>
-      <label htmlFor={id} className={formStyles.label}>
-        {label}
-      </label>
+      <div className={formStyles.labelRow}>
+        <label htmlFor={id} className={formStyles.label}>
+          {label}
+        </label>
+        {required && !value.trim() && <RequiredMark />}
+      </div>
       <Input
         id={id}
         type="text"
         size="bare"
         inputClassName={formStyles.input}
         value={value}
+        required={required}
         maxLength={NOTE_LIMIT}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}

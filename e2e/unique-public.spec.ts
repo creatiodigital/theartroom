@@ -186,13 +186,22 @@ test.afterAll(async () => {
 // ── The price ─────────────────────────────────────────────────────────────
 
 test('a price is public only while the piece is available, shown, and at or under the cap', () => {
-  const piece = { priceCents: CAP, buyNowShown: true, originalStatus: 'available' }
+  const piece = {
+    priceCents: CAP,
+    buyNowShown: true,
+    originalStatus: 'available',
+    shipsFromCountry: 'PT',
+  }
   expect(publicPriceCents(piece, CAP)).toBe(CAP)
   expect(publicPriceCents({ ...piece, priceCents: CAP + 1 }, CAP)).toBeNull()
   expect(publicPriceCents({ ...piece, buyNowShown: false }, CAP)).toBeNull()
   expect(publicPriceCents({ ...piece, originalStatus: 'reserved' }, CAP)).toBeNull()
   expect(publicPriceCents({ ...piece, originalStatus: 'sold' }, CAP)).toBeNull()
   expect(publicPriceCents({ ...piece, priceCents: null }, CAP)).toBeNull()
+  // Nor when our insurer doesn't cover where it ships from (UQ8).
+  expect(publicPriceCents({ ...piece, shipsFromCountry: 'CH' }, CAP)).toBe(CAP)
+  expect(publicPriceCents({ ...piece, shipsFromCountry: 'MX' }, CAP)).toBeNull()
+  expect(publicPriceCents({ ...piece, shipsFromCountry: null }, CAP)).toBeNull()
 })
 
 test('above the cap the price is nowhere', async ({ request }) => {
@@ -564,6 +573,21 @@ test('How to buy names both ways to buy, and marks what isn’t decided', async 
   await expect(
     page.getByRole('contentinfo').getByRole('link', { name: 'How to buy' }),
   ).toHaveAttribute('href', '/how-to-buy')
+})
+
+test('How to buy says what the insurer asks of a buyer on delivery', async ({ page }) => {
+  await open(page, '/how-to-buy')
+  const delivery = page.getByRole('region', { name: 'Delivery, unpacking and damage' })
+  await expect(delivery).toContainText(/signature/)
+  await expect(delivery).toContainText(
+    /never left with a neighbor, in a mailbox, or at a parcel shop or locker/,
+  )
+  await expect(delivery).toContainText(/write it on the courier’s slip before you sign/)
+  await expect(delivery).toContainText(/within 48 hours of delivery/)
+  await expect(delivery).toContainText(/video of the unpacking/)
+  await expect(
+    page.getByRole('link', { name: 'Delivery, unpacking and damage' }).first(),
+  ).toHaveAttribute('href', '#delivery-and-damage')
 })
 
 test('no page tells buyers what the gallery doesn’t have: Contact says where we are', async ({
