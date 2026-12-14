@@ -75,7 +75,7 @@ export async function saveGalleryCommission(pcts: {
 
 /**
  * Sales › Pricing › Originals (docs/unique-sales UQ2): the general commission, taken out of the
- * piece's price, and the Buy now cap. The super admin only (checked in saveOriginalsPricing).
+ * piece's price, and the Buy original cap. The super admin only (checked in saveOriginalsPricing).
  */
 export async function saveOriginalsTerms(input: {
   commissionPct: number | null

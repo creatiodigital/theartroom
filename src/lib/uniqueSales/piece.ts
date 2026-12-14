@@ -84,8 +84,8 @@ export function parsePriceCents(input: string): number | null {
 export const PACKING_TYPES = [
   { id: 'works_on_paper', label: 'Works on paper' },
   { id: 'unframed_canvas', label: 'Unframed canvas' },
-  { id: 'framed', label: 'Framed, no glazing' },
-  { id: 'framed_glazed', label: 'Framed with glazing' },
+  { id: 'framed', label: 'Framed, no glass' },
+  { id: 'framed_glazed', label: 'Framed, with glass or acrylic' },
   { id: 'sculpture', label: 'Sculpture or object' },
 ] as const
 export type PackingType = (typeof PACKING_TYPES)[number]['id']
@@ -164,7 +164,7 @@ const QUESTIONS = {
   },
   framing: {
     id: 'framing',
-    title: 'Framing and glazing',
+    title: 'Frame and glass',
     options: [
       { id: 'unframed', label: 'Unframed' },
       { id: 'framed', label: 'Framed', note: 'The frame’s material and color' },
@@ -184,7 +184,8 @@ const QUESTIONS = {
   },
   signature: {
     id: 'signature',
-    title: 'Signature',
+    // Never only "Signature": that is the artist's own, uploaded in Profile for certificates.
+    title: 'Where it’s signed',
     options: [
       { id: 'signed_front', label: 'Front' },
       { id: 'signed_back', label: 'Back' },
@@ -192,6 +193,9 @@ const QUESTIONS = {
     ],
   },
 } as const satisfies Record<string, CareQuestion>
+
+/** The line of the answers that says where the piece is signed (`careLines`). */
+export const SIGNED_TITLE = QUESTIONS.signature.title
 
 /** Any marks: the last question, with its note in a column of its own (`conditionNote`). */
 export const CONDITIONS = [
@@ -326,7 +330,7 @@ export function splitCondition(answers: CareAnswers): {
 }
 
 /**
- * The answers to read, one line a question: "Framing and glazing: Framed (Oak, natural), Glass".
+ * The answers to read, one line a question: "Frame and glass: Framed (Oak, natural), Glass".
  * The questions still open aren't there, nor the condition.
  */
 export function careLines({
@@ -357,7 +361,7 @@ export const REQUIRED_VIEWS = [
   { role: 'front', label: 'Front' },
   { role: 'back', label: 'Back' },
   { role: 'detail', label: 'Detail' },
-  { role: 'room', label: 'Scale' },
+  { role: 'room', label: 'In a room' },
 ] as const
 
 export type PieceFacts = {
@@ -392,7 +396,8 @@ export type UniqueStepId =
   | 'condition'
 export type UniqueStep = { id: UniqueStepId; label: string; done: boolean }
 
-const hasText = (html: string | null) =>
+/** Rich text with words in it: "<p></p>" has none. */
+export const hasText = (html: string | null) =>
   Boolean(
     html
       ?.replace(/<[^>]*>/g, '')
@@ -417,15 +422,9 @@ export function unanswered({
   return answers.notes[CARE_NOTE]?.trim() ? open : [...open, CARE_NOTE]
 }
 
-const joined = (words: readonly string[]) =>
-  words.length < 2
-    ? words.join('')
-    : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
-
 /** In the checklist's order. Send for approval waits for all of them, here and on the server. */
 export function uniqueSteps(piece: PieceFacts): UniqueStep[] {
   const { heightCm, widthCm, depthCm, weightKg } = piece
-  const flat = piece.packingType === 'works_on_paper'
   const views = REQUIRED_VIEWS.filter(({ role }) => !piece.views.includes(role))
   return [
     { id: 'terms', label: 'Unique-piece terms accepted', done: piece.termsAccepted },
@@ -434,18 +433,14 @@ export function uniqueSteps(piece: PieceFacts): UniqueStep[] {
     {
       id: 'piece',
       label: 'Materials, size and weight',
-      done:
-        hasText(piece.materials) &&
-        Boolean(heightCm && widthCm && weightKg) &&
-        // A sheet of paper has no depth worth measuring.
-        (flat || Boolean(depthCm)),
+      done: hasText(piece.materials) && Boolean(heightCm && widthCm && depthCm && weightKg),
     },
     { id: 'packing', label: 'Packing type', done: piece.packingType !== null },
     { id: 'care', label: 'Display and care', done: unanswered(piece).length === 0 },
     {
       id: 'photos',
       label: views.length
-        ? `Photos: ${joined(views.map(({ label }) => label.toLowerCase()))} missing`
+        ? `Photos missing: ${views.map(({ label }) => label.toLowerCase()).join(', ')}`
         : 'Photos',
       done: views.length === 0,
     },

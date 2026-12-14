@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import {
   careLines,
   isOriginalOnSale,
+  PACKING_TYPES,
   parsePriceCents,
   type PieceFacts,
   questionsFor,
@@ -148,11 +149,29 @@ test('a complete piece has no step left; each gap leaves its own', () => {
   expect(missing({ answers: { chosen: framed, notes: { ...notes, framed: 'Oak' } } })).toEqual([])
   // Without a packing type it also isn't asked the right questions, but only that step is named.
   expect(missing({ packingType: null })).toContain('packing')
-  // A sheet of paper has no depth worth measuring.
+  // A sheet of paper is asked its depth too (owner, 2026-12-14: all four are mandatory).
   const paper = COMPLETE.answers.chosen.filter((id) => id !== 'edges_painted')
   expect(
     missing({ packingType: 'works_on_paper', depthCm: null, answers: { chosen: paper, notes } }),
+  ).toEqual(['piece'])
+  expect(
+    missing({ packingType: 'works_on_paper', depthCm: 0.1, answers: { chosen: paper, notes } }),
   ).toEqual([])
+})
+
+test('every question is in words anyone knows', () => {
+  const words = [
+    ...PACKING_TYPES.map(({ label }) => label),
+    ...['works_on_paper', 'framed_glazed', 'sculpture'].flatMap((packingType) =>
+      questionsFor({
+        artworkType: 'image',
+        packingType: packingType as PieceFacts['packingType'],
+        chosen: [],
+      }).flatMap(({ title, options }) => [title, ...options.map(({ label }) => label)]),
+    ),
+  ]
+  // "Glazing" is the trade's word for the glass; "Signature" alone is the artist's, in Profile.
+  for (const word of words) expect(word).not.toMatch(/glaz|^signature$/i)
 })
 
 test('on sale means switched on and approved', () => {
@@ -173,7 +192,7 @@ test('the answers read as one line a question, with their notes, and no open que
   expect(lines).toEqual([
     { title: 'How is it displayed?', text: 'Ready to hang' },
     { title: 'Where can it live?', text: 'Indoors only, Away from direct sunlight' },
-    { title: 'Framing and glazing', text: 'Framed (Oak, natural), Glass' },
+    { title: 'Frame and glass', text: 'Framed (Oak, natural), Glass' },
     { title: 'How to care for it', text: 'Dust it.\nNo water.' },
   ])
 })

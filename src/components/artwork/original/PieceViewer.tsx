@@ -52,7 +52,6 @@ const THINNEST_M = 0.002
 
 const CANVAS = '#f3f0e9'
 /** A frame's real color isn't known: a plain wood, and the page says so. */
-const FRAME = '#b9a98f'
 const WALL = '#f4f3f0'
 const FLOOR = '#d9d5cd'
 const PLINTH = '#e4e1da'
@@ -76,7 +75,7 @@ function Framed({
   return <group ref={group}>{children}</group>
 }
 
-/** The picture on its canvas or paper, in its frame when it has one. Centered, its back at z = 0. */
+/** The picture on its canvas or paper. Centered, its back at z = 0. */
 function FlatPiece({ piece }: { piece: Extract<PieceIn3D, { kind: 'flat' }> }) {
   const texture = useTexture(piece.imageUrl, (loaded) => {
     loaded.colorSpace = SRGBColorSpace
@@ -89,43 +88,17 @@ function FlatPiece({ piece }: { piece: Extract<PieceIn3D, { kind: 'flat' }> }) {
   const ratio = image.width / image.height
   const [imageW, imageH] = ratio > w / h ? [w, w / ratio] : [h * ratio, h]
 
-  const frame = piece.framed && {
-    w: toMeters(piece.framed.widthCm),
-    h: toMeters(piece.framed.heightCm),
-    d: Math.max(d, toMeters(piece.framed.depthCm ?? 0)),
-  }
-  const side = frame && Math.max(0, (frame.w - w) / 2)
-  const top = frame && Math.max(0, (frame.h - h) / 2)
-  // Framed, the picture sits just behind the frame's front edge.
-  const face = frame ? Math.max(d, frame.d - 0.005) : d
-
   return (
     <group>
-      <mesh position={[0, 0, face - d / 2]} castShadow>
+      <mesh position={[0, 0, d / 2]} castShadow>
         <boxGeometry args={[w, h, d]} />
         <meshStandardMaterial color={CANVAS} roughness={0.95} />
       </mesh>
       {/* Its own colors, untouched by the light or the tone mapping. */}
-      <mesh position={[0, 0, face + 0.0005]}>
+      <mesh position={[0, 0, d + 0.0005]}>
         <planeGeometry args={[imageW, imageH]} />
         <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
-      {frame &&
-        (
-          [
-            [0, (h + top!) / 2, frame.w, top!],
-            [0, -(h + top!) / 2, frame.w, top!],
-            [(w + side!) / 2, 0, side!, h],
-            [-(w + side!) / 2, 0, side!, h],
-          ] as const
-        )
-          .filter(([, , width, height]) => width > 0 && height > 0)
-          .map(([x, y, width, height]) => (
-            <mesh key={`${x},${y}`} position={[x, y, frame.d / 2]} castShadow>
-              <boxGeometry args={[width, height, frame.d]} />
-              <meshStandardMaterial color={FRAME} roughness={0.7} />
-            </mesh>
-          ))}
     </group>
   )
 }
@@ -181,8 +154,7 @@ const Walls = () => (
 )
 
 function FlatInRoom({ piece }: { piece: Extract<PieceIn3D, { kind: 'flat' }> }) {
-  const outside = piece.framed ?? piece
-  const [w, h] = [toMeters(outside.widthCm), toMeters(outside.heightCm)]
+  const [w, h] = [toMeters(piece.widthCm), toMeters(piece.heightCm)]
   return (
     <>
       {/* Taller than the eye line allows: it stands just off the floor. */}

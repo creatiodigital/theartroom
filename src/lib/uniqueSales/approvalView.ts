@@ -40,7 +40,6 @@ export type PieceReview = {
   materials: string | null
   /** "80 × 60 × 3.5 cm". */
   size: string | null
-  framedSize: string | null
   weightKg: number | null
   packing: string | null
   care: { title: string; text: string }[]

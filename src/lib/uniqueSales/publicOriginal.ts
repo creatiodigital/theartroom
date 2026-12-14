@@ -6,7 +6,7 @@
 
 /**
  * "unavailable": its artist switched off "Available for sale" (owner, 2026-12-14). "sold_out" is the
- * same for a piece that could be bought at once: it takes the place of Buy now.
+ * same for a piece that could be bought at once: it takes the place of Buy original.
  */
 export type OriginalStatus = 'available' | 'reserved' | 'unavailable' | 'sold_out' | 'sold'
 
@@ -25,8 +25,6 @@ export type PublicOriginal = {
   /** Null: no price is shown (above the cap, hidden, or not available). */
   priceCents: number | null
   size: PieceSize
-  /** With its frame; null when there is none, or its size isn't known. */
-  framed: PieceSize | null
   weightKg: number | null
   /** One line a question: "Surface finish" / "Matte". Without the signature. */
   care: { title: string; text: string }[]
@@ -61,14 +59,14 @@ export type OriginalCard = {
 
 type OfferedPiece = { priceCents: number | null; buyNowShown: boolean; originalStatus: string }
 
-/** Sold at its price, with no need to ask: The Art Room shows it, at or under the Buy now cap. */
+/** Sold at its price, with no need to ask: The Art Room shows it, at or under the Buy original cap. */
 const sellsAtItsPrice = (piece: OfferedPiece, capCents: number): boolean =>
   piece.priceCents !== null && piece.buyNowShown && piece.priceCents <= capCents
 
 /**
  * The price a visitor sees (owner, 12 and 13 Dec): only while the piece is available, The Art Room
- * shows it, and it's at or under the Buy now cap. Above the cap it's told when they inquire. Null
- * also means it can't be bought at once: Buy now asks this, on the page and at every checkout step.
+ * shows it, and it's at or under the Buy original cap. Above the cap it's told when they inquire. Null
+ * also means it can't be bought at once: Buy original asks this, on the page and at every checkout step.
  */
 export const publicPriceCents = (piece: OfferedPiece, capCents: number): number | null =>
   piece.originalStatus === 'available' && sellsAtItsPrice(piece, capCents) ? piece.priceCents : null

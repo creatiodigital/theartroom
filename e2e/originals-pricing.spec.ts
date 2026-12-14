@@ -13,7 +13,7 @@ import { signInAsPlainAdmin } from './plain-admin-helpers'
 
 /**
  * Admin › Sales › Pricing, the Originals block (docs/unique-sales UQ2): the general commission on
- * originals, taken OUT of the piece's price (prints add theirs on top), and the Buy now cap. Only
+ * originals, taken OUT of the piece's price (prints add theirs on top), and the Buy original cap. Only
  * the super admin changes them; another admin reads them. The owner's values are put back after.
  */
 
@@ -97,7 +97,7 @@ test('the super admin sets both, after a confirm; prints keep their own commissi
 
   const card = page.getByRole('region', { name: 'Originals' })
   await expect(card.getByText('Not set yet')).toBeVisible()
-  await expect(card.getByLabel('Buy now cap')).toHaveValue('2000')
+  await expect(card.getByLabel('Buy original cap')).toHaveValue('2000')
 
   // Refused on Save, not while typing.
   await card.getByLabel('General commission').fill('120')
@@ -106,7 +106,7 @@ test('the super admin sets both, after a confirm; prints keep their own commissi
   await expect(card.getByRole('alert')).toBeVisible()
 
   await card.getByLabel('General commission').fill('37.5')
-  await card.getByLabel('Buy now cap').fill('1850')
+  await card.getByLabel('Buy original cap').fill('1850')
   await card.getByRole('button', { name: 'Save' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('€625')
@@ -131,7 +131,7 @@ test('the super admin sets both, after a confirm; prints keep their own commissi
     orderBy: { createdAt: 'desc' },
   })
   expect(detailsText(event)).toBe(
-    'Commission on originals not set → 37.5% · Buy now cap €2,000 → €1,850',
+    'Commission on originals not set → 37.5% · Buy original cap €2,000 → €1,850',
   )
 
   await page.reload()

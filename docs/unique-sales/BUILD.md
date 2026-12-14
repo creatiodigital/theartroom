@@ -14,7 +14,7 @@ version reads it.
 
 PLAN.md is an export and still has the older wording: these win.
 - The button is **Inquire to buy** (American English), and an "enquiry" is an **inquiry** everywhere people read it.
-- **Above the Buy now cap (€2,000) the price isn't shown** to the public, anywhere: page, lists, APIs, search data.
+- **Above the Buy original cap (€2,000) the price isn't shown** to the public, anywhere: page, lists, APIs, search data.
 - Artists can sell originals from **the same 38 countries prints ship to** (`PICKUP_COUNTRIES`).
 - Shipping is planned with **DHL Express, but the service can still change**: in phase 4, keep everything that knows the
   carrier in one place, and name it nowhere a buyer or an artist reads.
@@ -25,6 +25,19 @@ PLAN.md is an export and still has the older wording: these win.
 - **The banners of Originals and Prints are shown whole, in their own proportions** (owner, 2026-12-14), on the page and
   in the preview in Admin › Content: full width of their column, top level with the text. This replaces 3:2 in
   `docs/public-redesign/prints.md` and "as tall as the copy" (2026-11-12).
+- **The button is Buy original, not Buy now** (owner, 2026-12-14), everywhere people read it, the admin's cap included.
+  This file and the boards say Buy now where they're older; in the code and the database it stays `buyNow…`.
+- **A work sold both ways gets two pages, one for the original and one for its print, each with a link to the other**
+  (owner, 2026-12-14: "we should NOT mix them to the buyers' eyes"), and one card in the grids with two buttons, **Buy
+  original** and **Order print**. This replaces "one page per artwork, with both buttons" (12 Dec). **Not built: the
+  design comes first**; until then the one page with the original first (UQ6) stays. Planned: the print keeps
+  `/artworks/<slug>` (its links are shared and indexed) and the original gets `/artworks/<slug>/original`. With it, fix the
+  editor's Print sales text: it names a "Buy Printable" button that doesn't exist.
+- **A work sold only as an original is never rendered as a print** (owner, 2026-12-14): not in Admin › Print
+  presentations, its count or any grid, even if it had a render from before. Its own image shows.
+- **Height, width, depth and weight are mandatory**, on paper too, and **there is one size, with the frame if there is
+  one** (owner, 2026-12-14). The framed size is gone from the form, the API and the pages. `framedHeightCm`,
+  `framedWidthCm` and `framedDepthCm` are unused: drop them once the owner agrees.
 
 ## Phases (PLAN.md › Build phases)
 
@@ -378,3 +391,19 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
   about similar works" under it. In the studio and the admin the status is still called Sold.
 - Guide: a 7th step in **Selling an original**, **Sold elsewhere? Switch it off**, and a line in What gallerists can do.
 - Tests: `e2e/unique-availability.spec.ts`. The permission and status rules were broken on purpose: each break fails a test.
+
+### The form, after the owner tried it (2026-12-14)
+- **Photos and video:** each box says what it's for and takes a file dropped on it, which gets the box's label. The words
+  are plainer: "Scale" is **In a room**; "Signature" is **Signature on the artwork**, so it isn't taken for the artist's
+  own signature in Profile (the prints' certificates). A file dropped beside a box no longer opens in the tab.
+- Only photos count for Front, Back, Detail and In a room: a landscape video used to be stored as "detail" and ticked
+  Detail off.
+- **Required** shows beside each mandatory field until it's filled in.
+- "Glazing" is now "glass or acrylic".
+- **cm | in, at the top right of the artwork editor** (images and Objects): the sizes of the piece, of an open edition's one
+  size and of a limited edition's sheets, prints and borders are typed and read in the unit chosen. Saved, and sent to the
+  lab, in cm. 24, 23.6 and 23 5/8 are all read. Its own choice in the browser (`tar.units.studio`), apart from the
+  visitor's; cm by default, never by country. Weight stays in kg. Code: `src/lib/units/lengthField.ts`,
+  `useStudioUnits.ts`, `ArtworkEditForm/useLengthField.ts`.
+- Guide: **Show it and describe it** in Selling an original, with two pictures retaken.
+- Tests: `e2e/unique-editor-form.spec.ts`, `e2e/studio-units.spec.ts`, and one in `e2e/admin-print-presentations.spec.ts`.

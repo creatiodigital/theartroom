@@ -56,10 +56,6 @@ export type ObjectFieldsInput = {
   widthCm?: number | null
   depthCm?: number | null
   weightKg?: number | null
-  /** Framed, optional (docs/unique-sales). */
-  framedHeightCm?: number | null
-  framedWidthCm?: number | null
-  framedDepthCm?: number | null
 }
 
 export type ParsedObjectFields =
@@ -74,9 +70,6 @@ const SIZE_FIELDS = [
   ['heightCm', 'Height'],
   ['widthCm', 'Width'],
   ['depthCm', 'Depth'],
-  ['framedHeightCm', 'Framed height'],
-  ['framedWidthCm', 'Framed width'],
-  ['framedDepthCm', 'Framed depth'],
 ] as const
 
 class FieldError extends Error {}

@@ -29,7 +29,7 @@ export type UniquePieceView = {
   shipsFromOther: boolean
   /** The labels on its photos and videos. */
   views: string[]
-  /** This viewer sets its status and Show Buy now, and its price once on sale (`original.control`). */
+  /** This viewer sets its status and Show Buy original, and its price once on sale (`original.control`). */
   canControl: boolean
 
   // ── The super admin only ──

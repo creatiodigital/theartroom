@@ -170,7 +170,7 @@ export async function setGalleryCommissions(
 export type OriginalsPricing = {
   /** The general commission on originals, in percent OF the piece's price; null = not set yet. */
   commissionPct: number | null
-  /** Buy now is for pieces priced at or under this. */
+  /** Buy original is for pieces priced at or under this. */
   buyNowCapCents: number
   /** The read failed and the values are the fallback. */
   readFailed: boolean

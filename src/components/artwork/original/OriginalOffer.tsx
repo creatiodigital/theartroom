@@ -40,7 +40,7 @@ export const OriginalStatusMark = ({
 
 /**
  * The original, first under the year (docs/unique-sales UQ6, board Main): its status, its price when
- * one is shown, and Inquire to buy. Buy now arrives in phase 5, so nothing here speaks of it. Switched
+ * one is shown, and Inquire to buy. Buy original arrives in phase 5, so nothing here speaks of it. Switched
  * off by its artist (owner, 2026-12-14): a piece with only Inquire to buy keeps that button, one that
  * could be bought at once says Sold out in its place. So does a sold one, which still offers similar
  * works.

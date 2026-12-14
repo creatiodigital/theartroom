@@ -68,7 +68,7 @@ export const PERMISSIONS = {
    */
   'limited.change': ['admin'],
   /**
-   * docs/unique-sales UQ4 (owner, 2026-12-13): an original's status (Available, Sold), Show Buy now,
+   * docs/unique-sales UQ4 (owner, 2026-12-13): an original's status (Available, Sold), Show Buy original,
    * and once it is on sale its price and taking it off sale. Stricter than a print's price: not a
    * gallerist either. Switching it between Available and Not available is also its artist's
    * (`setOriginalAvailability`, owner 2026-12-14).
@@ -138,7 +138,7 @@ export type ActorLike = {
 
 /**
  * The terms of originals (docs/unique-sales UQ2; owner, 2026-12-13): their general commission, the
- * Buy now cap, and each artist's gallerist cut on them. The super admin only: another admin reads
+ * Buy original cap, and each artist's gallerist cut on them. The super admin only: another admin reads
  * them. Not in the matrix, whose roles don't tell the two admins apart.
  */
 export const canSetOriginalsTerms = (actor: Pick<ActorLike, 'role' | 'userType'>): boolean =>

@@ -196,8 +196,15 @@
 .item .addRequired {
   border-color: var(--color-red-50);
 
-  span {
+  .addNote {
     color: var(--color-red-50);
+  }
+}
+
+// Nothing is dropped with a finger.
+.dropHint {
+  @media (hover: none) {
+    display: none;
   }
 }
 

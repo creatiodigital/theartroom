@@ -521,7 +521,7 @@ test('To approve: the super admin opens a piece, sends it back, then approves it
     const main = page.getByRole('main')
     for (const text of [
       '€1,087.50',
-      'Buy now, with its price shown',
+      'Buy original, with its price shown',
       'Oil on linen',
       'Ready to hang',
       'E2E a small scratch',

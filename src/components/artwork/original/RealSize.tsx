@@ -25,12 +25,10 @@ const VIEWS = [
  */
 export function RealSize({
   size,
-  framed,
   imageUrl,
   piece,
 }: {
   size: PieceSize
-  framed: PieceSize | null
   /** The picture itself; null for an Object. */
   imageUrl: string | null
   piece: PieceIn3D | null
@@ -73,21 +71,13 @@ export function RealSize({
           </div>
           <p className={styles.caption}>
             The piece at its real size, beside a person {formatObjectSize({ heightCm: 170 }, unit)}{' '}
-            tall.{framed && ' The frame is drawn to its size: see the photos for its real color.'}
+            tall.
           </p>
         </>
       ) : (
         <>
-          <MeasuredDrawing
-            size={{ ...size, heightCm, widthCm }}
-            framed={framed}
-            imageUrl={imageUrl}
-          />
-          <p className={styles.caption}>
-            {framed
-              ? 'Drawn to scale. With its frame above and on the left, the work itself below and on the right.'
-              : 'Drawn to scale.'}
-          </p>
+          <MeasuredDrawing size={{ ...size, heightCm, widthCm }} imageUrl={imageUrl} />
+          <p className={styles.caption}>Drawn to scale.</p>
         </>
       )}
     </section>

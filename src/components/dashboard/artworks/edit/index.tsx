@@ -10,6 +10,7 @@ import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { Callout } from '@/components/admin/ui/Callout'
 import { SaveBar, type SaveBarUpload } from '@/components/admin/ui/SaveBar'
+import { SegmentedControl } from '@/components/admin/ui/SegmentedControl'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { ReadOnlyScope, useGuardedEditor, type GuardedEditor } from '@/components/gallerist/locks'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
@@ -32,6 +33,8 @@ import type {
 } from '@/components/shared/ArtworkEditForm'
 import type { LimitedVariantDraft } from '@/lib/editions/types'
 import type { PrintRecommendations, PrintRestrictions } from '@/lib/print-providers'
+import type { Unit } from '@/lib/units/format'
+import { useStudioUnits } from '@/lib/units/useStudioUnits'
 import { uniqueStatusOf } from '@/lib/uniqueSales/piece'
 import type { UniquePieceView } from '@/lib/uniqueSales/pieceView'
 import { describeUploadFailure } from '@/lib/upload/describeUploadFailure'
@@ -60,6 +63,13 @@ const TYPE_LABEL: Record<string, string> = {
   video: 'Video',
   object: 'Object',
 }
+
+/** The types with sizes to type: their page has the cm | in switch. */
+const TYPES_WITH_SIZES = ['image', 'object']
+const UNIT_OPTIONS: { id: Unit; label: string }[] = [
+  { id: 'cm', label: 'cm' },
+  { id: 'in', label: 'in' },
+]
 
 /**
  * Display only: the library's "Selling prints" rule (`api/artworks/route.ts`,
@@ -163,6 +173,7 @@ const comparableKey = (data: ArtworkFormData): string =>
 export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
   const { data: session } = useSession()
   const router = useRouter()
+  const { unit, setUnit } = useStudioUnits()
   const backLink = '/dashboard/artworks'
 
   const [artwork, setArtwork] = useState<Artwork | null>(null)
@@ -1174,6 +1185,16 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
               />
             )}
           </span>
+        }
+        actions={
+          TYPES_WITH_SIZES.includes(artworkType) && (
+            <SegmentedControl
+              label="Units for sizes"
+              options={UNIT_OPTIONS}
+              value={unit}
+              onChange={setUnit}
+            />
+          )
         }
       />
       {/* G3: who else is editing, Take over, the stale-save notice, the on-device draft. */}

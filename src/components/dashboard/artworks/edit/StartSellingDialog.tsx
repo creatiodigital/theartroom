@@ -3,6 +3,7 @@
 import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { PRICE_CHECK_THRESHOLD_EUR, euroAmount } from '@/lib/artwork/onSale'
 import { formatDimensions } from '@/lib/units/format'
+import { useStudioUnits } from '@/lib/units/useStudioUnits'
 
 import styles from './StartSellingDialog.module.scss'
 
@@ -36,6 +37,7 @@ export function StartSellingDialog({
   onConfirm: () => void
   onCancel: () => void
 }) {
+  const { unit } = useStudioUnits()
   const work = `“${title.trim() || 'this artwork'}”`
   const amount = `€${euroAmount(edition.priceEuros)}`
 
@@ -60,7 +62,7 @@ export function StartSellingDialog({
             </p>
             <p className={styles.line}>
               {edition.name.trim() || 'This size'} (
-              {formatDimensions(edition.widthCm, edition.heightCm, 'cm')}) · {edition.copies}{' '}
+              {formatDimensions(edition.widthCm, edition.heightCm, unit)}) · {edition.copies}{' '}
               {edition.copies === 1 ? 'copy' : 'copies'} · {amount} per print
             </p>
             <p className={styles.note}>

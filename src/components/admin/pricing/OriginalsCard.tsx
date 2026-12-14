@@ -38,7 +38,7 @@ const example = (pct: number) => originalsSplit(EXAMPLE_ORIGINAL_PRICE_CENTS, pc
 
 /**
  * Admin › Sales › Pricing, the Originals block (docs/unique-sales UQ2): the general commission, taken
- * out of the piece's price, and the Buy now cap. The super admin's; another admin reads it. One Save
+ * out of the piece's price, and the Buy original cap. The super admin's; another admin reads it. One Save
  * for both, which asks first. A change moves no price, only the split of later sales.
  */
 export function OriginalsCard({ canEdit, terms }: { canEdit: boolean; terms: OriginalsTerms }) {
@@ -102,16 +102,16 @@ export function OriginalsCard({ canEdit, terms }: { canEdit: boolean; terms: Ori
     setText(fieldsOf(next))
     setFeedback({
       tone: 'success',
-      message: `Commission on originals: ${pctText(next.commissionPct)}. Buy now cap: ${formatDisplayPrice(next.buyNowCapCents)}.`,
+      message: `Commission on originals: ${pctText(next.commissionPct)}. Buy original cap: ${formatDisplayPrice(next.buyNowCapCents)}.`,
     })
   }
 
   const confirmTitle =
     pctChanged && capChanged
-      ? 'Change the commission on originals and the Buy now cap?'
+      ? 'Change the commission on originals and the Buy original cap?'
       : pctChanged
         ? `Change the commission on originals to ${pctText(pct)}?`
-        : `Change the Buy now cap to ${cap === null ? '' : formatDisplayPrice(cap)}?`
+        : `Change the Buy original cap to ${cap === null ? '' : formatDisplayPrice(cap)}?`
 
   const split = shownPct === null ? null : example(shownPct)
 
@@ -171,7 +171,7 @@ export function OriginalsCard({ canEdit, terms }: { canEdit: boolean; terms: Ori
           </div>
           <div className={styles.field}>
             <label htmlFor="originals-cap" className={styles.label}>
-              Buy now cap
+              Buy original cap
             </label>
             <div className={styles.inputWrap}>
               <Input
@@ -223,7 +223,7 @@ export function OriginalsCard({ canEdit, terms }: { canEdit: boolean; terms: Ori
             <dd>{saved.commissionPct === null ? '—' : pctLabel(saved.commissionPct)}</dd>
           </div>
           <div>
-            <dt className={styles.label}>Buy now cap</dt>
+            <dt className={styles.label}>Buy original cap</dt>
             <dd>{formatDisplayPrice(saved.buyNowCapCents)}</dd>
           </div>
         </dl>
@@ -267,9 +267,9 @@ export function OriginalsCard({ canEdit, terms }: { canEdit: boolean; terms: Ori
       )}
 
       <p className={styles.footnote}>
-        Originals priced up to the Buy now cap show their price and can be bought online. Above it,
-        the price isn’t shown and the buyer inquires first. Changing the commission moves no price:
-        it changes what the artist earns on originals sold from then on.
+        Originals priced up to the Buy original cap show their price and can be bought online. Above
+        it, the price isn’t shown and the buyer inquires first. Changing the commission moves no
+        price: it changes what the artist earns on originals sold from then on.
         {!canEdit && ' Only the super admin can change these.'}
       </p>
 

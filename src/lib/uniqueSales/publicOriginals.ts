@@ -5,7 +5,14 @@ import { getCountryName } from '@/lib/print-providers/dialCodes'
 import { plainParagraphsOf } from '@/lib/richText/headingAnchors'
 import { getGalleryCommissionRates, getOriginalsPricing, getPurchasesPaused } from '@/lib/settings'
 
-import { careLines, CONDITIONS, isPackingType, readAnswers, splitCondition } from './piece'
+import {
+  careLines,
+  CONDITIONS,
+  isPackingType,
+  readAnswers,
+  SIGNED_TITLE,
+  splitCondition,
+} from './piece'
 import type { PickupAddress } from './pickupAddress'
 import {
   publicPriceCents,
@@ -55,9 +62,6 @@ export async function getPublicOriginal(artworkId: string): Promise<PublicOrigin
         ...PRICE_SELECT,
         ...SIZE_SELECT,
         artworkType: true,
-        framedHeightCm: true,
-        framedWidthCm: true,
-        framedDepthCm: true,
         weightKg: true,
         packingType: true,
         displayCare: true,
@@ -76,19 +80,11 @@ export async function getPublicOriginal(artworkId: string): Promise<PublicOrigin
     packingType: isPackingType(row.packingType) ? row.packingType : null,
     answers,
   })
-  const isSignature = ({ title }: { title: string }) => title === 'Signature'
+  const isSignature = ({ title }: { title: string }) => title === SIGNED_TITLE
   return {
     status: publicStatusOf(row, capCents),
     priceCents: publicPriceCents(row, capCents),
     size: { heightCm: row.heightCm, widthCm: row.widthCm, depthCm: row.depthCm },
-    framed:
-      row.framedHeightCm && row.framedWidthCm
-        ? {
-            heightCm: row.framedHeightCm,
-            widthCm: row.framedWidthCm,
-            depthCm: row.framedDepthCm,
-          }
-        : null,
     weightKg: row.weightKg,
     care: lines.filter((line) => !isSignature(line)),
     signature: lines.find(isSignature)?.text ?? null,

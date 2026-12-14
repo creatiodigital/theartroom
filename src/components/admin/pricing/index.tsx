@@ -47,7 +47,7 @@ type AdminPricingProps = {
   changedAt: string | null
   /** The server couldn't read the setting and the percents are its fallback. */
   readFailed: boolean
-  /** The originals' general commission and Buy now cap (docs/unique-sales UQ2). */
+  /** The originals' general commission and Buy original cap (docs/unique-sales UQ2). */
   originals: OriginalsTerms
   /** The super admin: the originals' terms are theirs to change; another admin reads them. */
   canSetOriginals: boolean

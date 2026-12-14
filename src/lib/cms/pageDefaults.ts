@@ -12,12 +12,12 @@ const TITLES: Record<string, string> = {
 }
 
 /**
- * Both ways to buy an original (owner, 2026-12-14). BUY NOW IS BUILT IN PHASE 5 (docs/unique-sales):
+ * Both ways to buy an original (owner, 2026-12-14). BUY ORIGINAL IS BUILT IN PHASE 5 (docs/unique-sales):
  * this text must not reach visitors before the button does. No amount here: the cap is a setting.
  */
 const ORIGINALS = [
   'Each original is a unique work made by the artist: a painting, drawing, photograph, sculpture or object. Every piece is presented with detailed photographs, measurements drawn to scale, a description of its condition, and guidance on display and care.',
-  '<strong>Buy now.</strong> Works shown with a price can be purchased online. Payment is authorized at checkout and taken only once we have confirmed the work with the artist, within 2 business days. If the work is unavailable, the authorization is released.',
+  '<strong>Buy original.</strong> Works shown with a price can be purchased online. Payment is authorized at checkout and taken only once we have confirmed the work with the artist, within 2 business days. If the work is unavailable, the authorization is released.',
   '<strong>Inquire to buy.</strong> Higher-value works are sold by inquiry. We confirm availability with the artist, then agree on the price, shipping and delivery with you directly. Payment is by bank transfer or secure payment link. An inquiry is not a purchase or a reservation.',
   '<strong>Delivered to you.</strong> Each original is packed by the artist, accompanied by its certificate of authenticity, and shipped insured to the countries we deliver to.',
 ]

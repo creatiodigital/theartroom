@@ -36,6 +36,7 @@ import { LimitedVariantsEditor } from './LimitedVariantsEditor'
 import { ArtworkMediaManager } from './ArtworkMediaManager'
 import { ObjectSize, objectFormFields, type ObjectFormFields } from './ObjectFields'
 import { ObjectMediaManager } from './ObjectMediaManager'
+import { RequiredMark } from './RequiredMark'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
 import { AskUsDialog } from '@/components/dashboard/StudioMessageBox/AskUsDialog'
 import { euroAmount } from '@/lib/artwork/onSale'
@@ -43,6 +44,7 @@ import { can, type Role } from '@/lib/gallerists/permissions'
 import { ObjectSpaceSection, type ObjectModelState } from '@/components/objects/ObjectSpaceSection'
 import { OriginalPanel } from '@/components/originals/OriginalPanel'
 import type { OriginalInfo } from '@/lib/originals/originalInfo'
+import { hasText } from '@/lib/uniqueSales/piece'
 import type { UniquePieceView } from '@/lib/uniqueSales/pieceView'
 import { EditorPanel } from './EditorPanel'
 import { LockNote } from './LockNote'
@@ -170,9 +172,6 @@ export type Artwork = {
   widthCm?: number | null
   depthCm?: number | null
   weightKg?: number | null
-  framedHeightCm?: number | null
-  framedWidthCm?: number | null
-  framedDepthCm?: number | null
   /** docs/unique-sales UQ4 (the editor's own read); null for a type that can't be one. */
   uniquePiece?: UniquePieceView | null
 }
@@ -862,11 +861,14 @@ export const ArtworkEditForm = ({
       ? ARTWORK_SECTION.cover
       : ARTWORK_SECTION.image
 
-  const techniqueEditor = (label: string) => (
+  const techniqueEditor = (label: string, required = false) => (
     <>
-      <span id="technique-label" className={styles.label}>
-        {label}
-      </span>
+      <div className={styles.labelRow}>
+        <span id="technique-label" className={styles.label}>
+          {label}
+        </span>
+        {required && !hasText(formData.technique) && <RequiredMark />}
+      </div>
       <RichTextEditor
         tone="admin"
         editable={!readOnly}
@@ -938,7 +940,7 @@ export const ArtworkEditForm = ({
               viewer={viewerRole}
               errorOf={uniqueErrors.errorOf}
               check={checkForm}
-              materials={techniqueEditor('Materials')}
+              materials={techniqueEditor('Materials', true)}
               askToChange={isArtistView ? askToChange : undefined}
               onAsk={isArtistView ? setAskMessage : undefined}
               busy={saving}

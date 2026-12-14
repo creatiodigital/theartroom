@@ -33,7 +33,7 @@ const mediumOptions = (originals: OriginalCard[]): SelectOption[] => {
 
 /**
  * Featured originals (board CollectOriginals): the Artist, Medium and Available only filters over
- * every approved piece. No Buy now / Inquire to buy filter until Buy now exists (phase 5), and no
+ * every approved piece. No Buy original / Inquire to buy filter until Buy original exists (phase 5), and no
  * visible count (owner, 2026-11-12).
  */
 export const OriginalsList = ({ originals }: { originals: OriginalCard[] }) => {

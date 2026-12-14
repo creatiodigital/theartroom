@@ -81,9 +81,6 @@ export async function readPieceReview(actor: Actor, id: string): Promise<PieceRe
       widthCm: true,
       depthCm: true,
       weightKg: true,
-      framedHeightCm: true,
-      framedWidthCm: true,
-      framedDepthCm: true,
       uniqueApprovedAt: true,
       user: {
         select: {
@@ -118,11 +115,6 @@ export async function readPieceReview(actor: Actor, id: string): Promise<PieceRe
     commissionSource: view.commissionSource,
     materials: artwork.technique,
     size: objectDimensionsText(artwork),
-    framedSize: objectDimensionsText({
-      heightCm: artwork.framedHeightCm,
-      widthCm: artwork.framedWidthCm,
-      depthCm: artwork.framedDepthCm,
-    }),
     weightKg: artwork.weightKg,
     packing: PACKING_TYPES.find(({ id: type }) => type === view.packingType)?.label ?? null,
     care: careLines({ artworkType: artwork.artworkType, packingType: view.packingType, answers }),

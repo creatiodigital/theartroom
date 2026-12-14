@@ -1,10 +1,15 @@
 'use client'
 
+import type { ChangeEvent } from 'react'
+
 import { Input } from '@/components/ui/Input'
 import { objectDimensionsText } from '@/lib/artwork/objectArtwork'
+import { useStudioUnits } from '@/lib/units/useStudioUnits'
 
 import formStyles from './ArtworkEditForm.module.scss'
 import styles from './ObjectFields.module.scss'
+import { RequiredMark } from './RequiredMark'
+import { useLengthField } from './useLengthField'
 
 /**
  * An Object's own form fields (docs/objects "What an Object has"), as the editor holds them:
@@ -15,10 +20,6 @@ export type ObjectFormFields = {
   widthCm: string
   depthCm: string
   weightKg: string
-  /** With its frame, optional (docs/unique-sales). */
-  framedHeightCm: string
-  framedWidthCm: string
-  framedDepthCm: string
 }
 
 type Stored = {
@@ -26,9 +27,6 @@ type Stored = {
   widthCm?: number | null
   depthCm?: number | null
   weightKg?: number | null
-  framedHeightCm?: number | null
-  framedWidthCm?: number | null
-  framedDepthCm?: number | null
 }
 
 const text = (n: number | null | undefined) => (typeof n === 'number' ? String(n) : '')
@@ -39,9 +37,6 @@ export const objectFormFields = (data: Stored): ObjectFormFields => ({
   widthCm: text(data.widthCm),
   depthCm: text(data.depthCm),
   weightKg: text(data.weightKg),
-  framedHeightCm: text(data.framedHeightCm),
-  framedWidthCm: text(data.framedWidthCm),
-  framedDepthCm: text(data.framedDepthCm),
 })
 
 /** A typed amount, for the help lines only (the server validates what is saved). */
@@ -55,27 +50,37 @@ type FieldsProps = {
   onChange: (field: keyof ObjectFormFields, value: string | boolean) => void
 }
 
+type UnitFieldProps = {
+  id: string
+  label: string
+  unit: string
+  /** As a screen reader says it. */
+  unitName: string
+  value: string
+  required: boolean
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void
+  onBlur?: () => void
+}
+
 function UnitField({
   id,
   label,
   unit,
   unitName,
   value,
+  required,
   onChange,
-}: {
-  id: string
-  label: string
-  unit: string
-  unitName: string
-  value: string
-  onChange: (value: string) => void
-}) {
+  onBlur,
+}: UnitFieldProps) {
   return (
     <div className={styles.unitField}>
-      <label htmlFor={id} className={formStyles.help}>
-        {label}
-        <span className="sr-only"> in {unitName}</span>
-      </label>
+      <div className={formStyles.labelRow}>
+        <label htmlFor={id} className={formStyles.help}>
+          {label}
+          <span className="sr-only"> in {unitName}</span>
+        </label>
+        {required && !value.trim() && <RequiredMark />}
+      </div>
       <span className={styles.unit}>
         <Input
           id={id}
@@ -85,7 +90,9 @@ function UnitField({
           className={styles.unitControl}
           inputClassName={styles.unitInput}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          required={required}
+          onChange={onChange}
+          onBlur={onBlur}
         />
         <span aria-hidden className={styles.unitName}>
           {unit}
@@ -93,6 +100,20 @@ function UnitField({
       </span>
     </div>
   )
+}
+
+/** A size: kept in cm, typed in the unit chosen at the top of the editor. */
+function SizeField({
+  cm,
+  onChange,
+  ...field
+}: Pick<UnitFieldProps, 'id' | 'label' | 'required'> & {
+  cm: string
+  onChange: (cm: string) => void
+}) {
+  const { unit } = useStudioUnits()
+  const input = useLengthField({ cm, unit, onChange })
+  return <UnitField {...field} {...input} unit={unit} unitName={unit === 'in' ? 'inches' : 'cm'} />
 }
 
 /**
@@ -103,7 +124,10 @@ export function ObjectSize({
   fields,
   onChange,
   help,
+  required = false,
 }: FieldsProps & {
+  /** Each field says so until it's filled in (a unique piece: the courier needs all four). */
+  required?: boolean
   /** Instead of how visitors read the size. */
   help?: string
 }) {
@@ -117,28 +141,25 @@ export function ObjectSize({
       <fieldset className={styles.group}>
         <legend className={formStyles.label}>Size</legend>
         <div className={styles.sizeRow}>
-          <UnitField
+          <SizeField
             id="object-height"
             label="Height"
-            unit="cm"
-            unitName="cm"
-            value={fields.heightCm}
+            cm={fields.heightCm}
+            required={required}
             onChange={(v) => onChange('heightCm', v)}
           />
-          <UnitField
+          <SizeField
             id="object-width"
             label="Width"
-            unit="cm"
-            unitName="cm"
-            value={fields.widthCm}
+            cm={fields.widthCm}
+            required={required}
             onChange={(v) => onChange('widthCm', v)}
           />
-          <UnitField
+          <SizeField
             id="object-depth"
             label="Depth"
-            unit="cm"
-            unitName="cm"
-            value={fields.depthCm}
+            cm={fields.depthCm}
+            required={required}
             onChange={(v) => onChange('depthCm', v)}
           />
           <UnitField
@@ -147,7 +168,8 @@ export function ObjectSize({
             unit="kg"
             unitName="kg"
             value={fields.weightKg}
-            onChange={(v) => onChange('weightKg', v)}
+            required={required}
+            onChange={(e) => onChange('weightKg', e.target.value)}
           />
         </div>
         {help ? (
@@ -161,40 +183,5 @@ export function ObjectSize({
         )}
       </fieldset>
     </>
-  )
-}
-
-/** The size with its frame, on its own line (docs/unique-sales). */
-export function FramedSize({ fields, onChange }: FieldsProps) {
-  return (
-    <fieldset className={styles.group}>
-      <legend className={formStyles.label}>Size with its frame (optional)</legend>
-      <div className={styles.sizeRow}>
-        <UnitField
-          id="framed-height"
-          label="Framed height"
-          unit="cm"
-          unitName="cm"
-          value={fields.framedHeightCm}
-          onChange={(v) => onChange('framedHeightCm', v)}
-        />
-        <UnitField
-          id="framed-width"
-          label="Framed width"
-          unit="cm"
-          unitName="cm"
-          value={fields.framedWidthCm}
-          onChange={(v) => onChange('framedWidthCm', v)}
-        />
-        <UnitField
-          id="framed-depth"
-          label="Framed depth"
-          unit="cm"
-          unitName="cm"
-          value={fields.framedDepthCm}
-          onChange={(v) => onChange('framedDepthCm', v)}
-        />
-      </div>
-    </fieldset>
   )
 }

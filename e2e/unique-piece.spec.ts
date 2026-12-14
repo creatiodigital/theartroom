@@ -559,7 +559,7 @@ test('once on sale, its price, its place on sale and its deletion are The Art Ro
   }
 })
 
-test('Available, Sold and Show Buy now are set by The Art Room', async () => {
+test('Available, Sold and Show Buy original are set by The Art Room', async () => {
   await setOnSale()
   try {
     for (const api of [artist.request, gallerist.request]) {
@@ -701,7 +701,7 @@ test('from the page: accept the terms, save to add photos, then send for approva
   await section.getByRole('button', { name: 'I accept these terms' }).click()
   await expect(section.getByText('Accepted, for all your originals')).toBeVisible()
   await section.getByRole('button', { name: 'Save and add photos' }).click()
-  await expect(section.getByRole('button', { name: /Back\s*Required/ })).toBeVisible()
+  await expect(section.getByRole('button', { name: /^Back .*Required/ })).toBeVisible()
   await expect(section.getByText('1 step left before you can send it for approval')).toBeVisible()
   await page.close()
 

@@ -38,7 +38,7 @@ export const PUBLIC_ARTWORK_OMIT = {
  * EVERY query (src/lib/prisma.ts), so no page or API returns them by accident, whatever it selects
  * or spreads. A query that needs one names it (`omit: { priceCents: false }` or a `select`).
  *
- *   - The piece's price: public only once approved and at or under the Buy now cap, so a public
+ *   - The piece's price: public only once approved and at or under the Buy original cap, so a public
  *     read names it only after checking both. The artist, their gallerist and the admin see it.
  *   - The lowest price and the commission override with its note: the admin only, never the artist
  *     or the gallerist.

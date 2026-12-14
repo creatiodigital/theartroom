@@ -14,7 +14,7 @@ import {
 
 /**
  * The originals' public pages (docs/unique-sales UQ6): nothing of a piece before it is approved, its
- * price only at or under the Buy now cap, where it ships from as a city and a country and never the
+ * price only at or under the Buy original cap, where it ships from as a city and a country and never the
  * address, the original before its print, the Originals and How to buy pages and the menu. Nobody
  * signs in here: everything is what a visitor gets. The 3D views are never started (no WebGL).
  */
@@ -96,9 +96,6 @@ const set = (data: Record<string, unknown> = {}, artworkId: string = id) =>
       heightCm: 60,
       widthCm: 45,
       depthCm: 3,
-      framedHeightCm: 64,
-      framedWidthCm: 49,
-      framedDepthCm: 4,
       weightKg: 2.6,
       packingType: 'framed',
       displayCare: CARE,
@@ -339,11 +336,11 @@ test('the original comes first, its print below', async ({ page }) => {
   await expect(print.getByRole('button', { name: 'Order a print' })).toBeVisible()
   await expect(print.getByText('Not the original.')).toBeVisible()
   expect(await isAbove(original, print)).toBe(true)
-  // Buy now is phase 5: never offered before it exists.
-  await expect(page.getByText(/buy now/i)).toHaveCount(0)
+  // Buy original is phase 5: never offered before it exists.
+  await expect(page.getByText(/buy (now|original)/i)).toHaveCount(0)
 
-  await expect(page.getByText('60 × 45 × 3 cm', { exact: true })).toBeVisible()
-  await expect(page.getByText('64 × 49 × 4 cm (framed)', { exact: true })).toBeVisible()
+  await expect(page.getByText('60 × 45 × 3 cm · 2.6 kg', { exact: true })).toBeVisible()
+  await expect(page.getByText('(framed)')).toHaveCount(0)
   await expect(page.getByText(`Ships from ${OTHER_CITY}, Portugal`)).toBeVisible()
   await expect(page.getByRole('link', { name: 'How to buy an original' })).toHaveAttribute(
     'href',
@@ -377,27 +374,25 @@ test('the drawing gives the real sizes, in the visitor’s unit', async ({ page 
   const real = page.getByRole('region', { name: 'Real size' })
   const front = real.getByRole('img', { name: /^Front/ })
   const side = real.getByRole('img', { name: /^Side/ })
-  // The frame outside, the work inside; the side with its depth.
-  for (const label of ['64 cm', '49 cm', '60 cm', '45 cm']) {
+  for (const label of ['60 cm', '45 cm']) {
     await expect(front.getByText(label, { exact: true })).toBeVisible()
   }
-  await expect(side.getByText('4 cm', { exact: true })).toBeVisible()
+  await expect(side.getByText('3 cm', { exact: true })).toBeVisible()
 
-  // To scale: the drawn frame has the frame's own shape, and the side its depth.
+  // To scale: the front has the piece's own shape, and the side its depth.
   const box = async (part: string) =>
     (await real.locator(`[data-part="${part}"]`).boundingBox()) as { width: number; height: number }
-  const [frame, work, edge] = [await box('outside'), await box('work'), await box('side')]
-  expect(frame.width / frame.height).toBeCloseTo(49 / 64, 1)
-  expect(work.height / frame.height).toBeCloseTo(60 / 64, 1)
-  expect(edge.height / frame.height).toBeCloseTo(1, 1)
-  expect(edge.width / edge.height).toBeCloseTo(4 / 64, 1)
+  const [work, edge] = [await box('work'), await box('side')]
+  expect(work.width / work.height).toBeCloseTo(45 / 60, 1)
+  expect(edge.height / work.height).toBeCloseTo(1, 1)
+  expect(edge.width / edge.height).toBeCloseTo(3 / 60, 1)
 
   await real.getByRole('radio', { name: 'in' }).click()
-  await expect(front.getByText('25.2 in', { exact: true })).toBeVisible()
+  await expect(front.getByText('23.6 in', { exact: true })).toBeVisible()
 })
 
 test('an Object sells its original too', async ({ page, request }) => {
-  await set({ framedHeightCm: null, framedWidthCm: null, framedDepthCm: null }, objectId)
+  await set({}, objectId)
   await open(page, `/artworks/${objectSlug}`)
   const original = page.getByRole('region', { name: 'Original · unique work' })
   await expect(original.getByText('€1,453')).toBeVisible()
@@ -564,7 +559,7 @@ test('How to buy names both ways to buy, and marks what isn’t decided', async 
   await expect(
     main.getByText('[THE LIST OF COUNTRIES WE DELIVER ORIGINALS TO]', { exact: false }),
   ).toBeVisible()
-  await expect(main.getByText('Buy now.', { exact: true })).toBeVisible()
+  await expect(main.getByText('Buy original.', { exact: true })).toBeVisible()
   await expect(main.getByText('Inquire to buy.', { exact: true })).toBeVisible()
   await expect(
     page.getByRole('contentinfo').getByRole('link', { name: 'How to buy' }),

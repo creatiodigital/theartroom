@@ -25,7 +25,7 @@ import { signInWithCredentials } from './plain-admin-helpers'
  * "Available for sale", the artist's own switch on an original on sale (owner, 2026-12-14): off, a
  * piece people could buy at once says "Sold out" and has no price, one with only Inquire to buy keeps
  * that button, and both keep their page. Changes no setting of the site: the price here is far under
- * any Buy now cap.
+ * any Buy original cap.
  */
 
 test.describe.configure({ mode: 'default' })

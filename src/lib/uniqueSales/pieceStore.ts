@@ -174,10 +174,10 @@ async function addressesOf(artwork: { id: string; userId: string }) {
   }
 }
 
-/** The labels on the piece's photos and videos. */
+/** The labels on the piece's photos. Not its videos': one labeled Detail is no photo of it. */
 async function viewsOf(artworkId: string): Promise<string[]> {
   const media = await prisma.artworkMedia.findMany({
-    where: { artworkId, role: { not: null } },
+    where: { artworkId, kind: 'image', role: { not: null } },
     select: { role: true },
     distinct: ['role'],
   })

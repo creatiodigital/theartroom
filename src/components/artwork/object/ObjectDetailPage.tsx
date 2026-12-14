@@ -87,7 +87,6 @@ export function ObjectPageContent({
     modelUrl: artwork.model?.url ?? null,
     imageUrl: artwork.imageUrl,
     size: artwork,
-    framed: original?.framed ?? null,
   })
   return (
     <>
@@ -111,7 +110,6 @@ export function ObjectPageContent({
           <OriginalFacts original={original} />
           <RealSize
             size={original.size}
-            framed={original.framed}
             imageUrl={isObject ? null : artwork.imageUrl}
             piece={in3D}
           />

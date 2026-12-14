@@ -6,11 +6,15 @@ import c from 'classnames'
 
 import { Button } from '@/components/ui/Button'
 
+import formStyles from './ArtworkEditForm.module.scss'
 import styles from './OptionChips.module.scss'
+import { RequiredMark } from './RequiredMark'
 
 type OptionChipsProps = {
   /** The group's title, e.g. "Papers". */
   title: string
+  /** Says so beside the title while nothing is chosen. */
+  required?: boolean
   options: { id: string; label: string; pressed: boolean }[]
   onToggle: (id: string) => void
 }
@@ -20,13 +24,16 @@ type OptionChipsProps = {
  * `aria-pressed` button per option, a check while pressed. The caller decides
  * what pressed means and what a toggle does (the groups' own handleToggle).
  */
-export function OptionChips({ title, options, onToggle }: OptionChipsProps) {
+export function OptionChips({ title, required = false, options, onToggle }: OptionChipsProps) {
   const titleId = useId()
   return (
     <div className={styles.group}>
-      <h3 id={titleId} className={styles.title}>
-        {title}
-      </h3>
+      <div className={formStyles.labelRow}>
+        <h3 id={titleId} className={styles.title}>
+          {title}
+        </h3>
+        {required && !options.some(({ pressed }) => pressed) && <RequiredMark />}
+      </div>
       <div role="group" aria-labelledby={titleId} className={styles.chips}>
         {options.map((option) => (
           <Button

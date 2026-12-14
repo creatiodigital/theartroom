@@ -27,7 +27,7 @@ const Section = ({ heading, children }: { heading: PageHeading; children: ReactN
   </section>
 )
 
-/** Inquire to buy, in the order it happens. Buy now's own steps join in phase 5. */
+/** Inquire to buy, in the order it happens. Buy original's own steps join in phase 5. */
 const STEPS: { title: string; text: string }[] = [
   {
     title: 'You write to us',
@@ -57,13 +57,13 @@ const STEPS: { title: string; text: string }[] = [
 
 /**
  * /how-to-buy (docs/unique-sales UQ6, designs/2026-12/HowToBuy.dc.html), with a [PLACEHOLDER] for
- * what the owner hasn't decided. It names both ways to buy (owner, 2026-12-14): BUY NOW IS BUILT IN
+ * what the owner hasn't decided. It names both ways to buy (owner, 2026-12-14): BUY ORIGINAL IS BUILT IN
  * PHASE 5, so this text must not reach visitors before the button does.
  */
 export const HowToBuyPage = ({
   priceShownUpTo,
 }: {
-  /** The Buy now cap, written out; null when it can't be read. */
+  /** The Buy original cap, written out; null when it can't be read. */
   priceShownUpTo: string | null
 }) => (
   <ContentFrame
@@ -102,7 +102,7 @@ export const HowToBuyPage = ({
           measurements and a description of its condition.
         </p>
         <p className={styles.text}>
-          <strong>Buy now.</strong>{' '}
+          <strong>Buy original.</strong>{' '}
           {priceShownUpTo
             ? `Pieces up to ${priceShownUpTo} that show their price can be purchased online.`
             : 'Pieces that show their price can be purchased online.'}{' '}

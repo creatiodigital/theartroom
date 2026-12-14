@@ -574,12 +574,17 @@ like the real Pause switch). Logic and dialogs unchanged.
   "3D model in preparation" (`requested`), else nothing; library rows and the artwork editor's header.
 - **Removed 2026-11-25** · `shared/ArtworkEditForm/ObjectCover.tsx` (`CoverCropFrame`, `CoverPreviews`): an Object's
   cover is the image upload itself (owner: "it's a cover image, same as the rest"), shown whole everywhere.
-- **Built** · `shared/ArtworkEditForm/ObjectFields.tsx` · `ObjectSize { fields; onChange; help? }` (2026-11-25: no Edition, no Technical info),
-  `FramedSize { fields; onChange }` (UQ4) and `objectFormFields(stored)`.
+- **Built** · `shared/ArtworkEditForm/ObjectFields.tsx` · `ObjectSize { fields; onChange; help?; required? }` (2026-11-25: no Edition, no Technical info;
+  2026-12-14: `FramedSize` removed, sizes typed in the editor's unit) and `objectFormFields(stored)`.
+- **Built** · `shared/ArtworkEditForm/RequiredMark` (2026-12-14): the red "Required" beside an empty mandatory field's
+  label; `OptionChips` takes `required?` for it.
+- **Built** · `shared/ArtworkEditForm/useLengthField` · `{ cm; unit; onChange; toCm? }` → an input's `value`, `onChange`,
+  `onBlur` (2026-12-14): a length kept in cm, typed in the unit of `lib/units/useStudioUnits` (the `SegmentedControl`
+  cm | in in the artwork editor's `AdminPageHeader` actions). `LimitedVariantsEditor/LengthInput` is built on it.
 - **Built** · `shared/ArtworkEditForm/ObjectMediaManager.tsx` · `{ artworkId }`: Photos & reels (labels, captions, drag to
   reorder, the Object limits). Upload helpers in `uploadArtworkMedia.ts` (`uploadArtworkMediaFile`, `measureMedia`),
-  shared with `ArtworkMediaManager`. UQ4 (originals): `artworkType?` (its limits), `views?` (`{ role; label; required }[]`,
-  a dashed tile for each photo still missing), `labelRequired?`, `onMediaChange?`.
+  shared with `ArtworkMediaManager`. UQ4 (originals): `artworkType?` (its limits), `views?` (`{ role; label; hint; required }[]`,
+  a dashed tile for each photo still missing, which takes a file dropped on it), `labelRequired?`, `onMediaChange?`.
 - **Built** · `shared/ArtworkEditForm/UniquePieceSection.tsx` (UQ4) · Sell as unique piece, the artwork page's first
   panel: `UniqueRow` (title left, fields right), `UniquePrice`, `UniqueCommission`, `UniqueCare`, `UniqueShipsFrom`,
   `UniqueTerms`. Its form state and payload: `uniqueForm.ts`; errors only on Save: `useUniqueErrors.ts`.

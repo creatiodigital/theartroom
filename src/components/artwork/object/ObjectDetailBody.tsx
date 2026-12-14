@@ -122,11 +122,7 @@ export function ObjectDetailBody({
 
   const size = formatObjectSize(artwork, unit)
   const weight = artwork.weightKg ? formatWeight(artwork.weightKg) : null
-  const framedSize = original?.framed && formatObjectSize(original.framed, unit)
-  const sizeLines = [
-    [size, !framedSize && weight].filter(Boolean).join(' · '),
-    framedSize && `${framedSize} (framed)`,
-  ].filter((line): line is string => Boolean(line))
+  const sizeLine = [size, weight].filter(Boolean).join(' · ')
 
   usePrintViewed({
     print: printOnSale?.commerce ?? null,
@@ -226,7 +222,7 @@ export function ObjectDetailBody({
           artistHandler={artist.handler}
           title={title}
           year={artwork.year}
-          size={sizeLines}
+          size={sizeLine ? [sizeLine] : []}
           action={
             original ? (
               <>

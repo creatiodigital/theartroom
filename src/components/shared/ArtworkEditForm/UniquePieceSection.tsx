@@ -25,7 +25,7 @@ import type { UniquePieceView } from '@/lib/uniqueSales/pieceView'
 
 import formStyles from './ArtworkEditForm.module.scss'
 import { EditorPanel } from './EditorPanel'
-import { FramedSize, ObjectSize, type ObjectFormFields } from './ObjectFields'
+import { ObjectSize, type ObjectFormFields } from './ObjectFields'
 import { ObjectMediaManager, type MediaView } from './ObjectMediaManager'
 import { OptionChips } from './OptionChips'
 import { ARTWORK_SECTION, panelDescriptionId, panelTitleId } from './sections'
@@ -38,11 +38,24 @@ import { UniqueTerms } from './UniqueTerms'
 
 import styles from './UniquePieceSection.module.scss'
 
+const REQUIRED_HINTS = {
+  front: 'The whole work',
+  back: 'The whole back',
+  detail: 'A close-up of the surface',
+  room: 'Or beside a person, to show its size',
+} as const satisfies Record<(typeof REQUIRED_VIEWS)[number]['role'], string>
+
 /** The photos asked for: the four a buyer can't do without, then two worth having. */
 const VIEWS: readonly MediaView[] = [
-  ...REQUIRED_VIEWS.map((view) => ({ ...view, required: true })),
-  { role: 'signature', label: 'Signature', required: false },
-  { role: 'video', label: 'Video', required: false },
+  ...REQUIRED_VIEWS.map((view) => ({ ...view, hint: REQUIRED_HINTS[view.role], required: true })),
+  // Never only "Signature": the artist's own, for the prints' certificates, is in Profile.
+  {
+    role: 'signature',
+    label: 'Signature on the artwork',
+    hint: 'A close-up of where you signed it',
+    required: false,
+  },
+  { role: 'video', label: 'Video', hint: 'A short look at the piece', required: false },
 ]
 
 /** What the page gives the form for this section (the studio's editor only). */
@@ -140,7 +153,9 @@ function UniquePieceFields(props: UniqueSectionProps & { onSale: boolean }) {
 
   const handleMedia = useCallback(
     (media: ArtworkMediaItem[]) => {
-      onViewChange({ views: [...new Set(media.flatMap(({ role }) => role ?? []))] })
+      // Photos only, as the server counts them (`viewsOf`): a video is no photo of the detail.
+      const photos = media.filter(({ kind }) => kind === 'image')
+      onViewChange({ views: [...new Set(photos.flatMap(({ role }) => role ?? []))] })
     },
     [onViewChange],
   )
@@ -159,12 +174,13 @@ function UniquePieceFields(props: UniqueSectionProps & { onSale: boolean }) {
           <ObjectSize
             fields={sizes}
             onChange={onSizeChange}
-            help="The piece alone, without packing. We add the packing from its packing type to quote shipping."
+            required
+            help="Measure it with its frame, if it has one, and without packing. We add the packing from its packing type to quote shipping."
           />
-          <FramedSize fields={sizes} onChange={onSizeChange} />
           <div id={uniqueStepAnchor('packing')}>
             <OptionChips
               title="Packing type"
+              required
               options={PACKING_TYPES.map(({ id, label }) => ({
                 id,
                 label,
@@ -187,9 +203,8 @@ function UniquePieceFields(props: UniqueSectionProps & { onSale: boolean }) {
 
         <UniqueRow step="photos" title="Photos and video">
           <p className={formStyles.help}>
-            In daylight, without filters or color editing. Required: front, back, a surface detail,
-            and one showing scale (in a room or beside a person). Visitors see them once the piece
-            is on sale.
+            In daylight, without filters or color editing. Visitors see them once the piece is on
+            sale.
           </p>
           {/* The server takes an artist's photos of an image once its switch is saved. */}
           {isObject || view.enabled ? (
@@ -365,7 +380,7 @@ function UniqueStatus({
             />
             <div>
               <span id="unique-buy-now" className={styles.line}>
-                Show Buy now
+                Show “Buy original”
               </span>
               <p id="unique-buy-now-help" className={formStyles.help}>
                 Off, its page stays and buyers can’t buy it there.

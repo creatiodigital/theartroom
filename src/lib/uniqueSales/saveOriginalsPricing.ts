@@ -13,7 +13,7 @@ import {
 } from './originalsPricing'
 
 /**
- * Save the originals' general commission and Buy now cap (docs/unique-sales UQ2), after the page's
+ * Save the originals' general commission and Buy original cap (docs/unique-sales UQ2), after the page's
  * confirm. The super admin only, checked here whatever the caller did. The audit log keeps who,
  * when and from → to: "Last changed" reads it. Server only.
  */

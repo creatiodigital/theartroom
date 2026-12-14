@@ -100,7 +100,7 @@ export const AUDIT_ACTIONS = {
   'original.approve': { label: 'Approved an original for sale', group: 'review' },
   'original.send-back': { label: 'Sent an original back', group: 'review' },
 
-  // docs/unique-sales UQ2: the commission on originals and the Buy now cap (old → new).
+  // docs/unique-sales UQ2: the commission on originals and the Buy original cap (old → new).
   'pricing.originals': { label: 'Changed the originals’ terms', group: 'prices' },
 
   // docs/newsletter N5: how many, never an address.

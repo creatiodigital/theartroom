@@ -176,7 +176,7 @@ export function PieceReviewPage({
               'How it sells',
               priceCents !== null &&
                 (priceCents <= piece.buyNowCapCents
-                  ? `Buy now, with its price shown: it’s within the ${formatDisplayPrice(piece.buyNowCapCents)} cap.`
+                  ? `Buy original, with its price shown: it’s within the ${formatDisplayPrice(piece.buyNowCapCents)} cap.`
                   : `Inquire to buy, with no price shown: it’s over the ${formatDisplayPrice(piece.buyNowCapCents)} cap.`),
             ],
           ]}
@@ -193,7 +193,6 @@ export function PieceReviewPage({
           facts={[
             ['Materials', materials && <div className={styles.materials}>{materials}</div>],
             ['Size, H × W × D', piece.size],
-            ['Size with its frame', piece.framedSize, 'optional'],
             ['Weight', piece.weightKg !== null && `${piece.weightKg} kg`],
             ['Packing type', piece.packing],
           ]}
