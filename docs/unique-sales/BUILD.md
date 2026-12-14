@@ -543,7 +543,9 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
   Checked again on the server at Send for approval and at Approve. Buyers read the note under Condition and details. Pieces
   already on sale keep selling; a draft or a piece waiting without a note shows the step as to do.
 - **How to buy › Delivery, unpacking and damage:** sign for it in person; look at the box, and write any damage on the
-  courier's slip before signing; film the unpacking; write to us within 48 hours.
+  courier's slip before signing; film the unpacking; keep all the packaging; write to us within 48 hours. The packaging
+  sentence is `KEEP_PACKAGING` (`src/lib/uniqueSales/insurer.ts`): the delivery email and the damage form use the same one
+  (owner, 2026-12-14).
 - **The super admin can accept the unique-piece terms for an artist** (owner, 2026-12-14; until then only the artist
   could). The audit log keeps it under the super admin's name, and the artist isn't asked again. A gallerist still can't.
 - "Kept with the sale" is the sale record's (phase 2): copy the note and the photos into it, since the artist can edit them.

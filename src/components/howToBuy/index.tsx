@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ArrowLink } from '@/components/ui/ArrowLink'
 import { ContentFrame, OnThisPage } from '@/components/ui/ContentPage'
 import type { PageHeading } from '@/lib/richText/headingAnchors'
+import { KEEP_PACKAGING } from '@/lib/uniqueSales/insurer'
 
 import styles from './howToBuy.module.scss'
 
@@ -83,6 +84,7 @@ const ON_DELIVERY: StepText[] = [
     title: 'Film the unpacking',
     text: 'From the sealed box to the piece, and take photos too. If something is damaged, they are the proof the insurer needs.',
   },
+  { title: 'Keep the packaging', text: KEEP_PACKAGING },
   {
     title: 'Tell us within 48 hours',
     text: 'Write to us within 48 hours of delivery if anything is damaged, with your photos and the video of the unpacking.',
@@ -176,8 +178,8 @@ export const HowToBuyPage = ({
 
       <Section heading={HEADINGS.delivery}>
         <p className={styles.text}>
-          An original travels insured. For the insurance to count, please follow these four steps on
-          the day it arrives:
+          An original travels insured. For the insurance to count, please follow these five steps
+          when it arrives:
         </p>
         <ol className={styles.steps}>
           {ON_DELIVERY.map((step, index) => (

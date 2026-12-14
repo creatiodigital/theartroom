@@ -674,6 +674,11 @@ test('How to buy says what the insurer asks of a buyer on delivery', async ({ pa
   await expect(delivery).toContainText(/write it on the courier’s slip before you sign/)
   await expect(delivery).toContainText(/within 48 hours of delivery/)
   await expect(delivery).toContainText(/video of the unpacking/)
+  await expect(delivery).toContainText(
+    'Keep all the packaging (box, wrapping, corners) until we confirm everything is fine, or until any claim is settled. The insurer needs it.',
+  )
+  await expect(delivery.getByRole('listitem')).toHaveCount(5)
+  await expect(delivery).toContainText(/these five steps/)
   await expect(
     page.getByRole('link', { name: 'Delivery, unpacking and damage' }).first(),
   ).toHaveAttribute('href', '#delivery-and-damage')

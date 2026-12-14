@@ -31,3 +31,10 @@ export function canBuyAtOnce({ from, to }: { from: string | null; to: string }):
   const cover = coverFrom(from)
   return cover === 'everywhere' || (cover === 'abroad' && from !== to)
 }
+
+/**
+ * What the buyer is told, always in these words (owner, 2026-12-14): How to buy, and later the
+ * delivery email and the damage form. Without the packaging, a claim for hidden damage is refused.
+ */
+export const KEEP_PACKAGING =
+  'Keep all the packaging (box, wrapping, corners) until we confirm everything is fine, or until any claim is settled. The insurer needs it.'
