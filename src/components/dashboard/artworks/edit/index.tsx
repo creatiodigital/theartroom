@@ -998,7 +998,7 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           throw new Error(data.error || 'Failed to get upload URL')
         }
 
-        const { presignedUrl, publicUrl, key } = await response.json()
+        const { presignedUrl, key } = await response.json()
 
         // Step 2: Upload file directly to R2
         const uploadResponse = await fetch(presignedUrl, {
@@ -1028,7 +1028,9 @@ export const ArtworkEditPage = ({ artworkId }: ArtworkEditPageProps) => {
           throw new Error(data.error || 'Failed to finalize upload')
         }
 
-        setVideoUrl(publicUrl)
+        // The stored one: the server puts a cleaned copy in the place of the file we sent.
+        const { url } = await finalizeResponse.json()
+        setVideoUrl(url)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to upload video')
       } finally {

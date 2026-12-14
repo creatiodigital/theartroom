@@ -34,14 +34,22 @@ const NOTES = new Set(['udta', 'meta', 'uuid'])
 const HOLDS_NOTES = new Set(['moov', 'trak'])
 const HEADER = 8
 
+/** A WebM's parts, by their ids: its tags are the notes. */
+const EBML = 0x1a45dfa3
+const SEGMENT = 0x18538067
+const CLUSTER = 0x1f43b675
+const TAGS = 0x1254c367
+const VOID = 0xec
+
 /**
- * The notes are blanked where they are, as free space: an MP4 finds its frames by their place in
- * the file, so nothing may move. WebM has no such boxes and stays as it is.
+ * The notes are blanked where they are, as free space: a video finds its frames by their place in
+ * the file, so nothing may move.
  */
 function cleanVideo(file: Buffer): Buffer | null {
-  if (file.toString('latin1', 4, 8) !== 'ftyp') return null
   const clean = Buffer.from(file)
-  return blankNotes(clean, 0, clean.length) ? clean : null
+  const isWebm = file.readUInt32BE(0) === EBML
+  const found = isWebm ? blankTags(clean) : blankNotes(clean, 0, clean.length)
+  return found ? clean : null
 }
 
 function blankNotes(file: Buffer, from: number, to: number): boolean {
@@ -62,6 +70,39 @@ function blankNotes(file: Buffer, from: number, to: number): boolean {
       file.fill(0, start, end)
       found = true
     } else if (HOLDS_NOTES.has(type) && blankNotes(file, start, end)) {
+      found = true
+    }
+    at = end
+  }
+  return found
+}
+
+function blankTags(file: Buffer): boolean {
+  let found = false
+  let at = 0
+  while (at < file.length) {
+    const idBytes = Math.clz32(file[at]) - 23
+    const sizeAt = at + idBytes
+    if (idBytes > 4 || sizeAt >= file.length) return found
+    const sizeBytes = Math.clz32(file[sizeAt]) - 23
+    const start = sizeAt + sizeBytes
+    if (sizeBytes > 8 || start > file.length) return found
+    const id = file.readUIntBE(at, idBytes)
+
+    // The size without its first 1, which says how many bytes it takes. All ones: not known.
+    let size = BigInt(`0x${file.toString('hex', sizeAt, start)}`) - (1n << BigInt(7 * sizeBytes))
+    const open = size === (1n << BigInt(7 * sizeBytes)) - 1n
+    // Everything is inside the segment, and an open cluster ends where the next part starts.
+    if (id === SEGMENT || (id === CLUSTER && open)) size = 0n
+    else if (open) return found
+    const end = start + Number(size)
+    if (end > file.length) return found
+
+    if (id === TAGS) {
+      // Free space of the same length: its id, the length in 8 bytes, and zeros.
+      file.fill(0, at, end)
+      file[at] = VOID
+      file.writeBigUInt64BE((1n << 56n) + BigInt(end - at - 9), at + 1)
       found = true
     }
     at = end

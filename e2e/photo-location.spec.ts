@@ -16,7 +16,7 @@ import { approvedPiece } from './unique-sale-helpers'
 
 /**
  * A photo from a phone says where it was taken: the artist's studio, so their private pickup address
- * (docs/unique-sales UQ3). Nothing an artist adds to an original's page keeps it.
+ * (docs/unique-sales UQ3). Nothing an artist adds to an original's page keeps it, nor a video artwork.
  */
 
 /** 41°23'N 2°10'E, as a phone writes it, on a photo held upright. */
@@ -44,6 +44,26 @@ const box = (type: string, ...content: Buffer[]) => {
 }
 const text = (value: string) => Buffer.from(value, 'latin1')
 const COORDINATES = '+41.3874+002.1686+012.000/'
+
+/** An MP4 as a phone writes it: its picture, and where it was taken. */
+const phoneVideo = () =>
+  Buffer.concat([
+    box('ftyp', text('isom')),
+    box('mdat', text('frames')),
+    box('moov', box('mvhd', text('times')), box('udta', box('©xyz', text(COORDINATES)))),
+  ])
+
+/** A WebM element: its id, its size (`open`: not known, as a browser's recorder writes), its content. */
+const element = (id: string, content: Buffer, open = false) => {
+  const size = Buffer.alloc(8)
+  size.writeBigUInt64BE(BigInt(content.length))
+  size[0] = 0x01
+  return Buffer.concat([
+    Buffer.from(id, 'hex'),
+    open ? Buffer.from('01ffffffffffffff', 'hex') : size,
+    content,
+  ])
+}
 
 test('a photo loses where and with what it was taken, and stays upright', async () => {
   for (const format of ['jpeg', 'png', 'webp'] as const) {
@@ -92,7 +112,42 @@ test('a video loses its place, and every byte of its picture stays where it was'
   expect(await withoutLocation('video', nowhere)).toBeNull()
 })
 
-test.describe('on an original', () => {
+test('a WebM converted from a phone video loses its place too, and nothing in it moves', async () => {
+  const tags = element(
+    '1254c367',
+    element(
+      '7373',
+      element(
+        '67c8',
+        Buffer.concat([element('45a3', text('LOCATION')), element('4487', text(COORDINATES))]),
+      ),
+    ),
+  )
+  for (const open of [false, true]) {
+    const picture = element('1f43b675', element('a3', text(`frames ${COORDINATES}`)), open)
+    const video = Buffer.concat([
+      element('1a45dfa3', element('4282', text('webm'))),
+      element(
+        '18538067',
+        Buffer.concat([element('1549a966', text('times')), tags, picture, tags]),
+        open,
+      ),
+    ])
+    const clean = (await withoutLocation('video', video)) as Buffer
+    expect(clean.length).toBe(video.length)
+    const at = video.indexOf(picture)
+    expect(clean.subarray(at, at + picture.length).equals(picture)).toBe(true)
+    expect(
+      clean.subarray(0, video.indexOf(tags)).equals(video.subarray(0, video.indexOf(tags))),
+    ).toBe(true)
+    const rest = Buffer.concat([clean.subarray(0, at), clean.subarray(at + picture.length)])
+    expect(rest.toString('latin1')).not.toMatch(/41\.3|LOCATION/)
+    // Cleaned already: nothing left to remove.
+    expect(await withoutLocation('video', clean)).toBeNull()
+  }
+})
+
+test.describe('what an artist uploads', () => {
   let fx: GalleristFixture
   let artist: BrowserContext
 
@@ -147,5 +202,57 @@ test.describe('on an original', () => {
 
     const gone = await artist.request.delete('/api/artwork-media', { data: { id } })
     expect(gone.status(), await gone.text()).toBe(200)
+  })
+
+  /** The video artwork's file as stored: its picture is whole, its place gone. */
+  const expectClean = async (url: string) => {
+    const stored = await getPublicBucketObjectBuffer(extractR2KeyFromUrl(url) as string)
+    expect(stored.length).toBe(phoneVideo().length)
+    expect(stored.includes('frames')).toBe(true)
+    expect(stored.includes('41.3874')).toBe(false)
+  }
+  const videoOf = async (id: string) =>
+    (await prisma.artwork.findUniqueOrThrow({ where: { id }, select: { videoUrl: true } })).videoUrl
+
+  test('a video artwork is stored without its place, and the first file is gone', async () => {
+    const slug = `e2e-video-${fx.tag}`
+    const { id } = await prisma.artwork.create({
+      data: { userId: fx.managedId, name: slug, slug, title: 'E2E Video', artworkType: 'video' },
+      select: { id: true },
+    })
+    const file = { name: 'phone.mp4', mimeType: 'video/mp4', buffer: phoneVideo() }
+
+    // From the artwork's editor: straight to the storage, then checked there.
+    const page = await artist.newPage()
+    const asked = page.waitForResponse(
+      (res) =>
+        res.url().endsWith('/api/upload/video') &&
+        res.request().postData()?.includes('request-upload') === true,
+    )
+    // The storage takes files from the site's own address only; passed along here, any port will do.
+    await page.route(/r2\.cloudflarestorage\.com/, async (route) => {
+      const response = await route.fetch()
+      const headers = { ...response.headers(), 'access-control-allow-origin': '*' }
+      await route.fulfill({ response, headers })
+    })
+    await page.goto(`/dashboard/artworks/${id}/edit`)
+    await page.locator('input[type=file][accept^="video"]').setInputFiles(file)
+    const { key } = (await (await asked).json()) as { key: string }
+    await expect.poll(() => videoOf(id)).not.toBeNull()
+    const first = (await videoOf(id)) as string
+    await expectClean(first)
+    expect(await getR2ObjectSize(key)).toBeNull()
+    // The editor plays the stored one, not the one that's gone.
+    await expect(page.locator(`video[src="${first}"]`)).toBeAttached()
+    await page.close()
+
+    // From the 3D editor, which sends the file through the server.
+    const sent = await artist.request.post(`/api/artworks/${id}/video`, {
+      multipart: { video: file },
+    })
+    expect(sent.status(), await sent.text()).toBe(200)
+    await expectClean((await videoOf(id)) as string)
+
+    expect((await artist.request.delete(`/api/artworks/${id}/video`)).status()).toBe(200)
   })
 })

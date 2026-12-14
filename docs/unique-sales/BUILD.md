@@ -653,5 +653,7 @@ with its colors; the video keeps every frame and its notes are blanked. The clea
 deleted. A photo that can't be read is refused. It covers Objects and the gallery's own photos too.
 - **Files uploaded before this still have it**, also on the live site (Objects and presentation photos). Cleaning those
   needs a script, and the owner's OK.
-- Video artworks (`/api/upload/video`) are another upload and are unchanged.
+- **Video artworks too** (owner, 2026-12-14): from the artwork's editor (`/api/upload/video`, cleaned in the storage, under a
+  new address) and from the 3D editor (`/api/artworks/[id]/video`, cleaned on the way in). A WebM can carry a place when it
+  was converted from a phone video: its tags are blanked the same way.
 - Test: `e2e/photo-location.spec.ts`. Also checked on a real video with a place in it: same frames, no place.
