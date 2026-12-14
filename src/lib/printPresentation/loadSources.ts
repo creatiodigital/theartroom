@@ -31,13 +31,19 @@ export type SourceRow = PresentationSource & {
 }
 
 /**
- * Artworks with what their presentation depends on, in one query. The mandatory print size
+ * Sold only as an original (docs/unique-sales): nobody gets a framed print of it, so it has no
+ * presentation anywhere, not even one rendered before its prints were switched off.
+ */
+const ORIGINAL_ONLY = { uniqueEnabled: true, printEnabled: false }
+
+/**
+ * Artworks with what their presentation depends on, in one query, but those sold only as originals. The mandatory print size
  * (`order: 0`) is read whatever its state — draft, published, paused — unlike `SALE_SELECT`,
  * which only sees live sizes: pausing a size for a fix must not change how the work looks.
  */
 export async function loadPresentationSources(where?: { ids?: string[] }): Promise<SourceRow[]> {
   const rows = await prisma.artwork.findMany({
-    where: where?.ids ? { id: { in: where.ids } } : undefined,
+    where: { NOT: ORIGINAL_ONLY, ...(where?.ids && { id: { in: where.ids } }) },
     orderBy: [{ userId: 'asc' }, { createdAt: 'asc' }],
     select: {
       id: true,
@@ -82,33 +88,33 @@ export async function loadPresentationSources(where?: { ids?: string[] }): Promi
   return rows.map((r) => {
     const variant = r.limitedVariants[0]
     return {
-    id: r.id,
-    artworkType: r.artworkType,
-    originalWidth: r.originalWidth,
-    originalHeight: r.originalHeight,
-    printEnabled: r.printEnabled,
-    editionType: r.editionType,
-    firstVariantEditionSize: variant?.editionSize ?? null,
-    presentationFrame: r.presentationFrame,
-    presentationPassepartout: r.presentationPassepartout,
-    presentationRatio: r.presentationRatio,
-    record: isPrintPresentationRecord(r.printPresentation) ? r.printPresentation : null,
-    title: r.title || r.name,
-    artistName: r.author || [r.user.name, r.user.lastName].filter(Boolean).join(' '),
-    artistId: r.userId,
-    accountName: [r.user.name, r.user.lastName].filter(Boolean).join(' '),
-    imageUrl: r.imageUrl,
-    mandatorySize: variant
-      ? {
-          widthCm: variant.widthCm,
-          heightCm: variant.heightCm,
-          borderCm: variant.borderCm,
-          sheetWidthCm: variant.sheetWidthCm,
-          sheetHeightCm: variant.sheetHeightCm,
-        }
-      : null,
-    nextCopy: variant?.editionNumbers[0]?.number ?? null,
-    hasCopies: (variant?._count.editionNumbers ?? 0) > 0,
+      id: r.id,
+      artworkType: r.artworkType,
+      originalWidth: r.originalWidth,
+      originalHeight: r.originalHeight,
+      printEnabled: r.printEnabled,
+      editionType: r.editionType,
+      firstVariantEditionSize: variant?.editionSize ?? null,
+      presentationFrame: r.presentationFrame,
+      presentationPassepartout: r.presentationPassepartout,
+      presentationRatio: r.presentationRatio,
+      record: isPrintPresentationRecord(r.printPresentation) ? r.printPresentation : null,
+      title: r.title || r.name,
+      artistName: r.author || [r.user.name, r.user.lastName].filter(Boolean).join(' '),
+      artistId: r.userId,
+      accountName: [r.user.name, r.user.lastName].filter(Boolean).join(' '),
+      imageUrl: r.imageUrl,
+      mandatorySize: variant
+        ? {
+            widthCm: variant.widthCm,
+            heightCm: variant.heightCm,
+            borderCm: variant.borderCm,
+            sheetWidthCm: variant.sheetWidthCm,
+            sheetHeightCm: variant.sheetHeightCm,
+          }
+        : null,
+      nextCopy: variant?.editionNumbers[0]?.number ?? null,
+      hasCopies: (variant?._count.editionNumbers ?? 0) > 0,
     }
   })
 }
