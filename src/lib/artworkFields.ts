@@ -62,6 +62,12 @@ export const PRIVATE_ARTWORK_OMIT = {
   uniqueApprovedById: true,
   buyNowShown: true,
   packingType: true,
+  // How a fragile piece is packed and the insurer's approval of it (UQ8).
+  packingPlan: true,
+  packingPhotoKeys: true,
+  packingApprovalKey: true,
+  packingApprovalFileName: true,
+  packingApprovedAt: true,
   displayCare: true,
   conditionNote: true,
   // A raw 3D scan's and a master's place in the private bucket (docs/gallerists G4, G5): only the
