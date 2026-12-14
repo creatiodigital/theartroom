@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { canBuyAtOnce, coverFrom } from '@/lib/uniqueSales/insurer'
+import { needsPackingApproval } from '@/lib/uniqueSales/packing'
 import {
   careLines,
   isOriginalOnSale,
@@ -49,6 +50,8 @@ const COMPLETE: PieceFacts = {
   condition: 'condition_clean',
   conditionNote: 'As new, never framed.',
   views: ['front', 'back', 'detail', 'room'],
+  packingPlan: '',
+  packingPhotos: 0,
 }
 const missing = (patch: Partial<PieceFacts>) =>
   uniqueSteps({ ...COMPLETE, ...patch })
@@ -172,6 +175,50 @@ test('the condition is always described, and its marks photographed', () => {
   expect(missing(marks)).toEqual(['photos'])
   expect(step(marks, 'photos')?.label).toBe('Photos missing: marks or flaws')
   expect(missing({ ...marks, views: [...COMPLETE.views, 'marks'] })).toEqual([])
+})
+
+test('the insurer approves the packing of sculptures, glass and anything fragile, and of nothing else', () => {
+  const needs = (
+    packingType: PieceFacts['packingType'],
+    chosen: string[] = ['fragile_none'],
+    artworkType = 'image',
+  ) => needsPackingApproval({ artworkType, packingType, chosen })
+
+  expect(needs('unframed_canvas')).toBe(false)
+  expect(needs('works_on_paper')).toBe(false)
+  expect(needs('framed')).toBe(false)
+  expect(needs(null)).toBe(false)
+
+  expect(needs('sculpture')).toBe(true)
+  // An Object, whatever was chosen to pack it.
+  expect(needs('unframed_canvas', ['fragile_none'], 'object')).toBe(true)
+  expect(needs('unframed_canvas', ['fragile_yes'])).toBe(true)
+  expect(needs('framed', ['framed', 'glass'])).toBe(true)
+  // "With glass or acrylic": glass until it says acrylic.
+  expect(needs('framed_glazed')).toBe(true)
+  expect(needs('framed_glazed', ['framed', 'glass'])).toBe(true)
+  expect(needs('framed_glazed', ['framed', 'acrylic'])).toBe(false)
+  expect(needs('framed_glazed', ['framed', 'acrylic', 'fragile_yes'])).toBe(true)
+})
+
+test('those pieces say how they are packed, with a photo, before they can be sent', () => {
+  const fragile: Partial<PieceFacts> = {
+    answers: {
+      chosen: COMPLETE.answers.chosen.map((id) => (id === 'fragile_none' ? 'fragile_yes' : id)),
+      notes: { ...COMPLETE.answers.notes, fragile_yes: 'The gilded edge' },
+    },
+  }
+  const label = (patch: Partial<PieceFacts>) =>
+    uniqueSteps({ ...COMPLETE, ...patch }).find(({ id }) => id === 'packingPlan')?.label
+
+  expect(label({})).toBeUndefined()
+  expect(missing(fragile)).toEqual(['packingPlan'])
+  expect(label(fragile)).toBe('How it’s packed: describe it')
+  expect(missing({ ...fragile, packingPlan: '  ', packingPhotos: 2 })).toEqual(['packingPlan'])
+  expect(missing({ ...fragile, packingPlan: 'Two boxes.' })).toEqual(['packingPlan'])
+  expect(label({ ...fragile, packingPlan: 'Two boxes.' })).toBe('How it’s packed: add a photo')
+  expect(missing({ ...fragile, packingPlan: 'Two boxes.', packingPhotos: 1 })).toEqual([])
+  expect(label({ ...fragile, packingPlan: 'Two boxes.', packingPhotos: 1 })).toBe('How it’s packed')
 })
 
 test('where the insurer covers a shipment from', () => {

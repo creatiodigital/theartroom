@@ -598,7 +598,10 @@ like the real Pause switch). Logic and dialogs unchanged.
   Types: `lib/uniqueSales/saleView.ts`. `admin/inquiries/AdminInquiries` · `{ inquiries; canStart }`.
   `admin/pricing/SaleTermsCard` · `{ canEdit; terms }`. `admin/payouts` · `AdminPayouts { originalsWaiting }`.
 - **Built** · `admin/unique-pieces/ToApprove` · `{ pieces }`, `CommissionNotSet` and `admin/unique-pieces/PieceReviewPage` ·
-  `{ piece; materials }` (UQ5): the originals waiting, and one to approve or send back. Types: `lib/uniqueSales/approvalView.ts`.
+  `{ piece; materials }` (UQ5): the originals waiting, and one to approve or send back. `admin/unique-pieces/PackingPanel` ·
+  `{ piece; check }` (UQ8): how a fragile piece is packed, and the insurer's approval. Types: `lib/uniqueSales/approvalView.ts`.
+- **Built** · `shared/ArtworkEditForm/OptionChips` takes `locked` (UQ8): the choice shows and can't change. `ui/FileInput`
+  takes `multiple`.
 - **Built** · `objects/ModelViewer` · `{ url; onResult?; resetKey?; hint?; className? }` (next/dynamic, client-only):
   an Object's .glb to turn and zoom, with the 3D room's loaders; `onResult` reports load / compile / bounds for the
   checker. Reused by O5's artwork page.

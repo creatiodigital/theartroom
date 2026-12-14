@@ -226,7 +226,7 @@ each sale is agreed by email until phase 2.
 | UQ6 | The original on its artwork page, **Originals**, **How to buy**, the new menu | Public |
 | UQ7 | The guide's **Selling an original** | Studio and gallerist › Guide |
 | 14 Dec | **Available for sale**, the artist's switch; the price locked while a piece is being bought | Studio › Artworks, an artwork |
-| UQ8 | What the insurer asks: where it ships from, the condition in writing, delivery. **The packing step waits for the owner's OK of its data** | Studio › Artworks, an artwork; How to buy |
+| UQ8 | What the insurer asks: where it ships from, the condition in writing, delivery, and the packing of fragile pieces | Studio › Artworks, an artwork; How to buy; Sales › Unique pieces, one piece |
 
 **The rules that must hold in every later phase**
 - A pickup address reaches the artist, the super admin and, later, the courier. Never a gallerist, another admin or a
@@ -527,7 +527,7 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
 - Guide: **Show it and describe it** in Selling an original, with two pictures retaken.
 - Tests: `e2e/unique-editor-form.spec.ts`, `e2e/studio-units.spec.ts`, and one in `e2e/admin-print-presentations.spec.ts`.
 
-### UQ8 · What the insurer asks (2026-12-14; parts 1, 3 and 4)
+### UQ8 · What the insurer asks (2026-12-14)
 - **Where it ships from.** `src/lib/uniqueSales/insurer.ts` is the one list: covered everywhere (the EU, Iceland,
   Liechtenstein, the UK, the US), covered abroad only (Canada, Japan, South Korea, Switzerland, Singapore, Australia, Hong
   Kong, Norway, New Zealand, Israel), and anywhere else not at all. The piece's own address counts before the artist's.
@@ -551,8 +551,24 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
 - Tests: `e2e/unique-insurance.spec.ts`, and the rules in `e2e/unique-piece-rules.spec.ts` and `e2e/unique-public.spec.ts`.
   Leaking the country to the Originals page or to a gallerist was tried on purpose: each fails a test.
 
-**Part 2, "Packing approved by the insurer": its columns are in the development database since 14 Dec.** It needs five new columns on `Artwork`, only added, and the
-owner's OK first (`packingPlan`, `packingPhotoKeys`, `packingApprovalKey`, `packingApprovalFileName`, `packingApprovedAt`).
+**The packing of fragile pieces** (2026-12-14)
+- **Which pieces:** every Object, the packing type Sculpture, glass in the answers, a fragile part, and "Framed, with glass or
+  acrylic" until the answers say acrylic (`needsPackingApproval`, `src/lib/uniqueSales/packing.ts`). No other piece is asked.
+- **The artist, or their gallerist:** a 9th step, **How it's packed**: a description, saved with Save, and 1 to 6 photos, stored
+  at once. Without both it can't be sent for approval.
+- **The super admin:** the piece's page has a **Packing** panel. They send Secursus the description and photos by hand, and
+  add the written answer (PDF or image). Without it **Approve…** is off, also on the server.
+- **From then on nobody changes** the description, the photos or the packing type, the super admin included. They can remove
+  the approval, unless the piece has a sale that wasn't released. Adding and removing are in the audit log.
+- **No courier sale without it:** a piece already on sale keeps selling, and Start a sale says what is missing. Collected or
+  delivered by the artist, it isn't needed.
+- **Private:** photos and file are in the private bucket. The artist and their gallerist see the photos, and the day it was
+  approved, never the file nor the insurer's name. Any admin opens both. Photos are saved again without their location.
+- Deleting the artwork deletes these files.
+- Not known by the app: whether what Secursus approved is what it shows, if the artist changes it while they answer. Their
+  approval is refused if it changed since the page was opened; compare it with what you sent.
+- Test: `e2e/unique-packing.spec.ts`, and two rules in `e2e/unique-piece-rules.spec.ts`. Eight rules were broken on purpose:
+  each break failed a test.
 
 **Read in Secursus's own terms (14 Dec 2026), for the owner to settle with them in writing before release**
 - **Scratches, scuffs, deformation and "other cosmetic damage" aren't covered** (6.2), and their

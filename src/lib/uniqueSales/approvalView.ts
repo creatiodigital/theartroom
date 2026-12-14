@@ -48,6 +48,15 @@ export type PieceReview = {
   condition: string | null
   conditionNote: string | null
   media: ArtworkMediaItem[]
+  /** How it's packed, when our insurer has to approve it (./packing), or has. */
+  packingCheck: {
+    needed: boolean
+    plan: string | null
+    /** By id, opened through /api/admin/unique-pieces/[id]/packing. */
+    photos: string[]
+    approvedAt: string | null
+    approvalName: string | null
+  } | null
 
   shipsFromOther: boolean
   /** Inquire to buy only: our insurer doesn't cover shipments from where it is. */
@@ -63,6 +72,8 @@ export type PieceReview = {
   canDecide: boolean
   /** What this page shows, as a fingerprint: an approval names it, so nothing unseen is approved. */
   seen: string
+  /** The packing's own, which the insurer's approval names. */
+  packingSeen: string
 }
 
 /** Who was written to about the decision, and whether the email went out. */

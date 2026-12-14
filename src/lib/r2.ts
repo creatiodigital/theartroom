@@ -191,6 +191,14 @@ export function buildUniqueSaleKey(saleId: string, ext: string): string {
 }
 
 /**
+ * A file about how an original is packed (docs/unique-sales UQ8) in the private bucket: one of its
+ * artist's photos, or the insurer's approval. `<env>/packing/<artworkId>/<uuid>.<ext>`.
+ */
+export function buildPackingKey(artworkId: string, ext: string): string {
+  return `${getEnvPrefix()}/packing/${artworkId}/${randomUUID()}.${ext}`
+}
+
+/**
  * A presigned PUT into the PRIVATE bucket, for a file too large for a serverless body. The
  * bucket needs a CORS rule allowing PUT from the site's origins (the public bucket has one).
  */

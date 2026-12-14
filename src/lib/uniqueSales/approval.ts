@@ -16,6 +16,8 @@ import { sanitizeMultiline } from '@/utils/sanitizeLine'
 
 import type { PieceReview, PieceToApprove, Told } from './approvalView'
 import { coverFrom } from './insurer'
+import { needsPackingApproval, PACKING_NOT_APPROVED } from './packing'
+import { packingFingerprint } from './packingStore'
 import { careLines, CONDITIONS, PACKING_TYPES, readAnswers, splitCondition } from './piece'
 import { pieceSteps, readStoredPiece, readUniquePiece } from './pieceStore'
 
@@ -82,6 +84,10 @@ export async function readPieceReview(actor: Actor, id: string): Promise<PieceRe
       widthCm: true,
       depthCm: true,
       weightKg: true,
+      packingType: true,
+      packingPlan: true,
+      packingPhotoKeys: true,
+      packingApprovalFileName: true,
       uniqueApprovedAt: true,
       user: {
         select: {
@@ -106,6 +112,11 @@ export async function readPieceReview(actor: Actor, id: string): Promise<PieceRe
   const { answers, condition } = splitCondition(readAnswers(view.displayCare))
   const place = view.shipFromAddress ?? view.pickupPlace
   const note = (sentBack?.details as { note?: unknown } | null)?.note
+  const packingNeeded = needsPackingApproval({
+    artworkType: artwork.artworkType,
+    packingType: view.packingType,
+    chosen: answers.chosen,
+  })
 
   const shown = {
     title: titleOf(artwork),
@@ -122,6 +133,14 @@ export async function readPieceReview(actor: Actor, id: string): Promise<PieceRe
     condition: CONDITIONS.find(({ id: one }) => one === condition)?.label ?? null,
     conditionNote: view.conditionNote,
     media,
+    packingCheck:
+      packingNeeded || view.packing.approvedAt
+        ? {
+            needed: packingNeeded,
+            ...view.packing,
+            approvalName: artwork.packingApprovalFileName,
+          }
+        : null,
     shipsFromOther: view.shipsFromOther,
     uninsured: view.uninsured,
     // Where from, not the street: what there is to judge is the country.
@@ -149,6 +168,7 @@ export async function readPieceReview(actor: Actor, id: string): Promise<PieceRe
     steps,
     canDecide: canApproveOriginals(actor),
     seen: createHash('sha256').update(JSON.stringify(shown)).digest('hex'),
+    packingSeen: packingFingerprint(artwork),
   }
 }
 
@@ -203,6 +223,9 @@ async function approve(
       409,
       `It can’t be approved yet. Still to do: ${missing.map(({ label }) => label).join('; ')}.`,
     )
+  }
+  if (piece.packingCheck?.needed && !piece.packingCheck.approvedAt) {
+    return refuse(409, PACKING_NOT_APPROVED)
   }
   if (piece.commissionPct === null) {
     return refuse(409, 'Set the commission on originals first, in Sales › Pricing.')

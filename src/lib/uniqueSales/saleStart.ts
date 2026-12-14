@@ -10,9 +10,11 @@ import { plainTextOf } from '@/lib/richText/headingAnchors'
 import { getOriginalsPricing } from '@/lib/settings'
 
 import { canBuyAtOnce } from './insurer'
+import { needsPackingApproval } from './packing'
 import {
   careLines,
   isOriginalOnSale,
+  isPackingType,
   isValidPriceCents,
   readAnswers,
   splitCondition,
@@ -53,6 +55,9 @@ const TAKEN = 'This piece isn’t available any more. Reload the page.'
 export const ROUTE_NOT_COVERED =
   'Our insurer doesn’t cover a shipment from where the piece is to that country. Choose another delivery.'
 
+const PACKING_NOT_COVERED =
+  'Our insurer hasn’t approved this piece’s packing. Add its approval on the piece’s page, or choose another delivery.'
+
 export async function startSale(
   actor: Actor,
   input: Record<string, unknown>,
@@ -79,6 +84,7 @@ export async function startSale(
       priceCents: true,
       commissionPctOverride: true,
       packingType: true,
+      packingApprovedAt: true,
       displayCare: true,
       conditionNote: true,
       shipFromAddress: true,
@@ -118,6 +124,19 @@ export async function startSale(
   if (!routeIsCovered(method, from?.country ?? null, buyer.value.buyerCountry)) {
     return refuse(409, ROUTE_NOT_COVERED)
   }
+  const { answers } = splitCondition(readAnswers(artwork.displayCare))
+  const packingType = isPackingType(artwork.packingType) ? artwork.packingType : null
+  if (
+    method === 'courier' &&
+    !artwork.packingApprovedAt &&
+    needsPackingApproval({
+      artworkType: artwork.artworkType,
+      packingType,
+      chosen: answers.chosen,
+    })
+  ) {
+    return refuse(409, PACKING_NOT_COVERED)
+  }
   const { galleryKeepsCents: _, ...money } = saleMoney({
     priceCents,
     commissionPct,
@@ -132,7 +151,6 @@ export async function startSale(
   if (input.inquiryId && !inquiry) return refuse(404, 'That inquiry isn’t there any more.')
 
   const title = artwork.title || artwork.name
-  const { answers } = splitCondition(readAnswers(artwork.displayCare))
   const piece: PieceSnapshot = {
     title,
     artistName: `${artwork.user.name} ${artwork.user.lastName}`.trim(),
@@ -143,11 +161,7 @@ export async function startSale(
     depthCm: artwork.depthCm,
     weightKg: artwork.weightKg,
     packingType: artwork.packingType,
-    care: careLines({
-      artworkType: artwork.artworkType,
-      packingType: artwork.packingType as Parameters<typeof careLines>[0]['packingType'],
-      answers,
-    }),
+    care: careLines({ artworkType: artwork.artworkType, packingType, answers }),
   }
 
   const id = randomUUID()

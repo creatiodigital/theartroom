@@ -840,6 +840,9 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
         // The private bucket's: a master since G5, a raw 3D scan (docs/gallerists G4, G5).
         originalKey: true,
         rawModelKey: true,
+        // How an original is packed, and the insurer's approval (docs/unique-sales UQ8).
+        packingPhotoKeys: true,
+        packingApprovalKey: true,
         // Its extra images and videos: the rows cascade with the artwork, their files don't.
         media: { select: { url: true } },
       },
@@ -962,6 +965,8 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     for (const [key, what] of [
       [artwork.originalKey, 'private master'],
       [artwork.rawModelKey, 'raw 3D scan'],
+      ...artwork.packingPhotoKeys.map((key) => [key, 'packing photo'] as const),
+      [artwork.packingApprovalKey, 'packing approval'],
     ] as const) {
       if (!key) continue
       try {

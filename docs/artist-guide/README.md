@@ -667,3 +667,5 @@ Claude Design when the article is updated. Format: `date · branch · what chang
   - 2026-12-14, phase 2 (sales in admin): a note at the end, **When we sell it** (Reserved, Sold, pack when asked, 14
     days, the invoice, the payment). A note and not an 8th step: the artist has no screen for it until phase 3. "Working
     for your artists" has a note on originals in the gallerist's **Sales**. Nothing about a cut where artists read.
+  - 2026-12-14, the packing (UQ8): a note on sculptures and works with glass or fragile parts, **How it's packed**. A note
+    and not a step: most pieces are never asked. No picture: the pictures show a flat work.

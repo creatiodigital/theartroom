@@ -18,6 +18,8 @@ import { getOriginalsPricing } from '@/lib/settings'
 import { sanitizeLine, sanitizeMultiline } from '@/utils/sanitizeLine'
 
 import { coverFrom } from './insurer'
+import { PACKING_LOCKED, PACKING_PLAN_LIMIT } from './packing'
+import { photoIdOf } from './packingStore'
 import { parsePickupAddress, PICKUP_COUNTRIES } from './parsePickupAddress'
 import {
   CARE_NOTE,
@@ -64,6 +66,9 @@ const STORED = {
   packingType: true,
   displayCare: true,
   conditionNote: true,
+  packingPlan: true,
+  packingPhotoKeys: true,
+  packingApprovedAt: true,
   // The sale that holds it: one at a time (docs/unique-sales UQ9).
   uniqueSales: {
     where: { status: { notIn: [...CLOSED_STATUSES] } },
@@ -153,6 +158,11 @@ export async function readUniquePiece(
     shipsFromOther: ships.other,
     uninsured: ships.country !== null && coverFrom(ships.country) === 'none',
     views: media,
+    packing: {
+      plan: piece.packingPlan,
+      photos: piece.packingPhotoKeys.map(photoIdOf),
+      approvedAt: piece.packingApprovedAt?.toISOString() ?? null,
+    },
     canControl: can(actor.role, 'original.control'),
     ...(can(actor.role, 'original.control') && { sale: piece.uniqueSales[0] ?? null }),
     ...(canSetOriginalsTerms(actor) && {
@@ -351,6 +361,9 @@ export function parseUniquePiece(
     if (raw.packingType !== null && !isPackingType(raw.packingType)) {
       return refuse(400, 'Choose a packing type.')
     }
+    if (raw.packingType !== packingType && piece.packingApprovedAt) {
+      return refuse(409, PACKING_LOCKED)
+    }
     packingType = raw.packingType
     data.packingType = packingType
   }
@@ -365,6 +378,16 @@ export function parseUniquePiece(
     if (note === undefined) return refuse(400, TOO_LONG)
     data.conditionNote = note
   }
+  if (sent('packingPlan')) {
+    const plan = parseNote(raw.packingPlan, PACKING_PLAN_LIMIT)
+    if (plan === undefined) {
+      return refuse(400, `Describe the packing in up to ${PACKING_PLAN_LIMIT} characters.`)
+    }
+    if (plan !== piece.packingPlan) {
+      if (piece.packingApprovedAt) return refuse(409, PACKING_LOCKED)
+      data.packingPlan = plan
+    }
+  }
 
   return {
     ok: true,
@@ -378,11 +401,11 @@ export function parseUniquePiece(
 const TOO_LONG = `A note can be up to ${NOTE_LIMIT} characters.`
 
 /** A note, null when empty; undefined when it isn't one. */
-function parseNote(value: unknown): string | null | undefined {
+function parseNote(value: unknown, limit = NOTE_LIMIT): string | null | undefined {
   if (value === null) return null
   if (typeof value !== 'string') return undefined
   const clean = sanitizeMultiline(value).trim()
-  return clean.length > NOTE_LIMIT ? undefined : clean || null
+  return clean.length > limit ? undefined : clean || null
 }
 
 /** The answers worth keeping: known ones, to the questions this piece is asked, once each. */
@@ -529,6 +552,8 @@ export async function pieceSteps(
     ...splitCondition(readAnswers(piece.displayCare)),
     conditionNote: piece.conditionNote ?? '',
     views,
+    packingPlan: piece.packingPlan ?? '',
+    packingPhotos: piece.packingPhotoKeys.length,
   }
   return uniqueSteps(facts)
 }

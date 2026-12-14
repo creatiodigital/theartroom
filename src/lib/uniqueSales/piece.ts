@@ -4,6 +4,8 @@
  * and the server's check are the same code.
  */
 
+import { needsPackingApproval } from './packing'
+
 /** A still image of a painting or a drawing, or an Object. Never text, sound or video. */
 export const canBeUnique = (artworkType: string | null | undefined): boolean =>
   artworkType === 'image' || artworkType === 'object'
@@ -391,6 +393,9 @@ export type PieceFacts = {
   conditionNote: string
   /** The labels of its photos and videos. */
   views: readonly string[]
+  /** How it's packed, for the pieces whose packing the insurer approves (./packing). */
+  packingPlan: string
+  packingPhotos: number
 }
 
 export type UniqueStepId =
@@ -400,6 +405,7 @@ export type UniqueStepId =
   | 'piece'
   | 'packing'
   | 'care'
+  | 'packingPlan'
   | 'photos'
   | 'condition'
 export type UniqueStep = { id: UniqueStepId; label: string; done: boolean }
@@ -435,6 +441,8 @@ export function uniqueSteps(piece: PieceFacts): UniqueStep[] {
   const { heightCm, widthCm, depthCm, weightKg } = piece
   const views = requiredViews(piece.condition).filter(({ role }) => !piece.views.includes(role))
   const described = piece.conditionNote.trim() !== ''
+  const packed = piece.packingPlan.trim() !== ''
+  const packingApproval = needsPackingApproval({ ...piece, chosen: piece.answers.chosen })
   return [
     { id: 'terms', label: 'Unique-piece terms accepted', done: piece.termsAccepted },
     { id: 'pickup', label: 'Pickup address set', done: piece.pickup === 'added' },
@@ -446,6 +454,19 @@ export function uniqueSteps(piece: PieceFacts): UniqueStep[] {
     },
     { id: 'packing', label: 'Packing type', done: piece.packingType !== null },
     { id: 'care', label: 'Display and care', done: unanswered(piece).length === 0 },
+    ...(packingApproval
+      ? [
+          {
+            id: 'packingPlan' as const,
+            label: !packed
+              ? 'How it’s packed: describe it'
+              : piece.packingPhotos === 0
+                ? 'How it’s packed: add a photo'
+                : 'How it’s packed',
+            done: packed && piece.packingPhotos > 0,
+          },
+        ]
+      : []),
     {
       id: 'photos',
       label: views.length

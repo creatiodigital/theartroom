@@ -36,6 +36,13 @@ export type UniquePieceView = {
   uninsured: boolean
   /** The labels on its photos and videos. */
   views: string[]
+  /** How it's packed, for our insurer (./packing): its photos by id, opened through their own route. */
+  packing: {
+    plan: string | null
+    photos: string[]
+    /** The insurer approved it, so it can't change. Never by whom, nor the file. */
+    approvedAt: string | null
+  }
   /** This viewer sets its status and Show Buy original, and its price once on sale (`original.control`). */
   canControl: boolean
 

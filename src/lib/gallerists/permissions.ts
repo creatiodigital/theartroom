@@ -157,6 +157,8 @@ export const canApproveOriginals = (actor: Pick<ActorLike, 'role' | 'userType'>)
 
 /** What anyone else is told. */
 export const APPROVE_ORIGINALS_REFUSED = 'Only the super admin can approve it or send it back.'
+/** UQ8: the insurer's approval of its packing, the same person's. */
+export const PACKING_APPROVAL_REFUSED = 'Only the super admin adds the insurer’s approval.'
 
 /**
  * The sales of originals (docs/unique-sales UQ10–UQ13; AdminUniqueSales: "Only you change statuses"):

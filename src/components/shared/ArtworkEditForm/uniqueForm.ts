@@ -34,6 +34,8 @@ export type UniqueForm = {
   answers: CareAnswers
   condition: Condition | null
   conditionNote: string
+  /** How it's packed: asked of the pieces whose packing our insurer approves. */
+  packingPlan: string
   /** The artist and the super admin only. */
   ships: { from: 'profile' | 'other'; address: PickupForm } | null
   /** The super admin only. */
@@ -49,6 +51,7 @@ export const NO_UNIQUE_FORM: UniqueForm = {
   answers: { chosen: [], notes: {} },
   condition: null,
   conditionNote: '',
+  packingPlan: '',
   ships: null,
   override: null,
   control: null,
@@ -64,6 +67,7 @@ export function uniqueFormFrom(view: UniquePieceView | null | undefined): Unique
     answers,
     condition,
     conditionNote: view.conditionNote ?? '',
+    packingPlan: view.packing.plan ?? '',
     ships: view.addressForm
       ? {
           from: view.shipFromAddress ? 'other' : 'profile',
@@ -107,6 +111,7 @@ export function uniquePayload(form: UniqueForm): UniquePayload {
       chosen: [...answers.chosen, ...(condition ? [condition] : [])],
     }),
     conditionNote: form.conditionNote,
+    packingPlan: form.packingPlan,
     ...(ships && { shipFromAddress: ships.from === 'other' ? ships.address : null }),
     ...(override && {
       // Empty means the general rate applies.
@@ -193,4 +198,6 @@ export const stepsNow = (
     condition: form.condition,
     conditionNote: form.conditionNote,
     views: view.views,
+    packingPlan: form.packingPlan,
+    packingPhotos: view.packing.photos.length,
   })

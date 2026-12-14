@@ -100,6 +100,9 @@ export const AUDIT_ACTIONS = {
   // UQ5: at which price, and the note it was sent back with.
   'original.approve': { label: 'Approved an original for sale', group: 'review' },
   'original.send-back': { label: 'Sent an original back', group: 'review' },
+  // UQ8: the insurer's written approval of how a piece is packed.
+  'original.packing-approve': { label: 'Added an approval of packing', group: 'review' },
+  'original.packing-remove': { label: 'Removed an approval of packing', group: 'review' },
 
   // docs/unique-sales UQ2: the commission on originals and the Buy original cap (old → new).
   'pricing.originals': { label: 'Changed the originals’ terms', group: 'prices' },

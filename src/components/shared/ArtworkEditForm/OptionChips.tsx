@@ -15,6 +15,8 @@ type OptionChipsProps = {
   title: string
   /** Says so beside the title while nothing is chosen. */
   required?: boolean
+  /** The choice is shown and can't change; the caller says why. */
+  locked?: boolean
   options: { id: string; label: string; pressed: boolean }[]
   onToggle: (id: string) => void
 }
@@ -24,7 +26,13 @@ type OptionChipsProps = {
  * `aria-pressed` button per option, a check while pressed. The caller decides
  * what pressed means and what a toggle does (the groups' own handleToggle).
  */
-export function OptionChips({ title, required = false, options, onToggle }: OptionChipsProps) {
+export function OptionChips({
+  title,
+  required = false,
+  locked = false,
+  options,
+  onToggle,
+}: OptionChipsProps) {
   const titleId = useId()
   return (
     <div className={styles.group}>
@@ -42,6 +50,7 @@ export function OptionChips({ title, required = false, options, onToggle }: Opti
             font="dashboard"
             className={c(styles.chip, option.pressed && styles.pressed)}
             aria-pressed={option.pressed}
+            disabled={locked}
             onClick={() => onToggle(option.id)}
           >
             {option.pressed && <Check size={14} weight="bold" aria-hidden />}

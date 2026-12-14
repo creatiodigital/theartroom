@@ -23,6 +23,7 @@ import { originalsSplit } from '@/lib/uniqueSales/originalsPricing'
 import { REQUIRED_VIEWS, uniqueStatusOf } from '@/lib/uniqueSales/piece'
 import { UNIQUE_PIECES_PATH } from '@/lib/uniqueSales/saleView'
 
+import { PackingPanel } from './PackingPanel'
 import { CommissionNotSet } from './ToApprove'
 
 import styles from './UniquePieces.module.scss'
@@ -65,7 +66,8 @@ export function PieceReviewPage({
   // Not once decided, while the page reloads what it shows.
   const waiting = piece.review === 'submitted' && !done
   const missing = piece.steps.filter((step) => !step.done)
-  const { priceCents, commissionPct } = piece
+  const { priceCents, commissionPct, packingCheck } = piece
+  const packingOpen = packingCheck?.needed === true && !packingCheck.approvedAt
   const split =
     priceCents !== null && commissionPct !== null ? originalsSplit(priceCents, commissionPct) : null
 
@@ -206,6 +208,8 @@ export function PieceReviewPage({
         <Facts facts={piece.care.map(({ title, text }) => [title, text])} />
       </Panel>
 
+      {packingCheck && <PackingPanel piece={piece} check={packingCheck} />}
+
       <Panel title="Condition" subtitle="Also the condition report for the insurer.">
         <Facts
           facts={[
@@ -246,11 +250,16 @@ export function PieceReviewPage({
                 Approving puts the original on sale. From then on only The Art Room can change its
                 price or take it off sale. Sending it back asks for a change, with your note.
               </p>
+              {packingOpen && (
+                <p className={styles.line}>
+                  It can be approved once Secursus’s approval of its packing is added, above.
+                </p>
+              )}
               <div className={styles.actions}>
                 <Button
                   variant="primary"
                   font="dashboard"
-                  disabled={missing.length > 0 || split === null}
+                  disabled={missing.length > 0 || split === null || packingOpen}
                   label="Approve…"
                   onClick={() => setDeciding('approve')}
                 />

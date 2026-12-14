@@ -1365,6 +1365,8 @@ draws the sales and a "To approve" tab, not what is in the tab. Built the conser
 - The menu says "Unique pieces", with the board's red count. "Orders" keeps its name (the board says "Print orders"), and
   Inquiries ("Inquiries" once built: American English) and Shipping and insurance aren't there yet.
 - The red "Original · Changes requested" in the artwork's header isn't on a board either.
+- **Packing** (UQ8, 2026-12-14), no board either: a panel on the piece's page (description, photos, the insurer's approval
+  to add or remove), and **How it's packed** in the artist's section, after Display and care.
 
 **Q-AN2 (Code Claude, 2026-11-20): Analytics, cleaning the numbers (owner: "let's tackle" the fixes after reading the
 prod page).** Built without a board, the conservative way; please confirm or adjust the look.

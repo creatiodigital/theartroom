@@ -298,6 +298,64 @@ ol.list {
   }
 }
 
+// ── How it's packed ──
+
+.plan {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.packingPhotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-1) 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+  }
+
+  img {
+    display: block;
+    width: calc(var(--space-40) * 0.75);
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    background: var(--color-gray-20);
+    object-fit: cover;
+  }
+}
+
+// Two classes: Button's bare reset would win over one. The square around the × is the target.
+.packingPhotos .removePhoto {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  padding: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-black);
+
+  &:hover {
+    background: var(--color-gray-15);
+  }
+
+  @include media-up(tablet) {
+    width: var(--space-8);
+    height: var(--space-8);
+  }
+}
+
 // ── Send for approval ──
 
 .footer {

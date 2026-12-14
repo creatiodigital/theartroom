@@ -35,6 +35,7 @@ import { OptionChips } from './OptionChips'
 import { ARTWORK_SECTION, panelDescriptionId, panelTitleId } from './sections'
 import { NoteField, UniqueCare } from './UniqueCare'
 import { coverNow, euros, rateNow, stepsNow, type UniqueField, type UniqueForm } from './uniqueForm'
+import { UniquePacking } from './UniquePacking'
 import { UniqueCommission, UniquePrice } from './UniquePrice'
 import { UniqueRow, uniqueStepAnchor } from './UniqueRow'
 import { UniqueShipsFrom } from './UniqueShipsFrom'
@@ -201,6 +202,7 @@ function UniquePieceFields(props: UniqueSectionProps & { onSale: boolean }) {
             <OptionChips
               title="Packing type"
               required
+              locked={view.packing.approvedAt !== null}
               options={PACKING_TYPES.map(({ id, label }) => ({
                 id,
                 label,
@@ -220,6 +222,8 @@ function UniquePieceFields(props: UniqueSectionProps & { onSale: boolean }) {
         </UniqueRow>
 
         <UniqueCare form={form} artworkType={artworkType} onChange={onChange} />
+
+        <UniquePacking {...props} />
 
         <UniqueRow step="photos" title="Photos and video">
           <p className={formStyles.help}>

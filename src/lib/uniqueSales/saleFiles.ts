@@ -26,6 +26,17 @@ export type StoredDocument = {
 export const documentsOf = (stored: unknown): StoredDocument[] =>
   Array.isArray(stored) ? (stored as StoredDocument[]) : []
 
+/** What the file is, by its first bytes, whatever its name says. */
+export function fileTypeOf(bytes: Buffer): { ext: string; mime: string } | null {
+  const starts = (...hex: number[]) => hex.every((byte, i) => bytes[i] === byte)
+  if (bytes.subarray(0, 5).toString('latin1') === '%PDF-') {
+    return { ext: 'pdf', mime: 'application/pdf' }
+  }
+  if (starts(0xff, 0xd8, 0xff)) return { ext: 'jpg', mime: 'image/jpeg' }
+  if (starts(0x89, 0x50, 0x4e, 0x47)) return { ext: 'png', mime: 'image/png' }
+  return null
+}
+
 /** The piece's labeled photos (front, back, corners…): the ones its condition was approved on. */
 export async function copyConditionPhotos(
   artworkId: string,

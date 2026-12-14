@@ -20,7 +20,13 @@ import {
   type SaleStatus,
 } from './sale'
 import { saleEvent, signerOf } from './saleEvents'
-import { documentsOf, dropFiles, type StoredDocument, type StoredPhoto } from './saleFiles'
+import {
+  documentsOf,
+  dropFiles,
+  fileTypeOf,
+  type StoredDocument,
+  type StoredPhoto,
+} from './saleFiles'
 import { endOfDay, isCents, note, parseBuyer, parseDay, parseDelivery } from './saleInput'
 import {
   CHANGED,
@@ -335,17 +341,6 @@ export async function addSaleNote(actor: Actor, id: string, value: unknown): Pro
 
 // ── Documents ─────────────────────────────────────────────────────────────
 
-/** What the file is, by its first bytes, whatever its name says. */
-function typeOf(bytes: Buffer): { ext: string; mime: string } | null {
-  const starts = (...hex: number[]) => hex.every((byte, i) => bytes[i] === byte)
-  if (bytes.subarray(0, 5).toString('latin1') === '%PDF-') {
-    return { ext: 'pdf', mime: 'application/pdf' }
-  }
-  if (starts(0xff, 0xd8, 0xff)) return { ext: 'jpg', mime: 'image/jpeg' }
-  if (starts(0x89, 0x50, 0x4e, 0x47)) return { ext: 'png', mime: 'image/png' }
-  return null
-}
-
 /**
  * A new invoice takes the place of the one before, which stays on the record as replaced; the artist's
  * keeps the day the first one arrived.
@@ -366,7 +361,7 @@ export async function addSaleDocument(
     if (status === 'artist_paid') return refuse(409, 'The artist has been paid on this invoice.')
   }
   if (file.bytes.length > DOCUMENT_MAX_BYTES) return refuse(400, 'Keep the file under 4 MB.')
-  const type = typeOf(file.bytes)
+  const type = fileTypeOf(file.bytes)
   if (!type || (kind !== 'other' && type.ext !== 'pdf')) {
     return refuse(
       400,

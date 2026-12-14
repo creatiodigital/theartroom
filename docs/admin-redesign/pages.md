@@ -1241,7 +1241,8 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
   admin, desktop and phone.
 - **UQ5 · Sales › Unique pieces, To approve (2026-12-13, on AR-201):** a new menu item (`PaintBrush`) with a red count,
   a list of the originals waiting (one tab so far) and a page per piece with everything its artist filled in, then
-  Approve… and Send back…. Only the super admin has the buttons and the place it ships from. Details and who does what:
+  Approve… and Send back…. Only the super admin has the buttons and the place it ships from. A fragile piece has a
+  **Packing** panel too (UQ8, 2026-12-14): how it's packed, and the insurer's approval to add. Details and who does what:
   `docs/unique-sales/BUILD.md`, Built, UQ5. Differences: Q-UP1. Spec `e2e/unique-approval.spec.ts`. Look:
   `/admin/unique-pieces`, empty and with pieces, one piece, both dialogs, and the note in the artist's section, desktop
   and phone.
