@@ -110,6 +110,11 @@ export function OriginalOffer({
   )
 }
 
+/** The way to its print's page, under the original's own button and quieter. */
+export const BuyPrint = ({ href }: { href: string }) => (
+  <Button variant="secondary" href={href} label="Buy print" className={styles.buyPrint} />
+)
+
 /** How buying it works and where it ships from, while it can be bought. */
 export function OriginalNotes({ original }: { original: PublicOriginal }) {
   const headingId = useId()

@@ -6,6 +6,7 @@ import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import c from 'classnames'
 
 import { PrintPresentation } from '@/components/printPresentation/PrintPresentation'
+import { ArrowLink } from '@/components/ui/ArrowLink'
 import { Button } from '@/components/ui/Button'
 import { InquireSidebar } from '@/components/ui/InquireSidebar'
 import { usePurchasesPaused } from '@/hooks/usePurchasesPaused'
@@ -112,6 +113,8 @@ interface ArtworkDetailBodyProps {
    * renders it. Shown when the artwork's own field has content, as before.
    */
   technique?: ReactNode
+  /** The page of its original, when that is for sale too (owner, 2026-12-14: a page each). */
+  originalHref?: string | null
   /** `room`: inside the 3D room's overlay (no site header above it). */
   surface?: 'page' | 'room'
 }
@@ -128,6 +131,7 @@ export const ArtworkDetailBody = ({
   neighbors,
   presentation,
   technique,
+  originalHref,
   surface = 'page',
 }: ArtworkDetailBodyProps) => {
   const [isInquireOpen, setIsInquireOpen] = useState(false)
@@ -218,20 +222,27 @@ export const ArtworkDetailBody = ({
           year={artwork.year}
           size={sizeLine}
           action={
-            commerce && forSale ? (
-              // For sale: the price and Order a print; Inquire only once nothing is left to
-              // order (owner, 2026-11-25: "remove the Inquire button if we show an order print").
-              <ArtworkPurchase
-                editionType={commerce.editionType}
-                minPriceCents={commerce.minPriceCents}
-                editionLines={commerce.editionLines}
-                artworkSlug={artwork.slug}
-                inquire={<ArtworkInquire onClick={openInquire} />}
-              />
-            ) : (
-              // Not for sale (or purchases paused): inquiring is the only route forward.
-              <ArtworkInquire onClick={openInquire} />
-            )
+            <>
+              {commerce && forSale ? (
+                // For sale: the price and Order a print; Inquire only once nothing is left to
+                // order (owner, 2026-11-25: "remove the Inquire button if we show an order print").
+                <ArtworkPurchase
+                  editionType={commerce.editionType}
+                  minPriceCents={commerce.minPriceCents}
+                  editionLines={commerce.editionLines}
+                  artworkSlug={artwork.slug}
+                  inquire={<ArtworkInquire onClick={openInquire} />}
+                />
+              ) : (
+                // Not for sale (or purchases paused): inquiring is the only route forward.
+                <ArtworkInquire onClick={openInquire} />
+              )}
+              {originalHref && (
+                <ArrowLink href={originalHref} size="small">
+                  See the original
+                </ArrowLink>
+              )}
+            </>
           }
           technique={isRichTextEmpty(artwork.technique) ? null : technique}
           shareUrl={shareUrl}

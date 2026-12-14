@@ -1,4 +1,3 @@
-import { cache } from 'react'
 import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
 
@@ -10,80 +9,21 @@ import { getPublicExhibitionByUrl } from '@/lib/queries/getPublicExhibitionByUrl
 import { getGallerySelection } from '@/lib/queries/getGallerySelection'
 import { getMoreByArtist } from '@/lib/queries/getMoreByArtist'
 import { getPublicArtistByHandler } from '@/lib/queries/getPublicArtistByHandler'
-import { buildArtworkCommerce, COMMERCE_SELECT } from '@/lib/editions/artworkCommerce'
+import { buildArtworkCommerce } from '@/lib/editions/artworkCommerce'
 import { getArtworkSizes } from '@/lib/editions/artworkSizes'
-import { LIVE_VARIANT_WHERE } from '@/lib/editions/printable'
 import prisma from '@/lib/prisma'
 import { getPrintPresentations } from '@/lib/printPresentation/getPrintPresentations'
 import { artworkJsonLd, artworkMetaDescription } from '@/lib/seo/artworkSeo'
 import { publicPageMetadata } from '@/lib/seo/pageMetadata'
 import { movedArtworkPath } from '@/lib/seo/slugRedirects'
-import { saleFromRow } from '@/lib/editions/artworkSale'
-import { getGalleryCommissionRates } from '@/lib/settings'
-import { getPublicOriginal } from '@/lib/uniqueSales/publicOriginals'
-import type { PublicOriginal } from '@/lib/uniqueSales/publicOriginal'
+import { originalPath } from '@/lib/uniqueSales/publicOriginal'
 import { JsonLd } from '@/components/seo/JsonLd'
+
+import { getArtwork, getOriginal, printSaleOf, seoInputOf } from './artwork'
 
 // Render per request and read straight from the DB so artwork edits appear
 // immediately. No data cache.
 export const dynamic = 'force-dynamic'
-
-// Wrapped in React's per-request `cache()` so generateMetadata and the page
-// share one query. It lives for the duration of a single request only —
-// nothing is kept between visits.
-const getArtwork = cache((slug: string) =>
-  prisma.artwork.findUnique({
-    where: { slug },
-    select: {
-      id: true,
-      slug: true,
-      name: true,
-      title: true,
-      author: true,
-      year: true,
-      technique: true,
-      description: true,
-      imageUrl: true,
-      originalWidth: true,
-      originalHeight: true,
-      printEnabled: true,
-      printPriceCents: true,
-      // An open edition's one size, if the artist set it (AR-198).
-      printOptions: true,
-      editionType: true,
-      // An Object's own fields (docs/objects O5): its page is its own.
-      artworkType: true,
-      heightCm: true,
-      widthCm: true,
-      depthCm: true,
-      weightKg: true,
-      modelStatus: true,
-      modelUrl: true,
-      // Live variants only — a published-but-unblocked variant is paused from
-      // sale and would refuse the reservation. Selected rather than counted so
-      // the shape is the same one LIVE_VARIANT_WHERE guards everywhere else.
-      // SALE_SELECT's own sub-select carries what `saleFromRow` needs to cost
-      // the cheapest purchasable configuration; `id` rides along for the
-      // remaining-numbers count below.
-      limitedVariants: {
-        where: LIVE_VARIANT_WHERE,
-        select: { id: true, ...COMMERCE_SELECT.limitedVariants.select },
-      },
-      user: {
-        select: {
-          id: true,
-          name: true,
-          lastName: true,
-          handler: true,
-          published: true,
-        },
-      },
-    },
-  }),
-)
-
-/** The original, once approved for sale; shared as `getArtwork` is. */
-const getOriginal = cache(getPublicOriginal)
 
 interface ArtworkPageProps {
   params: Promise<{ slug: string }>
@@ -208,34 +148,10 @@ export async function generateMetadata({ params }: ArtworkPageProps): Promise<Me
     path: `/artworks/${artwork.slug}`,
     ownShareImage: true,
     title: `${artistName} | ${artwork.title}`,
-    description: artworkMetaDescription(seoInputOf(artwork, sale, original)),
+    // With a print on sale this is the print's page: the original has its own.
+    description: artworkMetaDescription(seoInputOf(artwork, sale, sale ? null : original)),
   })
 }
-
-type ArtworkRow = NonNullable<Awaited<ReturnType<typeof getArtwork>>>
-
-/** The print on sale, if any (AR-193): the same figures the page's commerce shows. Objects are never prints. */
-async function printSaleOf(artwork: ArtworkRow) {
-  if (artwork.artworkType === 'object') return null
-  return saleFromRow(artwork, await getGalleryCommissionRates())
-}
-
-/** What the description and the structured data are built from. */
-const seoInputOf = (
-  artwork: ArtworkRow,
-  sale: Awaited<ReturnType<typeof printSaleOf>>,
-  original: PublicOriginal | null,
-): Parameters<typeof artworkJsonLd>[0] => ({
-  slug: artwork.slug,
-  title: artwork.title || artwork.name,
-  year: artwork.year,
-  technique: artwork.technique,
-  description: artwork.description,
-  imageUrl: artwork.imageUrl,
-  artist: { name: `${artwork.user.name} ${artwork.user.lastName}`, handler: artwork.user.handler },
-  sale,
-  original: original?.status,
-})
 
 const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
   const { slug } = await params
@@ -339,12 +255,12 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
               minPriceCents: commerce.minPriceCents,
               maxPriceCents: commerce.maxPriceCents,
             },
-            original,
+            commerce ? null : original,
           ),
         )}
       />
-      {original ? (
-        // Its original is for sale: the original leads, the print comes under it.
+      {original && !commerce ? (
+        // Only its original is for sale: this is the original's page.
         <ObjectDetailPage
           artwork={{ ...artworkData, model: null }}
           artist={user}
@@ -352,7 +268,6 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
           more={more}
           neighbors={neighbors}
           original={original}
-          print={commerce && { commerce, sizes }}
         />
       ) : (
         <ArtworkDetailPage
@@ -368,6 +283,7 @@ const ArtworkPage = async ({ params, searchParams }: ArtworkPageProps) => {
           neighbors={neighbors}
           presentation={presentations[artwork.id] ?? null}
           more={more}
+          originalHref={original && originalPath(artwork.slug, true)}
         />
       )}
     </>

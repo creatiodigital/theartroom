@@ -1,7 +1,7 @@
 import { ArtworkBelowTheWork } from '@/components/artwork/detail/ArtworkBelowTheWork'
 import type { ArtworkNeighbors } from '@/components/artwork/detail/ArtworkDetailBody'
 import { ArtworkTechnique } from '@/components/artwork/detail/ArtworkRichText'
-import { OriginalFacts, pieceIn3D, RealSize } from '@/components/artwork/original'
+import { OriginalFacts, RealSize } from '@/components/artwork/original'
 import { PageLayout } from '@/components/ui/PageLayout'
 import type { ArtworkMediaItem } from '@/lib/artwork/artworkMediaTypes'
 import { isObjectMediaRole, OBJECT_MEDIA_ROLE_LABEL } from '@/lib/artwork/objectArtwork'
@@ -43,7 +43,7 @@ export type ObjectPageProps = {
   neighbors?: ArtworkNeighbors | null
   /** Its original, once approved for sale. */
   original?: PublicOriginal | null
-  /** The print of an image whose original is for sale. */
+  /** An image's print, if it has a page of its own. */
   print?: PiecePrint | null
   /** `room`: inside the 3D room's overlay. */
   surface?: 'page' | 'room'
@@ -82,12 +82,6 @@ export function ObjectPageContent({
       label: isObjectMediaRole(m.role) ? OBJECT_MEDIA_ROLE_LABEL[m.role] : null,
       caption: m.caption,
     }))
-  const in3D = pieceIn3D({
-    isObject,
-    modelUrl: artwork.model?.url ?? null,
-    imageUrl: artwork.imageUrl,
-    size: artwork,
-  })
   return (
     <>
       <ObjectDetailBody
@@ -97,7 +91,6 @@ export function ObjectPageContent({
         neighbors={neighbors}
         original={original}
         print={print}
-        in3D={in3D}
         surface={surface}
         technique={
           isRichTextEmpty(artwork.technique) ? null : (
@@ -108,11 +101,7 @@ export function ObjectPageContent({
       {original && (
         <>
           <OriginalFacts original={original} />
-          <RealSize
-            size={original.size}
-            imageUrl={isObject ? null : artwork.imageUrl}
-            piece={in3D}
-          />
+          <RealSize size={original.size} imageUrl={isObject ? null : artwork.imageUrl} />
         </>
       )}
       <ArtworkBelowTheWork

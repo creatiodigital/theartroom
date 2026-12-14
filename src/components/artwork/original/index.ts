@@ -1,6 +1,3 @@
 export { OriginalFacts } from './OriginalFacts'
-export { OriginalNotes, OriginalOffer, OriginalStatusMark } from './OriginalOffer'
-export { PieceIn3DView } from './PieceIn3DView'
-export { pieceIn3D, type PieceIn3D } from './pieceIn3D'
-export { AboutThePrint, PrintReproduction } from './PrintReproduction'
+export { BuyPrint, OriginalNotes, OriginalOffer, OriginalStatusMark } from './OriginalOffer'
 export { RealSize } from './RealSize'

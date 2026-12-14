@@ -28,11 +28,11 @@ PLAN.md is an export and still has the older wording: these win.
 - **The button is Buy original, not Buy now** (owner, 2026-12-14), everywhere people read it, the admin's cap included.
   This file and the boards say Buy now where they're older; in the code and the database it stays `buyNow…`.
 - **A work sold both ways gets two pages, one for the original and one for its print, each with a link to the other**
-  (owner, 2026-12-14: "we should NOT mix them to the buyers' eyes"), and one card in the grids with two buttons, **Buy
-  original** and **Order print**. This replaces "one page per artwork, with both buttons" (12 Dec). **Not built: the
-  design comes first**; until then the one page with the original first (UQ6) stays. Planned: the print keeps
-  `/artworks/<slug>` (its links are shared and indexed) and the original gets `/artworks/<slug>/original`. With it, fix the
-  editor's Print sales text: it names a "Buy Printable" button that doesn't exist.
+  (owner, 2026-12-14: "we should NOT mix them to the buyers' eyes"). This replaces "one page per artwork, with both
+  buttons" (12 Dec). Built the same day, see "Two pages, and the cards' buttons". Still open: whether cards in the other
+  grids (exhibitions, artists) get an original's button beside **Order print**.
+- **Originals aren't shown in 3D** (owner, 2026-12-14: "Artist's real photos will suffice"). An Object's own uploaded
+  model still is. This replaces "every piece has a 3D view" (13 Dec).
 - **A work sold only as an original is never rendered as a print** (owner, 2026-12-14): not in Admin › Print
   presentations, its count or any grid, even if it had a render from before. Its own image shows.
 - **Height, width, depth and weight are mandatory**, on paper too, and **there is one size, with the frame if there is
@@ -380,9 +380,7 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
   "Many more originals can be found on each exhibition and artist page" is left out: every approved original is on the
   page. No visible count, no italic titles, no underlined links (public rules). British spellings corrected. No return
   form yet: How to buy says to write to us.
-- Open, for the owner: an **Object with no 3D model has no 3D view**: should a model be required before Send for approval?
-  The frame's color isn't asked, so the 3D view draws it neutral and says so. "Featured originals" shows them all: a
-  hand-picked list would need a table.
+- Open, for the owner: "Featured originals" shows them all: a hand-picked list would need a table.
 - Tests: `e2e/unique-public.spec.ts`. Each rule was broken on purpose: each break fails a test.
 - Guide: no visible change in the studio.
 
@@ -408,6 +406,23 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
     gallerists can do as the gallerist's sales. The tests were wrong, not the pages.
 - The three specs that upload to the file storage (`gallerist-originals`, `gallerist-production`,
   `upload-diagnostics-probe`) couldn't reach it that evening: passed on 2026-12-14.
+
+### Two pages, and the cards' buttons (owner, 2026-12-14)
+- No schema change. It replaces parts of UQ6 above: the print under the original, "About the print" and the 3D views.
+- **Originals cards** have one button, level with the title, as Order print on Prints: **Buy original** (a price is
+  shown), **Inquire** (none is, or it's reserved or not available) or **Sold out**. It opens the piece's page. Nothing on
+  the card speaks of its print. One component for both pages: `CardButton` in `ui/OrderPrintButton`.
+- **Sold both ways:** the print keeps `/artworks/<slug>` (shared and indexed) with a link, **See the original**; the
+  original is at `/artworks/<slug>/original` with a button, **Buy print**, while one can be ordered. A sold-out edition
+  keeps its page. **Sold one way:** one page, at `/artworks/<slug>`, and `/original` leads there, so shared links keep
+  working. Link to an original only through `originalPath` (`publicOriginal.ts`).
+- The 3D room's window shows the original, with Buy print leading to the print's page.
+- Search: each page has its own address, title and description, and both are in the sitemap.
+- **On the original's page the button is still Inquire to buy, also for a piece whose card says Buy original**: there is
+  nothing to pay with until phase 5. Not to be released like this.
+- No 3D for originals: the tile among the photos and "In 3D, real size" are gone; the measured drawing stays.
+- The editor's Print sales text names the real button, "Order a print".
+- Tests: `e2e/unique-public.spec.ts`, `e2e/unique-availability.spec.ts`.
 
 ### Available for sale (owner, 2026-12-14)
 - No schema change: `originalStatus` takes one more value, "unavailable".

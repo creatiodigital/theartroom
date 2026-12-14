@@ -16,6 +16,16 @@ export type OriginalStatus = 'available' | 'reserved' | 'unavailable' | 'sold_ou
 export const isSoldOut = (status: OriginalStatus): boolean =>
   status === 'sold_out' || status === 'sold'
 
+/** The work's page: its print's, once one is on sale; until then the only one it has. */
+export const artworkPath = (slug: string): string => `/artworks/${slug}`
+
+/**
+ * The original's page: its own when the work also sells as a print, sold out or not (owner,
+ * 2026-12-14: buyers never see them mixed), or the work's only page.
+ */
+export const originalPath = (slug: string, hasPrintPage: boolean): string =>
+  hasPrintPage ? `${artworkPath(slug)}/original` : artworkPath(slug)
+
 export type PieceSize = {
   heightCm: number | null
   widthCm: number | null
@@ -41,7 +51,8 @@ export type PublicOriginal = {
 /** A piece's card on the Originals page. */
 export type OriginalCard = {
   id: string
-  slug: string
+  /** Its page (`originalPath`). */
+  href: string
   title: string
   artistName: string
   /** The account's last name: the Artist menu goes by it. */
@@ -55,8 +66,6 @@ export type OriginalCard = {
   size: PieceSize
   status: OriginalStatus
   priceCents: number | null
-  /** A print of it can be ordered today. */
-  hasPrint: boolean
 }
 
 type OfferedPiece = {

@@ -127,7 +127,7 @@ export const ArtworkModal = ({ presentation }: ArtworkModalProps) => {
           the imagery. */}
       <div className={styles.content}>
         {fetched?.original ? (
-          // Its original is for sale: the same page as outside the room, the original first.
+          // Its original is for sale: the original's page, its print one button away.
           <div className={styles.body}>
             <ObjectPageContent
               artwork={{
@@ -151,12 +151,7 @@ export const ArtworkModal = ({ presentation }: ArtworkModalProps) => {
               media={fetched.media}
               more={fetched.more ?? []}
               original={fetched.original}
-              print={
-                fetched.commerce && {
-                  commerce: fetched.commerce,
-                  sizes: artwork.sizes ?? null,
-                }
-              }
+              print={fetched.commerce && { soldOut: fetched.commerce.minPriceCents === null }}
               surface="room"
             />
           </div>

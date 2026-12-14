@@ -19,6 +19,7 @@ import {
   viewAs,
   type GalleristFixture,
 } from './gallerist-helpers'
+import { publicBody } from './public-body'
 import { signInWithCredentials } from './plain-admin-helpers'
 
 /**
@@ -260,7 +261,7 @@ const open = async (page: Page, path: string) => {
 test('its page: Sold out and no price, and its prints keep selling', async ({ page, request }) => {
   // On first: the same checks must be able to see it.
   await set({ printEnabled: true, printPriceCents: 10_000 })
-  await open(page, `/artworks/${slug}`)
+  await open(page, `/artworks/${slug}/original`)
   const original = page.getByRole('region', { name: 'Original · unique work' })
   await expect(original.getByText('€457')).toBeVisible()
   await expect(original.getByRole('button', { name: 'Sold out' })).toHaveCount(0)
@@ -272,15 +273,16 @@ test('its page: Sold out and no price, and its prints keep selling', async ({ pa
   await expect(original.getByRole('button')).toHaveCount(1)
   await expect(original.getByText('Available', { exact: true })).toHaveCount(0)
   await expect(page.getByText('How buying this original works')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Order a print' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Buy print', exact: true })).toBeVisible()
 
   for (const path of [
     `/artworks/${slug}`,
+    `/artworks/${slug}/original`,
     `/api/artworks/by-slug/${slug}`,
     `/api/artworks/by-slug/${slug}/object`,
     '/originals',
   ]) {
-    const body = await (await request.get(path)).text()
+    const body = await publicBody(request, path)
     for (const spelling of PRICE_SPELLINGS) expect(body, path).not.toContain(spelling)
     expect(body, path).not.toContain('The original is for sale')
   }
@@ -300,7 +302,7 @@ test('a piece with only Inquire to buy keeps the button', async ({ page }) => {
   await page.goto('/originals')
   const card = page.getByRole('article').filter({ hasText: `Shoal ${fx.tag}` })
   await expect(card.getByText('Not available', { exact: true })).toBeVisible()
-  await expect(card.getByRole('link', { name: 'Inquire to buy' })).toBeVisible()
+  await expect(card.getByRole('link', { name: 'Inquire', exact: true })).toBeVisible()
 })
 
 test('on Originals: after the available ones, Sold out, and still a way to its page', async ({

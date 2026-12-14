@@ -11,6 +11,7 @@ import {
   viewAs,
   type GalleristFixture,
 } from './gallerist-helpers'
+import { publicBody } from './public-body'
 import { signInWithCredentials } from './plain-admin-helpers'
 
 /**
@@ -165,7 +166,7 @@ test('from a country the insurer doesn’t cover it is Inquire to buy only, ever
   await set()
   const reads = [`/artworks/${slug}`, `/api/artworks/by-slug/${slug}`, '/originals']
   const shown = async () => {
-    const bodies = await Promise.all(reads.map(async (path) => (await request.get(path)).text()))
+    const bodies = await Promise.all(reads.map((path) => publicBody(request, path)))
     return bodies.map((body) => PRICE_SPELLINGS.some((spelling) => body.includes(spelling)))
   }
 

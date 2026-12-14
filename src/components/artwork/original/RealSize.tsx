@@ -1,41 +1,26 @@
 'use client'
 
-import { useId, useState } from 'react'
-import c from 'classnames'
+import { useId } from 'react'
 
-import { Button } from '@/components/ui/Button'
 import { UnitsSwitch } from '@/components/ui/UnitsSwitch'
-import { formatObjectSize } from '@/lib/units/format'
-import { useUnits } from '@/lib/units/UnitsProvider'
 import type { PieceSize } from '@/lib/uniqueSales/publicOriginal'
 
 import { MeasuredDrawing } from './MeasuredDrawing'
-import { PieceIn3DView } from './PieceIn3DView'
-import type { PieceIn3D } from './pieceIn3D'
 import styles from './RealSize.module.scss'
 
-const VIEWS = [
-  { id: 'drawing', label: 'Drawing' },
-  { id: '3d', label: 'In 3D, real size' },
-] as const
-
 /**
- * Real size (board Main): the piece measured, drawn to scale, or in 3D beside a person. The 3D starts
- * only once it's picked.
+ * Real size (board Main): the piece measured, drawn to scale. Nothing in 3D (owner, 2026-12-14: the
+ * artist's own photos show it).
  */
 export function RealSize({
   size,
   imageUrl,
-  piece,
 }: {
   size: PieceSize
   /** The picture itself; null for an Object. */
   imageUrl: string | null
-  piece: PieceIn3D | null
 }) {
   const headingId = useId()
-  const { unit } = useUnits()
-  const [view, setView] = useState<(typeof VIEWS)[number]['id']>('drawing')
   const { heightCm, widthCm } = size
   if (!heightCm || !widthCm) return null
 
@@ -45,41 +30,10 @@ export function RealSize({
         <h2 id={headingId} className={styles.heading}>
           Real size
         </h2>
-        <div className={styles.controls}>
-          {piece && (
-            <div role="group" aria-label="View" className={styles.segments}>
-              {VIEWS.map(({ id, label }) => (
-                <Button
-                  key={id}
-                  variant="bare"
-                  aria-pressed={view === id}
-                  className={c(styles.segment, view === id && styles.segmentOn)}
-                  onClick={() => setView(id)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-          )}
-          <UnitsSwitch />
-        </div>
+        <UnitsSwitch />
       </div>
-      {piece && view === '3d' ? (
-        <>
-          <div className={styles.stage}>
-            <PieceIn3DView piece={piece} inRoom />
-          </div>
-          <p className={styles.caption}>
-            The piece at its real size, beside a person {formatObjectSize({ heightCm: 170 }, unit)}{' '}
-            tall.
-          </p>
-        </>
-      ) : (
-        <>
-          <MeasuredDrawing size={{ ...size, heightCm, widthCm }} imageUrl={imageUrl} />
-          <p className={styles.caption}>Drawn to scale.</p>
-        </>
-      )}
+      <MeasuredDrawing size={{ ...size, heightCm, widthCm }} imageUrl={imageUrl} />
+      <p className={styles.caption}>Drawn to scale.</p>
     </section>
   )
 }

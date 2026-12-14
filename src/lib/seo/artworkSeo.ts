@@ -16,6 +16,8 @@ type PrintSale = {
 
 type ArtworkSeoInput = {
   slug: string
+  /** The page it describes, when it isn't the work's own: its original's. */
+  path?: string
   title: string
   year: string | null
   technique: string | null
@@ -24,9 +26,9 @@ type ArtworkSeoInput = {
   /** The display copy (never the print master). */
   imageUrl: string | null
   artist: { name: string; handler: string }
-  /** Null when no print is on sale (not for sale, an Object, a unique piece). */
+  /** Null when no print is on sale, and on the original's page. */
   sale: PrintSale | null
-  /** The original, while it's approved for sale. Never its price: it can't be bought online yet. */
+  /** The original, while it's approved for sale, on its own page. Never its price: it can't be bought online yet. */
   original?: OriginalStatus | null
 }
 
@@ -70,7 +72,8 @@ export function artworkMetaDescription(input: ArtworkSeoInput): string {
  * price on an offer. Nor has an original: until it can be bought online, it's only described.
  */
 export function artworkJsonLd(input: ArtworkSeoInput) {
-  const url = absolute(`/artworks/${input.slug}`)
+  const work = absolute(`/artworks/${input.slug}`)
+  const url = input.path ? absolute(input.path) : work
   const image = input.imageUrl ? absolute(input.imageUrl) : undefined
   const note = metaTextOf(input.description, 5000) || undefined
   const creator = {
@@ -81,7 +84,8 @@ export function artworkJsonLd(input: ArtworkSeoInput) {
 
   const artwork = {
     '@type': 'VisualArtwork',
-    '@id': `${url}#artwork`,
+    // The same work on both of its pages.
+    '@id': `${work}#artwork`,
     name: input.title,
     url,
     image,
@@ -107,7 +111,7 @@ export function artworkJsonLd(input: ArtworkSeoInput) {
     image,
     description: artworkMetaDescription(input),
     brand: { '@type': 'Brand', name: SITE_NAME },
-    subjectOf: { '@id': `${url}#artwork` },
+    subjectOf: { '@id': `${work}#artwork` },
     offers: {
       '@type': 'AggregateOffer',
       priceCurrency: 'EUR',

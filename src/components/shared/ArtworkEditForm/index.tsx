@@ -975,8 +975,8 @@ export const ArtworkEditForm = ({
               }
             >
               <p id="print-sales-description" className={styles.help}>
-                Let buyers order a physical print of this artwork. We&apos;ll show a &quot;Buy
-                Printable&quot; button next to &quot;Inquire&quot; on the public page.
+                Let buyers order a physical print of this artwork. Its page shows an &quot;Order a
+                print&quot; button.
               </p>
               {!printEligible && !imageMeta && (
                 <p className={styles.help}>

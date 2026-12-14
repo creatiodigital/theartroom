@@ -3,7 +3,7 @@ import { SALE_SELECT, saleFromRow } from '@/lib/editions/artworkSale'
 import prisma from '@/lib/prisma'
 import { getCountryName } from '@/lib/print-providers/dialCodes'
 import { plainParagraphsOf } from '@/lib/richText/headingAnchors'
-import { getGalleryCommissionRates, getOriginalsPricing, getPurchasesPaused } from '@/lib/settings'
+import { getGalleryCommissionRates, getOriginalsPricing } from '@/lib/settings'
 
 import {
   careLines,
@@ -15,6 +15,7 @@ import {
 } from './piece'
 import type { PickupAddress } from './pickupAddress'
 import {
+  originalPath,
   publicPriceCents,
   publicStatusOf,
   STATUS_ORDER,
@@ -115,7 +116,7 @@ function placeOf({ city, country }: Partial<PickupAddress>): string | null {
 
 /** Every approved original by a published artist, in `STATUS_ORDER`, newest first. */
 export async function getOriginalsOnSale(): Promise<OriginalCard[]> {
-  const [rows, capCents, rates, printsPaused] = await Promise.all([
+  const [rows, capCents, rates] = await Promise.all([
     prisma.artwork.findMany({
       where: { ...ORIGINAL_ON_SALE_WHERE, user: { published: true } },
       orderBy: [{ uniqueApprovedAt: 'desc' }, { id: 'asc' }],
@@ -136,12 +137,12 @@ export async function getOriginalsOnSale(): Promise<OriginalCard[]> {
     }),
     priceCapCents(),
     getGalleryCommissionRates(),
-    getPurchasesPaused(),
   ])
   return rows
     .map((row) => ({
       id: row.id,
-      slug: row.slug,
+      // Objects are never prints.
+      href: originalPath(row.slug, row.artworkType === 'image' && saleFromRow(row, rates) !== null),
       title: row.title || row.name,
       artistName: row.author?.trim() || `${row.user.name} ${row.user.lastName}`.trim(),
       artistLastName: row.user.lastName,
@@ -152,11 +153,6 @@ export async function getOriginalsOnSale(): Promise<OriginalCard[]> {
       medium: plainParagraphsOf(row.technique ?? '')[0] ?? null,
       size: { heightCm: row.heightCm, widthCm: row.widthCm, depthCm: row.depthCm },
       ...offerOf(row, capCents),
-      // Objects are never prints.
-      hasPrint:
-        !printsPaused &&
-        row.artworkType === 'image' &&
-        saleFromRow(row, rates)?.minPriceCents != null,
     }))
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
 }

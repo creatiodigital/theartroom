@@ -4,10 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import c from 'classnames'
 
-import type {
-  ArtworkCommerce,
-  ArtworkNeighbors,
-} from '@/components/artwork/detail/ArtworkDetailBody'
+import type { ArtworkNeighbors } from '@/components/artwork/detail/ArtworkDetailBody'
 import { ArtworkInfoColumn } from '@/components/artwork/detail/ArtworkInfoColumn'
 import { ArtworkInquire } from '@/components/artwork/detail/ArtworkInquire'
 import {
@@ -17,27 +14,25 @@ import {
   ViewTilePicture,
 } from '@/components/artwork/detail/ArtworkViews'
 import { SHOW_NEIGHBOR_ARROWS } from '@/components/artwork/detail/neighborArrows'
-import { usePrintViewed } from '@/components/artwork/detail/usePrintViewed'
 import { useViewsStrip } from '@/components/artwork/detail/useViewsStrip'
-import {
-  AboutThePrint,
-  OriginalNotes,
-  OriginalOffer,
-  PieceIn3DView,
-  PrintReproduction,
-  type PieceIn3D,
-} from '@/components/artwork/original'
+import { BuyPrint, OriginalNotes, OriginalOffer } from '@/components/artwork/original'
+import { ModelViewer } from '@/components/objects/ModelViewer'
 import { Button } from '@/components/ui/Button'
 import { InquireSidebar } from '@/components/ui/InquireSidebar'
 import { usePurchasesPaused } from '@/hooks/usePurchasesPaused'
 import { track } from '@/lib/analytics/track'
-import type { ArtworkSizes } from '@/lib/editions/artworkSizes'
 import { formatObjectSize, formatWeight } from '@/lib/units/format'
 import { useUnits } from '@/lib/units/UnitsProvider'
 import { SITE_URL } from '@/lib/siteUrl'
-import type { InquiryAbout, PublicOriginal } from '@/lib/uniqueSales/publicOriginal'
+import {
+  artworkPath,
+  originalPath,
+  type InquiryAbout,
+  type PublicOriginal,
+} from '@/lib/uniqueSales/publicOriginal'
 
 import detail from '@/components/artwork/detail/ArtworkDetail.module.scss'
+import styles from './ObjectDetail.module.scss'
 
 export type ObjectPageArtwork = {
   id: string
@@ -58,8 +53,8 @@ export type ObjectPageArtwork = {
   model: { url: string } | null
 }
 
-/** The print of a work whose original is for sale; an Object never has one. */
-export type PiecePrint = { commerce: ArtworkCommerce; sizes: ArtworkSizes | null }
+/** The print of a work whose original is for sale, on its own page; an Object never has one. */
+export type PiecePrint = { soldOut: boolean }
 
 /** One of the Object's photos, shown in the box after the cover. */
 export type ObjectPhoto = {
@@ -80,9 +75,10 @@ export type ObjectPhoto = {
  * switch between them, as soon as there are two. The info column is the image page's: Inquire under
  * the year's divider, the materials and the size, then the tiles.
  *
- * Also the page of any work whose original is for sale (docs/unique-sales UQ6), a painting as much as
- * an Object: then the original's offer leads, a painting's print comes under it, and the views are the
- * original's own, never the photos of its print.
+ * Also the page of any original for sale (docs/unique-sales UQ6), a painting as much as an Object:
+ * then the original's offer leads, and the views are the original's own photos; only an Object's
+ * uploaded model is shown in 3D (owner, 2026-12-14: "Artist's real photos will suffice"). Its print
+ * has its own page, one button away (never mixed).
  */
 export function ObjectDetailBody({
   artwork,
@@ -90,7 +86,6 @@ export function ObjectDetailBody({
   photos = [],
   original = null,
   print = null,
-  in3D,
   technique,
   neighbors,
   surface = 'page',
@@ -102,8 +97,6 @@ export function ObjectDetailBody({
   /** Its original, once approved for sale. */
   original?: PublicOriginal | null
   print?: PiecePrint | null
-  /** What the 3D view is drawn from; null when there is nothing to draw. */
-  in3D: PieceIn3D | null
   /** The materials, already rendered (ArtworkTechnique); null when there are none. */
   technique: ReactNode
   neighbors?: ArtworkNeighbors | null
@@ -113,31 +106,23 @@ export function ObjectDetailBody({
   const { unit } = useUnits()
   const [inquireOpen, setInquireOpen] = useState(false)
   const [about, setAbout] = useState<InquiryAbout>()
+  const [resetKey, setResetKey] = useState(0)
   const purchasesPaused = usePurchasesPaused()
-  const printOnSale = print && !purchasesPaused ? print : null
+  const printOnSale = print !== null && !print.soldOut && !purchasesPaused
 
   const title = artwork.title || artwork.name || 'Artwork'
   const author = artwork.author || `${artist.name} ${artist.lastName}`.trim()
-  const shareUrl = `${SITE_URL}/artworks/${artwork.slug}`
+  const shareUrl = `${SITE_URL}${originalPath(artwork.slug, print !== null)}`
 
   const size = formatObjectSize(artwork, unit)
   const weight = artwork.weightKg ? formatWeight(artwork.weightKg) : null
   const sizeLine = [size, weight].filter(Boolean).join(' · ')
 
-  usePrintViewed({
-    print: printOnSale?.commerce ?? null,
-    slug: artwork.slug,
-    title,
-    artistName: author,
-    surface,
-  })
-
   const openInquire = (subject?: InquiryAbout) => {
     track('inquire_open', {
       item_id: artwork.slug,
       surface,
-      for_sale:
-        printOnSale !== null || original?.status === 'available' || original?.status === 'reserved',
+      for_sale: printOnSale || original?.status === 'available' || original?.status === 'reserved',
     })
     setAbout(subject)
     setInquireOpen(true)
@@ -160,7 +145,22 @@ export function ObjectDetailBody({
     />
   ) : null
 
-  const three = in3D ? <PieceIn3DView piece={in3D} /> : null
+  const three = artwork.model ? (
+    <div className={styles.three}>
+      <ModelViewer
+        url={artwork.model.url}
+        tone="light"
+        resetKey={resetKey}
+        className={styles.viewer}
+      />
+      <Button
+        variant="bare"
+        label="Reset view"
+        className={styles.reset}
+        onClick={() => setResetKey((k) => k + 1)}
+      />
+    </div>
+  ) : null
 
   // The views in the box, in order: the cover, the photos, then the 3D model (owner, 2026-11-25:
   // "Make the 3D view last"; the page opens on the cover). The model only starts once its view is
@@ -227,13 +227,7 @@ export function ObjectDetailBody({
             original ? (
               <>
                 <OriginalOffer original={original} onInquire={openInquire} />
-                {printOnSale && (
-                  <PrintReproduction
-                    artworkSlug={artwork.slug}
-                    sizes={printOnSale.sizes}
-                    {...printOnSale.commerce}
-                  />
-                )}
+                {printOnSale && <BuyPrint href={artworkPath(artwork.slug)} />}
               </>
             ) : (
               <ArtworkInquire onClick={() => openInquire()} />
@@ -253,14 +247,6 @@ export function ObjectDetailBody({
             />
           )}
           {original && <OriginalNotes original={original} />}
-          {printOnSale && (
-            <AboutThePrint
-              print={printOnSale.commerce}
-              slug={artwork.slug}
-              title={title}
-              surface={surface}
-            />
-          )}
         </ArtworkInfoColumn>
 
         <div className={c(detail.imageArea, isPortrait && detail.imageAreaPortrait)}>

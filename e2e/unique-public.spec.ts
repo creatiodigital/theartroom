@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { renderInquiryAdminNotificationEmail } from '@/lib/emails/inquiryAdminNotification'
 import { validateInquiry } from '@/lib/inquiry/validateInquiry'
@@ -11,12 +11,14 @@ import {
   teardownGalleristFixture,
   type GalleristFixture,
 } from './gallerist-helpers'
+import { publicBody } from './public-body'
 
 /**
  * The originals' public pages (docs/unique-sales UQ6): nothing of a piece before it is approved, its
  * price only at or under the Buy original cap, where it ships from as a city and a country and never the
- * address, the original before its print, the Originals and How to buy pages and the menu. Nobody
- * signs in here: everything is what a visitor gets. The 3D views are never started (no WebGL).
+ * address, a page for the original and one for its print, the Originals and How to buy pages and the
+ * menu. Nobody
+ * signs in here: everything is what a visitor gets.
  */
 
 test.describe.configure({ mode: 'default' })
@@ -27,6 +29,9 @@ const PRICE = 145_300
 const HIGH = 734_500
 const HIGH_SPELLINGS = ['7,345', '7.345', '7345', '734500']
 const PRICE_SPELLINGS = ['1,453', '1453', '145300']
+
+/** Its print is on sale too. */
+const BOTH = { printEnabled: true, printPriceCents: 10_000 }
 
 const CITY = 'E2E Vila Nova'
 const PRIVATE = {
@@ -111,6 +116,7 @@ const set = (data: Record<string, unknown> = {}, artworkId: string = id) =>
 /** Everything a visitor can fetch that could speak of the piece. */
 const reads = (theSlug = slug) => [
   `/artworks/${theSlug}`,
+  `/artworks/${theSlug}/original`,
   `/api/artworks/by-slug/${theSlug}`,
   `/api/artworks/by-slug/${theSlug}/object`,
   '/originals',
@@ -205,16 +211,13 @@ test('a price is public only while the piece is available, shown, and at or unde
 })
 
 test('above the cap the price is nowhere', async ({ request }) => {
-  for (const data of [
-    { priceCents: HIGH },
-    { priceCents: HIGH, printEnabled: true, printPriceCents: 10_000 },
-  ]) {
+  for (const data of [{ priceCents: HIGH }, { priceCents: HIGH, ...BOTH }]) {
     await set(data)
     for (const path of reads()) {
-      const body = await (await request.get(path)).text()
+      const body = await publicBody(request, path)
       for (const spelling of HIGH_SPELLINGS) expect(body, path).not.toContain(spelling)
     }
-    const page = await (await request.get(`/artworks/${slug}`)).text()
+    const page = await (await request.get(`/artworks/${slug}/original`)).text()
     expect(page).toContain('Inquire to buy')
   }
 })
@@ -227,7 +230,7 @@ test('nor once it is hidden, reserved or sold', async ({ request }) => {
   ]) {
     await set(data)
     for (const path of reads()) {
-      const body = await (await request.get(path)).text()
+      const body = await publicBody(request, path)
       for (const spelling of PRICE_SPELLINGS) {
         expect(body, `${JSON.stringify(data)} ${path}`).not.toContain(spelling)
       }
@@ -254,7 +257,7 @@ test('nothing of a piece is public until it is approved', async ({ request }) =>
   ]) {
     await set(data)
     for (const path of reads()) {
-      const body = await (await request.get(path)).text()
+      const body = await publicBody(request, path)
       for (const hidden of [
         ...PRICE_SPELLINGS,
         CARE_LINE,
@@ -306,7 +309,7 @@ test('the address never leaves: a city and a country, nothing else', async ({ re
     ] as const) {
       await set({ shipFromAddress: own, printEnabled: false }, artworkId)
       for (const path of reads(artworkSlug)) {
-        const body = await (await request.get(path)).text()
+        const body = await publicBody(request, path)
         for (const secret of secrets) expect(body, `${path} ${secret}`).not.toContain(secret)
       }
       const page = await (await request.get(`/artworks/${artworkSlug}`)).text()
@@ -328,26 +331,19 @@ async function open(page: Page, path: string) {
   )
   expect((await page.goto(path))?.status(), path).toBe(200)
 }
-const isAbove = async (first: Locator, second: Locator) => {
-  const [a, b] = [await first.boundingBox(), await second.boundingBox()]
-  return Boolean(a && b && a.y + a.height <= b.y)
-}
 
-test('the original comes first, its print below', async ({ page }) => {
-  await set({ shipFromAddress: OTHER_ADDRESS, printEnabled: true, printPriceCents: 10_000 })
-  await open(page, `/artworks/${slug}`)
+test('sold both ways: a page for the original and one for its print, each linking to the other', async ({
+  page,
+}) => {
+  await set({ shipFromAddress: OTHER_ADDRESS, ...BOTH })
+  await open(page, `/artworks/${slug}/original`)
 
   const original = page.getByRole('region', { name: 'Original · unique work' })
-  const print = page.getByRole('region', { name: 'Print · reproduction' })
   await expect(original.getByText('Available', { exact: true })).toBeVisible()
   await expect(original.getByText('€1,453')).toBeVisible()
   await expect(original.getByRole('button', { name: 'Inquire to buy' })).toBeVisible()
-  await expect(print.getByRole('button', { name: 'Order a print' })).toBeVisible()
-  await expect(print.getByText('Not the original.')).toBeVisible()
-  expect(await isAbove(original, print)).toBe(true)
-  // Buy original is phase 5: never offered before it exists.
+  // Buy original is phase 5: nothing on the page offers to pay before it exists.
   await expect(page.getByText(/buy (now|original)/i)).toHaveCount(0)
-
   await expect(page.getByText('60 × 45 × 3 cm · 2.6 kg', { exact: true })).toBeVisible()
   await expect(page.getByText('(framed)')).toHaveCount(0)
   await expect(page.getByText(`Ships from ${OTHER_CITY}, Portugal`)).toBeVisible()
@@ -356,10 +352,10 @@ test('the original comes first, its print below', async ({ page }) => {
     '/how-to-buy',
   )
 
-  // The print's own returns never read as the original's.
-  const aboutPrint = page.getByRole('region', { name: 'About the print' })
-  await expect(aboutPrint.getByRole('button', { name: 'Returns' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Returns' })).toHaveCount(1)
+  // Nothing of the print but the way to its page (owner, 2026-12-14: never mixed).
+  await expect(page.getByRole('button', { name: 'Order a print' })).toHaveCount(0)
+  await expect(page.getByText(/reproduction|about the print|edition print/i)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Returns' })).toHaveCount(0)
 
   const care = page.getByRole('region', { name: 'Display and care' })
   await expect(care.getByText('Ready to hang')).toBeVisible()
@@ -369,12 +365,42 @@ test('the original comes first, its print below', async ({ page }) => {
   await expect(condition.getByText('2.6 kg')).toBeVisible()
   await expect(condition.getByText('Back', { exact: true })).toBeVisible()
 
-  // Every view of the piece, the 3D one last; none of them is the print's.
+  // Every view of the piece, none of them the print's. No 3D: the artist's own photos show it
+  // (owner, 2026-12-14).
   const views = page.getByRole('group', { name: 'Views of the work' }).first()
   const labels = await views
     .getByRole('button')
     .evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('aria-label')))
-  expect(labels).toEqual(['Cover', 'Front', 'Back', 'View in 3D'])
+  expect(labels).toEqual(['Cover', 'Front', 'Back'])
+  await expect(page.getByRole('main').getByText(/3D/)).toHaveCount(0)
+
+  await page.getByRole('link', { name: 'Buy print', exact: true }).click()
+  await page.waitForURL(`**/artworks/${slug}`)
+  await expect(page.getByRole('button', { name: 'Order a print' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Returns' })).toBeVisible()
+  // Nothing of the original but the way to its page.
+  await expect(page.getByRole('region', { name: 'Original · unique work' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Display and care' })).toHaveCount(0)
+  await expect(page.getByText('€1,453')).toHaveCount(0)
+  await page.getByRole('link', { name: 'See the original' }).click()
+  await page.waitForURL(`**/artworks/${slug}/original`)
+})
+
+test('sold one way only: one page, and the original’s address leads to it', async ({ page }) => {
+  const visit = async (path: string) => {
+    await open(page, path)
+    return new URL(page.url()).pathname
+  }
+  // Only the original.
+  await set()
+  expect(await visit(`/artworks/${slug}/original`)).toBe(`/artworks/${slug}`)
+  await expect(page.getByRole('region', { name: 'Original · unique work' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Buy print' })).toHaveCount(0)
+  // Only the print: not approved yet.
+  await set({ ...BOTH, uniqueReview: 'submitted' })
+  expect(await visit(`/artworks/${slug}/original`)).toBe(`/artworks/${slug}`)
+  await expect(page.getByRole('button', { name: 'Order a print' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'See the original' })).toHaveCount(0)
 })
 
 test('the drawing gives the real sizes, in the visitor’s unit', async ({ page }) => {
@@ -422,13 +448,13 @@ test('reserved joins the waiting list; sold asks about similar works, prints kee
   await expect(original.getByText(/waiting list/)).toBeVisible()
   await expect(original.getByRole('button', { name: 'Inquire to buy' })).toBeVisible()
 
-  await set({ originalStatus: 'sold', printEnabled: true, printPriceCents: 10_000 })
-  await page.reload()
+  await set({ originalStatus: 'sold', ...BOTH })
+  await page.goto(`/artworks/${slug}/original`)
   // "Sold out", like every piece nobody can buy any more (owner, 2026-12-14).
   await expect(original.getByRole('button', { name: 'Sold out' })).toBeDisabled()
   await expect(original.getByText('Sold', { exact: true })).toHaveCount(0)
   await expect(original.getByRole('button', { name: 'Inquire to buy' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Order a print' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Buy print', exact: true })).toBeVisible()
   await original.getByRole('button', { name: 'Ask about similar works' }).click()
   await expect(page.getByRole('dialog', { name: 'Ask about similar works' })).toBeVisible()
 })
@@ -499,7 +525,71 @@ test('search data names the original, never a price for it', async ({ request })
   }
 })
 
+test('each page speaks for itself in search, and both are in the sitemap', async ({ request }) => {
+  await set(BOTH)
+  const read = async (path: string) => {
+    const html = await publicBody(request, path)
+    return {
+      description: /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '',
+      canonical: /<link rel="canonical" href="([^"]*)"/.exec(html)?.[1] ?? '',
+      title: /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '',
+      data: [
+        ...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g),
+      ].map(([, json]) => json),
+    }
+  }
+  const print = await read(`/artworks/${slug}`)
+  const original = await read(`/artworks/${slug}/original`)
+  expect(print.canonical.endsWith(`/artworks/${slug}`)).toBe(true)
+  expect(original.canonical.endsWith(`/artworks/${slug}/original`)).toBe(true)
+  expect(original.title).not.toBe(print.title)
+  expect(print.description).toContain('fine-art print')
+  expect(print.description).not.toContain('The original is for sale')
+  expect(original.description).toContain('The original is for sale')
+  expect(original.description).not.toContain('fine-art print')
+  expect(print.data.join()).toContain('AggregateOffer')
+  expect(original.data.join()).not.toContain('AggregateOffer')
+  const sitemap = await (await request.get('/sitemap.xml')).text()
+  for (const path of [`/artworks/${slug}`, `/artworks/${slug}/original`]) {
+    expect(sitemap).toContain(`${path}</loc>`)
+  }
+  // One page, one address.
+  await set()
+  expect(await (await request.get('/sitemap.xml')).text()).not.toContain(`${slug}/original</loc>`)
+})
+
 // ── The Originals page ────────────────────────────────────────────────────
+
+test('each card has one button, level with its title: Buy original, Inquire or Sold out', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const card = page.getByRole('article').filter({ hasText: title })
+  for (const [data, label, path] of [
+    [{}, 'Buy original', `/artworks/${slug}`],
+    [BOTH, 'Buy original', `/artworks/${slug}/original`],
+    [{ priceCents: HIGH }, 'Inquire', `/artworks/${slug}`],
+    [{ ...BOTH, buyNowShown: false }, 'Inquire', `/artworks/${slug}/original`],
+    [{ originalStatus: 'reserved' }, 'Inquire', `/artworks/${slug}`],
+    [{ ...BOTH, originalStatus: 'sold' }, 'Sold out', `/artworks/${slug}/original`],
+  ] as const) {
+    await set(data)
+    await open(page, '/originals')
+    const button = card.getByRole('link', { name: label, exact: true })
+    await expect(button, label).toHaveAttribute('href', path)
+    // The picture, the title and the button: nothing else to press.
+    await expect(card.getByRole('link')).toHaveCount(3)
+    // Originals and prints are never mixed (owner, 2026-12-14).
+    await expect(card.getByText(/print/i)).toHaveCount(0)
+    const [theButton, heading, all] = [
+      await button.boundingBox(),
+      await card.getByRole('heading').boundingBox(),
+      await card.boundingBox(),
+    ]
+    expect(Math.abs(theButton!.y - heading!.y)).toBeLessThanOrEqual(1)
+    expect(Math.abs(theButton!.x + theButton!.width - (all!.x + all!.width))).toBeLessThanOrEqual(1)
+  }
+})
 
 test('the Originals page: available first, then reserved, then sold, with its filters', async ({
   page,
@@ -529,15 +619,14 @@ test('the Originals page: available first, then reserved, then sold, with its fi
   expect(at(`Inked ${fx.tag}`)).toBeLessThan(at(title))
 
   await expect(card(objectTitle).getByText('Available', { exact: true })).toBeVisible()
-  await expect(card(objectTitle).getByText('Inquire to buy')).toBeVisible()
+  await expect(card(objectTitle).getByRole('link', { name: 'Inquire', exact: true })).toBeVisible()
   await expect(card(objectTitle).getByText(/Glazed stoneware 60213 · 60 × 45 × 3 cm/)).toBeVisible()
   await expect(card(`Inked ${fx.tag}`).getByText('Reserved', { exact: true })).toBeVisible()
   await expect(card(title).getByRole('link', { name: 'Sold out' })).toHaveAttribute(
     'href',
-    `/artworks/${slug}`,
+    `/artworks/${slug}/original`,
   )
   await expect(card(title).getByText('Original sold')).toHaveCount(0)
-  await expect(card(title).getByText('Prints available', { exact: true })).toBeVisible()
 
   await page.getByRole('checkbox', { name: 'Available only' }).check()
   await expect(card(title)).toHaveCount(0)
@@ -640,8 +729,13 @@ test('the menu’s order, its selected item in the brand’s red and not underli
 })
 
 test('square corners, upright titles and American words', async ({ page }) => {
-  await set({ shipFromAddress: OTHER_ADDRESS, printEnabled: true, printPriceCents: 10_000 })
-  for (const path of [`/artworks/${slug}`, '/originals', '/how-to-buy']) {
+  await set({ shipFromAddress: OTHER_ADDRESS, ...BOTH })
+  for (const path of [
+    `/artworks/${slug}`,
+    `/artworks/${slug}/original`,
+    '/originals',
+    '/how-to-buy',
+  ]) {
     await open(page, path)
     const main = page.getByRole('main')
     const rounded = await main

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 
 import prisma from '@/lib/prisma'
-import { ORIGINAL_ON_SALE_WHERE } from '@/lib/uniqueSales/publicOriginals'
+import { getOriginalsOnSale, ORIGINAL_ON_SALE_WHERE } from '@/lib/uniqueSales/publicOriginals'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://theartroom.gallery'
 
@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic'
  * nothing.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [exhibitions, artists, artworks] = await Promise.all([
+  const [exhibitions, artists, artworks, originals] = await Promise.all([
     prisma.exhibition.findMany({
       where: { published: true, user: { userType: { notIn: ['admin', 'superAdmin'] } } },
       select: { url: true, updatedAt: true, user: { select: { handler: true } } },
@@ -48,6 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       select: { slug: true, imageUrl: true, updatedAt: true },
       orderBy: { createdAt: 'desc' },
     }),
+    getOriginalsOnSale(),
   ])
 
   const staticPages: MetadataRoute.Sitemap = [
@@ -82,5 +83,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(artwork.imageUrl && { images: [artwork.imageUrl] }),
   }))
 
-  return [...staticPages, ...exhibitionPages, ...artistPages, ...artworkPages]
+  // The originals with a page of their own, beside their print's.
+  const listed = new Set(artworkPages.map(({ url }) => url))
+  const originalPages: MetadataRoute.Sitemap = originals
+    .map(({ href, imageUrl }) => ({ url: `${SITE_URL}${href}`, imageUrl }))
+    .filter(({ url }) => !listed.has(url))
+    .map(({ url, imageUrl }) => ({
+      url,
+      changeFrequency: 'monthly',
+      priority: 0.7,
+      ...(imageUrl && { images: [imageUrl] }),
+    }))
+
+  return [...staticPages, ...exhibitionPages, ...artistPages, ...artworkPages, ...originalPages]
 }
