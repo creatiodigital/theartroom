@@ -10,7 +10,7 @@ import { ProtectedImage } from '@/components/ui/ProtectedImage/ProtectedImage'
 import { formatDisplayPrice } from '@/lib/editions/formatDisplayPrice'
 import { formatObjectSize } from '@/lib/units/format'
 import { useUnits } from '@/lib/units/UnitsProvider'
-import type { OriginalCard } from '@/lib/uniqueSales/publicOriginal'
+import { isSoldOut, type OriginalCard } from '@/lib/uniqueSales/publicOriginal'
 
 import styles from './originalsPage.module.scss'
 
@@ -19,9 +19,8 @@ export const OriginalWork = ({ card }: { card: OriginalCard }) => {
   const { unit } = useUnits()
   const titleId = useId()
   const href = `/artworks/${card.slug}`
-  const sold = card.status === 'sold'
-  const soldOut = card.status === 'sold_out'
-  const print = card.hasPrint && (sold || soldOut ? 'Prints available' : 'Also as a print')
+  const soldOut = isSoldOut(card.status)
+  const print = card.hasPrint && (soldOut ? 'Prints available' : 'Also as a print')
   const inquireOnly =
     card.status === 'unavailable' || (card.status === 'available' && card.priceCents === null)
   return (
@@ -49,12 +48,7 @@ export const OriginalWork = ({ card }: { card: OriginalCard }) => {
           {(!soldOut || print) && (
             <div className={styles.states}>
               {/* The button says it. */}
-              {!soldOut && (
-                <OriginalStatusMark
-                  status={card.status}
-                  label={sold ? 'Original sold' : undefined}
-                />
-              )}
+              {!soldOut && <OriginalStatusMark status={card.status} />}
               {print && <span className={styles.line}>{print}</span>}
             </div>
           )}

@@ -248,8 +248,7 @@ export const InquireSidebar = ({ isOpen, onClose, artwork, about }: InquireSideb
             <form onSubmit={handleSubmit} className={styles.form} noValidate>
               {about === 'original' && (
                 <p className={styles.disclaimer}>
-                  Sending an inquiry is a question, not a purchase or a reservation. The Art Room is
-                  an online gallery, and works are not available for viewing in person.
+                  Sending an inquiry is a question, not a purchase or a reservation.
                 </p>
               )}
               {/* Honeypot field */}

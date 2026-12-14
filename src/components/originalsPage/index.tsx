@@ -1,7 +1,6 @@
 import Link from 'next/link'
 
-import { ArrowLink, ArrowLinkDivider, ArrowLinkRow } from '@/components/ui/ArrowLink'
-import { Band } from '@/components/ui/Band'
+import { ArrowLink } from '@/components/ui/ArrowLink'
 import { BannerIntro } from '@/components/ui/BannerIntro'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { PageLayout } from '@/components/ui/PageLayout'
@@ -12,7 +11,7 @@ import { OriginalsList } from './OriginalsList'
 import styles from './originalsPage.module.scss'
 
 type OriginalsPageProps = {
-  /** Approved pieces only, already in order: Available, Reserved, Sold. */
+  /** Approved pieces only, already in order (`STATUS_ORDER`). */
   originals: OriginalCard[]
   /** Its banner and text (Admin › Content › Originals). */
   page: { title: string; content: string; bannerImageUrl: string | null }
@@ -46,18 +45,6 @@ export const OriginalsPage = ({ originals, page }: OriginalsPageProps) => (
       ) : (
         <OriginalsList originals={originals} />
       )}
-
-      <Band
-        heading="Ask us before you buy"
-        line="The Art Room is an online gallery with no physical space, and works are not available for viewing in person. Please contact us with any questions."
-        action={
-          <ArrowLinkRow>
-            <ArrowLink href="/how-to-buy">How to buy</ArrowLink>
-            <ArrowLinkDivider />
-            <ArrowLink href="/contact">Write to us</ArrowLink>
-          </ArrowLinkRow>
-        }
-      />
     </div>
   </PageLayout>
 )

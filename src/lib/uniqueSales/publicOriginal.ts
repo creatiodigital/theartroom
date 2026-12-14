@@ -10,6 +10,10 @@
  */
 export type OriginalStatus = 'available' | 'reserved' | 'unavailable' | 'sold_out' | 'sold'
 
+/** Visitors read the same for both: "Sold out", as a button (owner, 2026-12-14). */
+export const isSoldOut = (status: OriginalStatus): boolean =>
+  status === 'sold_out' || status === 'sold'
+
 export type PieceSize = {
   heightCm: number | null
   widthCm: number | null

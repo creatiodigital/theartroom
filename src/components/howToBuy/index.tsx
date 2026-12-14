@@ -68,12 +68,7 @@ export const HowToBuyPage = ({
 }) => (
   <ContentFrame
     title="How to buy"
-    subtitle={
-      <>
-        The Art Room is an <strong>online gallery</strong> with no physical space, and works are not
-        available for viewing in person. Please contact us with any questions before you buy.
-      </>
-    }
+    subtitle="Original works and fine-art prints, from your first question to delivery."
     withList
   >
     <OnThisPage headings={Object.values(HEADINGS)} />
@@ -102,6 +97,10 @@ export const HowToBuyPage = ({
       </div>
 
       <Section heading={HEADINGS.original}>
+        <p className={styles.text}>
+          The Art Room sells online, so each original is shown with detailed photographs, its exact
+          measurements and a description of its condition.
+        </p>
         <p className={styles.text}>
           <strong>Buy now.</strong>{' '}
           {priceShownUpTo

@@ -18,6 +18,10 @@ PLAN.md is an export and still has the older wording: these win.
 - Artists can sell originals from **the same 38 countries prints ship to** (`PICKUP_COUNTRIES`).
 - Shipping is planned with **DHL Express, but the service can still change**: in phase 4, keep everything that knows the
   carrier in one place, and name it nowhere a buyer or an artist reads.
+- **"No physical space, works can't be seen in person" isn't repeated to buyers** (owner, 2026-12-14: "it has a negative
+  connotation"). PLAN.md asks for it on every page: no longer. Contact says where the gallery is ("Online exhibitions
+  only"), and How to buy says, as a good thing, that The Art Room sells online and shows every detail. Nowhere else: not
+  on Originals, an artwork's page, the inquiry form, nor in later phases' checkout and emails.
 
 ## Phases (PLAN.md › Build phases)
 
@@ -296,7 +300,7 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
   under the Buy now cap; the city and country it ships from, never more of the address. If the cap can't be read, no price
   shows. **Later phases: read an original for the public only through these.**
 - **Artwork page:** a work with an approved original shows the original first (status, price or none, **Inquire to buy**),
-  then "Print · reproduction" when its prints are on sale, how buying works, where it ships from and "online gallery".
+  then "Print · reproduction" when its prints are on sale, how buying works and where it ships from.
   The prints' folded answers sit under **About the print**: a print can't come back for a change of mind, an original can.
   Its views are the original's own (cover, labeled photos, View in 3D), not the photos of its print. Under the two
   columns: Display and care, Condition and details, then **Real size**: the measured drawing to scale, or the piece in 3D
@@ -346,8 +350,8 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
     variant's test caught it; on a dev server it happens on every visit). Only the latest load fills the form now.
   - Two inquiry tests found the newsletter's Email in the footer (since #431), and one read "for sale" in What
     gallerists can do as the gallerist's sales. The tests were wrong, not the pages.
-- **Still to pass before the pull request:** three specs that upload to the file storage, which this connection couldn't
-  reach: `gallerist-originals`, `gallerist-production`, `upload-diagnostics-probe`.
+- The three specs that upload to the file storage (`gallerist-originals`, `gallerist-production`,
+  `upload-diagnostics-probe`) couldn't reach it that evening: passed on 2026-12-14.
 
 ### Available for sale (owner, 2026-12-14)
 - No schema change: `originalStatus` takes one more value, "unavailable".
@@ -366,6 +370,8 @@ switched off or changed price meanwhile. Nobody may think they can still buy it,
 - **The price is locked while someone is buying it** (Reserved) and once Sold, for everyone, with a warning on the price
   (`priceLockReason`, checked by the server too). If the sale falls through it's Available again, and the price with it.
 - A piece taken off sale while Not available starts as Available if it's approved again.
-- Open, for the owner: a piece really **Sold** says "Original sold" on Originals, without the Sold out button.
+- **Sold pieces say Sold out too** (owner, 2026-12-14: "Sold out everywhere"): the same button on Originals, instead of
+  "Original sold", and on the artwork page and in the 3D room's window, instead of "Sold". Their page still offers "Ask
+  about similar works" under it. In the studio and the admin the status is still called Sold.
 - Guide: a 7th step in **Selling an original**, **Sold elsewhere? Switch it off**, and a line in What gallerists can do.
 - Tests: `e2e/unique-availability.spec.ts`. The permission and status rules were broken on purpose: each break fails a test.

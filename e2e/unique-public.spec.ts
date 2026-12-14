@@ -345,7 +345,6 @@ test('the original comes first, its print below', async ({ page }) => {
   await expect(page.getByText('60 × 45 × 3 cm', { exact: true })).toBeVisible()
   await expect(page.getByText('64 × 49 × 4 cm (framed)', { exact: true })).toBeVisible()
   await expect(page.getByText(`Ships from ${OTHER_CITY}, Portugal`)).toBeVisible()
-  await expect(page.getByText('There is no physical space', { exact: false })).toBeVisible()
   await expect(page.getByRole('link', { name: 'How to buy an original' })).toHaveAttribute(
     'href',
     '/how-to-buy',
@@ -421,7 +420,9 @@ test('reserved joins the waiting list; sold asks about similar works, prints kee
 
   await set({ originalStatus: 'sold', printEnabled: true, printPriceCents: 10_000 })
   await page.reload()
-  await expect(original.getByText('Sold', { exact: true })).toBeVisible()
+  // "Sold out", like every piece nobody can buy any more (owner, 2026-12-14).
+  await expect(original.getByRole('button', { name: 'Sold out' })).toBeDisabled()
+  await expect(original.getByText('Sold', { exact: true })).toHaveCount(0)
   await expect(original.getByRole('button', { name: 'Inquire to buy' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Order a print' })).toBeVisible()
   await original.getByRole('button', { name: 'Ask about similar works' }).click()
@@ -527,7 +528,11 @@ test('the Originals page: available first, then reserved, then sold, with its fi
   await expect(card(objectTitle).getByText('Inquire to buy')).toBeVisible()
   await expect(card(objectTitle).getByText(/Glazed stoneware 60213 · 60 × 45 × 3 cm/)).toBeVisible()
   await expect(card(`Inked ${fx.tag}`).getByText('Reserved', { exact: true })).toBeVisible()
-  await expect(card(title).getByText('Original sold', { exact: true })).toBeVisible()
+  await expect(card(title).getByRole('link', { name: 'Sold out' })).toHaveAttribute(
+    'href',
+    `/artworks/${slug}`,
+  )
+  await expect(card(title).getByText('Original sold')).toHaveCount(0)
   await expect(card(title).getByText('Prints available', { exact: true })).toBeVisible()
 
   await page.getByRole('checkbox', { name: 'Available only' }).check()
@@ -553,7 +558,7 @@ test('How to buy names both ways to buy, and marks what isn’t decided', async 
   await open(page, '/how-to-buy')
   await expect(page.getByRole('heading', { level: 1, name: 'How to buy' })).toBeVisible()
   const main = page.getByRole('main')
-  await expect(main.getByText('online gallery').first()).toBeVisible()
+  await expect(main.getByText(/The Art Room sells online/)).toBeVisible()
   await expect(main.getByText(/a question, not a purchase or a reservation/)).toBeVisible()
   await expect(main.getByText('€2,000').first()).toBeVisible()
   await expect(
@@ -564,6 +569,25 @@ test('How to buy names both ways to buy, and marks what isn’t decided', async 
   await expect(
     page.getByRole('contentinfo').getByRole('link', { name: 'How to buy' }),
   ).toHaveAttribute('href', '/how-to-buy')
+})
+
+test('no page tells buyers what the gallery doesn’t have: Contact says where we are', async ({
+  page,
+}) => {
+  // Owner, 2026-12-14: repeated on every page, "no physical space" sounds like a fault.
+  const notice = /physical space|in person|ask us before you buy/i
+  await set()
+  for (const path of ['/originals', '/how-to-buy', `/artworks/${slug}`]) {
+    await open(page, path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByText(notice), path).toHaveCount(0)
+  }
+  await page.getByRole('button', { name: 'Inquire to buy' }).click()
+  await expect(page.getByRole('dialog', { name: 'Inquire to buy this work' })).toBeVisible()
+  await expect(page.getByText(notice)).toHaveCount(0)
+
+  await open(page, '/contact')
+  await expect(page.getByText(/online gallery based in/)).toBeVisible()
 })
 
 // ── The menu, and the visitor rules ───────────────────────────────────────
