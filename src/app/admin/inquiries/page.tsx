@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { AdminInquiries } from '@/components/admin/inquiries/AdminInquiries'
 import { getActor } from '@/lib/gallerists/actor'
-import { can, canManageOriginalSales } from '@/lib/gallerists/permissions'
+import { can, canDeleteInquiries, canManageOriginalSales } from '@/lib/gallerists/permissions'
 import { listInquiries } from '@/lib/inquiry/inquiries'
 
 export const metadata: Metadata = {
@@ -18,6 +18,10 @@ export default async function InquiriesPage() {
   const actor = await getActor()
   if (!actor || !can(actor.role, 'original.control')) notFound()
   return (
-    <AdminInquiries inquiries={await listInquiries()} canStart={canManageOriginalSales(actor)} />
+    <AdminInquiries
+      inquiries={await listInquiries()}
+      canStart={canManageOriginalSales(actor)}
+      canDelete={canDeleteInquiries(actor)}
+    />
   )
 }

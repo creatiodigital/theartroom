@@ -148,6 +148,16 @@ export const canSetOriginalsTerms = (actor: Pick<ActorLike, 'role' | 'userType'>
 export const ORIGINALS_TERMS_REFUSED = 'Only the super admin can change this.'
 
 /**
+ * Deleting an inquiry for good, when who sent it asks us to (owner, 2026-12-15: a GDPR request). The
+ * super admin only; another admin reads and ticks them.
+ */
+export const canDeleteInquiries = (actor: Pick<ActorLike, 'role' | 'userType'>): boolean =>
+  actor.role === 'admin' && actor.userType === 'superAdmin'
+
+/** What anyone else is told. */
+export const DELETE_INQUIRY_REFUSED = 'Only the super admin can delete an inquiry.'
+
+/**
  * Approving an original for sale, or sending it back with a note (docs/unique-sales UQ5; owner,
  * 2026-12-13): the super admin only. Another admin reads what is waiting. Never the owner while
  * viewing as a gallerist: the actor is then her.

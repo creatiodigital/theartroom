@@ -292,3 +292,47 @@ test('another admin reads it all and changes nothing', async () => {
   const inquiry = other.getByRole('listitem').filter({ hasText: title })
   await expect(inquiry.getByRole('button', { name: /^Mark as handled/ })).toBeVisible()
 })
+
+test('the super admin deletes an inquiry for good, and the log never says who asked', async () => {
+  const asker = {
+    name: 'E2E Forget Me',
+    email: `e2e-forget-${fx.tag}@example.com`,
+    phone: '+34 600 111 222',
+    message: 'E2E please delete what I sent',
+  }
+  const { id } = await prisma.inquiry.create({
+    data: { artworkId, ...asker },
+    select: { id: true },
+  })
+
+  // Another admin neither sees it nor can do it.
+  expect((await plainAdmin.request.delete(`/api/admin/inquiries/${id}`)).status()).toBe(403)
+  await plainAdmin.page.goto('/admin/inquiries')
+  const seen = plainAdmin.page.getByRole('listitem').filter({ hasText: asker.name })
+  await expect(seen).toHaveCount(1)
+  await expect(seen.getByRole('button', { name: /^Delete/ })).toHaveCount(0)
+
+  await page.goto('/admin/inquiries')
+  const row = page.getByRole('listitem').filter({ hasText: asker.name })
+  await row.getByRole('button', { name: /^Delete/ }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Delete this inquiry?')
+  await expect(dialog).toContainText(asker.name)
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(row).toHaveCount(0)
+
+  expect(await prisma.inquiry.findUnique({ where: { id } })).toBeNull()
+  const logged = await prisma.auditEvent.findFirstOrThrow({
+    where: { action: 'inquiry.delete', recordId: artworkId },
+    orderBy: { createdAt: 'desc' },
+  })
+  expect(logged.actorRole).toBe('admin')
+  expect(logged.recordLabel).toBe(title)
+  for (const value of Object.values(asker)) expect(JSON.stringify(logged)).not.toContain(value)
+  // Gone: once more is a 404, not a second line in the log.
+  expect((await context.request.delete(`/api/admin/inquiries/${id}`)).status()).toBe(404)
+  expect(
+    await prisma.auditEvent.count({ where: { action: 'inquiry.delete', recordId: artworkId } }),
+  ).toBe(1)
+})

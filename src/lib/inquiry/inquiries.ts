@@ -1,3 +1,6 @@
+import type { Actor } from '@/lib/gallerists/actor'
+import { recordAudit } from '@/lib/gallerists/audit'
+import { canDeleteInquiries } from '@/lib/gallerists/permissions'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 import { INQUIRY_ABOUT, isInquiryAbout } from '@/lib/uniqueSales/publicOriginal'
@@ -114,6 +117,41 @@ export async function setInquiryHandled(id: string, handled: boolean): Promise<b
     data: { handledAt: handled ? new Date() : null },
   })
   return count === 1
+}
+
+/**
+ * Deletes an inquiry for good, when who sent it asks us to (owner, 2026-12-15). The super admin only,
+ * checked here whatever the caller did. A sale it led to keeps its own record. The audit log keeps
+ * that it happened, on which artwork and when it was asked: never who asked, nor what.
+ */
+export async function deleteInquiry(
+  actor: Actor | null,
+  id: string,
+): Promise<'deleted' | 'refused' | 'gone'> {
+  if (!actor || !canDeleteInquiries(actor)) return 'refused'
+  const inquiry = await prisma.inquiry.findUnique({
+    where: { id },
+    select: {
+      createdAt: true,
+      sale: { select: { ref: true } },
+      artwork: { select: { id: true, title: true, name: true } },
+    },
+  })
+  if (!inquiry) return 'gone'
+  const { count } = await prisma.inquiry.deleteMany({ where: { id } })
+  if (count === 0) return 'gone'
+  const { artwork, sale, createdAt } = inquiry
+  await recordAudit(actor, {
+    action: 'inquiry.delete',
+    record: artwork
+      ? { type: 'artwork', id: artwork.id, label: artwork.title || artwork.name }
+      : undefined,
+    details: {
+      asked: createdAt.toISOString().slice(0, 10),
+      ...(sale && { sale: sale.ref }),
+    },
+  })
+  return 'deleted'
 }
 
 /** Who asked, to fill in a new sale. */

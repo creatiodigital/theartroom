@@ -1254,6 +1254,8 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
   what, rules and differences: `docs/unique-sales/BUILD.md`, Built, Phase 2. Open points: Q-UP3. Specs
   `e2e/unique-sales.spec.ts`, `e2e/unique-sales-pages.spec.ts`. Look: the list, Start a sale, a sale at Awaiting payment,
   Packing and Artist to pay, Inquiries, Pricing and Payouts, desktop and phone.
+  2026-12-15: on **Inquiries**, the super admin has **Delete** on each one (a ghost button after Mark as handled), with
+  "Delete this inquiry?" first (`AdminConfirmModal`, destructive, focus on Cancel). Another admin doesn't see it.
 
 | F1 | **Gallery › Feedback** (owner 2026-11-14): new menu item and page `/admin/feedback`, a table of every visitor feedback, newest first, filter Home page / 3D rooms, delete each one (asks first). No schema change. | `feedback-list.md` · `designs/admin-feedback-*.dc.html` | — | Built | See Built notes (F1). Pager: Q165. |
 | P1 | **Sales › Pricing** (owner 2026-11-18): new menu item and page `/admin/pricing`, the gallery commission as a setting (no longer hardcoded), Save asks first. Schema: 3 new `SiteSettings` columns. | `pricing.md` · `designs/admin-pricing*.dc.html` | — | Built | See Built notes (P1). Open points: Q-PR1. |

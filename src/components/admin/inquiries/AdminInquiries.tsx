@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 import { recountNavBadges } from '@/components/admin/shell/useNavBadges'
+import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { EmptyState } from '@/components/admin/ui/EmptyState'
 import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
@@ -22,19 +23,23 @@ type Tab = 'to-answer' | 'handled'
 /**
  * Admin › Sales › Inquiries (docs/unique-sales UQ10): who asked, about what and when, the ones to
  * answer first. The gallery answers by email; a sale of an original starts from its inquiry. No board
- * draws this page: it's made of the admin's own list.
+ * draws this page: it's made of the admin's own list. The super admin deletes one for good when who
+ * sent it asks us to (owner, 2026-12-15).
  */
 export function AdminInquiries({
   inquiries,
   canStart,
+  canDelete,
 }: {
   inquiries: InquiryRow[]
   canStart: boolean
+  canDelete: boolean
 }) {
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('to-answer')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<InquiryRow | null>(null)
   const of = (one: Tab) =>
     inquiries.filter(({ handledAt }) => (handledAt === null) === (one === 'to-answer'))
   const shown = of(tab)
@@ -54,6 +59,22 @@ export function AdminInquiries({
       setError('Could not reach the server. Please try again.')
     }
     setBusy(null)
+    router.refresh()
+    recountNavBadges()
+  }
+
+  const remove = async (inquiry: InquiryRow) => {
+    setBusy(inquiry.id)
+    setError(null)
+    try {
+      const res = await fetch(`/api/admin/inquiries/${inquiry.id}`, { method: 'DELETE' })
+      const data = (await res.json().catch(() => null)) as { error?: string } | null
+      if (!res.ok) setError(data?.error ?? 'Something went wrong. Please try again.')
+    } catch {
+      setError('Could not reach the server. Please try again.')
+    }
+    setBusy(null)
+    setDeleting(null)
     router.refresh()
     recountNavBadges()
   }
@@ -140,12 +161,44 @@ export function AdminInquiries({
                     {inquiry.handledAt === null ? 'Mark as handled' : 'Not handled yet'}
                     <span className="sr-only">, {inquiry.name}</span>
                   </Button>
+                  {canDelete && (
+                    <Button
+                      variant="ghost"
+                      font="dashboard"
+                      disabled={busy === inquiry.id}
+                      onClick={() => setDeleting(inquiry)}
+                    >
+                      Delete<span className="sr-only"> the inquiry from {inquiry.name}</span>
+                    </Button>
+                  )}
                 </div>
               </li>
             ))}
           </ul>
         )}
       </ListPanel>
+      {deleting && (
+        <AdminConfirmModal
+          title="Delete this inquiry?"
+          message={
+            <>
+              <p>
+                What {deleting.name} sent goes for good: their name, email, phone and message. Do it
+                when they ask us to forget them. The audit log keeps only that an inquiry was
+                deleted.
+              </p>
+              {deleting.sale && <p>The sale {deleting.sale.ref} keeps its own record.</p>}
+            </>
+          }
+          confirmLabel="Delete"
+          busyLabel="Deleting…"
+          destructive
+          focusCancel
+          busy={busy === deleting.id}
+          onConfirm={() => void remove(deleting)}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
     </div>
   )
 }

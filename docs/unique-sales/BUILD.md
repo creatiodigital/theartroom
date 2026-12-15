@@ -618,6 +618,7 @@ the artist. No email leaves from a sale yet, and buyers, artists and gallerists 
 | Read a sale, open its files | yes | yes | — | — |
 | The city it ships from, "its own commission", the bank details | yes | not sent to their page | — | — |
 | Read the inquiries and tick them as handled | yes | yes | — | — |
+| Delete an inquiry for good (owner, 2026-12-15: someone asks us to forget them) | yes | — | — | — |
 | The split of an original of their artists, once payable | — | — | yes, never the buyer | — |
 
 **The rules, and where they are** (`src/lib/uniqueSales/`)
@@ -636,6 +637,10 @@ the artist. No email leaves from a sale yet, and buyers, artists and gallerists 
 - The gallerist's cut is in the Money panel and is taken off **Gallery keeps** (the board shows neither).
 - A panel of its own for the artist's share. The certificate, the thank-you letter and the packing photos are phase 3's.
 - Start a sale and Inquiries have no board: made of the admin's own parts (Q-UP3).
+- **Delete an inquiry** (owner, 2026-12-15, a GDPR request): on Inquiries, the super admin's **Delete** asks first, then the
+  inquiry goes for good (`deleteInquiry`, `src/lib/inquiry/inquiries.ts`). A sale it led to keeps its own record. The audit
+  log says "Deleted an inquiry", on its artwork, with the day it was asked and the sale's reference: never who asked or what.
+  Test: `e2e/unique-sales-pages.spec.ts`.
 - The tabs go on two lines: eleven don't fit on one.
 
 **Not here yet:** undoing a stage; returns and refunds (phase 6); the emails of a sale, the artist's confirmation and their
