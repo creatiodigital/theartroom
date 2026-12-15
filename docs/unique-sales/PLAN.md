@@ -1,6 +1,6 @@
 # Selling unique pieces: the plan
 
-> Exported from the Claude Doc https://claude.ai/artifact/NHxA7xeCoMW72CFA9vHP18 on 13 Dec 2026 (rev 192). Designs: https://claude.ai/artifact/LTWW8QpZpVScsSUrrU3Zg1 (sample data). The doc is the source of truth; re-export after changes. This plan supersedes README.md in this folder wherever they differ. Build steps: BUILD.md.
+> Exported from the Claude Doc https://claude.ai/artifact/NHxA7xeCoMW72CFA9vHP18 on 13 Dec 2026 (rev 205). Designs: https://claude.ai/artifact/LTWW8QpZpVScsSUrrU3Zg1 (sample data). The doc is the source of truth; re-export after changes. This plan supersedes README.md in this folder wherever they differ. Build steps: BUILD.md.
 
 Dec 12, 2026 · @Eduardo Plaza
 
@@ -198,7 +198,7 @@ The main menu gets one entry for everything that can be bought, with two categor
 
 - The main menu item is **Collect**. Its submenu: Available Artworks, Prints & Multiples, Art Fairs, Salon, Consignments, Create Account.
 - **Available Artworks** (originals): only a few works show publicly. Prices are hidden behind a free account. An artwork page shows materials, size in cm and inches, "Price upon request", **Enquire** and "Login for pricing".
-- **Prints & Multiples** is a real shop: a price on each work, a Purchase button, a cart, a currency switch, and labels such as One left, Sold out, Framed and Collection of 9. Some editions still say "Price upon request" with Enquire.
+- **Prints & Multiples** is a real shop: a price on each work, a Purchase button, a cart, a currency switch, and labels such as One left, Sold out, Framed and Collection of 9. Some editions still say "Price upon request" with Inquire.
 - So their split is: originals by inquiry, editions by checkout. The Art Room adds a middle path: originals under the cap bought by checkout.
 
 ### Proposal for The Art Room
@@ -493,7 +493,7 @@ The Buy now wizard's shipping price comes from the carrier's live rates (DHL Exp
 
 **Limits and cost:** identical requests (same piece and destination postcode) are reused for 15 minutes; each IP is rate-limited with the existing limiter; a daily ceiling caps calls, as for Google Places.
 
-**After approval (admin):** the same service id goes to `POST /shipments` with an `Idempotency-Key` equal to the sale reference, then the label is bought (`POST /shipments/{id}/label`) and a pickup booked (`POST /pickups`) once the packing photos and insurance are in. Before buying the label, the rate is fetched again with the real packed box; a difference above the buffer goes to the owner ([flow](https://developers.easyship.com/docs/overview-flow-guide)).
+After approval (admin): once the packing photos are approved, the label is bought with The Art Room as shipper, the artist's studio as pickup address and signature on delivery, the Secursus cover is bought for the parcel, and the pickup is booked (exact calls per the carrier's API). Before buying the label, the rate is fetched again with the real packed box; a difference above the buffer goes to the owner.
 
 **Tracking:** `the carrier's tracking (DHL's tracking API or push notifications, to confirm) fills` in tracking and suggest Shipped and Delivered; the owner confirms each status.
 
@@ -507,8 +507,30 @@ The Buy now wizard's shipping price comes from the carrier's live rates (DHL Exp
 
 ### Insurance
 
+**Decision (owner, 14 Dec): originals are insured with Secursus, parcel by parcel.** Secursus is run by Figural, a French insurance broker (ORIAS 18002684) allowed to work across the EU; the policy is underwritten by Generali IARD. Price: exactly **1% of the insured value per parcel**, no subscription or annual fee. Confirmed by Secursus's email of 14 Dec and its [terms](https://www.secursus.com/en-gb/terms-and-conditions/) (checked 14 Dec):
+
+- **Insured value = the sale price on the gallery's invoice**, with proof of payment. The invoice must be dated within two months of pickup and the amounts must match exactly. So every sale needs The Art Room's invoice before it ships, which makes the VAT question a blocker for the first shipment.
+- **The Art Room is the seller on the invoice and the shipper on the label**, also when the artist is in another country. The artist's studio is the pickup (and return) address. Only the shipper can buy the cover, no later than the day of shipment.
+- **Departure countries** (where an artist can sell an original automatically): the US, Europe and the UK, domestic and international. Canada, Japan, South Korea, Switzerland, Singapore, Australia, Hong Kong, Norway, New Zealand and Israel: international shipments only. Anywhere else (for example Mexico or Venezuela): not covered, so no automatic sale; only the manual exception, at the buyer's risk.
+- **Destinations:** worldwide except countries at war or under embargo and the African continent. The published delivery list for originals stays inside this.
+- **Fragile pieces need Secursus's written approval of the packaging before shipping:** sculptures, and works with glass, ceramic, porcelain, mirror or other fragile parts (a framed work under glass included). To avoid any wait after a sale, this approval is obtained when the piece is listed, before the owner approves it, not after it sells.
+- **Packing:** new, double, rigid packaging, with nothing outside revealing the contents, the value or a firm's name (no gallery branding on the box). The artist may pack. Photos of the work and of the packed parcel before every pickup.
+- **Delivery:** signature on delivery, always, with the buyer's phone number on the label. Never a safe place, neighbor, mailbox, parcel shop or locker: cover ends if the parcel is left unsigned.
+- **Damage:** the buyer writes any visible damage on the courier's delivery slip before signing; signing without reservations waives the claim. The gallery files in its Secursus account within 14 days of pickup, with the documents within 3 days of delivery. Buyers report within 48 hours of delivery, which leaves the gallery a day. A repair needs Secursus's approval of the estimate first.
+- **Not covered:** inadequate packing, inherent vice, damage that existed before shipping (hence the condition report and photos at listing), scratches, scuffs and other cosmetic damage (to confirm how this applies to artworks), and anything after delivery. Any amount the carrier pays is deducted from Secursus's payout.
+- **Returns after delivery** (a change-of-mind return) are not covered unless Secursus agrees in writing. To settle with Secursus before launch.
+- **Limit:** €100,000 per day per carrier for the gallery, far above its sales.
+- **No API at first:** for 5 to 10 parcels a month the owner insures each parcel on secursus.com and pastes its reference into the sale record. Their API (docs.figural.com) can come later.
+- **To confirm with Secursus:** that a DHL Express label works like the Easyship one in their email; insuring change-of-mind returns; how "scratches and cosmetic damage" applies to artworks; damage found inside an undamaged box after signing.
+
+**Decision (owner, 14 Dec): the gallery pays the insurance, out of its commission.** Under EU consumer law the seller carries the risk until delivery, so the cover protects the gallery more than the buyer. At 1% of the price it is always 4% of a 25% commission (€14.50 of €362.50 on a €1,450 piece), and less with a higher override. Buyers see no insurance charge: checkout, emails and the invoice say "Insured for its full value, door to door: included". The sale record shows it as a gallery cost ("Gallery keeps"). If Secursus agrees to insure change-of-mind returns, that premium can be part of the buyer's return cost.
+
+**The buyer's invoice** (issued by The Art Room Gallery SL when the payment is taken, so always before pickup and within Secursus's two months): the artwork line (title, artist, year, "original, unique work", medium, size), which is the insured value; shipping (DHL Express, door to door, signature on delivery) at cost, never commissioned; VAT per line as the gestor decides, or the export exemption with its legal reason outside the EU; total; payment method and date (Secursus's proof of payment); the order reference. A refund gets a corrective invoice, never a deleted one. The artist invoices the gallery for their share separately.
+
+**Decision (owner, 14 Dec): an original and prints are always separate purchases.** They differ in timing (a print goes to production, an original is held until the artist confirms), shipping (the print lab or the artist's studio), returns and records (a print order or a sale record), so one combined payment would be fragile. The cart is for prints only; an original never goes in it, and Buy now opens its own checkout. Made clear to buyers everywhere: on the artwork page under Buy now ("Bought on its own: originals don't go in the cart"); in the cart's title ("Your prints"); at Buy now step 1 when the cart holds prints ("Your 1 print stays in your cart, for a separate checkout"); and on the on-hold page ("You still have 1 print in your cart", with Check out your print). The second checkout reuses the name and address from the first in the same session. Two orders, two emails, two trackings. Later, if buyers often buy both: one checkout page taking two separate payments.
+
 - **Carrier cover doesn't protect originals: DHL's own liability is limited, and Easyship (dropped 13 Dec) excluded them outright.** Its terms exclude "Fine Art: unique or one-of-a-kind artworks, including paintings, sculptures, and drawings" ([terms](https://www.easyship.com/legal/insurance-terms-and-conditions)). Prints are not excluded.
-- Originals are insured separately: the gallery takes out its own insurance for them, apart from the carrier (owner, 12 Dec). Its packing and proof requirements go into the packing guide and the contract.
+- Originals are insured separately: with Secursus, never by the carrier's own cover (owner, 12 and 14 Dec). Its packing and proof requirements go into the packing guide and the contract.
 - Whatever the insurer, claims need proof: condition photos before packing, photos of each packing layer and the sealed box, the buyer's unpacking photos and video, and the courier's damage report.
 - Carriers restrict artwork on their own: FedEx lists artwork as restricted, and several DHL parcel services refuse it. Each courier's rules must be checked before it's offered for originals.
 
@@ -525,9 +547,22 @@ The Buy now wizard's shipping price comes from the carrier's live rates (DHL Exp
 
 **Decision (owner, 13 Dec): no Easyship.** Easyship confirmed that its policy refuses unique pieces, and the other multi-carrier services (Packlink, Sendify, DPD and others) refuse art too; UPS lists works of art as prohibited. Shipping goes directly through **DHL Express**, which carries works of art once it has approved the account in writing. The request was sent on 13 Dec and DHL will call. If DHL says no, shipping of originals is manual (the owner books each shipment by hand) until another carrier is found. The table above is kept as history.
 
+**DHL's limits to settle in writing (checked 13 Dec):**
+
+- **Irreplaceable items are prohibited.** DHL's list bans "any item that is not commonly available", while works of art are only restricted (allowed with approval). Every original is one of a kind, so DHL must confirm in writing that originals by living artists, insured separately, fall under the art approval and not under this ban. Without that, DHL's cover and refunds don't apply.
+- **A value cap.** DHL UK bans works of art over £5,000 each for senders without an account; account holders can ship them with DHL's prior approval. Spain's figure is to confirm. Parcels can also be opened or X-rayed for inspection, so the packing guide must allow for it. Buy now (up to €2,000) fits. Inquire to buy sales above DHL's cap need DHL's special approval or a fine-art shipper, case by case.
+- **Size and weight.** Large or heavy pieces may need DHL's heavyweight service or a crate. Proposal: Buy now only for pieces that fit a standard DHL Express parcel; larger ones are Inquire to buy.
+
+**From DHL's artwork shipping guide (13 Dec), for the build and the packing guide:**
+
+- Customs papers for every shipment leaving the EU: a commercial invoice with a precise description (medium, artist, size, not just "artwork"), the real sale price as declared value (never lower to save duties), and the right customs code (paintings and drawings are not the same code as sculptures). The system fills these from the piece's fields.
+- Shipping is charged on the larger of the real weight and the volume weight (length × width × height in cm ÷ 5,000), plus oversize surcharges. The quote must use the packed box size, which is why the packing type matters.
+- DHL recommends custom crates for valuable, fragile or oversized pieces, and condition photos before shipping: the packing photos the artist already uploads.
+- DHL's own extra value protection exists only for eligible art; the gallery's separate policy stays the cover.
+
 ### Insurance for originals: options (researched 12 Dec 2026)
 
-The insurer isn't chosen yet. Arta and Convelio are ruled out (owner, 12 Dec: too expensive). The lead option is an annual gallery policy through a broker.
+Chosen (owner, 14 Dec): Secursus, per parcel (see Insurance above). Arta and Convelio were ruled out (12 Dec: too expensive); an annual policy through a broker is no longer needed. The options below are kept as history.
 
 | Option | How it works | Fit | To check |
 | --- | --- | --- | --- |
@@ -541,14 +576,14 @@ Whichever is chosen, the policy must cover:
 - **The return trip** when a buyer uses the 14 days. A known case: a work sold online was damaged on its way back after a change of mind, with nobody insuring it ([Fieldfisher](https://res.cloudinary.com/fieldfisher/image/upload/v1603279677/PDFs/DR/Art_insurance_-_top_tips_for_avoiding_claim_catastrophes_rfpsol.pdf)).
 - Packing done by the artist, with the gallery's guide and photos as the proof.
 
-The insurer's claim deadline sets how fast buyers must report damage. Specialist insurers often ask for damage to be reported within days. **Decided (13 Dec):** buyers report within 48 hours of delivery.
+Secursus's deadlines set how fast buyers must report damage: documents within 3 days of delivery, the claim within 14 days of pickup. **Decided (13 Dec):** buyers report within 48 hours of delivery.
 
 ### No original ships uninsured
 
 The owner runs the gallery alone and can't absorb a refund of several thousand euros. Insurance is therefore a hard rule, enforced by the system, not a choice per sale.
 
-- **No launch without it.** Buy now and Inquire to buy stay off until an insurance policy for originals is in force.
-- **No shipment without it.** A sale can't reach Ready for pickup until its insurance is booked and its policy number is on the sale record. The return trip is insured the same way before a return label is issued.
+- **No launch without it.** Buy now and Inquire to buy stay off until the gallery's Secursus account is open.
+- **No shipment without it.** A sale can't reach Ready for pickup until its Secursus cover is bought (1% of the value, on secursus.com) and its reference is on the sale record. A return trip after delivery needs Secursus's written agreement before a return label is issued.
 - **Manual deliveries** (buyer collects, artist delivers or ships with their own service) are the only exception, because the risk sits with the buyer or the artist, in writing, before payment.
 
 The money rules already limit what a refund can cost the gallery, as long as they're followed:
@@ -684,6 +719,54 @@ Artists and gallerists get full written guidance on selling originals, in the Ar
 | Getting paid | Only against a proper legal invoice, through Payouts, after the 14-day window closes. No cash, no informal payment. |
 | Gallerists | The same rules for the artists they manage. Gallerists fill in and complete the pieces' details, photos and Display and care, and are the artists' first contact; the owner sets prices and statuses and approves. **Proposal:** a gallerist sees her artists' open tasks (confirm availability, upload packing photos) and is copied on their reminders, so she can chase them. How the cut is counted and paid. |
 
+## Launch and automation (owner, 14 Dec)
+
+- **No sale of an original until shipping (DHL) and insurance are 100% settled.** Until then a master switch keeps originals off for buyers: artists and gallerists prepare and send pieces, the owner approves them, buyers see nothing (no menu item, no page, no price, no button). On launch day the switch goes on and the Originals page opens full; the announcement follows.
+- **Before launch, each current artist is invited to prepare one or two originals**, so the page never opens empty.
+- **One set of rules for everyone, checked by the system.** No special deals or per-artist conditions: one agreement accepted in the studio; eligibility, required fields and photos checked by the software; packing guide and photo checklist per packing type; deadlines, reminders and automatic release; generated documents (certificate, thank-you letter, customs papers, invoice); automatic payouts. The commission override is the owner's only per-piece exception.
+- **At launch, Buy now is for flat works only** (paintings, drawings, photographs, works on paper). Sculptures and works with glass, ceramic or other fragile parts are Inquire to buy, because the insurer approves their packing piece by piece. They open later.
+- **The owner's manual steps per sale, at most three:** approve the piece, approve the sale once the artist confirms, glance at the packing photos before pickup.
+
+## Buy now: what must pass before Pay
+
+The buyer learns at step 2, as soon as they choose their country; the Pay button exists only on step 3, and only when every check passes. The server checks everything again right before the card is authorized.
+
+| Check | If it fails |
+| --- | --- |
+| Originals on sale (master switch on) | No Buy now anywhere |
+| Piece Available, Buy now shown, price at or under the cap | Inquire to buy only |
+| Pickup country (the piece's own, else the artist's) covered by the insurer | Inquire to buy only |
+| Domestic: the pickup country is covered for international shipments only and the buyer is in the same country | "We can't deliver within \[country\] online", with Inquire to buy |
+| Buyer's country on the published delivery list and not excluded by the insurer (Africa, war, embargo) | "We don't deliver to \[country\]" |
+| Flat work (launch rule) | Inquire to buy only |
+| Size and weight within the carrier's limits | Inquire to buy only |
+| The carrier returns a live rate for the route | "We can't calculate shipping right now", with Inquire to buy |
+| Quote still valid (30 minutes), price unchanged | Recalculate, or show the new price to accept |
+
+## Inquire to buy: from inquiry to payment
+
+**The form asks:** name and email (required); delivery country and city or postcode (required: without them the route, the insurance and the shipping can't be checked); optional phone, message, company name and VAT number (for a business invoice), and a date they need it by. The piece, its price and status, and the time are filled in automatically. The inquiry shows the owner at a glance whether the route works (insurer, carrier, domestic rule).
+
+**The flow:**
+
+1. The owner checks the route and asks the artist to confirm (the same Confirm / Not available email as Buy now). There is no card hold here, so the artist confirms before any offer.
+2. The owner sends an offer from the sale record: price, shipping (carrier quote), VAT, total, valid 5 days. The piece shows Reserved meanwhile.
+3. The buyer pays by bank transfer (the default above the cap: the gallery's IBAN with the reference, for example UP-0042; marked paid by the owner when the money is in the account) or by a Stripe payment link (card or PayPal, marked paid automatically).
+4. Paid: the piece is Sold, and the sale follows the same path as Buy now: invoice, packing, insurance, pickup, delivery, 14 days, payouts.
+5. No payment within 5 days: the offer expires and the piece is Available again, automatically.
+
+## Fraud protection
+
+An authorized card payment is real money held for the gallery: a card with no funds fails at checkout, and a card that expires after authorization doesn't matter. The real risks, and the rules against them:
+
+- **Stolen cards and chargebacks** (the main risk). 3D Secure on every card payment (mandatory for most EU cards; when the buyer passes it, fraud liability usually moves to their bank). Stripe Radar rules: flag or block payments where the card's country, the delivery country and the buyer's location don't match, and high-risk scores. The owner approves every sale anyway and releases the hold if anything looks wrong. No delivery to forwarding companies, PO boxes, parcel shops or lockers; signature on delivery always.
+- **"Never received" or "not as described" disputes.** The evidence is kept with each sale: the carrier's signed proof of delivery, the listing photos and condition report, the terms the buyer accepted, and the 48-hour damage report with the unpacking video.
+- **Bank transfers.** Ship only when the money is in the gallery's account, never on a screenshot. Overpayment trick: never refund a difference to another account; refunds only go back the way the money came.
+- **Return scams** (another piece, damage caused by the buyer, an empty box). The returned piece is inspected before the refund (EU law allows waiting until it is back), against the listing photos with unique details (the back, the signature, a label); damage caused by the buyer is deducted.
+- **Fake emails changing bank details.** The gallery's IBAN appears only on its invoice and order page, and every email says it never changes by email. An artist's payout details change only in their studio, with a confirmation email.
+- **Bots testing stolen cards.** Stripe Radar and the site's rate limits on the checkout.
+- **An artist selling the same piece twice.** The Confirm availability step, and the agreement's duty to report a sale elsewhere at once.
+
 ## Edge cases and loopholes
 
 Each case has a rule, so nothing is decided on the spot. All rules here are **Proposals** until the owner agrees.
@@ -807,5 +890,5 @@ Each answer closes a gap above. Tick one when it's decided, and the plan is upda
 
 ### Insurance
 
-- [ ] Which insurer, and per shipment or an annual policy?
+- [ ] Decided (14 Dec): Secursus, per parcel, 1% of the value. Still to settle with them: DHL labels, change-of-mind returns, cosmetic damage on artworks.
 - [ ] Is the premium added to the buyer's shipping cost, or paid from the gallery's commission?

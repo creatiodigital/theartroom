@@ -40,6 +40,12 @@ PLAN.md is an export and still has the older wording: these win.
   `framedWidthCm` and `framedDepthCm` are unused, but the version live today still reads them: drop them only once the
   release without them is live, with `saleMode` and `suggestedPriceCents`.
 
+## Originals and prints are separate purchases (owner, 2026-12-14)
+The cart holds prints only; an original never goes in it, and Buy now opens its own checkout (phase 5). Tell buyers:
+under Buy now on the artwork page ("Bought on its own: originals don't go in the cart"), the cart's title ("Your
+prints"), Buy now step 1 when the cart holds prints, and the on-hold page ("You still have 1 print in your cart" + Check
+out your print, name and address filled in from the original's order). Boards: Main, BuyNow1Piece, BuyNow4OnHold.
+
 ## Phases (PLAN.md › Build phases)
 
 1. **Listing** (this file, UQ1–UQ7): the piece is described, priced, approved and shown. Buyers can Inquire to buy.
@@ -207,7 +213,17 @@ bought by the owner on secursus.com (no API at first). Its rules reach into ever
 - No pickup until the Secursus reference is on the sale record; signature on delivery on every booking; no branding or
   "art" on the box; photos of the work and of the packed parcel before every pickup.
 - Damage: documents to Secursus within 3 days of delivery, the claim within 14 days of pickup: the admin alerts in time.
-- Returns after delivery are insured only with Secursus's written agreement.
+- Returns after delivery need Secursus's prior exception, return by return (Secursus, 2026-12-14): when a buyer announces
+  a return, the sale record shows a task "Ask Secursus for the return exception"; the return label can't be issued until
+  the owner ticks it with Secursus's answer attached.
+- Damage found after signing is covered if the buyer reports it within 48 hours with photos and **keeps the packaging**:
+  How to buy, the delivery email and the damage form all say "keep all the packaging until we tell you".
+- Serious damage is paid as a professional restoration on a quote Secursus approves first (an irreparable piece at its
+  insured value, to confirm); minor marks aren't covered. The claim flow on the sale record follows that: quote, approval,
+  restoration or refund.
+- Secursus pays within 30 days of a complete file (the carrier's answer included), minus what the carrier pays.
+- Secursus won't cover domestic shipments in the ten international-only countries, nor departures from Latin America:
+  `insurer.ts` stays as it is.
 
 ## Built
 
