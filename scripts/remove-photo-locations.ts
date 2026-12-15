@@ -16,6 +16,7 @@
  * year by address, so they'd need a new one.
  *
  * `--only=<text>` takes only the files with that in their address: an artist, or one artwork's id.
+ * `--skip=<text>` leaves out the files with that in their address (one the owner keeps as it is).
  * `--env=production|staging` chooses the files (default: the environment loaded). The public bucket
  * has both; the private one is the loaded environment's own, with its newer print originals.
  *
@@ -47,6 +48,8 @@ const env = (option('env') ??
   (process.env.NEXT_PUBLIC_APP_ENV === 'production' ? 'production' : 'staging')) as R2EnvPrefix
 if (!R2_ENV_PREFIXES.includes(env)) throw new Error(`--env is one of ${R2_ENV_PREFIXES.join(', ')}`)
 const only = option('only') ?? ''
+const skip = option('skip')
+const wanted = (key: string) => key.includes(only) && !(skip && key.includes(skip))
 
 // ── The storage ──────────────────────────────────────────────────────────────
 
@@ -144,7 +147,7 @@ async function find(): Promise<{ found: Found[]; read: number }> {
     ])
   )
     .flat()
-    .filter(({ key }) => /\.(jpe?g|png|tiff?|mp4|webm|mov)$/i.test(key) && key.includes(only))
+    .filter(({ key }) => /\.(jpe?g|png|tiff?|mp4|webm|mov)$/i.test(key) && wanted(key))
 
   const found: Found[] = []
   const queue = [...candidates]
@@ -203,13 +206,11 @@ const backupOf = ({ bucket, key }: Place): Place => ({
   key: `${BACKUPS}${bucket === PRIVATE ? 'private' : 'public'}/${key}`,
 })
 const backups = async () =>
-  (await keysUnder(PRIVATE!, BACKUPS))
-    .filter((key) => key.includes(only))
-    .map((key) => {
-      const [bucket, ...rest] = key.slice(BACKUPS.length).split('/')
-      const file = { bucket: bucket === 'private' ? PRIVATE! : PUBLIC, key: rest.join('/') }
-      return { file, backup: { bucket: PRIVATE!, key } }
-    })
+  (await keysUnder(PRIVATE!, BACKUPS)).filter(wanted).map((key) => {
+    const [bucket, ...rest] = key.slice(BACKUPS.length).split('/')
+    const file = { bucket: bucket === 'private' ? PRIVATE! : PUBLIC, key: rest.join('/') }
+    return { file, backup: { bucket: PRIVATE!, key } }
+  })
 
 /** What the print lab gets out of a file, in one line to compare. */
 async function printed(file: Buffer): Promise<string> {
