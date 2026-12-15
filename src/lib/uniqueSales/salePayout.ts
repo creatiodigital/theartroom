@@ -7,6 +7,7 @@ import { stripe } from '@/lib/stripe/client'
 
 import { payableAt, whyNot, type SaleStatus } from './sale'
 import { saleEvent, signerOf } from './saleEvents'
+import { sendSaleStage } from './saleMail'
 import { note } from './saleInput'
 import { CHANGED, NOT_FOUND, type SaleResult } from './salePayment'
 import { factsOf } from './saleWrite'
@@ -162,6 +163,8 @@ export async function releaseSalePayout(
   }
 
   if (!(await finish(actor, sale, 'Artist paid by Stripe.', transferId))) return { ok: true }
+  // The artist gets Stripe's payout email below; their gallerist, the stage's.
+  await sendSaleStage(id, 'paid', { artist: false })
   if (!artistUser.email) return { ok: true }
   const told = await sendArtistPayoutEmail({
     to: artistUser.email,
@@ -205,7 +208,9 @@ export async function markArtistPaid(
   if (why) return refuse(409, why)
   if (!(await claim(id, now))) return refuse(409, ON_ITS_WAY)
   const how = `Artist paid by hand, ${method}${reference ? `, reference ${reference}` : ''}.`
-  return (await finish(actor, sale, how, null)) ? { ok: true } : refuse(409, CHANGED)
+  if (!(await finish(actor, sale, how, null))) return refuse(409, CHANGED)
+  await sendSaleStage(id, 'paid')
+  return { ok: true }
 }
 
 // ── The Payouts page ──────────────────────────────────────────────────────

@@ -21,6 +21,7 @@ import {
   type SaleStatus,
 } from './sale'
 import { saleEvent, signerOf, type Signer } from './saleEvents'
+import { sendSaleStage } from './saleMail'
 import {
   documentsOf,
   dropFiles,
@@ -217,6 +218,10 @@ async function step(
       }),
     },
   })
+  // The artist and their gallerist hear of each step that concerns them (UQ22).
+  if (to === 'ready_for_pickup' || to === 'shipped' || to === 'delivered') {
+    await sendSaleStage(sale.id, to)
+  }
   return { ok: true }
 }
 

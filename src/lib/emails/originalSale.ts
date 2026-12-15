@@ -59,8 +59,11 @@ export type SaleStageEmailArgs = {
   returnsUntil?: Date | null
   /** sold: the packing checklist's items. */
   checklist?: readonly string[]
-  /** sold: false when the buyer collects it or it's handed over in person, with nothing to pack. */
-  parcel?: boolean
+  /**
+   * How it leaves the studio: our courier (the default), the artist's own service, or in person (the
+   * buyer collects it, or the artist takes it), with nothing to pack.
+   */
+  delivery?: 'courier' | 'artist_ships' | 'in_person'
   /** sold: false when the certificate and the letter couldn't be attached: they're on the sale's page. */
   attached?: boolean
 }
@@ -170,7 +173,7 @@ function artistParts(a: SaleStageEmailArgs): Parts {
         ),
       }
     case 'sold': {
-      const parcel = a.parcel !== false
+      const parcel = a.delivery !== 'in_person'
       const documents =
         a.attached === false
           ? '<strong>On the sale’s page:</strong> the certificate of authenticity and the thank-you letter.'
@@ -204,6 +207,24 @@ function artistParts(a: SaleStageEmailArgs): Parts {
       }
     }
     case 'ready_for_pickup':
+      if (a.delivery === 'in_person') {
+        return {
+          subject: `“${a.title}” is ready to hand over`,
+          heading: 'Ready to hand over',
+          body: emailParagraph(
+            `Everything is ready for the handover of ${piece}${pickup ? ` on <strong>${pickup}</strong>` : ''}. Hand it over as agreed with us, with the certificate and the letter.`,
+          ),
+        }
+      }
+      if (a.delivery === 'artist_ships') {
+        return {
+          subject: `“${a.title}” is ready to ship`,
+          heading: 'Ready to ship',
+          body: emailParagraph(
+            `We checked the packing of ${piece}. Ship it with your service, as agreed with us, and send us its tracking number.`,
+          ),
+        }
+      }
       return {
         subject: `“${a.title}”: the courier comes${pickup ? ` on ${pickup}` : ''}`,
         heading: 'Ready for pickup',
@@ -215,7 +236,11 @@ function artistParts(a: SaleStageEmailArgs): Parts {
       return {
         subject: `“${a.title}” is on its way`,
         heading: 'On its way',
-        body: emailParagraph(`${piece} is with the courier and on its way to its buyer.`),
+        body: emailParagraph(
+          a.delivery === 'courier' || a.delivery === undefined
+            ? `${piece} is with the courier and on its way to its buyer.`
+            : `${piece} is on its way to its buyer.`,
+        ),
       }
     case 'delivered':
       return {
@@ -274,15 +299,28 @@ function galleristParts(a: SaleStageEmailArgs): Parts {
     ],
     sold: [
       `“${a.title}” by ${a.artistName} is sold`,
-      a.parcel === false
+      a.delivery === 'in_person'
         ? `${piece} is sold and paid for. ${artist} hands it over as agreed.`
         : `${piece} is sold and paid for. ${artist} packs it${pickup ? ` by ${pickup}` : ''}.`,
     ],
-    ready_for_pickup: [
-      `“${a.title}” by ${a.artistName} is ready for pickup`,
-      `The packing of ${piece} is checked. The courier collects it${pickup ? ` on ${pickup}` : ''}.`,
+    ready_for_pickup:
+      a.delivery === 'in_person'
+        ? [
+            `“${a.title}” by ${a.artistName} is ready to hand over`,
+            `${piece} is ready for its handover${pickup ? ` on ${pickup}` : ''}.`,
+          ]
+        : [
+            `“${a.title}” by ${a.artistName} is ready for pickup`,
+            a.delivery === 'artist_ships'
+              ? `The packing of ${piece} is checked. ${artist} ships it with their own service.`
+              : `The packing of ${piece} is checked. The courier collects it${pickup ? ` on ${pickup}` : ''}.`,
+          ],
+    shipped: [
+      `“${a.title}” by ${a.artistName} is on its way`,
+      a.delivery === 'artist_ships'
+        ? `${piece} is on its way to its buyer.`
+        : `${piece} is with the courier.`,
     ],
-    shipped: [`“${a.title}” by ${a.artistName} is on its way`, `${piece} is with the courier.`],
     delivered: [
       `“${a.title}” by ${a.artistName} was delivered`,
       `${piece} reached its buyer. The return window ends on ${a.returnsUntil ? day(a.returnsUntil) : 'its last day'}.`,

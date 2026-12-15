@@ -75,6 +75,33 @@ test('delivered says when the return window ends; paid says what they receive', 
   expect(renderSaleStageEmail({ ...base('artist'), stage: 'paid' }).html).toContain('€1,260')
 })
 
+test('ready and on its way, as it leaves: our courier, the artist’s own service, or in person', () => {
+  const email = (
+    reader: 'artist' | 'gallerist',
+    stage: 'ready_for_pickup' | 'shipped',
+    delivery?: SaleStageEmailArgs['delivery'],
+  ) => renderSaleStageEmail({ ...base(reader), stage, delivery })
+  // Our courier, the default.
+  expect(email('artist', 'ready_for_pickup').subject).toContain('the courier comes on Tuesday')
+  expect(email('artist', 'ready_for_pickup', 'courier').html).toContain('courier’s receipt')
+  expect(email('artist', 'shipped', 'courier').html).toContain('with the courier')
+  // Their own service: they ship it.
+  const ships = email('artist', 'ready_for_pickup', 'artist_ships')
+  expect(ships.subject).toContain('ready to ship')
+  expect(ships.html).toContain('send us its tracking number')
+  expect(ships.html).not.toContain('courier')
+  expect(email('artist', 'shipped', 'artist_ships').html).not.toContain('courier')
+  expect(email('gallerist', 'ready_for_pickup', 'artist_ships').html).toContain(
+    'ships it with their own service',
+  )
+  // In person: handed over, nothing collected.
+  const handed = email('artist', 'ready_for_pickup', 'in_person')
+  expect(handed.subject).toContain('ready to hand over')
+  expect(handed.html).toContain('Hand it over')
+  expect(handed.html).not.toContain('courier')
+  expect(email('gallerist', 'ready_for_pickup', 'in_person').html).toContain('handover')
+})
+
 test('the gallery’s alerts: confirmed, not available, no answer', () => {
   const args = {
     artistName: 'Ana Ferreira',

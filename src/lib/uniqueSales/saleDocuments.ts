@@ -150,7 +150,7 @@ export async function afterPaid(saleId: string): Promise<void> {
         extra: { saleId },
       })
     }
-    await sendSaleStage(saleId, 'sold', made.ok ? made.files : [])
+    await sendSaleStage(saleId, 'sold', { attachments: made.ok ? made.files : [] })
   } catch (error) {
     captureError(error, { flow: 'admin', stage: 'sale-paid', extra: { saleId } })
   }

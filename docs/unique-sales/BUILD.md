@@ -890,3 +890,13 @@ deleted. A photo that can't be read is refused. It covers Objects and the galler
   - Tests: `e2e/unique-sale-studio.spec.ts` (her list, nobody else's artist, nothing of the buyer even in what the page
     carries, Open as, her cut once paid, her email's button with the cut on and off). Five rules broken on purpose,
     five caught.
+- **UQ22 · The emails of each stage.** Every stage now sends its email to the artist and their gallerist
+  (`sendSaleStage`): the ask, the reminder, confirmed, not available, no answer, released (UQ18); **Sold** at payment,
+  with the two PDFs (UQ20); **Ready for pickup**, **On its way** and **Delivered** on the owner's moves (`moveSale`);
+  **Paid** when the artist is paid by hand. Paid by Stripe, the artist keeps Stripe's payout email and only their
+  gallerist gets the stage's. The gallery's alerts as in UQ18.
+  - The words follow how it leaves: our courier ("the courier comes on …"), the artist's own service ("ready to ship …
+    send us its tracking number"), or in person ("ready to hand over"). Packing to Paid sends nothing.
+  - The artist's button opens that sale's page; the gallerist's her Sales, or her artists while her cut is off.
+  - Tests: the words in `e2e/unique-sale-emails.spec.ts`, who gets what in `e2e/unique-sale-studio.spec.ts` and
+    `e2e/unique-sale-artist.spec.ts`. That a move sends them isn't tested: e2e sends no email and records none.

@@ -22,7 +22,14 @@ import { shipsAsParcel, type DeliveryMethod } from './sale'
  */
 
 export type SaleAttachment = Attachment
-export type SaleMessage = { to: string; subject: string; html: string; attachments?: Attachment[] }
+export type SaleMessage = {
+  to: string
+  /** Who it's for. */
+  reader: 'artist' | 'gallerist' | 'gallery'
+  subject: string
+  html: string
+  attachments?: Attachment[]
+}
 
 /** The gallery's alert when the artist answers, or doesn't. */
 export type SaleMailKind = SaleStage | 'gallery'
@@ -81,6 +88,7 @@ export async function saleStageMessages(
     return [
       {
         to: ADMIN_EMAIL_TO,
+        reader: 'gallery',
         ...renderSaleAlertEmail({
           answer,
           artistName,
@@ -108,7 +116,9 @@ export async function saleStageMessages(
     pickupDate: sale.pickupDate,
     returnsUntil: sale.returnsUntil,
     checklist: kind === 'sold' ? saleChecklist(sale).map(({ label }) => label) : undefined,
-    parcel: shipsAsParcel(sale.deliveryMethod as DeliveryMethod),
+    delivery: shipsAsParcel(sale.deliveryMethod as DeliveryMethod)
+      ? (sale.deliveryMethod as 'courier' | 'artist_ships')
+      : ('in_person' as const),
   }
   const attach = kind === 'sold' ? attachments : []
 
@@ -119,6 +129,7 @@ export async function saleStageMessages(
   if (sale.artistUser.email) {
     messages.push({
       to: sale.artistUser.email,
+      reader: 'artist',
       ...renderSaleStageEmail({
         ...shared,
         to: { name: sale.artistUser.name, reader: 'artist' },
@@ -132,6 +143,7 @@ export async function saleStageMessages(
   if (gallerist?.email) {
     messages.push({
       to: gallerist.email,
+      reader: 'gallerist',
       ...renderSaleStageEmail({
         ...shared,
         to: { name: gallerist.name, reader: 'gallerist' },
@@ -153,7 +165,15 @@ export async function saleStageMessages(
 export async function sendSaleStage(
   saleId: string,
   stage: SaleStage,
-  attachments: Attachment[] = [],
+  {
+    attachments = [],
+    artist = true,
+  }: {
+    /** The certificate and the letter, for the artist's Sold email. */
+    attachments?: Attachment[]
+    /** False when the artist already had their own email for this (Stripe's payout). */
+    artist?: boolean
+  } = {},
 ): Promise<void> {
   try {
     const kinds: SaleMailKind[] =
@@ -162,6 +182,7 @@ export async function sendSaleStage(
         : [stage]
     for (const kind of kinds) {
       for (const message of await saleStageMessages(saleId, kind, attachments)) {
+        if (!artist && message.reader === 'artist') continue
         const { to, subject, html } = message
         const sent = await sendEmail(to, subject, html, message.attachments)
         if (!sent.ok) {
