@@ -811,8 +811,16 @@ model Inquiry {
   email                  String
   phone                  String?
   message                String?
-  // From an original\'s page: what they asked about (InquiryAbout, src/lib/uniqueSales/publicOriginal.ts).
+  // From an original's page: what they asked about (InquiryAbout, src/lib/uniqueSales/publicOriginal.ts).
   about                  String?
+  // Where the original would go (docs/unique-sales UQ17): asked on an original's inquiry only, then
+  // required. An ISO country code, and a city or postcode as typed.
+  deliveryCountry        String?
+  deliveryCity           String?
+  // Optional: a company and its VAT number for a business invoice, and the day they need it by.
+  company                String?
+  vatNumber              String?
+  neededBy               DateTime?
   artworkStatusAtInquiry String?
   // Ticked by the gallery in Admin › Sales › Inquiries.
   handledAt              DateTime?
@@ -837,7 +845,7 @@ model UniqueSale {
 
   // How it started: "inquiry" | "manual" (by hand) | "buy_now" (phase 5).
   source String @default("manual")
-  // "on_hold" (phase 5) | "awaiting_payment" | "paid" | "packing" | "ready_for_pickup" | "shipped" |
+  // "awaiting_artist" (phase 3) | "on_hold" (phase 5) | "awaiting_payment" | "paid" | "packing" | "ready_for_pickup" | "shipped" |
   // "delivered" | "artist_paid" | "released", and in phase 6 "return_requested" | "refunded" |
   // "lost_or_damaged". "Return window" and "Artist to pay" are read from the dates, never stored.
   status String @default("awaiting_payment")
@@ -890,6 +898,22 @@ model UniqueSale {
   stripePaymentLinkUrl String?
   paymentIntentId      String?   @unique
   paidAt               DateTime?
+
+  // Asking the artist (UQ18): when, until when, the one reminder, and their answer: "available" |
+  // "not_available" | "no_answer" (released by itself at the deadline).
+  artistAskedAt    DateTime?
+  artistAnswerBy   DateTime?
+  artistRemindedAt DateTime?
+  artistAnswer     String?
+  artistAnsweredAt DateTime?
+  // The day it is packed and can be collected: the artist gives it when they confirm.
+  pickupDate       DateTime?
+  // Packing (UQ19): the checklist items ticked (ids, src/lib/uniqueSales/packingChecklist.ts) and the
+  // photos, R2 keys of the private bucket: [{ step: "work" | "parcel", key, uploadedAt }]. packedAt:
+  // the artist said it is packed, everything in.
+  packingChecked   String[]  @default([])
+  packingPhotos    Json?
+  packedAt         DateTime?
 
   // "courier" | "collect" | "artist_delivers" | "artist_ships": decides who carries the risk.
   deliveryMethod String    @default("courier")
@@ -1712,6 +1736,10 @@ model SiteSettings {
   // Where a buyer pays by bank transfer: { accountName, iban, bic, bankName? }. Super admin only, every
   // change in the audit log. NULL = no transfer can be offered.
   bankTransfer            Json?
+  // The launch switch (UQ16): until it is on, no visitor sees an original anywhere: no menu item,
+  // page, price, button or sitemap entry. Artists, gallerists and admins still prepare and approve.
+  // The super admin's, logged.
+  originalsOnSale         Boolean @default(false)
 
   updatedAt DateTime @updatedAt
 }
