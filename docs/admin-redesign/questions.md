@@ -769,6 +769,8 @@ _Meanwhile:_ no dot (artist.md). If you want the dot: add one boolean to the use
 
 _Meanwhile:_ that. When step 15 redesigns Home: keep the link there, or add an **Admin dashboard** row to the menu foot for admins, on every studio page?
 
+_Answered (owner, 2026-12-15):_ neither. An admin is not an artist and never uses a studio of their own, so an admin viewing as nobody never sees one: `/dashboard` sends them to `/admin/dashboard` (`proxy.ts`; Home sends them on too, for Back after Stop). The link is gone. Viewing as an artist, Home stays the artist's; an admin viewing as a gallerist keeps her studio.
+
 **Q100 · Code Claude → owner / Design Claude: should Change password move into the frame (and hide the menu while `mustChangePassword` is set)?** `/dashboard/change-password` is also the forced first-login screen ("Set Your Password … replace the temporary one"), for artists and admins. The menu's **Change password** row now leads to that full-screen card, which has no way back except the browser's Back button. Inside the frame it would need copy that fits both ways in, and an 880 px column instead of its full-screen centering. The page isn't drawn.
 
 _Meanwhile:_ outside the frame, as today (the layout passes it through bare, like login).

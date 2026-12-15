@@ -637,7 +637,8 @@ rules); e2e: two impersonation lines, two comments, new `studio-shell.spec.ts`.
 6. **Content width**: 1080 px for Home, Artworks and the artwork editor, 880 px for Profile, Payouts and Exhibition
    settings (the frame picks it from the path). Bottom padding stays 200 px until step 15's row menu (Q6 / Q101 d).
 7. **Back links**: "← Back to Dashboard" and "← Back to Library" are gone (the menu lights the page). Home's
-   "← Back to Admin Dashboard" for an admin in their own studio stays as a plain in-page link (Q99).
+   "← Back to Admin Dashboard" for an admin in their own studio stays as a plain in-page link (Q99). Gone 2026-12-15:
+   an admin viewing as nobody is sent to the admin dashboard instead (Q99, answered).
 8. **Phone** (not drawn, Q94): light sticky top bar (stacked wordmark, the pill, 44 px menu button), white full-screen
    drawer with the card on top, 48 px items, the foot at the bottom; focus returns to whatever opened it.
 
