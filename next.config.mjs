@@ -10,7 +10,8 @@ const nextConfig = {
   // the prod lambda lacks the files and every render throws ENOENT after the
   // invoice number is already committed.
   outputFileTracingIncludes: {
-    '/*': ['public/fonts/**/*', 'public/email/**/*'],
+    // The originals' certificate and letter draw the wordmark from the site's own SVG (UQ20).
+    '/*': ['public/fonts/**/*', 'public/email/**/*', 'src/icons/logo.svg'],
     // The guide reads its articles' sources for the step counts and search (src/content/guide/outline.ts).
     '/dashboard/guide': ['src/content/guide/*.mdx'],
     '/dashboard/guide/*': ['src/content/guide/*.mdx'],
