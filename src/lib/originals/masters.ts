@@ -1,3 +1,4 @@
+import { withoutPosition } from '@/lib/artwork/withoutPosition'
 import { MAX_ARTWORK_UPLOAD_SIZE } from '@/lib/imageConfig'
 import { isValidImageType, processImage } from '@/lib/imageProcessor'
 import prisma from '@/lib/prisma'
@@ -9,6 +10,7 @@ import {
   getPresignedPrivateUploadUrl,
   getPrivateR2ObjectSize,
   getR2ObjectBuffer,
+  uploadPrivateToR2,
   uploadToR2,
 } from '@/lib/r2'
 
@@ -31,6 +33,10 @@ const MIME_TO_EXT: Record<string, string> = {
   'image/png': 'png',
   'image/tiff': 'tif',
 }
+
+const EXT_TO_MIME = Object.fromEntries(
+  Object.entries(MIME_TO_EXT).map(([mime, ext]) => [ext, mime]),
+)
 
 const TOO_LARGE = `File too large. Maximum is ${MAX_ARTWORK_UPLOAD_SIZE / (1024 * 1024)}MB.`
 const WRONG_TYPE = 'Invalid file type. Please upload a JPG, PNG, or TIFF image.'
@@ -61,7 +67,10 @@ export async function startMasterUpload(
   contentType: unknown,
   fileSize: unknown,
 ): Promise<{ ok: true; presignedUrl: string; originalKey: string } | Refusal> {
-  if (typeof contentType !== 'string' || !(MASTER_TYPES as readonly string[]).includes(contentType)) {
+  if (
+    typeof contentType !== 'string' ||
+    !(MASTER_TYPES as readonly string[]).includes(contentType)
+  ) {
     return { ok: false, status: 400, error: 'Invalid file type. Accepted: JPG, PNG, TIFF.' }
   }
   if (typeof fileSize === 'number' && fileSize > MAX_ARTWORK_UPLOAD_SIZE) {
@@ -135,6 +144,21 @@ export async function storeMaster({
   if (!isValidImageType(buffer)) {
     await discard()
     return { ok: false, status: 400, error: WRONG_TYPE }
+  }
+
+  // Where it was taken comes out (docs/unique-sales, "Photos and videos lose their location"), and
+  // only that, inside the file: it's never saved again, so the print lab gets the same picture,
+  // color profile, resolution and size. A place that can't come out this way leaves the file as it
+  // came (private: the admin and the print lab only) and says so in the log.
+  let clean: Buffer | null = null
+  try {
+    clean = withoutPosition(buffer)
+  } catch (error) {
+    console.warn(`The master ${key} may say where it was taken; kept as it came:`, error)
+  }
+  if (clean) {
+    await uploadPrivateToR2(key, clean, EXT_TO_MIME[key.split('.').pop() ?? ''] ?? 'image/jpeg')
+    log('withoutPosition')
   }
 
   // No orientation transform: TPS prints the file's raw pixels ignoring any EXIF orientation, so

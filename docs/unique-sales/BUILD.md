@@ -669,12 +669,18 @@ with its colors; the video keeps every frame and its notes are blanked. The clea
 deleted. A photo that can't be read is refused. It covers Objects and the gallery's own photos too.
 - **Files from before:** `scripts/remove-photo-locations.ts` lists them, and changes nothing without `--apply` (then
   `--restore` and `--delete-backups`). Listed on 2026-12-14: **147 print originals on the live site**, all PNGs by one artist,
-  and 184 copies of them in the test area. No piece photo, no video artwork. **Not cleaned yet: waits for the owner's OK.**
+  and 184 copies of them in the test area. No piece photo, no video artwork.
   - A print original is never saved again: only the position inside it is blanked (`src/lib/artwork/withoutPosition.ts`), at the
     same address. All 331 were tried in memory: same picture, color profile, DPI and size.
-  - Not read: print originals uploaded to the live site since they go to its own private bucket. The script has to run with the
-    live site's settings for those.
-  - New print originals still arrive with their position (private bucket, seen by the admins and the print lab).
+  - 2026-12-15, owner's OK: three live ones cleaned first, for the owner to compare by eye with their backups
+    (`production/location-backups/` in the private bucket). The other 144 live ones and the 184 copies wait for that check.
+    Backups stay until the owner says they can go.
+  - The live list again with the live site's database (read-only, 2026-12-15): no print original on the live site is in the
+    private bucket yet (all 269 still at their public address, already read), so nothing was missed. One of the 144 belongs to
+    an artwork that no longer exists.
+- **New print originals lose their position on arrival** (owner, 2026-12-15): `storeMaster` (`src/lib/originals/masters.ts`,
+  both the signed-in upload and the artist's upload link) blanks it the same way, at the same address. A place that can't come
+  out this way leaves the file as it came, with a line in the log. Test: `e2e/gallerist-originals.spec.ts`.
 - **Video artworks too** (owner, 2026-12-14): from the artwork's editor (`/api/upload/video`, cleaned in the storage, under a
   new address) and from the 3D editor (`/api/artworks/[id]/video`, cleaned on the way in). A WebM can carry a place when it
   was converted from a phone video: its tags are blanked the same way.
