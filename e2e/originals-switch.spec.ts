@@ -178,6 +178,12 @@ test('off, a visitor finds no original anywhere, and the print sells as before',
     // The server refuses an inquiry about an original, before reading anything else of it.
     const refused = await request.post('/api/inquire', { data: { about: 'original' } })
     expect(refused.status()).toBe(404)
+
+    // The artist's answer page (UQ18) says nothing of any piece without the link we signed.
+    const answer = await publicBody(request, '/original-sale/answer?token=e2e-not-signed')
+    for (const spelling of PRICE_SPELLINGS) expect(answer).not.toContain(spelling)
+    expect(answer).not.toContain(`/artworks/${slug}`)
+    expect(answer).toContain('noindex')
   } finally {
     await setOriginalsOnSale(true)
   }

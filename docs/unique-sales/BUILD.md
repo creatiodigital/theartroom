@@ -277,9 +277,15 @@ gallerist's cut never reaches an artist, in pages, API answers, emails and PDFs.
   "Working for your artists" what a gallerist sees and can do. Built notes here and in `docs/admin-redesign`.
 
 ### Open points for the owner (phase 3)
-- The letter greets the buyer by first name only, so the artist, who prints it, never has the buyer's full name.
-- A piece the artist said is not available, or didn't answer for, becomes Unavailable rather than Available.
+- ~~The letter greets the buyer by first name only~~ (approved 2026-12-15). It takes the first word of the name the
+  sale has: "Mary Ann Smith" gets "Dear Mary". Correct the buyer's name on the record before payment if that's wrong.
+- ~~A piece the artist said is not available, or didn't answer for, becomes Unavailable~~ (approved 2026-12-15).
 - The certificate's verification code (PLAN.md, Proposal) is left for later.
+- A gallerist whose cut is off has no Sales page (docs/gallerist-cut: no sales elements at all), so she has no way to an
+  original's sale to answer or pack for her artist; her emails' button opens her artists instead. Show her the
+  originals in progress anyway, without money, or leave it to the artist?
+- An artist who ships with their own service is asked by email to send us the tracking number; their page has no field
+  for it. Add one?
 
 ## Insurance: Secursus (owner, 2026-12-14). Read PLAN.md › Insurance first
 
@@ -900,3 +906,11 @@ deleted. A photo that can't be read is refused. It covers Objects and the galler
   - The artist's button opens that sale's page; the gallerist's her Sales, or her artists while her cut is off.
   - Tests: the words in `e2e/unique-sale-emails.spec.ts`, who gets what in `e2e/unique-sale-studio.spec.ts` and
     `e2e/unique-sale-artist.spec.ts`. That a move sends them isn't tested: e2e sends no email and records none.
+- **UQ23 · The checks.** One more test runs a sale to Delivered, tracked and insured, and proves that nothing of the
+  buyer (name, email, phone, address, city, country, notes), the tracking number or the gallerist's cut is on the
+  artist's Sales or sale page, in what those pages carry, or in any email of any stage to the artist; the gallerist's
+  copies have her cut and nothing of the buyer (`e2e/unique-sale-studio.spec.ts`). The PDFs: what they say is checked
+  the same way (UQ20). Originals off, a visitor still finds nothing, the artist's answer page included
+  (`e2e/originals-switch.spec.ts`, run on its own).
+  - Guide: **Selling an original** (the answer, the packing, the photos, the PDFs, the invoice, when they're paid) and
+    **Working for your artists** (Originals in progress, Open as) are current; `pnpm guide:check` clean.

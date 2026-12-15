@@ -8,6 +8,7 @@ import {
 import bcrypt from 'bcryptjs'
 import sharp from 'sharp'
 
+import { SALE_STAGES } from '@/lib/emails/originalSale'
 import { formatDisplayPrice } from '@/lib/editions/formatDisplayPrice'
 import { madridDate } from '@/lib/galleristCut/statementsView'
 import prisma from '@/lib/prisma'
@@ -600,5 +601,68 @@ test('her email opens her Sales, or her artists while she takes no cut', async (
       data: { galleristCutEnabled: true },
       select: { id: true },
     })
+  }
+})
+
+test('nothing of the buyer, where it goes or her cut reaches the artist, at any stage', async () => {
+  const id = await newSale()
+  await artistSaysYes(artist.request, id)
+  expect((await move(id, 'awaiting_payment', 'paid')).status()).toBe(200)
+  const { galleristCents } = await prisma.uniqueSale.findUniqueOrThrow({
+    where: { id },
+    select: { galleristCents: true },
+  })
+  const cut = formatDisplayPrice(galleristCents!)
+  // Everything the record knows by the end: on its way, tracked, delivered.
+  await prisma.uniqueSale.update({
+    where: { id },
+    data: {
+      status: 'delivered',
+      insuranceRef: 'E2E-SEC-LEAK',
+      carrier: 'E2E Carrier',
+      trackingRef: 'E2E-TRACK-LEAK',
+      shippedAt: new Date(),
+      deliveredAt: new Date(),
+      returnsUntil: new Date(Date.now() + 14 * 86_400_000),
+    },
+    select: { id: true },
+  })
+  const secrets = [
+    BUYER.name,
+    'Weber',
+    BUYER.email,
+    BUYER.phone,
+    BUYER.address.line1,
+    BUYER.address.postalCode,
+    BUYER.address.city,
+    'Germany',
+    BUYER.deliveryNotes,
+    'E2E-TRACK-LEAK',
+  ]
+
+  // Their pages, with everything they carry.
+  const tab = await artist.newPage()
+  await seedCookieConsent(tab)
+  for (const path of ['/dashboard/sales', page(id)]) {
+    await tab.goto(path)
+    await expect(tab.getByRole('main')).toContainText(
+      path === page(id) ? 'Your invoice' : 'Originals',
+    )
+    const html = await tab.content()
+    for (const secret of [...secrets, cut]) expect(html, `${path}: ${secret}`).not.toContain(secret)
+    expect(await tab.getByRole('main').innerText()).not.toMatch(/\bcut\b/i)
+  }
+  await tab.close()
+
+  // Every email of every stage: the artist's has none of it; the gallerist's has her cut, never the buyer.
+  for (const stage of SALE_STAGES) {
+    const [toArtist, toGallerist] = await saleStageMessages(id, stage)
+    expect(toArtist.reader).toBe('artist')
+    for (const secret of [...secrets, cut]) {
+      expect(toArtist.html, `${stage}: ${secret}`).not.toContain(secret)
+    }
+    for (const secret of secrets) {
+      expect(toGallerist.html, `${stage}, hers: ${secret}`).not.toContain(secret)
+    }
   }
 })
