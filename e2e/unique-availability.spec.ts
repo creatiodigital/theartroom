@@ -21,6 +21,7 @@ import {
 } from './gallerist-helpers'
 import { publicBody } from './public-body'
 import { signInWithCredentials } from './plain-admin-helpers'
+import { putOriginalsOnSale } from './originals-switch'
 
 /**
  * "Available for sale", the artist's own switch on an original on sale (owner, 2026-12-14): off, a
@@ -30,6 +31,16 @@ import { signInWithCredentials } from './plain-admin-helpers'
  */
 
 test.describe.configure({ mode: 'default' })
+
+// Originals on sale to visitors while this runs (docs/unique-sales UQ16); the owner's value is put
+// back after.
+let restoreOriginalsSwitch: (() => Promise<void>) | undefined
+test.beforeAll(async () => {
+  restoreOriginalsSwitch = await putOriginalsOnSale()
+})
+test.afterAll(async () => {
+  await restoreOriginalsSwitch?.()
+})
 
 const PRICE = 45_700
 const PRICE_SPELLINGS = ['€457', '45700']

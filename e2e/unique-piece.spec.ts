@@ -19,6 +19,7 @@ import {
   type GalleristFixture,
 } from './gallerist-helpers'
 import { signInAsPlainAdmin, signInWithCredentials } from './plain-admin-helpers'
+import { putOriginalsOnSale } from './originals-switch'
 
 /**
  * The artwork editor's "Sell as unique piece" section (docs/unique-sales UQ4), one test per rule of
@@ -27,6 +28,16 @@ import { signInAsPlainAdmin, signInWithCredentials } from './plain-admin-helpers
  */
 
 test.describe.configure({ mode: 'serial' })
+
+// Originals on sale to visitors while this runs (docs/unique-sales UQ16); the owner's value is put
+// back after.
+let restoreOriginalsSwitch: (() => Promise<void>) | undefined
+test.beforeAll(async () => {
+  restoreOriginalsSwitch = await putOriginalsOnSale()
+})
+test.afterAll(async () => {
+  await restoreOriginalsSwitch?.()
+})
 
 const PRICE = 145_000
 const GENERAL = 25

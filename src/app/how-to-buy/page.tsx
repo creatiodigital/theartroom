@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 
 import { HowToBuyPage } from '@/components/howToBuy'
 import { formatDisplayPrice } from '@/lib/editions/formatDisplayPrice'
 import { publicPageMetadata } from '@/lib/seo/pageMetadata'
-import { getOriginalsPricing } from '@/lib/settings'
+import { getOriginalsPricing, originalsOnSale } from '@/lib/settings'
 
 export const metadata: Metadata = publicPageMetadata({
   path: '/how-to-buy',
@@ -16,6 +17,8 @@ export const metadata: Metadata = publicPageMetadata({
 export const dynamic = 'force-dynamic'
 
 const HowToBuy = async () => {
+  // Not there until originals are on sale to buyers (docs/unique-sales UQ16).
+  if (!(await originalsOnSale())) notFound()
   const { buyNowCapCents, readFailed } = await getOriginalsPricing()
   return <HowToBuyPage priceShownUpTo={readFailed ? null : formatDisplayPrice(buyNowCapCents)} />
 }

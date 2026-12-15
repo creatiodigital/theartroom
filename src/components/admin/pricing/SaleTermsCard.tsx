@@ -1,19 +1,23 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import form from '@/components/admin/AddArtistModal/AddArtistModal.module.scss'
+import { AdminConfirmModal } from '@/components/admin/ui/AdminConfirmModal'
 import { FeedbackBar } from '@/components/admin/ui/FeedbackBar'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { Toggle } from '@/components/ui/Toggle'
 import { formatIban, type BankTransfer } from '@/lib/uniqueSales/bankTransfer'
 
-import { saveOriginalsSaleTerms } from '@/app/admin/settings/actions'
+import { saveOriginalsSaleTerms, setOriginalsOnSale } from '@/app/admin/settings/actions'
 
 import styles from './AdminPricing.module.scss'
 import { INVALID_PCT, parsePct, pctLabel } from './format'
 
 export type SaleTermsView = {
+  /** The launch switch (UQ16): buyers see originals only while it's on. */
+  onSale: boolean
   insurancePct: number | null
   /** The whole details, for whoever may change them. */
   bank?: BankTransfer | null
@@ -36,12 +40,40 @@ const BANK_FIELDS = [
   { key: 'bankName', label: 'Bank (optional)' },
 ] as const
 
+const SWITCH_LINE = {
+  on: 'On: buyers see the originals approved for sale.',
+  off: 'Off: buyers see no original. Artists and gallerists prepare theirs, and you approve them, as usual.',
+}
+
 /**
- * Admin › Sales › Pricing, Selling an original (docs/unique-sales UQ9): the insurance rate, a cost of
- * the gallery, and the account buyers pay to by bank transfer. The super admin's; another admin reads
- * the rate and which account it is.
+ * Admin › Sales › Pricing, Selling an original (docs/unique-sales UQ9, UQ16): the launch switch,
+ * Originals on sale; the insurance rate, a cost of the gallery; and the account buyers pay to by
+ * bank transfer. The super admin's, the switch after a confirm; another admin reads them.
  */
 export function SaleTermsCard({ canEdit, terms }: { canEdit: boolean; terms: SaleTermsView }) {
+  const switchName = useId()
+  const switchLine = useId()
+  const [onSale, setOnSale] = useState(terms.onSale)
+  const [asking, setAsking] = useState(false)
+  const [switching, setSwitching] = useState(false)
+  const [switchError, setSwitchError] = useState<string | null>(null)
+
+  const confirmSwitch = async () => {
+    setSwitching(true)
+    const res = await setOriginalsOnSale(!onSale).catch(() => ({
+      ok: false as const,
+      error: 'It wasn’t saved. Please try again.',
+    }))
+    setSwitching(false)
+    setAsking(false)
+    if (!res.ok) {
+      setSwitchError(res.error)
+      return
+    }
+    setSwitchError(null)
+    setOnSale(res.onSale)
+  }
+
   const [saved, setSaved] = useState(() => textOf(terms))
   const [text, setText] = useState(saved)
   const [busy, setBusy] = useState(false)
@@ -91,6 +123,34 @@ export function SaleTermsCard({ canEdit, terms }: { canEdit: boolean; terms: Sal
           bank transfer.
         </span>
       </div>
+
+      <div id="originals-on-sale" className={styles.switchRow}>
+        <div className={styles.switchText}>
+          <span id={switchName} className={styles.label}>
+            Originals on sale
+          </span>
+          <span id={switchLine} className={styles.meta}>
+            {onSale ? SWITCH_LINE.on : SWITCH_LINE.off}
+          </span>
+        </div>
+        {canEdit ? (
+          <Toggle
+            tone="admin"
+            checked={onSale}
+            disabled={switching}
+            aria-labelledby={switchName}
+            aria-describedby={switchLine}
+            onChange={() => setAsking(true)}
+          />
+        ) : (
+          <strong className={styles.switchState}>{onSale ? 'On' : 'Off'}</strong>
+        )}
+      </div>
+      {switchError && (
+        <p className={styles.error} role="alert">
+          {switchError}
+        </p>
+      )}
 
       {done && (
         <FeedbackBar tone="success" onDismiss={() => setDone(false)}>
@@ -182,6 +242,33 @@ export function SaleTermsCard({ canEdit, terms }: { canEdit: boolean; terms: Sal
         waiting for its payment, to copy into your email to the buyer.
         {!canEdit && ' Only the super admin can change these.'}
       </p>
+
+      {asking && (
+        <AdminConfirmModal
+          title={onSale ? 'Take originals off sale?' : 'Put originals on sale?'}
+          message={
+            <div className={styles.dialog}>
+              {onSale ? (
+                <p>
+                  Buyers will see no original anywhere: no Originals menu or page, no price or
+                  button, and no How to buy page. Sales already started go on in Unique pieces.
+                </p>
+              ) : (
+                <p>
+                  Buyers will see the Originals menu and page, every original approved for sale, and
+                  the How to buy page, from the next page they open.
+                </p>
+              )}
+            </div>
+          }
+          confirmLabel={onSale ? 'Take them off sale' : 'Put them on sale'}
+          busyLabel="Saving…"
+          busy={switching}
+          icon={null}
+          onCancel={() => setAsking(false)}
+          onConfirm={() => void confirmSwitch()}
+        />
+      )}
     </section>
   )
 }

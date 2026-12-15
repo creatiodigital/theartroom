@@ -3,7 +3,7 @@ import { SALE_SELECT, saleFromRow } from '@/lib/editions/artworkSale'
 import prisma from '@/lib/prisma'
 import { getCountryName } from '@/lib/print-providers/dialCodes'
 import { plainParagraphsOf } from '@/lib/richText/headingAnchors'
-import { getGalleryCommissionRates, getOriginalsPricing } from '@/lib/settings'
+import { getGalleryCommissionRates, getOriginalsPricing, originalsOnSale } from '@/lib/settings'
 
 import {
   careLines,
@@ -26,7 +26,8 @@ import {
 /**
  * Every public read of an original (docs/unique-sales UQ6). The one place that names its private
  * fields for a visitor, after checking it's approved, and turns them into what a visitor may know
- * (./publicOriginal). Server only. The caller has checked the artist is published.
+ * (./publicOriginal). Nothing while originals are off for buyers (`originalsOnSale`, UQ16). Server
+ * only. The caller has checked the artist is published.
  */
 
 /** `isOriginalOnSale`, as a query. */
@@ -71,8 +72,12 @@ const SIZE_SELECT = {
   depthCm: true,
 } as const satisfies Prisma.ArtworkSelect
 
-/** The original of one artwork, for its page and the 3D room's window; null unless it's approved. */
+/**
+ * The original of one artwork, for its page and the 3D room's window; null unless it's approved,
+ * and while originals are off for buyers.
+ */
 export async function getPublicOriginal(artworkId: string): Promise<PublicOriginal | null> {
+  if (!(await originalsOnSale())) return null
   const [row, capCents] = await Promise.all([
     prisma.artwork.findFirst({
       where: { id: artworkId, ...ORIGINAL_ON_SALE_WHERE },
@@ -114,8 +119,12 @@ function placeOf({ city, country }: Partial<PickupAddress>): string | null {
   return city && country ? `${city}, ${getCountryName(country)}` : null
 }
 
-/** Every approved original by a published artist, in `STATUS_ORDER`, newest first. */
+/**
+ * Every approved original by a published artist, in `STATUS_ORDER`, newest first; none while
+ * originals are off for buyers.
+ */
 export async function getOriginalsOnSale(): Promise<OriginalCard[]> {
+  if (!(await originalsOnSale())) return []
   const [rows, capCents, rates] = await Promise.all([
     prisma.artwork.findMany({
       where: { ...ORIGINAL_ON_SALE_WHERE, user: { published: true } },

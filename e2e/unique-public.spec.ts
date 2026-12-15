@@ -12,6 +12,7 @@ import {
   type GalleristFixture,
 } from './gallerist-helpers'
 import { publicBody } from './public-body'
+import { putOriginalsOnSale } from './originals-switch'
 
 /**
  * The originals' public pages (docs/unique-sales UQ6): nothing of a piece before it is approved, its
@@ -22,6 +23,16 @@ import { publicBody } from './public-body'
  */
 
 test.describe.configure({ mode: 'default' })
+
+// Originals on sale to visitors while this runs (docs/unique-sales UQ16); the owner's value is put
+// back after.
+let restoreOriginalsSwitch: (() => Promise<void>) | undefined
+test.beforeAll(async () => {
+  restoreOriginalsSwitch = await putOriginalsOnSale()
+})
+test.afterAll(async () => {
+  await restoreOriginalsSwitch?.()
+})
 
 const CAP = 200_000
 const PRICE = 145_300

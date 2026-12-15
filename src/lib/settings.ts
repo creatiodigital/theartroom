@@ -1,3 +1,5 @@
+import { cache } from 'react'
+
 import {
   DEFAULT_GALLERY_COMMISSION_PCT,
   isValidGalleryCommissionPct,
@@ -73,6 +75,27 @@ export async function setPrintPresentationsEnabled(enabled: boolean): Promise<vo
     select: { id: true }, // as setPurchasesPaused: never read columns it doesn't use
   })
 }
+
+/**
+ * The launch switch (docs/unique-sales UQ16): are originals on sale to buyers? Off until the owner
+ * turns it on, in Admin › Sales › Pricing. Every public read of an original asks this one function,
+ * so none can forget it; read once per request.
+ *
+ * FAILS CLOSED (false): if the read errors (e.g. the column isn't there yet because a deploy landed
+ * before the schema sync), visitors see no original, never one before the owner opened them.
+ */
+export const originalsOnSale = cache(async (): Promise<boolean> => {
+  try {
+    const settings = await prisma.siteSettings.findUnique({
+      where: { id: 1 },
+      select: { originalsOnSale: true },
+    })
+    return settings?.originalsOnSale ?? false
+  } catch (err) {
+    captureError(err, { flow: 'content', stage: 'originals-on-sale-read', level: 'warning' })
+    return false
+  }
+})
 
 /**
  * Last values read successfully in this server instance: what a failed read falls back to before

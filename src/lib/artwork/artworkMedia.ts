@@ -1,5 +1,6 @@
 import type { Prisma } from '@/generated/prisma'
 import prisma from '@/lib/prisma'
+import { originalsOnSale } from '@/lib/settings'
 
 import type { ArtworkMediaItem } from './artworkMediaTypes'
 
@@ -23,17 +24,20 @@ export const getArtworkMedia = (artworkId: string): Promise<ArtworkMediaItem[]> 
 
 /**
  * What a visitor sees of it. A labeled photo of an image (Front, Back…) shows the original
- * (docs/unique-sales UQ4), added by its artist before anyone approved it: only once it's on sale.
- * The gallery's own media has no label, and an Object's photos are its page.
+ * (docs/unique-sales UQ4), added by its artist before anyone approved it: only once it's on sale,
+ * and while originals are on sale to buyers (UQ16). The gallery's own media has no label, and an
+ * Object's photos are its page.
  */
-export const getPublicArtworkMedia = (artworkId: string): Promise<ArtworkMediaItem[]> =>
+export const getPublicArtworkMedia = async (artworkId: string): Promise<ArtworkMediaItem[]> =>
   findMedia({
     artworkId,
     OR: [
       { role: null },
       { artwork: { artworkType: 'object' } },
       // `isOriginalOnSale`
-      { artwork: { uniqueEnabled: true, uniqueReview: 'approved' } },
+      ...((await originalsOnSale())
+        ? [{ artwork: { uniqueEnabled: true, uniqueReview: 'approved' } }]
+        : []),
     ],
   })
 

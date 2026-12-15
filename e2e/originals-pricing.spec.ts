@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
-import { getGalleryCommission, getOriginalsPricing } from '@/lib/settings'
+import { getGalleryCommission, getOriginalsPricing, originalsOnSale } from '@/lib/settings'
 import {
   isValidBuyNowCapCents,
   originalsSplit,
@@ -21,11 +21,21 @@ test.describe.configure({ mode: 'serial' })
 // The super admin.
 test.use({ storageState: 'e2e/.auth/admin.json' })
 
-const COLUMNS = { originalsCommissionPct: true, originalsBuyNowCapCents: true } as const
-let before: { originalsCommissionPct: number | null; originalsBuyNowCapCents: number } | null
+const COLUMNS = {
+  originalsCommissionPct: true,
+  originalsBuyNowCapCents: true,
+  originalsOnSale: true,
+} as const
+let before: {
+  originalsCommissionPct: number | null
+  originalsBuyNowCapCents: number
+  originalsOnSale: boolean
+} | null
 const startedAt = new Date()
 /** The page's save (a server action), as the super admin's browser sends it: replayed below. */
 let saveAction: string
+/** The same, for the launch switch. */
+let switchAction: string
 
 const replaySave = async (
   api: APIRequestContext,
@@ -191,4 +201,85 @@ test('the save itself refuses another admin and values the form never sends', as
     commissionPct: 10,
     buyNowCapCents: 100_000,
   })
+})
+
+// ── The launch switch (UQ16) ──────────────────────────────────────────────
+
+const setSwitch = (on: boolean) =>
+  prisma.siteSettings.upsert({
+    where: { id: 1 },
+    update: { originalsOnSale: on },
+    create: { id: 1, originalsOnSale: on },
+    select: { id: true },
+  })
+
+test('the super admin puts originals on sale, and takes them off, each after a confirm', async ({
+  page,
+}) => {
+  await setSwitch(false)
+  await page.goto('/admin/pricing')
+  const card = page.getByRole('region', { name: 'Selling an original' })
+  const toggle = card.getByRole('switch', { name: 'Originals on sale' })
+  // The switch is drawn by its label; the input under it isn't visible.
+  const flip = () =>
+    card.locator('label', { has: page.getByRole('switch', { name: 'Originals on sale' }) }).click()
+  await expect(toggle).not.toBeChecked()
+  await expect(card).toContainText('Off: buyers see no original.')
+
+  await flip()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Put originals on sale?')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(toggle).not.toBeChecked()
+  expect(await originalsOnSale()).toBe(false)
+
+  await flip()
+  // Its own request: the admin's pages send others of their own.
+  const sent = page.waitForRequest(
+    (r) => r.headers()['next-action'] !== undefined && r.postData() === '[true]',
+  )
+  await dialog.getByRole('button', { name: 'Put them on sale' }).click()
+  switchAction = (await sent).headers()['next-action']
+  await expect(toggle).toBeChecked()
+  await expect(card).toContainText('On: buyers see the originals approved for sale.')
+  expect(await originalsOnSale()).toBe(true)
+  const event = await prisma.auditEvent.findFirstOrThrow({
+    where: { action: 'pricing.originals', createdAt: { gte: startedAt } },
+    orderBy: { createdAt: 'desc' },
+  })
+  expect(detailsText(event)).toBe('Originals on sale off → on')
+
+  await flip()
+  await expect(dialog).toContainText('Take originals off sale?')
+  await dialog.getByRole('button', { name: 'Take them off sale' }).click()
+  await expect(toggle).not.toBeChecked()
+  expect(await originalsOnSale()).toBe(false)
+
+  await page.reload()
+  await expect(toggle).not.toBeChecked()
+})
+
+test('another admin reads the switch, and its save refuses them', async ({ browser, baseURL }) => {
+  await setSwitch(true)
+  const admin = await signInAsPlainAdmin(browser, baseURL ?? 'http://localhost:3001')
+  try {
+    await admin.page.goto('/admin/pricing')
+    const card = admin.page.getByRole('region', { name: 'Selling an original' })
+    await expect(card).toContainText('Originals on sale')
+    await expect(card).toContainText('On')
+    await expect(card.getByRole('switch')).toHaveCount(0)
+
+    const response = await admin.request.post('/admin/pricing', {
+      headers: {
+        accept: 'text/x-component',
+        'content-type': 'text/plain;charset=UTF-8',
+        'next-action': switchAction,
+      },
+      data: JSON.stringify([false]),
+    })
+    expect(await response.text()).toContain('Only the super admin can change this.')
+  } finally {
+    await admin.close()
+  }
+  expect(await originalsOnSale()).toBe(true)
 })

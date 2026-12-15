@@ -1256,6 +1256,11 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
   Packing and Artist to pay, Inquiries, Pricing and Payouts, desktop and phone.
   2026-12-15: on **Inquiries**, the super admin has **Delete** on each one (a ghost button after Mark as handled), with
   "Delete this inquiry?" first (`AdminConfirmModal`, destructive, focus on Cancel). Another admin doesn't see it.
+- **UQ16 · Originals on sale, the launch switch (2026-12-15, on AR-201):** Pricing › **Selling an original** starts with
+  **Originals on sale**, its line under the name and the admin `Toggle` at the end, above a hairline; turning it either way
+  asks first (`AdminConfirmModal`, no icon). Another admin reads **On** or **Off**. While off, **Unique pieces** has an info
+  `Callout` under the header, "Originals are off for buyers.", with **Turn them on** (to the switch). No board: the card's
+  existing look. Spec `e2e/originals-switch.spec.ts`, `e2e/originals-pricing.spec.ts`.
 
 | F1 | **Gallery › Feedback** (owner 2026-11-14): new menu item and page `/admin/feedback`, a table of every visitor feedback, newest first, filter Home page / 3D rooms, delete each one (asks first). No schema change. | `feedback-list.md` · `designs/admin-feedback-*.dc.html` | — | Built | See Built notes (F1). Pager: Q165. |
 | P1 | **Sales › Pricing** (owner 2026-11-18): new menu item and page `/admin/pricing`, the gallery commission as a setting (no longer hardcoded), Save asks first. Schema: 3 new `SiteSettings` columns. | `pricing.md` · `designs/admin-pricing*.dc.html` | — | Built | See Built notes (P1). Open points: Q-PR1. |

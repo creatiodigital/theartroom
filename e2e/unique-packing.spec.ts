@@ -36,6 +36,7 @@ import {
   PRICE,
   useSaleTerms,
 } from './unique-sale-helpers'
+import { putOriginalsOnSale } from './originals-switch'
 
 /**
  * The packing of a sculpture, or of a work with glass or fragile parts (docs/unique-sales UQ8): its
@@ -44,6 +45,16 @@ import {
  */
 
 test.describe.configure({ mode: 'serial' })
+
+// Originals on sale to visitors while this runs (docs/unique-sales UQ16); the owner's value is put
+// back after.
+let restoreOriginalsSwitch: (() => Promise<void>) | undefined
+test.beforeAll(async () => {
+  restoreOriginalsSwitch = await putOriginalsOnSale()
+})
+test.afterAll(async () => {
+  await restoreOriginalsSwitch?.()
+})
 
 const PLAN = 'E2E two new boxes, foam on every side 73310'
 const CARE = [

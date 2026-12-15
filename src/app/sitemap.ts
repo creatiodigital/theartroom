@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 
 import prisma from '@/lib/prisma'
+import { originalsOnSale } from '@/lib/settings'
 import { getOriginalsOnSale, ORIGINAL_ON_SALE_WHERE } from '@/lib/uniqueSales/publicOriginals'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://theartroom.gallery'
@@ -15,11 +16,13 @@ export const dynamic = 'force-dynamic'
  * exhibitions as /exhibitions lists them (published, not the gallery's own), artists as /artists
  * does (published artists), and the artwork pages a visitor can reach from a public page (the
  * work's artist is published, and it is featured on their page, shown on a published exhibition's
- * page, in the Prints or homepage selection, or its original is on the Originals page). Artwork
+ * page, in the Prints or homepage selection, or its original is on the Originals page, which is
+ * there only while originals are on sale, UQ16). Artwork
  * entries carry their image, for image search. No lastModified on the fixed pages: a date that changes on every request tells a crawler
  * nothing.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const onSale = await originalsOnSale()
   const [exhibitions, artists, artworks, originals] = await Promise.all([
     prisma.exhibition.findMany({
       where: { published: true, user: { userType: { notIn: ['admin', 'superAdmin'] } } },
@@ -38,7 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           { featured: true },
           { selectedPrint: { isNot: null } },
           { homePrint: { isNot: null } },
-          ORIGINAL_ON_SALE_WHERE,
+          ...(onSale ? [ORIGINAL_ON_SALE_WHERE] : []),
           {
             hiddenFromExhibition: false,
             exhibitionArtworks: { some: { showOnPage: true, exhibition: { published: true } } },
@@ -53,11 +56,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: SITE_URL, changeFrequency: 'weekly', priority: 1 },
-    { url: `${SITE_URL}/originals`, changeFrequency: 'weekly', priority: 0.9 },
+    ...(onSale
+      ? [{ url: `${SITE_URL}/originals`, changeFrequency: 'weekly' as const, priority: 0.9 }]
+      : []),
     { url: `${SITE_URL}/prints`, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${SITE_URL}/exhibitions`, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${SITE_URL}/artists`, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${SITE_URL}/how-to-buy`, changeFrequency: 'monthly', priority: 0.6 },
+    ...(onSale
+      ? [{ url: `${SITE_URL}/how-to-buy`, changeFrequency: 'monthly' as const, priority: 0.6 }]
+      : []),
     { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/contact`, changeFrequency: 'monthly', priority: 0.5 },
   ]

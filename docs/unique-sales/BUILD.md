@@ -788,3 +788,21 @@ deleted. A photo that can't be read is refused. It covers Objects and the galler
   new address) and from the 3D editor (`/api/artworks/[id]/video`, cleaned on the way in). A WebM can carry a place when it
   was converted from a phone video: its tags are blanked the same way.
 - Test: `e2e/photo-location.spec.ts`. Also checked on a real video with a place in it: same frames, no place.
+
+### Phase 3, as built (2026-12-15)
+
+- **UQ15 · Data.** The owner's OK on 2026-12-15, then pushed to the dev database only (additive: new nullable columns, a
+  switch that starts off, an empty list). Production gets it with the release.
+- **UQ16 · Originals on sale**, the launch switch: Sales › Pricing › Selling an original, first line. The super admin's,
+  after a confirm, logged as a change of the originals' terms ("Originals on sale off → on"); another admin reads On or Off.
+  - One question for every public read, `originalsOnSale()` (`src/lib/settings.ts`), off when it can't be read. Off:
+    no original on the artwork page, its own page leads to the work's page, `/originals` and `/how-to-buy` are 404s
+    (`/originals` asks in its own layout, so the 404 is a real one), no Originals menu item or How to buy link, nothing in
+    the sitemap, the search text or the artwork APIs, no labeled piece photo; the server refuses an inquiry about an
+    original. A print of the same work sells as before.
+  - The menu and the footer read it from the root layout, once per page; the save refreshes every page already made.
+  - Off, Admin › Unique pieces says "Originals are off for buyers." with a link to the switch. Everything else works.
+  - Guide: **Selling an original** says buyers see an approved piece once originals are open.
+  - Tests: `e2e/originals-switch.spec.ts` (run it on its own: it turns originals off for every visitor while it runs),
+    the switch in `e2e/originals-pricing.spec.ts`. The specs that check what a visitor sees of an original turn it on
+    and put back the owner's value (`e2e/originals-switch.ts`).

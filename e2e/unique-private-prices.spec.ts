@@ -4,6 +4,7 @@ import { Prisma } from '@/generated/prisma/client'
 import prisma from '@/lib/prisma'
 
 import { fixtures, routes } from './fixtures'
+import { putOriginalsOnSale } from './originals-switch'
 
 /**
  * A unique piece's private fields (docs/unique-sales UQ1): its price (public only once approved and
@@ -19,6 +20,16 @@ import { fixtures, routes } from './fixtures'
  * cannot leak them. This spec puts recognizable values on a throwaway featured work of the fixture
  * artist and looks for them, and for the field names, in every response.
  */
+
+// Originals on sale to visitors while this runs (docs/unique-sales UQ16); the owner's value is put
+// back after.
+let restoreOriginalsSwitch: (() => Promise<void>) | undefined
+test.beforeAll(async () => {
+  restoreOriginalsSwitch = await putOriginalsOnSale()
+})
+test.afterAll(async () => {
+  await restoreOriginalsSwitch?.()
+})
 
 const PRICE = 7_654_321
 const LOWEST = 6_543_210

@@ -72,6 +72,7 @@ export function UniquePieces({
   tab,
   commissionSet,
   canManage,
+  onSale,
 }: {
   pieces: PieceToApprove[]
   sales: SaleRow[]
@@ -79,6 +80,8 @@ export function UniquePieces({
   /** The general commission on originals. Without it, only a piece with its own rate can be approved. */
   commissionSet: boolean
   canManage: boolean
+  /** The launch switch (UQ16): off, buyers see none of these. */
+  onSale: boolean
 }) {
   const router = useRouter()
   const [query, setQuery] = useState('')
@@ -101,6 +104,21 @@ export function UniquePieces({
           )
         }
       />
+
+      {!onSale && (
+        <Callout
+          tone="info"
+          title="Originals are off for buyers."
+          action={
+            <Link className={detail.textLink} href="/admin/pricing#originals-on-sale">
+              Turn them on
+            </Link>
+          }
+        >
+          Artists and gallerists prepare their pieces and you approve them as usual. Buyers see none
+          until originals are on sale, in Pricing.
+        </Callout>
+      )}
 
       <StageTabs
         label="Unique pieces"

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { putOriginalsOnSale } from './originals-switch'
 
 /**
  * CMS / static content pages must render — never 500.
@@ -15,6 +16,16 @@ import { test, expect } from '@playwright/test'
  * that class, run `pnpm test:e2e:prod-build`, which runs this same spec
  * against `next build && next start`.
  */
+
+// Originals on sale to visitors while this runs (docs/unique-sales UQ16); the owner's value is put
+// back after.
+let restoreOriginalsSwitch: (() => Promise<void>) | undefined
+test.beforeAll(async () => {
+  restoreOriginalsSwitch = await putOriginalsOnSale()
+})
+test.afterAll(async () => {
+  await restoreOriginalsSwitch?.()
+})
 
 const cmsPages: Array<{ label: string; path: string }> = [
   { label: 'About', path: '/about' },

@@ -162,6 +162,10 @@ export function detailsText(event: AuditEventLike): string {
     parts.push(`Commission on originals ${details.originalsCommission}`)
   }
   if (typeof details.buyNowCap === 'string') parts.push(`Buy original cap ${details.buyNowCap}`)
+  // UQ16, the launch switch: "Originals on sale off → on".
+  if (typeof details.originalsOnSale === 'string') {
+    parts.push(`Originals on sale ${details.originalsOnSale}`)
+  }
   if (typeof details.originalsInsurance === 'string') {
     parts.push(`Insurance on originals ${details.originalsInsurance}`)
   }

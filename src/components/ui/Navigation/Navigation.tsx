@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { List, X } from '@phosphor-icons/react'
 
 import { CartIcon } from '@/components/cart/CartIcon'
+import { useOriginalsOnSale } from '@/components/providers/OriginalsOnSale'
 import { Button } from '@/components/ui/Button'
 import Logo from '@/icons/logo.svg'
 import styles from './Navigation.module.scss'
@@ -23,6 +24,9 @@ const navItems = [
 export const Navigation = () => {
   const pathname = usePathname()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  // No Originals item until originals are on sale to buyers (docs/unique-sales UQ16).
+  const onSale = useOriginalsOnSale()
+  const items = onSale ? navItems : navItems.filter(({ href }) => href !== '/originals')
 
   // Close menu when route changes
   useEffect(() => {
@@ -53,7 +57,7 @@ export const Navigation = () => {
         {/* Desktop Navigation */}
         <nav className={styles.navigation}>
           <ul className={styles.navList}>
-            {navItems.map((item) => {
+            {items.map((item) => {
               const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`)
               return (
                 <li key={item.href}>
@@ -106,7 +110,7 @@ export const Navigation = () => {
         </div>
         <nav className={styles.mobileNav}>
           <ul className={styles.mobileNavList}>
-            {navItems.map((item) => {
+            {items.map((item) => {
               const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`)
               return (
                 <li key={item.href}>

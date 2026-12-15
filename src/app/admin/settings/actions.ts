@@ -5,12 +5,18 @@
  * commissions on prints and the originals' terms (Sales › Pricing) — see SiteSettings in
  * schema.prisma.
  */
+import { revalidatePath } from 'next/cache'
+
 import { requireAdminAction } from '@/lib/authUtils'
 import { getActor } from '@/lib/gallerists/actor'
 import { isValidGalleryCommissionPct } from '@/lib/galleryCommission'
 import { getPurchasesPaused, setGalleryCommissions, setPurchasesPaused } from '@/lib/settings'
 import { captureError } from '@/lib/observability/captureError'
 import { saveSaleTerms, type SaveSaleTermsResult } from '@/lib/uniqueSales/saleTerms'
+import {
+  saveOriginalsOnSale,
+  type SaveOriginalsOnSaleResult,
+} from '@/lib/uniqueSales/saveOriginalsOnSale'
 import {
   saveOriginalsPricing,
   type SaveOriginalsPricingResult,
@@ -102,6 +108,22 @@ export async function saveOriginalsSaleTerms(input: {
     return await saveSaleTerms(await getActor(), input)
   } catch (err) {
     captureError(err, { flow: 'admin', stage: 'save-sale-terms' })
+    return { ok: false, error: 'It wasn’t saved. Please try again.' }
+  }
+}
+
+/**
+ * Sales › Pricing › Selling an original, Originals on sale (docs/unique-sales UQ16): the launch
+ * switch. The super admin only (checked in saveOriginalsOnSale). Every page already made is made
+ * again, so the menu, the footer and the sitemap follow at once.
+ */
+export async function setOriginalsOnSale(onSale: boolean): Promise<SaveOriginalsOnSaleResult> {
+  try {
+    const res = await saveOriginalsOnSale(await getActor(), onSale)
+    if (res.ok) revalidatePath('/', 'layout')
+    return res
+  } catch (err) {
+    captureError(err, { flow: 'admin', stage: 'save-originals-on-sale' })
     return { ok: false, error: 'It wasn’t saved. Please try again.' }
   }
 }
