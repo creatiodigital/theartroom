@@ -11,8 +11,7 @@ import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 
 import { signAnswerToken } from './artistAnswerLink'
-import { isPackingType } from './piece'
-import { packingChecklist } from './packingChecklist'
+import { saleChecklist } from './packingChecklist'
 
 /**
  * Who is told at each stage of an original's sale (docs/unique-sales UQ18, UQ22): the artist, their
@@ -54,7 +53,7 @@ export async function saleStageMessages(
       returnsUntil: true,
       galleristCents: true,
       galleristUser: { select: { ...person, galleristStatus: true } },
-      artwork: { select: { packingType: true, packingApprovedAt: true } },
+      artwork: { select: { packingApprovedAt: true } },
       artistUser: {
         select: { ...person, managedBy: { select: { ...person, galleristStatus: true } } },
       },
@@ -89,7 +88,6 @@ export async function saleStageMessages(
     asking && secret && sale.artistAskedAt
       ? signAnswerToken(saleId, sale.artistAskedAt, secret)
       : null
-  const packingType = isPackingType(sale.artwork.packingType) ? sale.artwork.packingType : null
   const shared = {
     stage: kind,
     artistName,
@@ -99,13 +97,7 @@ export async function saleStageMessages(
     answerBy: sale.artistAnswerBy,
     pickupDate: sale.pickupDate,
     returnsUntil: sale.returnsUntil,
-    checklist:
-      kind === 'sold'
-        ? packingChecklist({
-            packingType,
-            approvedPacking: sale.artwork.packingApprovedAt !== null,
-          }).map(({ label }) => label)
-        : undefined,
+    checklist: kind === 'sold' ? saleChecklist(sale).map(({ label }) => label) : undefined,
   }
 
   // Frozen at payment; before that, whoever manages the artist now.

@@ -1271,6 +1271,12 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
   asked first (`AdminConfirmModal`, no icon, "Ask {artist} again?"). After a No or no answer, Next step says the piece is
   Unavailable until the artist sets it back. No board. Spec `e2e/unique-sale-artist.spec.ts`,
   `e2e/unique-sales-pages.spec.ts`.
+- **UQ19 · Packing (2026-12-15, on AR-201):** a sale's record, once paid, has a **Packing** panel for a parcel (our courier
+  or the artist's own), before Insurance: "Packed by the artist on … / Not packed yet", the ready-for-pickup day, a link
+  "Compare with the packing our insurer approved" for a piece that has one, the checklist (✓ / ○) and each photo by step,
+  The work then The packed parcel, as links. **Ready for pickup…** stays off until the artist has clicked **It’s
+  packed**; Next step says so. The artist's side is in the studio (`/dashboard/sales/originals/<id>`), not here. No board.
+  Spec `e2e/unique-sale-studio.spec.ts`, `e2e/unique-sales-pages.spec.ts`.
 
 | F1 | **Gallery › Feedback** (owner 2026-11-14): new menu item and page `/admin/feedback`, a table of every visitor feedback, newest first, filter Home page / 3D rooms, delete each one (asks first). No schema change. | `feedback-list.md` · `designs/admin-feedback-*.dc.html` | — | Built | See Built notes (F1). Pager: Q165. |
 | P1 | **Sales › Pricing** (owner 2026-11-18): new menu item and page `/admin/pricing`, the gallery commission as a setting (no longer hardcoded), Save asks first. Schema: 3 new `SiteSettings` columns. | `pricing.md` · `designs/admin-pricing*.dc.html` | — | Built | See Built notes (P1). Open points: Q-PR1. |

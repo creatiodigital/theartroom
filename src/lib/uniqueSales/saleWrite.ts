@@ -20,7 +20,7 @@ import {
   type SaleFacts,
   type SaleStatus,
 } from './sale'
-import { saleEvent, signerOf } from './saleEvents'
+import { saleEvent, signerOf, type Signer } from './saleEvents'
 import {
   documentsOf,
   dropFiles,
@@ -67,6 +67,7 @@ const STORED = {
   paidAt: true,
   returnsUntil: true,
   artistInvoiceAt: true,
+  packedAt: true,
   documents: true,
   priceCents: true,
   commissionPct: true,
@@ -91,6 +92,7 @@ export const factsOf = (
     | 'trackingRef'
     | 'returnsUntil'
     | 'artistInvoiceAt'
+    | 'packedAt'
     | 'documents'
   >,
 ): SaleFacts => ({
@@ -102,6 +104,7 @@ export const factsOf = (
   returnsUntil: sale.returnsUntil,
   artistInvoiceAt: sale.artistInvoiceAt,
   hasBuyerInvoice: documentsOf(sale.documents).some(({ kind }) => kind === 'buyer_invoice'),
+  packedAt: sale.packedAt,
 })
 
 // ── Moving on ─────────────────────────────────────────────────────────────
@@ -380,6 +383,17 @@ export async function addSaleDocument(
   file: { name: string; bytes: Buffer },
   now = new Date(),
 ): Promise<SaleResult> {
+  return storeSaleDocument(await signerOf(actor), id, kind, file, now)
+}
+
+/** The same, signed by whoever adds it: the artist adds their own invoice from their studio (UQ21). */
+export async function storeSaleDocument(
+  signer: Signer,
+  id: string,
+  kind: DocumentKind,
+  file: { name: string; bytes: Buffer },
+  now = new Date(),
+): Promise<SaleResult> {
   const sale = await prisma.uniqueSale.findUnique({ where: { id }, select: STORED })
   if (!sale) return refuse(404, NOT_FOUND)
   const status = sale.status as SaleStatus
@@ -434,13 +448,26 @@ export async function addSaleDocument(
     data: {
       saleId: id,
       ...saleEvent(
-        await signerOf(actor),
+        signer,
         'document',
         `${label} ${replaced.length > 0 ? 'replaced' : 'added'}: ${name}.`,
       ),
     },
   })
   return { ok: true }
+}
+
+/** A signed link to one of the sale's documents, only of these kinds (the artist's page: UQ21). */
+export async function saleDocumentUrl(
+  id: string,
+  documentId: string,
+  kinds: readonly string[],
+): Promise<string | null> {
+  const sale = await prisma.uniqueSale.findUnique({ where: { id }, select: { documents: true } })
+  const found = documentsOf(sale?.documents).find(
+    (document) => document.id === documentId && kinds.includes(document.kind),
+  )
+  return found ? getPresignedPrivateDownloadUrl(found.key, found.name) : null
 }
 
 /** A signed link, five minutes long, to a document (`id`) or a condition photo (its number). */

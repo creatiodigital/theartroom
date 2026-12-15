@@ -222,6 +222,76 @@ export function ArtistPanel({ sale }: { sale: SaleView }) {
   )
 }
 
+const STEP_LABELS = { work: 'The work', parcel: 'The packed parcel' } as const
+
+/** The artist's packing (UQ19): look at it before Ready for pickup, beside the approved packing. */
+export function PackingPanel({ sale }: { sale: SaleView }) {
+  const packing = sale.packing
+  if (!packing) return null
+  return (
+    <Panel
+      title="Packing"
+      subtitle={
+        packing.packedAt
+          ? `Packed by the artist on ${formatDateTime(packing.packedAt)}`
+          : 'Not packed yet'
+      }
+    >
+      <div className={styles.stack}>
+        {sale.artistAsk.pickupDate && (
+          <span>
+            Ready for pickup on{' '}
+            {new Date(sale.artistAsk.pickupDate).toLocaleDateString('en-US', {
+              timeZone: 'UTC',
+              weekday: 'long',
+              month: 'long',
+              day: 'numeric',
+            })}
+          </span>
+        )}
+        {packing.approved && (
+          <Link className={detail.textLink} href={`/admin/unique-pieces/${sale.artworkId}`}>
+            Compare with the packing our insurer approved
+          </Link>
+        )}
+        <ul aria-label="Checklist" className={styles.photoLinks}>
+          {packing.items.map(({ label, checked }) => (
+            <li key={label}>
+              {checked ? '✓' : '○'} {label}
+            </li>
+          ))}
+        </ul>
+        {(['work', 'parcel'] as const).map((step) => {
+          const photos = packing.photos.filter((photo) => photo.step === step)
+          return (
+            <div key={step}>
+              <span>
+                {STEP_LABELS[step]}: {photos.length === 0 ? 'no photo yet' : ''}
+              </span>
+              {photos.length > 0 && (
+                <ul aria-label={STEP_LABELS[step]} className={styles.photoLinks}>
+                  {photos.map(({ id }, i) => (
+                    <li key={id}>
+                      <a
+                        className={detail.textLink}
+                        href={`/api/admin/unique-pieces/sales/${sale.id}/file?packing=${id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Photo {i + 1}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </Panel>
+  )
+}
+
 /** As it was sold: later edits of the artwork don't show here. */
 export function PiecePanel({ sale }: { sale: SaleView }) {
   const { piece } = sale

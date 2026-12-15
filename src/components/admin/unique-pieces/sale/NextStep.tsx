@@ -56,9 +56,18 @@ function sentence(sale: SaleView): ReactNode {
           : `Send ${buyer.name} how to pay. A bank transfer is marked as paid by hand when it arrives.${ends}`)
       )
     case 'paid':
-      return 'The piece is sold. Ask the artist to pack it.'
+      return sale.packing
+        ? `The piece is sold. ${sale.artist} packs it${
+            ask.pickupDate ? ` for ${shortDay(ask.pickupDate)}` : ''
+          }, with the checklist and the photos, on their sale page.`
+        : 'The piece is sold. It’s handed over as agreed.'
     case 'packing':
-      return missing ?? 'Packed and insured: it’s ready for its pickup.'
+      return (
+        missing ??
+        (sale.packing?.packedAt
+          ? 'Packed: look at its photos, then mark it Ready for pickup.'
+          : 'Packed and insured: it’s ready for its pickup.')
+      )
     case 'ready_for_pickup':
       return (
         missing ??
@@ -219,7 +228,7 @@ function MoveModal({
     },
     packing: {
       title: `Start packing “${title}”?`,
-      text: `${sale.artist} packs it. Ask them by email: no message leaves from here yet.`,
+      text: `${sale.artist} packs it, and marks it as packed on their sale page, with its photos.`,
       confirm: 'Start packing',
     },
     ready_for_pickup: {

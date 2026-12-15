@@ -3,7 +3,8 @@ export const meta = {
   group: 'getting-started',
   audience: 'all',
   order: 1.5,
-  summary: 'Your pickup address, the price and our commission, the photos, approval, and what happens when it sells.',
+  summary:
+    'Your pickup address, the price and our commission, the photos, approval, and packing it when it sells.',
   minutes: 2,
   reviewed: '2026-12-15',
   thumb: 'artwork-sell-original',
@@ -21,6 +22,9 @@ export const meta = {
     'src/lib/uniqueSales/sale.ts',
     'src/lib/uniqueSales/artistAnswer.ts',
     'src/components/originalSale/**',
+    'src/components/dashboard/OriginalSales/**',
+    'src/lib/uniqueSales/artistSale*.ts',
+    'src/lib/uniqueSales/packingChecklist.ts',
   ],
 }
 
@@ -95,21 +99,23 @@ If it sold, tell us too: **Sold elsewhere…**.
 </Steps>
 
 <Note>
-  **A sculpture, or a work with glass or fragile parts?** The section also asks **How it’s packed**, with
-  photos. Our insurer approves the packing before we approve the piece, so the answer takes longer.
-  Once approved, it can’t change: pack it that way when it sells.
+  **A sculpture, or a work with glass or fragile parts?** The section also asks **How it’s packed**,
+  with photos. Our insurer approves the packing before we approve the piece, so the answer takes
+  longer. Once approved, it can’t change: pack it that way when it sells.
 </Note>
 
 <Note>
-  **When a buyer wants it:** we email you to ask if it’s still available. Answer from the email within
-  48 hours: **Yes**, with the day it can be packed and picked up, or **No**. Without an answer, the sale
-  is canceled and the piece is marked unavailable.
+  **When a buyer wants it:** we email you to ask if it’s still available. Answer within 48 hours,
+  from the email or from **Sales**: **Yes**, with the day it can be packed and picked up, or **No**.
+  Without an answer, the sale is canceled and the piece is marked unavailable.
 </Note>
 
 <Note>
-  **When we sell it:** its status says **Reserved**, then **Sold** once the buyer has paid. Pack it
-  only when we ask you to. After it’s delivered, the buyer has 14 days to return it. Then
-  send us your invoice for what you earn, and we pay you.
+  **When we sell it:** its status says **Reserved**, then **Sold** once the buyer has paid. Its
+  page, under **Sales**, says what to do next. Pack it for the pickup day: tick the checklist, add
+  photos of the work, then of the packed parcel, and click **It’s packed**. Once it’s on its way,
+  add your invoice for what you earn on the same page. We pay you when the buyer’s 14 days to return
+  it are over.
 </Note>
 
 <Note for="gallerist">

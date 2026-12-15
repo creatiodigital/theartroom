@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { DownloadSimple, LockSimple, Receipt } from '@phosphor-icons/react'
 import c from 'classnames'
 
@@ -39,7 +39,7 @@ import styles from './Sales.module.scss'
 export const HOW_IT_WORKS_HREF = '/dashboard/how-it-works'
 
 const SUB =
-  "Every print of your work bought in our shop. Each sale appears here on its own once the print has been delivered and you've been paid, 14 days later. Unique pieces are not included."
+  "Every print of your work bought in our shop. Each sale appears here on its own once the print has been delivered and you've been paid, 14 days later."
 
 /** The edition, as the desktop column draws it (two lines) or the phone card (one). */
 function Edition({ row, inline }: { row: ArtistSaleRow; inline?: boolean }) {
@@ -112,7 +112,7 @@ function SaleRow({ row }: { row: ArtistSaleRow }) {
 }
 
 /** /dashboard/sales (docs/artist-sales/README.md, S1; designs/sales-desktop + sales-phone). */
-export const SalesPage = () => {
+export const SalesPage = ({ originals }: { originals?: ReactNode }) => {
   const [rows, setRows] = useState<ArtistSaleRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const currentYear = new Date().getFullYear()
@@ -201,6 +201,8 @@ export const SalesPage = () => {
           />
         </div>
       </div>
+
+      {originals}
 
       {error ? (
         <Callout tone="red" role="alert">

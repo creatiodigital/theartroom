@@ -23,7 +23,14 @@ import { DeliveryPanel, InsurancePanel } from './DeliveryPanel'
 import { DocumentsPanel } from './DocumentsPanel'
 import { NextStep } from './NextStep'
 import { PaymentPanel } from './PaymentPanel'
-import { ArtistPanel, BuyerPanel, MoneyPanel, PiecePanel, TimelinePanel } from './SalePanels'
+import {
+  ArtistPanel,
+  BuyerPanel,
+  MoneyPanel,
+  PackingPanel,
+  PiecePanel,
+  TimelinePanel,
+} from './SalePanels'
 import { sendSale, type ChangeSale } from './saleApi'
 
 /**
@@ -94,6 +101,7 @@ export function SaleRecord({ sale }: { sale: SaleView }) {
           )}
           {!paid && <PaymentPanel sale={sale} change={change} />}
           <DeliveryPanel key={`delivery-${sale.status}`} sale={sale} change={change} />
+          {paid && <PackingPanel sale={sale} />}
           {courier && <InsurancePanel sale={sale} change={change} />}
           <DocumentsPanel sale={sale} change={change} />
           {paid && <PaymentPanel sale={sale} change={change} />}

@@ -208,6 +208,14 @@ export type SaleView = SaleRow & {
   }
   /** Where the owner can take it, and what is in the way. */
   moves: { to: SaleStatus; why: string | null }[]
+  /** A parcel's packing, by the artist (UQ19): the checklist, the photos, when it was packed. */
+  packing: {
+    items: { label: string; checked: boolean }[]
+    photos: { id: string; step: 'work' | 'parcel' }[]
+    packedAt: string | null
+    /** Our insurer approved how it's packed (UQ8): compare with the piece's approved packing. */
+    approved: boolean
+  } | null
   /** The artist's answer (UQ18): asked, reminded, answered. */
   artistAsk: {
     answerBy: string | null

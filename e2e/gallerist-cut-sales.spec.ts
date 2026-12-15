@@ -221,6 +221,7 @@ const row = (over: Partial<GalleristSaleRow>): GalleristSaleRow => ({
   artworkTitle: 'Night Garden I',
   artworkImageUrl: null,
   edition: { kind: 'limited', numbers: [3], editionSize: 25, variantName: 'Medium' },
+  split: null,
   ...over,
 })
 

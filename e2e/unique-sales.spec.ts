@@ -408,6 +408,16 @@ test('from the payment to the delivery, each stage needs what it needs', async (
 
   expect(await refusal(await move(id, 'packing', 'ready_for_pickup'))).toEqual({
     status: 409,
+    error: expect.stringContaining('mark it as packed'),
+  })
+  // The artist packs it on their sale page: unique-sale-studio.spec.ts.
+  await prisma.uniqueSale.update({
+    where: { id },
+    data: { packedAt: new Date() },
+    select: { id: true },
+  })
+  expect(await refusal(await move(id, 'packing', 'ready_for_pickup'))).toEqual({
+    status: 409,
     error: expect.stringContaining('Secursus reference'),
   })
   expect((await change(id, { insuranceRef: 'E2E-SEC-1' })).status()).toBe(200)

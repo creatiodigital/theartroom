@@ -1,4 +1,4 @@
-import type { PackingType } from './piece'
+import { isPackingType, type PackingType } from './piece'
 
 /**
  * What the artist ticks and photographs before the courier comes (docs/unique-sales UQ19; PLAN.md ›
@@ -78,6 +78,18 @@ export function packingChecklist({
     ...(packingType ? BY_TYPE[packingType] : GENERAL),
     ...LAST,
   ]
+}
+
+/** The checklist of a piece as it was sold: its packing type then, and the insurer's approval. */
+export const saleChecklist = (sale: {
+  piece: unknown
+  artwork: { packingApprovedAt: Date | null }
+}) => {
+  const { packingType } = sale.piece as { packingType?: string | null }
+  return packingChecklist({
+    packingType: isPackingType(packingType) ? packingType : null,
+    approvedPacking: sale.artwork.packingApprovedAt !== null,
+  })
 }
 
 /** The photos, in two steps: the work before it's wrapped, then the parcel. */

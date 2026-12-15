@@ -112,6 +112,8 @@ export const AUDIT_ACTIONS = {
   'sale.start': { label: 'Started a sale of an original', group: 'sales' },
   'sale.move': { label: 'Moved a sale of an original', group: 'sales' },
   'sale.ask-artist': { label: 'Asked an artist again about a sale', group: 'sales' },
+  // A gallerist, or an admin, viewing a studio as its artist (UQ21): answered or packed for them.
+  'sale.for-artist': { label: 'Acted for an artist on a sale', group: 'sales' },
   'sale.payout': { label: 'Paid the artist for an original', group: 'sales' },
   // An inquiry deleted for good, when who sent it asked (owner, 2026-12-15): on which artwork and
   // when it was asked, never who asked or what.

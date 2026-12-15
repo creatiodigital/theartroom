@@ -45,6 +45,7 @@ const readSale = (id: string) =>
       trackingRef: true,
       returnsUntil: true,
       artistInvoiceAt: true,
+      packedAt: true,
       artistPaidAt: true,
       documents: true,
       artistCents: true,

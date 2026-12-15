@@ -223,6 +223,16 @@ test('it isn’t ready for pickup without its insurance, nor shipped without its
   await goOn('Start packing…', /packs it/, 'Start packing')
   const ready = page.getByRole('button', { name: 'Ready for pickup…' })
   await expect(ready).toBeDisabled()
+  await expect(page.getByRole('region', { name: 'Packing' })).toContainText('Not packed yet')
+  // The artist packs it on their sale page: unique-sale-studio.spec.ts.
+  await prisma.uniqueSale.update({
+    where: { id: (await theSale()).id },
+    data: { packedAt: new Date() },
+    select: { id: true },
+  })
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Packing' })).toContainText('Packed by the artist')
+  await expect(ready).toBeDisabled()
   await page.getByLabel(/^Secursus reference/).fill('SEC-E2E-1')
   await page.getByRole('button', { name: 'Save the reference' }).click()
   await expect(ready).toBeEnabled()

@@ -837,3 +837,26 @@ deleted. A photo that can't be read is refused. It covers Objects and the galler
   - Guide: **Selling an original**, a note "When a buyer wants it".
   - Tests: `e2e/unique-sale-artist.spec.ts` (the start, the page, Yes, No, old and late links, the reminder and the
     deadline, who is emailed what). The older sale specs get the artist's Yes first (`artistSaysYes`).
+- **UQ19 · Packing, with UQ21's page for the artist.** Studio › Sales starts with **Originals**: each sale of theirs, their
+  turn first, its stage in their words, what they receive and what to do next (`src/lib/uniqueSales/artistSale.ts`).
+  Each opens `/dashboard/sales/originals/<id>`: the answer (the same Yes / No as the email's page), the pickup day
+  (from tomorrow, changeable until Ready for pickup), the packing, their invoice, and when they're paid. Never the buyer,
+  where it goes, the gallery's share or a gallerist's cut: the server doesn't read them for this page.
+  - Whoever may view the studio as the artist sees it too (their gallerist, the super admin); anyone else gets the
+    not-found page and the API a 404 (`studioSaleRoute.ts`). An answer or **It’s packed** given for the artist is signed
+    with that person's own name and logged (`sale.for-artist`). Print sales keep their rule: a gallerist viewing as the
+    artist doesn't see them, so Sales shows her the originals alone.
+  - Packing is for a parcel only (our courier or the artist's own; nothing for a piece handed over in person), once paid:
+    the checklist of the packing type frozen when the piece went on sale (`saleChecklist`), with the approved packing
+    first for a piece our insurer approved; photos in two steps, **The work** then **The packed parcel**, 2 to 8 each,
+    saved again as JPEG so nothing a camera wrote stays, where it was taken above all. Ticks show at once and save one by
+    one. **It’s packed** is on once every item and both steps are done: it stamps `packedAt`, moves Paid to Packing and
+    locks it all.
+  - **Ready for pickup** needs `packedAt` for a parcel. The record's **Packing** panel has the checklist, the photos and
+    a link to the approved packing.
+  - The artist's invoice goes up on their page once the piece is on its way (the same `artist_invoice` as the admin's).
+  - Guide: **Selling an original**, "When a buyer wants it" (also from Sales) and "When we sell it" (the packing, the
+    invoice).
+  - Tests: `e2e/unique-sale-studio.spec.ts` (the list and page, nobody else's, the gallerist answering for the artist,
+    the pickup day, the packing and its photos' metadata, in person, the invoice), the rule in
+    `e2e/unique-sale-rules.spec.ts`, the older sale specs pack first.

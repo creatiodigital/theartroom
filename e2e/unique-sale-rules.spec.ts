@@ -30,6 +30,7 @@ const facts = (over: Partial<SaleFacts> = {}): SaleFacts => ({
   returnsUntil: null,
   artistInvoiceAt: null,
   hasBuyerInvoice: false,
+  packedAt: null,
   ...over,
 })
 
@@ -107,8 +108,19 @@ test.describe('the stages', () => {
     expect(whyNot(facts({ status: 'released' }), 'paid', NOW)).toContain('can’t go')
   })
 
+  test('no pickup of a parcel before its artist has packed it, with its photos', () => {
+    const packing = facts({ status: 'packing', insuranceRef: 'SEC-1' })
+    expect(whyNot(packing, 'ready_for_pickup', NOW)).toContain('mark it as packed')
+    expect(
+      whyNot({ ...packing, deliveryMethod: 'artist_ships' }, 'ready_for_pickup', NOW),
+    ).toContain('mark it as packed')
+    expect(whyNot({ ...packing, packedAt: NOW }, 'ready_for_pickup', NOW)).toBeNull()
+    // Handed over in person: nothing is packed.
+    expect(whyNot({ ...packing, deliveryMethod: 'collect' }, 'ready_for_pickup', NOW)).toBeNull()
+  })
+
   test('no pickup without the Secursus reference', () => {
-    const packing = facts({ status: 'packing' })
+    const packing = facts({ status: 'packing', packedAt: NOW })
     expect(whyNot(packing, 'ready_for_pickup', NOW)).toContain('Secursus reference')
     expect(whyNot({ ...packing, insuranceRef: '  ' }, 'ready_for_pickup', NOW)).toContain(
       'Secursus reference',

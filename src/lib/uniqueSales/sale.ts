@@ -103,6 +103,9 @@ export const RISK_NOTES: Record<Exclude<DeliveryMethod, 'courier'>, string> = {
 
 const inPerson = (method: DeliveryMethod) => method === 'collect' || method === 'artist_delivers'
 
+/** It travels as a parcel (UQ19): the artist packs it to the checklist and photographs it. */
+export const shipsAsParcel = (method: DeliveryMethod) => !inPerson(method)
+
 // ── Money ─────────────────────────────────────────────────────────────────
 
 /**
@@ -149,6 +152,8 @@ export type SaleFacts = {
   returnsUntil: Date | null
   artistInvoiceAt: Date | null
   hasBuyerInvoice: boolean
+  /** The artist marked it as packed, the checklist ticked and the photos in (UQ19). */
+  packedAt: Date | null
 }
 
 /** Where the owner can take it from here. */
@@ -184,6 +189,9 @@ export function whyNot(sale: SaleFacts, to: SaleStatus, now: Date): string | nul
   const courier = sale.deliveryMethod === 'courier'
   if (to === 'paid' && !courier && !filled(sale.riskNote)) {
     return 'Write who carries the risk of the delivery first.'
+  }
+  if (to === 'ready_for_pickup' && shipsAsParcel(sale.deliveryMethod) && !sale.packedAt) {
+    return 'Wait for the artist to mark it as packed first, with its photos.'
   }
   if (to === 'ready_for_pickup' && courier && !filled(sale.insuranceRef)) {
     return 'Add the Secursus reference first: no original ships uninsured.'

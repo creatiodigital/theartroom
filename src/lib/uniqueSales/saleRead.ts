@@ -7,12 +7,16 @@ import prisma from '@/lib/prisma'
 import { getCountryName } from '@/lib/print-providers/dialCodes'
 import { getOriginalsPricing } from '@/lib/settings'
 
+import { packingPhotosOf } from './artistSale'
+import { saleChecklist } from './packingChecklist'
+import { photoIdOf } from './packingStore'
 import type { PickupAddress } from './pickupAddress'
 import {
   customerTotalCents,
   nextStatuses,
   payableAt,
   phaseOf,
+  shipsAsParcel,
   whyNot,
   type DeliveryMethod,
   type SaleStatus,
@@ -62,6 +66,7 @@ const ROW = {
   trackingRef: true,
   returnsUntil: true,
   artistInvoiceAt: true,
+  packedAt: true,
   documents: true,
   artwork: {
     select: { shipFromAddress: true, user: { select: { pickupAddress: true } } },
@@ -154,6 +159,8 @@ export async function readSale(
       artistAnswer: true,
       artistAnsweredAt: true,
       pickupDate: true,
+      packingChecked: true,
+      packingPhotos: true,
       artistUser: {
         select: {
           email: true,
@@ -166,6 +173,7 @@ export async function readSale(
       artwork: {
         select: {
           imageUrl: true,
+          packingApprovedAt: true,
           shipFromAddress: true,
           user: { select: { pickupAddress: true } },
         },
@@ -220,6 +228,20 @@ export async function readSale(
       artistPaidAt: status === 'artist_paid' ? iso(sale.artistPaidAt) : null,
     },
     moves: nextStatuses(facts).map((to) => ({ to, why: whyNot(facts, to, now) })),
+    packing: shipsAsParcel(sale.deliveryMethod as DeliveryMethod)
+      ? {
+          items: saleChecklist(sale).map(({ id, label }) => ({
+            label,
+            checked: sale.packingChecked.includes(id),
+          })),
+          photos: packingPhotosOf(sale.packingPhotos).map(({ key, step }) => ({
+            id: photoIdOf(key),
+            step,
+          })),
+          packedAt: iso(sale.packedAt),
+          approved: sale.artwork.packingApprovedAt !== null,
+        }
+      : null,
     artistAsk: {
       answerBy: iso(sale.artistAnswerBy),
       remindedAt: iso(sale.artistRemindedAt),
