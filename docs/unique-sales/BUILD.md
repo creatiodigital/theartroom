@@ -51,7 +51,8 @@ out your print, name and address filled in from the original's order). Boards: M
 1. **Listing** (this file, UQ1–UQ7): the piece is described, priced, approved and shown. Buyers can Inquire to buy.
    Nothing here needs the carrier, Stripe changes or the insurer.
 2. Inquiry sales in admin (sale record, stages, payment links, payouts).
-3. The artist's side of a sale (confirm, packing photos, reminders).
+3. The artist's side of a sale (confirm, packing photos, reminders), with the launch switch and the inquiry's delivery
+   details (UQ15–UQ23).
 4. Shipping in admin through DHL Express's API, MyDHL API (quotes, labels, pickups, tracking). Easyship is not used: its policy refuses unique pieces (owner, 13 Dec). Waits for DHL's written approval for works of art.
 5. Buy now (the one-piece checkout under the cap: quote, hold, confirm, capture; card and PayPal).
 6. Returns and claims; buyer emails and the private order page.
@@ -182,6 +183,103 @@ only as "on file" with its city, and the gallerist's cut never reaches an artist
   shouldn't, in pages and in API answers.
 - Guide: what happens after an original sells, when the artist is paid, the invoice they send. Built notes here, in
   `docs/admin-redesign/pages.md` and `components.md`; open points in `questions.md`.
+
+## Phase 3 · The artist's side of a sale (written 2026-12-15, before building)
+
+Read PLAN.md › Order lifecycle, Artists, Launch and automation, and Inquire to buy. Phase 2's rules hold: the pickup address
+reaches only the artist and the super admin, the buyer's details never reach an artist or a gallerist, and the
+gallerist's cut never reaches an artist, in pages, API answers, emails and PDFs.
+
+### UQ15 · Data (one schema change with the switch and the inquiry's fields: shown to the owner 2026-12-15, dev only after their OK)
+- `Inquiry`: `deliveryCountry`, `deliveryCity` (required on an original's inquiry), `company`, `vatNumber`, `neededBy`
+  (optional). Nullable: older inquiries and general questions have none.
+- `SiteSettings.originalsOnSale Boolean @default(false)`: the launch switch.
+- `UniqueSale`: `artistAskedAt`, `artistAnswerBy`, `artistRemindedAt`, `artistAnswer` (available | not_available |
+  no_answer), `artistAnsweredAt`, `pickupDate`, `packingChecked String[]`, `packingPhotos Json`, `packedAt`. A new
+  status, `awaiting_artist`, needs no column.
+- Production gets it with the release, with phases 1 and 2.
+
+### UQ16 · The switch: Originals on sale (default off)
+- Sales › Pricing › Selling an original: **Originals on sale**, off or on, the super admin's, asked first, logged
+  (`pricing.originals`). Another admin reads it.
+- Off, a visitor sees no original anywhere: no Originals menu item, no Originals page or original's page (404), no price,
+  no Buy original or Inquire to buy, nothing in the sitemap, the search data or any public API, no How to buy page or
+  link. A print of the same work is shown as before. An inquiry about an original is refused by the server.
+- Off, artists, gallerists and admins work as today: describe, send for approval, approve. Admin › Unique pieces says
+  "Originals are off for buyers" with a link to the switch.
+- One function answers "on sale?" for every public read (`originalsOnSale()`), so nothing can forget it.
+
+### UQ17 · The inquiry's delivery details
+- An original's inquiry form asks for the delivery country (every country, a list) and the city or postcode, both
+  required; then, marked optional, company, VAT number and "Needed by" (a date). A general question doesn't ask them.
+- Kept with the inquiry, shown in Admin › Inquiries with a line on the route: covered by our insurer or not, and why
+  (`insurer.ts`: where it ships from, international-only countries). The carrier's part waits for phase 4.
+- **Start a sale** from the inquiry fills in the buyer's country and city.
+
+### UQ18 · Asking the artist: Confirm or Not available
+- Every sale now starts at a new first stage, **Artist confirms** (`awaiting_artist`), before Awaiting payment (an
+  inquiry's sale; Buy now's On hold asks the same in phase 5). The piece is Reserved from that moment.
+- The artist gets an email: the piece, what they receive, a deadline (48 hours), and two buttons, **Yes, it's
+  available** and **No, it's not available**. They are signed links (no login): they name the sale and the moment it
+  was asked, so a link from an earlier ask doesn't work, and they stop at the deadline or once answered. The page
+  they open asks, on Yes, the day it will be packed and ready for pickup (from tomorrow on). It never shows the
+  pickup address, the buyer or a gallerist's cut. The same answer is in their studio, signed in.
+- Yes: the sale moves to Awaiting payment, the offer's 5 days start then, and the admin gets an email to send it.
+  No: the sale is released and the piece is set to Unavailable (the artist sets it back when it is).
+- One reminder 24 hours after asking, if there is no answer. No answer at the deadline: the sale is released by
+  itself, the piece set to Unavailable, and the admin alerted. An hourly job does both (`/api/cron/unique-sales`).
+- The super admin can ask again from the record (a new ask, new links, new deadline) while the sale waits for the
+  artist, and sees the answer, when it came and who gave it in the timeline.
+- A gallerist viewing as their artist can answer for them (logged as theirs), never seeing the pickup address.
+
+### UQ19 · Packing: the date, the checklist, the photos
+- Once paid, the artist's sale page has the packing: the pickup date they gave (changeable until Ready for pickup),
+  a checklist by packing type (`packingChecklist.ts`, from PLAN.md › The packing guide and Secursus's rules), and
+  photos in two steps, **The work** (front and back at least, before it's wrapped) then **The packed parcel** (inside
+  before closing, and closed). At least 2 in each, at most 8. They lose where they were taken, like every photo.
+- Every checklist ends with "No logo or the word 'art' on the box" and "Certificate signed and thank-you letter
+  inside".
+- A piece whose packing our insurer approved (UQ8) shows the approved description and photos above the checklist, and
+  its first item is "Packed exactly as in the approved packing".
+- **It's packed** is on once both photo steps and every item are done: it stamps `packedAt`. Ready for pickup now
+  also needs `packedAt`; the super admin looks at the photos on the record (beside the approved packing, for a fragile
+  piece) before moving it on.
+
+### UQ20 · Certificate of authenticity and thank-you letter
+- Two PDFs made by the server (`@react-pdf/renderer`, as the invoices), stored with the sale's documents when it is
+  paid, and attached to the artist's "Sold" email. The artist downloads them again on their sale page; the admin on
+  the record.
+- Certificate: the logo (the real SVG), the artwork's image, title, artist, year, materials, size in cm (H × W × D),
+  "Unique work", the sale's reference and date, and a line for the artist's signature. No price, no buyer.
+- Letter: from The Art Room to the buyer, about the work and the artist, signed by the gallery. It greets the buyer by
+  first name only (see open points). Words to be approved by the owner.
+
+### UQ21 · The artist's Sales page, and the gallerist's
+- Studio › Sales gets **Originals** above the prints: each sale with its stage in the artist's words (Confirm by…,
+  Awaiting payment, Pack by…, Ready for pickup, On its way, Delivered, Paid), what they receive, and what to do next.
+  Each opens a page: answer, pickup date, packing, the two PDFs, and when they are paid. Never the buyer, their
+  country or a gallerist's cut.
+- The gallerist's Sales page already shows the split of their artists' originals; it gets the same stages and the
+  artist's next task with its deadline, and their cut. Never the buyer or the pickup address.
+
+### UQ22 · The emails of each stage
+- To the artist, and a copy to their gallerist (who sees their cut, never the buyer): asked to confirm; the reminder;
+  confirmed; not available; released for no answer; released by the gallery; sold (pack by the date, both PDFs
+  attached, the checklist); ready for pickup (the courier comes on…); on its way; delivered (the return window ends
+  on…); paid.
+- Also to the gallery: the artist confirmed (send the offer), said not available, didn't answer.
+- No buyer email here: phase 6. Emails never carry a file address (the PDFs travel as attachments).
+
+### UQ23 · Guide, notes and checks
+- Tests for every rule above, and that no address, buyer detail or gallerist's cut reaches an artist (pages, API
+  answers, emails, PDFs), nor any original a visitor while the switch is off.
+- Guide: "Selling an original" gets what happens when it sells (answer within 48 hours, pack, photos, PDFs, paid);
+  "Working for your artists" what a gallerist sees and can do. Built notes here and in `docs/admin-redesign`.
+
+### Open points for the owner (phase 3)
+- The letter greets the buyer by first name only, so the artist, who prints it, never has the buyer's full name.
+- A piece the artist said is not available, or didn't answer for, becomes Unavailable rather than Available.
+- The certificate's verification code (PLAN.md, Proposal) is left for later.
 
 ## Insurance: Secursus (owner, 2026-12-14). Read PLAN.md › Insurance first
 
