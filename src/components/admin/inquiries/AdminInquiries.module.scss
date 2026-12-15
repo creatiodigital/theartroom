@@ -58,6 +58,11 @@
   color: var(--color-text-secondary);
 }
 
+// The route our insurer doesn't cover (UQ17): read before starting a sale.
+.notCovered {
+  color: var(--color-yellow-70);
+}
+
 // <p>: size and line height pinned (globals.scss gives every <p> 16–18px).
 .message {
   margin: var(--space-2) 0 0;

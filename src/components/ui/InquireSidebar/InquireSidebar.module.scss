@@ -189,6 +189,11 @@
   color: var(--public-secondary);
 }
 
+// "(optional)", after the name of a field the buyer may leave empty.
+.optional {
+  color: var(--public-muted);
+}
+
 .input,
 .textarea {
   width: 100%;

@@ -32,6 +32,7 @@ import {
   STREET,
   useSaleTerms,
 } from './unique-sale-helpers'
+import { putOriginalsOnSale } from './originals-switch'
 
 /**
  * The sales of originals (docs/unique-sales UQ9–UQ13), through the app's own routes: who may change
@@ -41,6 +42,16 @@ import {
  */
 
 test.describe.configure({ mode: 'serial' })
+
+// Originals on sale to visitors while this runs (docs/unique-sales UQ16); the owner's value is put
+// back after.
+let restoreOriginalsSwitch: (() => Promise<void>) | undefined
+test.beforeAll(async () => {
+  restoreOriginalsSwitch = await putOriginalsOnSale()
+})
+test.afterAll(async () => {
+  await restoreOriginalsSwitch?.()
+})
 
 const CUT = 20
 const SALES = '/api/admin/unique-pieces/sales'
@@ -756,6 +767,8 @@ test('an inquiry is kept, and only admins see it or tick it', async () => {
       message: 'E2E could I see it?',
       artworkSlug: slug,
       about: 'original',
+      deliveryCountry: BUYER.country,
+      deliveryCity: BUYER.address.city,
     },
   })
   expect(sent.status()).toBe(200)

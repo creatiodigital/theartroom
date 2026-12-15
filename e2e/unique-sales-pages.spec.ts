@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 
 import prisma from '@/lib/prisma'
+import { inquiryRoute } from '@/lib/uniqueSales/inquiryRoute'
 import { salePath } from '@/lib/uniqueSales/saleView'
 
 import {
@@ -11,7 +12,16 @@ import {
   type GalleristFixture,
 } from './gallerist-helpers'
 import { signInAsPlainAdmin } from './plain-admin-helpers'
-import { approvedPiece, BANK, BUYER, CITY, PDF, pickup, useSaleTerms } from './unique-sale-helpers'
+import {
+  approvedPiece,
+  BANK,
+  BUYER,
+  CITY,
+  PDF,
+  pickup,
+  STREET,
+  useSaleTerms,
+} from './unique-sale-helpers'
 
 /**
  * Admin › Sales of originals on screen (docs/unique-sales UQ10–UQ13): one sale started from its
@@ -86,6 +96,11 @@ test.beforeAll(async ({ browser }, testInfo) => {
         message: 'E2E could you send it to Berlin?',
         about: 'original',
         artworkStatusAtInquiry: 'available',
+        deliveryCountry: 'DE',
+        deliveryCity: BUYER.address.city,
+        company: 'E2E Weber GmbH',
+        vatNumber: 'DE123456789',
+        neededBy: new Date('2027-03-01T00:00:00Z'),
       },
       select: { id: true },
     })
@@ -110,22 +125,51 @@ test.afterAll(async ({ browser }, testInfo) => {
   await teardownGalleristFixture(fx)
 })
 
+test('where an inquiry goes: the route our insurer covers, and why not', () => {
+  expect(inquiryRoute('PT', 'DE')).toEqual({
+    covered: true,
+    text: 'From Portugal to Germany: covered by our insurer.',
+  })
+  expect(inquiryRoute('PT', 'PT').covered).toBe(true)
+  expect(inquiryRoute('CH', 'CH')).toEqual({
+    covered: false,
+    text: 'From Switzerland to Switzerland: not covered. From Switzerland, our insurer covers only shipments to another country.',
+  })
+  expect(inquiryRoute('CH', 'DE').covered).toBe(true)
+  expect(inquiryRoute('BR', 'DE')).toEqual({
+    covered: false,
+    text: 'From Brazil to Germany: not covered. Our insurer doesn’t cover shipments from Brazil.',
+  })
+  expect(inquiryRoute(null, 'DE')).toEqual({
+    covered: false,
+    text: 'The route can’t be checked: the piece has no pickup address yet.',
+  })
+})
+
 test('an inquiry starts a sale with its buyer and its piece filled in', async () => {
   await page.goto('/admin/inquiries')
   const inquiry = page.getByRole('listitem').filter({ hasText: title })
   await expect(inquiry).toContainText('E2E could you send it to Berlin?')
+  // Where it goes, and whether the route is covered, at a glance.
+  await expect(inquiry).toContainText(`To ${BUYER.address.city}, Germany`)
+  await expect(inquiry).toContainText('E2E Weber GmbH · VAT DE123456789 · Needed by March 1, 2027')
+  await expect(inquiry).toContainText('From Portugal to Germany: covered by our insurer.')
+  // The pickup address is the artist's: its street never shows here.
+  await expect(inquiry).not.toContainText(STREET)
   await inquiry.getByRole('link', { name: /^Start a sale/ }).click()
 
   await expect(page.getByLabel('Original', { exact: true })).toHaveValue(artworkId)
   await expect(page.getByLabel('Price agreed, in euros')).toHaveValue(/^1,?450/)
   await expect(page.getByLabel('Full name')).toHaveValue(BUYER.name)
   await expect(page.getByLabel('Email')).toHaveValue(BUYER.email)
+  await expect(page.getByLabel('Country')).toHaveValue('DE')
+  await expect(page.getByLabel(/^City/)).toHaveValue(BUYER.address.city)
 
   // Silent until asked, then it says what is missing.
   await page.getByLabel(/^Street and number/).fill(BUYER.address.line1)
+  await page.getByLabel(/^City/).fill('')
   await page.getByRole('button', { name: 'Start the sale' }).click()
-  await expect(page.getByRole('main').getByRole('alert')).toContainText(/country/)
-  await page.getByLabel('Country').selectOption('DE')
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(/the city and the country/)
   await page.getByLabel(/^Postal code/).fill(BUYER.address.postalCode)
   await page.getByLabel(/^City/).fill(BUYER.address.city)
   await page.getByLabel(/^Shipping charged/).fill('43.50')

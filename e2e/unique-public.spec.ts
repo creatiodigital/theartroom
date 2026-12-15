@@ -488,6 +488,9 @@ test('the inquiry says it is a question, and the gallery reads what it is about'
   await dialog.getByLabel('Email').fill('e2e-visitor@example.com')
   await dialog.getByLabel('Phone').fill('+34 600 000 000')
   await dialog.getByLabel('Message').fill('Is this piece still available?')
+  await dialog.getByLabel('Delivery country').click()
+  await dialog.getByRole('option', { name: 'Portugal' }).click()
+  await dialog.getByLabel('City or postcode').fill('Porto')
   await dialog.getByRole('button', { name: 'Send inquiry' }).click()
   await expect(dialog.getByText('Inquiry successfully sent')).toBeVisible()
   expect(sent.about).toBe('original')
@@ -507,6 +510,137 @@ test('the inquiry says it is a question, and the gallery reads what it is about'
     about: 'original',
   })
   expect(email.html).toContain('The original')
+})
+
+test('an original’s inquiry asks where it goes, and what else may help; a question about others doesn’t', async ({
+  page,
+}) => {
+  await set()
+  await open(page, `/artworks/${slug}`)
+  await page.getByRole('button', { name: 'Inquire to buy' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Inquire to buy this work' })
+  let sent: Record<string, unknown> | null = null
+  await page.route('**/api/inquire', async (route) => {
+    sent = route.request().postDataJSON() as Record<string, unknown>
+    await route.fulfill({ json: { success: true } })
+  })
+  await dialog.getByLabel('Full name').fill('E2E Visitor')
+  await dialog.getByLabel('Email').fill('e2e-visitor@example.com')
+  await dialog.getByLabel('Phone').fill('+34 600 000 000')
+  await dialog.getByLabel('Message').fill('Is this piece still available?')
+
+  // Silent until Send, then it says what is missing, and nothing goes.
+  await dialog.getByRole('button', { name: 'Send inquiry' }).click()
+  await expect(dialog.getByText('Choose the country it goes to.')).toBeVisible()
+  await expect(dialog.getByText('Enter the city or the postcode.')).toBeVisible()
+  expect(sent).toBeNull()
+
+  await dialog.getByLabel('Delivery country').click()
+  await dialog.getByRole('option', { name: 'Germany' }).click()
+  await dialog.getByLabel('City or postcode').fill('Berlin 10435')
+  // The rest is marked optional.
+  await dialog.getByLabel('Company (optional)').fill('E2E Weber GmbH')
+  await dialog.getByLabel('VAT number (optional)').fill('DE123456789')
+  await dialog.getByLabel('Needed by (optional)').fill('2027-03-01')
+  await dialog.getByRole('button', { name: 'Send inquiry' }).click()
+  await expect(dialog.getByText('Inquiry successfully sent')).toBeVisible()
+  expect(sent).toMatchObject({
+    about: 'original',
+    deliveryCountry: 'DE',
+    deliveryCity: 'Berlin 10435',
+    company: 'E2E Weber GmbH',
+    vatNumber: 'DE123456789',
+    neededBy: '2027-03-01',
+  })
+
+  // The server asks for the same two, and keeps the rest only when it's right.
+  const body = sent as unknown as Record<string, unknown>
+  const checked = validateInquiry(body)
+  expect(checked.ok && checked.value.delivery).toEqual({
+    country: 'DE',
+    city: 'Berlin 10435',
+    company: 'E2E Weber GmbH',
+    vatNumber: 'DE123456789',
+    neededBy: '2027-03-01',
+  })
+  for (const wrong of [
+    { deliveryCountry: '' },
+    { deliveryCountry: 'XX' },
+    { deliveryCity: '  ' },
+    { neededBy: 'soon' },
+    { neededBy: '2027-02-30' },
+  ]) {
+    expect(validateInquiry({ ...body, ...wrong }).ok, JSON.stringify(wrong)).toBe(false)
+  }
+  // Kept with the inquiry, for Admin › Inquiries (the gallery's email is skipped: SKIP_EMAILS).
+  const mine = { ...body, email: `e2e-delivery-${fx.tag}@example.com` }
+  await page.unrouteAll()
+  expect((await page.request.post('/api/inquire', { data: mine })).status()).toBe(200)
+  const kept = await prisma.inquiry.findFirstOrThrow({
+    where: { email: mine.email },
+    select: {
+      deliveryCountry: true,
+      deliveryCity: true,
+      company: true,
+      vatNumber: true,
+      neededBy: true,
+    },
+  })
+  await prisma.inquiry.deleteMany({ where: { email: mine.email } })
+  expect(kept).toEqual({
+    deliveryCountry: 'DE',
+    deliveryCity: 'Berlin 10435',
+    company: 'E2E Weber GmbH',
+    vatNumber: 'DE123456789',
+    neededBy: new Date('2027-03-01T00:00:00Z'),
+  })
+
+  const bare = validateInquiry({ ...body, company: '', vatNumber: '', neededBy: '' })
+  expect(bare.ok && bare.value.delivery).toEqual({
+    country: 'DE',
+    city: 'Berlin 10435',
+    company: null,
+    vatNumber: null,
+    neededBy: null,
+  })
+  // A question about other works, or a general one: none asked, none kept.
+  for (const about of ['similar', undefined]) {
+    const other = validateInquiry({ ...body, about, deliveryCountry: '', deliveryCity: '' })
+    expect(other.ok && other.value.delivery, String(about)).toBeUndefined()
+  }
+
+  // The gallery's email says where it goes.
+  const email = renderInquiryAdminNotificationEmail({
+    fullName: 'E2E',
+    email: 'e2e@example.com',
+    phone: '1',
+    message: 'Hello',
+    artworkTitle: title,
+    artworkArtist: 'E2E',
+    about: 'original',
+    delivery: {
+      country: 'DE',
+      city: 'Berlin 10435',
+      company: 'E2E Weber <GmbH>',
+      vatNumber: 'DE123456789',
+      neededBy: '2027-03-01',
+    },
+  })
+  for (const text of [
+    'Berlin 10435, Germany',
+    'E2E Weber &lt;GmbH&gt;',
+    'DE123456789',
+    'March 1, 2027',
+  ]) {
+    expect(email.html).toContain(text)
+  }
+
+  await set({ originalStatus: 'sold' })
+  await page.goto(`/artworks/${slug}`)
+  await page.getByRole('button', { name: 'Ask about similar works' }).click()
+  const similar = page.getByRole('dialog', { name: 'Ask about similar works' })
+  await expect(similar.getByLabel('Full name')).toBeVisible()
+  await expect(similar.getByText('Delivery country')).toHaveCount(0)
 })
 
 test('a work with no original on sale keeps its page', async ({ page }) => {

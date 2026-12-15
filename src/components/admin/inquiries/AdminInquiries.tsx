@@ -135,6 +135,19 @@ export function AdminInquiries({
                       : 'About an artwork that isn’t there any more'}
                     {inquiry.about && ` · ${inquiry.about}`}
                   </span>
+                  {inquiry.delivery && (
+                    <span>
+                      {inquiry.delivery.place}
+                      {inquiry.delivery.more && (
+                        <span className={styles.quiet}> · {inquiry.delivery.more}</span>
+                      )}
+                    </span>
+                  )}
+                  {inquiry.route && (
+                    <span className={inquiry.route.covered ? styles.quiet : styles.notCovered}>
+                      {inquiry.route.text}
+                    </span>
+                  )}
                   {inquiry.message && <p className={styles.message}>{inquiry.message}</p>}
                 </div>
                 <div className={styles.actions}>

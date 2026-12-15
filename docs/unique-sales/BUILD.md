@@ -806,3 +806,13 @@ deleted. A photo that can't be read is refused. It covers Objects and the galler
   - Tests: `e2e/originals-switch.spec.ts` (run it on its own: it turns originals off for every visitor while it runs),
     the switch in `e2e/originals-pricing.spec.ts`. The specs that check what a visitor sees of an original turn it on
     and put back the owner's value (`e2e/originals-switch.ts`).
+- **UQ17 · The inquiry's delivery details.** An original's inquiry form asks for the **Delivery country** (every country)
+  and **City or postcode**, both required, then **Company**, **VAT number** and **Needed by**, marked "(optional)". A
+  question about similar works, or a general one, asks none. The server asks for the same two and keeps the rest only when
+  right (`validateInquiry`); the gallery's email has them under Delivery.
+  - Admin › Inquiries: "To Berlin, Germany · company · VAT … · Needed by …", then the route: "From Portugal to Germany:
+    covered by our insurer.", or why not, in amber (`src/lib/uniqueSales/inquiryRoute.ts`, from `insurer.ts`; the piece's
+    own pickup country, else the artist's; countries only). The carrier's part waits for phase 4.
+  - **Start a sale** from it fills in the buyer's country and city (a postcode typed there lands in City: to correct).
+  - Tests: `e2e/unique-public.spec.ts` (the form, the server, what's kept, the email), `e2e/unique-sales-pages.spec.ts`
+    (the route lines, the row, the prefill).

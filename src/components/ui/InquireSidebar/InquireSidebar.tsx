@@ -9,12 +9,15 @@ import { ProtectedImage } from '@/components/ui/ProtectedImage/ProtectedImage'
 import { Button } from '@/components/ui/Button'
 import { FormField } from '@/components/ui/FormField'
 import { Input } from '@/components/ui/Input'
+import { SelectDropdown } from '@/components/ui/SelectDropdown'
 import { useBackdropClose } from '@/hooks/useBackdropClose'
 import { useFormValidation } from '@/hooks/useFormValidation'
 import { track } from '@/lib/analytics/track'
+import { NO_CITY, NO_COUNTRY } from '@/lib/inquiry/validateInquiry'
+import { COUNTRY_NAMES } from '@/lib/print-providers/dialCodes'
 import type { PresentationView } from '@/lib/printPresentation/record'
 import type { InquiryAbout } from '@/lib/uniqueSales/publicOriginal'
-import { email, minLength, name, phone, type Validator } from '@/lib/validation'
+import { email, minLength, name, phone, required, type Validator } from '@/lib/validation'
 
 import styles from './InquireSidebar.module.scss'
 
@@ -44,6 +47,8 @@ type FormErrors = {
   email?: string
   phone?: string
   message?: string
+  deliveryCountry?: string
+  deliveryCity?: string
 }
 
 type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error'
@@ -52,7 +57,7 @@ type FieldName = keyof FormErrors
 
 // Built from the shared validator factories so the messages + rules live in
 // one place. Module-level (stable identity) for `useFormValidation`.
-const inquireValidators: Record<FieldName, Validator> = {
+const inquireValidators: Partial<Record<FieldName, Validator>> = {
   // One "Full name" field, as checkout's (owner, 2026-11-13).
   fullName: name(),
   email: email(),
@@ -60,12 +65,41 @@ const inquireValidators: Record<FieldName, Validator> = {
   message: minLength(10, 'Please enter a message of at least 10 characters.'),
 }
 
+/**
+ * An original's inquiry also asks where it would go (docs/unique-sales UQ17): without the country and
+ * the city, the route, its insurance and its shipping can't be checked.
+ */
+const originalValidators: Partial<Record<FieldName, Validator>> = {
+  ...inquireValidators,
+  deliveryCountry: required(NO_COUNTRY),
+  deliveryCity: required(NO_CITY),
+}
+
+const COUNTRIES = Object.entries(COUNTRY_NAMES)
+  .sort(([, a], [, b]) => a.localeCompare(b))
+  .map(([value, label]) => ({ value, label }))
+
+/** After the two it asks for, what may help: marked optional. */
+const OPTIONAL_FIELDS = [
+  { key: 'company', label: 'Company', type: 'text', maxLength: 200 },
+  { key: 'vatNumber', label: 'VAT number', type: 'text', maxLength: 40 },
+  { key: 'neededBy', label: 'Needed by', type: 'date', maxLength: undefined },
+] as const
+
 export const InquireSidebar = ({ isOpen, onClose, artwork, about }: InquireSidebarProps) => {
   const [fullName, setFullName] = useState('')
   const [emailField, setEmailField] = useState('')
   const [phoneField, setPhoneField] = useState('')
   const [message, setMessage] = useState('')
+  const [delivery, setDelivery] = useState({
+    deliveryCountry: '',
+    deliveryCity: '',
+    company: '',
+    vatNumber: '',
+    neededBy: '',
+  })
   const [honeypot, setHoneypot] = useState('')
+  const asksDelivery = about === 'original'
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle')
 
   // Shared house validation flow (silent → all errors on submit → clear live).
@@ -74,13 +108,14 @@ export const InquireSidebar = ({ isOpen, onClose, artwork, about }: InquireSideb
     handleChange,
     fieldError,
     reset: resetValidation,
-  } = useFormValidation(inquireValidators)
+  } = useFormValidation(asksDelivery ? originalValidators : inquireValidators)
 
   const resetForm = () => {
     setFullName('')
     setEmailField('')
     setPhoneField('')
     setMessage('')
+    setDelivery({ deliveryCountry: '', deliveryCity: '', company: '', vatNumber: '', neededBy: '' })
     resetValidation()
   }
 
@@ -97,6 +132,8 @@ export const InquireSidebar = ({ isOpen, onClose, artwork, about }: InquireSideb
       email: emailField,
       phone: phoneField,
       message,
+      deliveryCountry: delivery.deliveryCountry,
+      deliveryCity: delivery.deliveryCity,
     })
     if (!valid) return
 
@@ -115,6 +152,7 @@ export const InquireSidebar = ({ isOpen, onClose, artwork, about }: InquireSideb
           artworkTitle: artwork.title,
           artworkArtist: artwork.artistName,
           about,
+          ...(asksDelivery && delivery),
           // Sent so the SERVER can enforce the decoy. The early return above
           // only stops a bot driving this component; a script posting straight
           // to the API never runs it.
@@ -265,6 +303,64 @@ export const InquireSidebar = ({ isOpen, onClose, artwork, about }: InquireSideb
               {field('fullName', 'Full name', fullName, setFullName, 200)}
               {field('email', 'Email', emailField, setEmailField, 200, 'email')}
               {field('phone', 'Phone', phoneField, setPhoneField, 32)}
+
+              {asksDelivery && (
+                <>
+                  <FormField error={fieldError('deliveryCountry')}>
+                    <label htmlFor="deliveryCountry" className={styles.label}>
+                      Delivery country
+                    </label>
+                    <SelectDropdown<string>
+                      id="deliveryCountry"
+                      options={COUNTRIES}
+                      value={delivery.deliveryCountry}
+                      onChange={(next) => {
+                        setDelivery((d) => ({ ...d, deliveryCountry: next }))
+                        handleChange('deliveryCountry', next)
+                      }}
+                      placeholder="Choose a country…"
+                      invalid={!!fieldError('deliveryCountry')}
+                    />
+                  </FormField>
+                  <FormField error={fieldError('deliveryCity')}>
+                    <label htmlFor="deliveryCity" className={styles.label}>
+                      City or postcode
+                    </label>
+                    <Input
+                      id="deliveryCity"
+                      value={delivery.deliveryCity}
+                      onChange={(e) => {
+                        const next = e.target.value
+                        setDelivery((d) => ({ ...d, deliveryCity: next }))
+                        handleChange('deliveryCity', next)
+                      }}
+                      size="bare"
+                      inputClassName={styles.input}
+                      maxLength={120}
+                      invalid={!!fieldError('deliveryCity')}
+                    />
+                  </FormField>
+                  {OPTIONAL_FIELDS.map(({ key, label, type, maxLength }) => (
+                    <FormField key={key}>
+                      <label htmlFor={key} className={styles.label}>
+                        {label} <span className={styles.optional}>(optional)</span>
+                      </label>
+                      <Input
+                        id={key}
+                        type={type}
+                        value={delivery[key]}
+                        onChange={(e) => {
+                          const next = e.target.value
+                          setDelivery((d) => ({ ...d, [key]: next }))
+                        }}
+                        size="bare"
+                        inputClassName={styles.input}
+                        maxLength={maxLength}
+                      />
+                    </FormField>
+                  ))}
+                </>
+              )}
 
               <FormField error={fieldError('message')}>
                 <label htmlFor="message" className={styles.label}>

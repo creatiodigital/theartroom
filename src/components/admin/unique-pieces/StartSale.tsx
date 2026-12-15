@@ -54,9 +54,14 @@ export function StartSale({
   const asked = pieces.find(({ id }) => id === inquiry?.artworkId)
   const [artworkId, setArtworkId] = useState(asked?.id ?? '')
   const [price, setPrice] = useState(shippingText(asked?.priceCents ?? null))
-  const [buyer, setBuyer] = useState(() =>
-    buyerFormOf(inquiry ? { name: inquiry.name, email: inquiry.email, phone: inquiry.phone } : {}),
-  )
+  const [buyer, setBuyer] = useState(() => ({
+    ...buyerFormOf(
+      inquiry ? { name: inquiry.name, email: inquiry.email, phone: inquiry.phone } : {},
+    ),
+    // Where the inquiry said it goes (UQ17): the city may be a postcode, to correct.
+    country: inquiry?.deliveryCountry ?? '',
+    city: inquiry?.deliveryCity ?? '',
+  }))
   const [delivery, setDelivery] = useState<{
     method: DeliveryMethod
     riskNote: string

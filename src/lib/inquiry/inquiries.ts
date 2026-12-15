@@ -3,6 +3,8 @@ import { recordAudit } from '@/lib/gallerists/audit'
 import { canDeleteInquiries } from '@/lib/gallerists/permissions'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
+import { getCountryName } from '@/lib/print-providers/dialCodes'
+import { inquiryRoute } from '@/lib/uniqueSales/inquiryRoute'
 import { INQUIRY_ABOUT, isInquiryAbout } from '@/lib/uniqueSales/publicOriginal'
 
 import type { InquiryInput } from './validateInquiry'
@@ -30,6 +32,13 @@ export async function storeInquiry(input: InquiryInput): Promise<void> {
         message: input.message || null,
         about: input.about ?? null,
         artworkStatusAtInquiry: artwork?.uniqueEnabled ? artwork.originalStatus : null,
+        ...(input.delivery && {
+          deliveryCountry: input.delivery.country,
+          deliveryCity: input.delivery.city,
+          company: input.delivery.company,
+          vatNumber: input.delivery.vatNumber,
+          neededBy: input.delivery.neededBy && new Date(`${input.delivery.neededBy}T00:00:00Z`),
+        }),
       },
       select: { id: true },
     })
@@ -48,6 +57,10 @@ export type InquiryRow = {
   /** "The original", or null: a general question. */
   about: string | null
   artwork: { title: string; artist: string } | null
+  /** An original's: "To Berlin, Germany", then the company, VAT number and date, if given. */
+  delivery: { place: string; more: string | null } | null
+  /** Whether our insurer covers it (`inquiryRoute`); countries only, never an address. */
+  route: { covered: boolean; text: string } | null
   handledAt: string | null
   sale: { id: string; ref: string } | null
   /** A sale can start from it: its piece is approved and available. */
@@ -62,6 +75,11 @@ const SELECT = {
   phone: true,
   message: true,
   about: true,
+  deliveryCountry: true,
+  deliveryCity: true,
+  company: true,
+  vatNumber: true,
+  neededBy: true,
   handledAt: true,
   sale: { select: { id: true, ref: true } },
   artwork: {
@@ -72,7 +90,9 @@ const SELECT = {
       uniqueEnabled: true,
       uniqueReview: true,
       originalStatus: true,
-      user: { select: { name: true, lastName: true } },
+      // Read for its country only: the address never leaves this file.
+      shipFromAddress: true,
+      user: { select: { name: true, lastName: true, pickupAddress: true } },
     },
   },
 } as const
@@ -85,6 +105,10 @@ export async function listInquiries(): Promise<InquiryRow[]> {
     select: SELECT,
   })
   return inquiries.map(({ artwork, ...inquiry }) => ({
+    ...deliveryOf(
+      inquiry,
+      artwork && countryOf(artwork.shipFromAddress ?? artwork.user.pickupAddress),
+    ),
     id: inquiry.id,
     createdAt: inquiry.createdAt.toISOString(),
     name: inquiry.name,
@@ -105,6 +129,44 @@ export async function listInquiries(): Promise<InquiryRow[]> {
       artwork.uniqueReview === 'approved' &&
       artwork.originalStatus === 'available',
   }))
+}
+
+const countryOf = (address: unknown): string | null => {
+  const country = (address as { country?: unknown } | null)?.country
+  return typeof country === 'string' && country ? country : null
+}
+
+const DAY = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+})
+
+function deliveryOf(
+  inquiry: {
+    deliveryCountry: string | null
+    deliveryCity: string | null
+    company: string | null
+    vatNumber: string | null
+    neededBy: Date | null
+  },
+  from: string | null,
+): Pick<InquiryRow, 'delivery' | 'route'> {
+  const { deliveryCountry: to, deliveryCity: city } = inquiry
+  if (!to) return { delivery: null, route: null }
+  const more = [
+    inquiry.company,
+    inquiry.vatNumber && `VAT ${inquiry.vatNumber}`,
+    inquiry.neededBy && `Needed by ${DAY.format(inquiry.neededBy)}`,
+  ].filter(Boolean)
+  return {
+    delivery: {
+      place: `To ${[city, getCountryName(to)].filter(Boolean).join(', ')}`,
+      more: more.length > 0 ? more.join(' · ') : null,
+    },
+    route: inquiryRoute(from, to),
+  }
 }
 
 export const countToAnswer = (): Promise<number> =>
@@ -158,7 +220,16 @@ export async function deleteInquiry(
 export async function readInquiryForSale(id: string) {
   const inquiry = await prisma.inquiry.findUnique({
     where: { id },
-    select: { id: true, name: true, email: true, phone: true, message: true, artworkId: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      message: true,
+      artworkId: true,
+      deliveryCountry: true,
+      deliveryCity: true,
+    },
   })
   return inquiry
 }

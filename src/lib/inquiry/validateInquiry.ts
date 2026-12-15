@@ -1,4 +1,6 @@
+import { COUNTRY_NAMES } from '@/lib/print-providers/dialCodes'
 import { isInquiryAbout, type InquiryAbout } from '@/lib/uniqueSales/publicOriginal'
+import { parseDay } from '@/lib/uniqueSales/saleInput'
 import { isEmail } from '@/lib/validation'
 import { sanitizeLine, sanitizeMultiline } from '@/utils/sanitizeLine'
 
@@ -32,7 +34,25 @@ export type InquiryInput = {
   artworkArtist: string
   /** From an original's page: what it is about. Anything unknown is left out. */
   about?: InquiryAbout
+  /** An original's inquiry only (docs/unique-sales UQ17): where it would go, and what may help. */
+  delivery?: InquiryDelivery
 }
+
+export type InquiryDelivery = {
+  /** ISO code, from the list of every country. */
+  country: string
+  /** The city or the postcode, as typed. */
+  city: string
+  company: string | null
+  vatNumber: string | null
+  /** YYYY-MM-DD. */
+  neededBy: string | null
+}
+
+export const NO_COUNTRY = 'Choose the country it goes to.'
+export const NO_CITY = 'Enter the city or the postcode.'
+const BAD_DATE = 'Enter the date it’s needed by, or leave it empty.'
+const DELIVERY_LIMITS = { city: 120, company: 200, vatNumber: 40 } as const
 
 export type InquiryValidation =
   | { ok: true; value: InquiryInput }
@@ -119,5 +139,28 @@ export function validateInquiry(body: Record<string, unknown>): InquiryValidatio
     return { ok: false, status: 400, error: 'Invalid email format' }
   }
 
-  return { ok: true, value }
+  if (value.about !== 'original') return { ok: true, value }
+  const delivery = deliveryOf(body)
+  if (typeof delivery === 'string') return { ok: false, status: 400, error: delivery }
+  return { ok: true, value: { ...value, delivery } }
+}
+
+const lineOf = (value: unknown) => (typeof value === 'string' ? sanitizeLine(value).trim() : '')
+
+/** The two the form asks for, then the three it marks optional: empty is null. */
+function deliveryOf(body: Record<string, unknown>): InquiryDelivery | string {
+  const country = lineOf(body.deliveryCountry).toUpperCase()
+  if (!(country in COUNTRY_NAMES)) return NO_COUNTRY
+  const city = lineOf(body.deliveryCity)
+  if (!city) return NO_CITY
+  const company = lineOf(body.company) || null
+  const vatNumber = lineOf(body.vatNumber) || null
+  const day = lineOf(body.neededBy)
+  const neededBy = day ? parseDay(day) : null
+  if (day && !neededBy) return BAD_DATE
+  const sizes = { city, company: company ?? '', vatNumber: vatNumber ?? '' }
+  for (const [field, limit] of Object.entries(DELIVERY_LIMITS)) {
+    if (sizes[field as keyof typeof sizes].length > limit) return 'Input too long.'
+  }
+  return { country, city, company, vatNumber, neededBy }
 }
