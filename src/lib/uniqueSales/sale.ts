@@ -8,8 +8,12 @@ import { originalsSplit } from './originalsPricing'
 
 // ── Stages ────────────────────────────────────────────────────────────────
 
-/** `UniqueSale.status`. On hold comes with the checkout (phase 5), the returns with phase 6. */
+/**
+ * `UniqueSale.status`. Every sale starts by asking its artist (UQ18); on hold comes with the checkout
+ * (phase 5), the returns with phase 6.
+ */
 export const SALE_STATUSES = [
+  'awaiting_artist',
   'on_hold',
   'awaiting_payment',
   'paid',
@@ -37,6 +41,7 @@ export const FINISHED_STATUSES: readonly SaleStatus[] = ['artist_paid', 'release
 export type SalePhase = Exclude<SaleStatus, 'delivered'> | 'return_window' | 'artist_to_pay'
 
 export const PHASE_LABELS: Record<SalePhase, string> = {
+  awaiting_artist: 'Artist confirms',
   on_hold: 'On hold',
   awaiting_payment: 'Awaiting payment',
   paid: 'Paid',
@@ -53,6 +58,7 @@ export const PHASE_LABELS: Record<SalePhase, string> = {
 }
 
 export const PHASE_TONES: Record<SalePhase, 'gray' | 'amber' | 'info' | 'red' | 'green'> = {
+  awaiting_artist: 'amber',
   on_hold: 'amber',
   awaiting_payment: 'amber',
   paid: 'info',
@@ -148,6 +154,9 @@ export type SaleFacts = {
 /** Where the owner can take it from here. */
 export function nextStatuses(sale: Pick<SaleFacts, 'status' | 'deliveryMethod'>): SaleStatus[] {
   switch (sale.status) {
+    // Only the artist's Yes moves it on (./artistAnswer); the owner can release it meanwhile.
+    case 'awaiting_artist':
+      return ['released']
     case 'awaiting_payment':
       return ['paid', 'released']
     case 'paid':
@@ -231,6 +240,7 @@ export const phaseOf = (sale: Pick<SaleFacts, 'status' | 'returnsUntil'>, now: D
 /** The tabs after To approve, in the board's order (AdminUniqueSales). */
 export const SALE_TABS = [
   { id: 'open', label: 'All open' },
+  { id: 'artist-confirms', label: 'Artist confirms' },
   { id: 'on-hold', label: 'On hold' },
   { id: 'awaiting-payment', label: 'Awaiting payment' },
   { id: 'packing', label: 'Packing' },
@@ -244,6 +254,7 @@ export const SALE_TABS = [
 export type SaleTab = (typeof SALE_TABS)[number]['id']
 
 const TAB_OF: Record<SalePhase, Exclude<SaleTab, 'open'>> = {
+  awaiting_artist: 'artist-confirms',
   on_hold: 'on-hold',
   awaiting_payment: 'awaiting-payment',
   // The board has no tab for these two: the piece is being packed until the courier has it.

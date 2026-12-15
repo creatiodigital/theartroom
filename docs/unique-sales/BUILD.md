@@ -816,3 +816,24 @@ deleted. A photo that can't be read is refused. It covers Objects and the galler
   - **Start a sale** from it fills in the buyer's country and city (a postcode typed there lands in City: to correct).
   - Tests: `e2e/unique-public.spec.ts` (the form, the server, what's kept, the email), `e2e/unique-sales-pages.spec.ts`
     (the route lines, the row, the prefill).
+- **UQ18 · The artist confirms.** Every sale starts at **Artist confirms** (`awaiting_artist`), the piece Reserved, no
+  offer yet: the artist, and their gallerist, get the email at once (`src/lib/uniqueSales/saleMail.ts`).
+  - The artist's email has the only answer link: `/original-sale/answer?token=…`, signed for that sale and that ask
+    (`artistAnswerLink.ts`). Opening it answers nothing: the page has **Yes, it’s available** (then **Packed and ready
+    for pickup on**, from tomorrow, Madrid) and **No, it’s not available**, then **Send my answer**. The page shows the
+    title, what the artist receives and the deadline; never the address, the buyer or a cut. As the newsletter's links,
+    the token leaves the address bar before anything measures the visit, Google gets the page without it, and the page
+    sends no referrer. The answer route is limited per address (60 a minute); a link the server didn't sign is refused
+    before the database is read.
+  - **Yes**: Awaiting payment, the pickup day kept, and the offer's 5 days start then. **No**: Released, the piece
+    **Unavailable** for the artist to set back. Either one once, before the deadline, from the latest ask; the gallery
+    gets an alert ("… Send the offer"). Signed on the timeline with the artist's name (`artist:<id>`).
+  - 48 hours to answer, one reminder after 24, then the sale is released and the piece Unavailable: an hourly job,
+    `/api/cron/unique-sales` (vercel.json, `0 * * * *`, `CRON_SECRET`).
+  - Admin: the new tab **Artist confirms**; the record says until when and whether they were reminded, with **Ask
+    again…** (super admin, audited `sale.ask-artist`): a new email, new links, 48 hours again; the old links stop working.
+    **Release…** works meanwhile and tells the artist. Delivery, shipping and insurance can be changed before the yes; the
+    offer's end and the artist's invoice can't. Any release now emails the artist and their gallerist ("didn't go ahead").
+  - Guide: **Selling an original**, a note "When a buyer wants it".
+  - Tests: `e2e/unique-sale-artist.spec.ts` (the start, the page, Yes, No, old and late links, the reminder and the
+    deadline, who is emailed what). The older sale specs get the artist's Yes first (`artistSaysYes`).

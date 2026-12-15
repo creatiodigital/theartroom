@@ -102,6 +102,8 @@ export type SaleAlert = 'offer-ended' | 'pay-artist'
 type StepSale = SaleFacts & {
   paymentMethod: string | null
   offerValidUntil: Date | null
+  artistAnswerBy: Date | null
+  artistRemindedAt: Date | null
 }
 
 /** What is said under a sale's status, and what comes next: one line each. */
@@ -112,6 +114,17 @@ export function saleLines(
   const phase = phaseOf(sale, now)
   const day = (date: Date | null) => (date ? shortDay(date.toISOString()) : '')
   switch (phase) {
+    case 'awaiting_artist':
+      return {
+        detail: [
+          sale.artistAnswerBy && `answer by ${day(sale.artistAnswerBy)}`,
+          sale.artistRemindedAt && 'reminded',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        next: 'Wait for the artist’s answer',
+        alert: null,
+      }
     case 'awaiting_payment': {
       const way = isPaymentMethod(sale.paymentMethod) ? PAYMENT_LABELS[sale.paymentMethod] : null
       const until = sale.offerValidUntil
@@ -195,6 +208,15 @@ export type SaleView = SaleRow & {
   }
   /** Where the owner can take it, and what is in the way. */
   moves: { to: SaleStatus; why: string | null }[]
+  /** The artist's answer (UQ18): asked, reminded, answered. */
+  artistAsk: {
+    answerBy: string | null
+    remindedAt: string | null
+    answer: 'available' | 'not_available' | 'no_answer' | null
+    answeredAt: string | null
+    /** The day it's packed and ready for pickup: a day, kept at midnight UTC. */
+    pickupDate: string | null
+  }
   payment: {
     method: PaymentMethod | null
     offerValidUntil: string | null
@@ -268,6 +290,11 @@ export function saleSteps(
   }
   const until = sale.facts.returnsUntil
   const steps: { id: SalePhase | 'delivered'; label: string; when: string | null }[] = [
+    {
+      id: 'awaiting_artist',
+      label: PHASE_LABELS.awaiting_artist,
+      when: reached('awaiting_artist'),
+    },
     {
       id: 'awaiting_payment',
       label: PHASE_LABELS.awaiting_payment,

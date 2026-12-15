@@ -4,7 +4,7 @@ import { isSaleStatus } from '@/lib/uniqueSales/sale'
 import { cancelPaymentLink, createPaymentLink } from '@/lib/uniqueSales/salePayment'
 import { markArtistPaid, releaseSalePayout } from '@/lib/uniqueSales/salePayout'
 import { bodyOf, changeSale } from '@/lib/uniqueSales/saleRoute'
-import { addSaleNote, moveSale, updateSale } from '@/lib/uniqueSales/saleWrite'
+import { addSaleNote, askArtistAgain, moveSale, updateSale } from '@/lib/uniqueSales/saleWrite'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,6 +20,7 @@ export async function PATCH(request: NextRequest, context: Context) {
 /**
  * POST { action }: what the record's buttons do (docs/unique-sales UQ11–UQ13). The super admin only.
  * - move { from, to, deliveredOn? } · note { message } · create-link · close-link
+ * - ask-artist: ask the artist again whether it's available (UQ18)
  * - pay-by-stripe · paid-by-hand { method, reference? }: the artist's share
  */
 export async function POST(request: NextRequest, context: Context) {
@@ -34,6 +35,8 @@ export async function POST(request: NextRequest, context: Context) {
       }
       case 'note':
         return addSaleNote(actor, id, input.message)
+      case 'ask-artist':
+        return askArtistAgain(actor, id)
       case 'create-link':
         return createPaymentLink(actor, id)
       case 'close-link':

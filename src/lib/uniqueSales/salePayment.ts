@@ -9,6 +9,7 @@ import { stripe } from '@/lib/stripe/client'
 
 import { customerTotalCents, STATUS_LABELS, type SaleStatus } from './sale'
 import { saleEvent, signerOf, STRIPE, SYSTEM, type Signer } from './saleEvents'
+import { sendSaleStage } from './saleMail'
 
 /**
  * The payment of an original sold through Inquire to buy (docs/unique-sales UQ12): marked by hand for a
@@ -81,7 +82,7 @@ export async function settlePaid(
  * last day at that moment, so a day added meanwhile keeps it.
  */
 export async function releaseSale(
-  sale: { id: string; artworkId: string; stripePaymentLinkId: string | null },
+  sale: { id: string; artworkId: string; stripePaymentLinkId: string | null; status?: string },
   signer: Signer,
   message: string,
   endedBy?: Date,
@@ -92,11 +93,13 @@ export async function releaseSale(
       'Stripe couldn’t close the payment link, so it can still be paid. Try again.',
     )
   }
+  // Before the artist's answer too (UQ18): the buyer can change their mind while they're asked.
+  const from = sale.status === 'awaiting_artist' ? 'awaiting_artist' : 'awaiting_payment'
   const done = await prisma.$transaction(async (tx) => {
     const { count } = await tx.uniqueSale.updateMany({
       where: {
         id: sale.id,
-        status: 'awaiting_payment',
+        status: from,
         ...(endedBy && { offerValidUntil: { lt: endedBy } }),
       },
       data: { status: 'released', stripePaymentLinkUrl: null },
@@ -110,14 +113,17 @@ export async function releaseSale(
       data: {
         saleId: sale.id,
         ...saleEvent(signer, 'status', `${message} The piece is Available again.`, {
-          from: 'awaiting_payment',
+          from,
           to: 'released',
         }),
       },
     })
     return true
   })
-  return done ? { ok: true } : refuse(409, CHANGED)
+  if (!done) return refuse(409, CHANGED)
+  // The artist keeps it ready, or was asked: tell them it isn't going ahead.
+  await sendSaleStage(sale.id, 'released')
+  return { ok: true }
 }
 
 /**

@@ -78,6 +78,8 @@ test.describe('the money', () => {
 
 test.describe('the stages', () => {
   test('one way on at a time, and out only before the buyer pays', () => {
+    // Only the artist's Yes moves it on (UQ18): the owner can only release it meanwhile.
+    expect(nextStatuses(facts({ status: 'awaiting_artist' }))).toEqual(['released'])
     expect(nextStatuses(facts())).toEqual(['paid', 'released'])
     expect(nextStatuses(facts({ status: 'paid' }))).toEqual(['packing'])
     expect(nextStatuses(facts({ status: 'packing' }))).toEqual(['ready_for_pickup'])
@@ -180,6 +182,7 @@ test.describe('the list', () => {
   test('every sale is in one tab', () => {
     const tab = (status: SaleFacts['status'], returnsUntil: Date | null = null) =>
       tabOf(phaseOf(facts({ status, returnsUntil }), NOW))
+    expect(tab('awaiting_artist')).toBe('artist-confirms')
     expect(tab('on_hold')).toBe('on-hold')
     expect(tab('awaiting_payment')).toBe('awaiting-payment')
     for (const status of ['paid', 'packing', 'ready_for_pickup'] as const) {

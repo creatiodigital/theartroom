@@ -94,7 +94,8 @@ const CLOSED = ['released', 'refunded', 'artist_paid']
 
 export function DeliveryPanel({ sale, change }: { sale: SaleView; change: ChangeSale }) {
   const { facts, money } = sale
-  const waiting = sale.status === 'awaiting_payment'
+  // Before the payment, the artist's answer included (UQ18).
+  const waiting = sale.status === 'awaiting_artist' || sale.status === 'awaiting_payment'
   const courier = facts.deliveryMethod === 'courier'
   const { busy, error, setError, save } = useSave(change)
   const [terms, setTerms] = useState({
@@ -232,7 +233,9 @@ export function InsurancePanel({ sale, change }: { sale: SaleView; change: Chang
   const [reference, setReference] = useState(facts.insuranceRef ?? '')
   const edits =
     sale.canManage &&
-    ['awaiting_payment', 'paid', 'packing', 'ready_for_pickup'].includes(sale.status)
+    ['awaiting_artist', 'awaiting_payment', 'paid', 'packing', 'ready_for_pickup'].includes(
+      sale.status,
+    )
   return (
     <Panel
       title="Insurance"

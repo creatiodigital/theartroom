@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
 import { Prisma } from '@/generated/prisma'
-import { madridDate } from '@/lib/galleristCut/statementsView'
 import type { Actor } from '@/lib/gallerists/actor'
 import { recordAudit } from '@/lib/gallerists/audit'
 import { captureError } from '@/lib/observability/captureError'
@@ -9,6 +8,7 @@ import prisma from '@/lib/prisma'
 import { plainTextOf } from '@/lib/richText/headingAnchors'
 import { getOriginalsPricing } from '@/lib/settings'
 
+import { askAt, deadlineText } from './artistAnswer'
 import { canBuyAtOnce } from './insurer'
 import { needsPackingApproval } from './packing'
 import {
@@ -20,10 +20,11 @@ import {
   splitCondition,
 } from './piece'
 import type { PickupAddress } from './pickupAddress'
-import { addDays, OFFER_DAYS, refOf, saleMoney, type DeliveryMethod } from './sale'
+import { refOf, saleMoney, type DeliveryMethod } from './sale'
 import { saleEvent, signerOf } from './saleEvents'
 import { copyConditionPhotos, dropFiles, type StoredPhoto } from './saleFiles'
-import { endOfDay, isCents, parseBuyer, parseDelivery, parsePaymentMethod } from './saleInput'
+import { isCents, parseBuyer, parseDelivery, parsePaymentMethod } from './saleInput'
+import { sendSaleStage } from './saleMail'
 import { getSaleTerms } from './saleTerms'
 
 /**
@@ -180,7 +181,9 @@ export async function startSale(
     artworkId: artwork.id,
     artistUserId: artwork.userId,
     source,
-    status: 'awaiting_payment',
+    // Its artist confirms first (UQ18): the offer, and its 5 days, wait for their yes.
+    status: 'awaiting_artist',
+    ...askAt(now),
     piece,
     conditionNote: artwork.conditionNote,
     conditionPhotos: photos,
@@ -192,7 +195,6 @@ export async function startSale(
     ...money,
     shippingCents,
     paymentMethod: payment.value,
-    offerValidUntil: endOfDay(madridDate(addDays(now, OFFER_DAYS))),
     deliveryMethod: method,
     riskNote: delivery.value.riskNote,
   } satisfies Omit<Prisma.UniqueSaleUncheckedCreateInput, 'ref'>
@@ -223,8 +225,8 @@ export async function startSale(
               create: saleEvent(
                 signer,
                 'status',
-                `${inquiry ? 'Sale started from an inquiry' : 'Sale started by hand'}. The piece is Reserved.`,
-                { to: 'awaiting_payment' },
+                `${inquiry ? 'Sale started from an inquiry' : 'Sale started by hand'}. The piece is Reserved, and the artist is asked to confirm by ${deadlineText(data.artistAnswerBy)}.`,
+                { to: 'awaiting_artist' },
               ),
             },
           },
@@ -248,6 +250,7 @@ export async function startSale(
         record: { type: 'artwork', id: artwork.id, label: title },
         details: { sale: ref },
       })
+      await sendSaleStage(id, 'ask')
       return { ok: true, id, ref }
     } catch (error) {
       const taken = error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'

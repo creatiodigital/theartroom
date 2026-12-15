@@ -8,6 +8,7 @@ import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 import { buildUniqueSaleKey, getPresignedPrivateDownloadUrl, uploadPrivateToR2 } from '@/lib/r2'
 
+import { askAgain } from './artistAnswer'
 import type { PickupAddress } from './pickupAddress'
 import {
   addDays,
@@ -105,6 +106,23 @@ export const factsOf = (
 
 // ── Moving on ─────────────────────────────────────────────────────────────
 
+/** A new ask to the artist (UQ18): new links, a new deadline. The earlier links stop working. */
+export async function askArtistAgain(actor: Actor, id: string): Promise<SaleResult> {
+  const sale = await prisma.uniqueSale.findUnique({
+    where: { id },
+    select: { ref: true, artworkId: true, piece: true },
+  })
+  if (!sale) return refuse(404, NOT_FOUND)
+  const asked = await askAgain(id, await signerOf(actor))
+  if (!asked.ok) return refuse(asked.status, asked.error)
+  await recordAudit(actor, {
+    action: 'sale.ask-artist',
+    record: { type: 'artwork', id: sale.artworkId, label: titleOf(sale) },
+    details: { sale: sale.ref },
+  })
+  return { ok: true }
+}
+
 /** `from` is the status the owner was looking at: another tab, or Stripe, may have moved it since. */
 export async function moveSale(
   actor: Actor,
@@ -135,7 +153,7 @@ export async function moveSale(
   return result
 }
 
-const titleOf = (sale: StoredSale) => (sale.piece as { title?: string }).title ?? ''
+const titleOf = (sale: Pick<StoredSale, 'piece'>) => (sale.piece as { title?: string }).title ?? ''
 
 async function markPaidByHand(actor: Actor, sale: StoredSale): Promise<SaleResult> {
   // A link left open could take a second payment.
@@ -218,8 +236,15 @@ export async function updateSale(
   const sent = (key: string) => input[key] !== undefined
   const status = sale.status as SaleStatus
   if (status === 'released' || status === 'refunded') return refuse(409, 'This sale is over.')
-  const waiting = status === 'awaiting_payment'
-  const left = !['awaiting_payment', 'paid', 'packing', 'ready_for_pickup'].includes(status)
+  // Before the payment, the artist's answer included (UQ18).
+  const waiting = status === 'awaiting_artist' || status === 'awaiting_payment'
+  const left = ![
+    'awaiting_artist',
+    'awaiting_payment',
+    'paid',
+    'packing',
+    'ready_for_pickup',
+  ].includes(status)
   const data: Prisma.UniqueSaleUncheckedUpdateManyInput = {}
   const changed: string[] = []
 
@@ -280,6 +305,9 @@ export async function updateSale(
     }
   }
   if (sent('offerValidUntil')) {
+    if (status === 'awaiting_artist') {
+      return refuse(409, 'The offer starts when the artist says it’s available.')
+    }
     if (!waiting) return refuse(409, BEFORE_PAYMENT)
     const day = parseDay(input.offerValidUntil)
     if (!day) return refuse(400, 'Enter the day the offer ends.')
@@ -357,7 +385,9 @@ export async function addSaleDocument(
   const status = sale.status as SaleStatus
   if (status === 'released') return refuse(409, 'This sale is over.')
   if (kind === 'artist_invoice') {
-    if (status === 'awaiting_payment') return refuse(409, 'The buyer hasn’t paid yet.')
+    if (status === 'awaiting_artist' || status === 'awaiting_payment') {
+      return refuse(409, 'The buyer hasn’t paid yet.')
+    }
     if (status === 'artist_paid') return refuse(409, 'The artist has been paid on this invoice.')
   }
   if (file.bytes.length > DOCUMENT_MAX_BYTES) return refuse(400, 'Keep the file under 4 MB.')

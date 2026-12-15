@@ -22,6 +22,7 @@ import {
 import { signInAsPlainAdmin, signInWithCredentials } from './plain-admin-helpers'
 import {
   approvedPiece,
+  artistSaysYes,
   BANK,
   BUYER,
   CITY,
@@ -80,12 +81,14 @@ const start = (data: Record<string, unknown> = {}, api = owner.request) =>
       ...data,
     },
   })
-/** A new sale of the piece, whatever happened to the one before. */
+/** A new sale of the piece, whatever happened to the one before, its artist's Yes given (UQ18). */
 async function newSale(data: Record<string, unknown> = {}, piece: Record<string, unknown> = {}) {
   await freshPiece(piece)
   const res = await start(data)
   expect(res.status(), await res.text()).toBe(200)
-  return ((await res.json()) as { id: string }).id
+  const { id } = (await res.json()) as { id: string }
+  await artistSaysYes(owner.request, id)
+  return id
 }
 
 const act = (id: string, data: Record<string, unknown>, api = owner.request) =>
@@ -227,6 +230,7 @@ test('it freezes the price, the rate, the shares, the insurance and the piece, a
   )
   expect(sale.piece).toMatchObject({ medium: 'Oil on linen', heightCm: 60, weightKg: 2.4 })
   expect(sale.events.map(({ toStatus, actorName }) => [toStatus, Boolean(actorName)])).toEqual([
+    ['awaiting_artist', true],
     ['awaiting_payment', true],
   ])
   expect(await statusOfPiece()).toBe('reserved')
@@ -428,6 +432,7 @@ test('from the payment to the delivery, each stage needs what it needs', async (
   expect(sale).toMatchObject(cut)
 
   expect(sale.events.filter(({ toStatus }) => toStatus).map(({ toStatus }) => toStatus)).toEqual([
+    'awaiting_artist',
     'awaiting_payment',
     'paid',
     'packing',
@@ -435,9 +440,14 @@ test('from the payment to the delivery, each stage needs what it needs', async (
     'shipped',
     'delivered',
   ])
-  expect(sale.events.every(({ actor, actorName }) => actor.startsWith('admin:') && actorName)).toBe(
-    true,
-  )
+  // Each line signed by whoever did it: the owner, and the artist for their own answer (UQ18).
+  expect(
+    sale.events.map(({ actor, actorName }) => [actor.split(':')[0], Boolean(actorName)]),
+  ).toEqual([
+    ['admin', true],
+    ['artist', true],
+    ...Array(sale.events.length - 2).fill(['admin', true]),
+  ])
   const logged = await prisma.auditEvent.count({
     where: { recordId: artworkId, action: 'sale.move' },
   })

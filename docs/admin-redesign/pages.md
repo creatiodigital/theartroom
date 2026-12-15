@@ -1265,6 +1265,12 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
   lines under "About …": "To Berlin, Germany" with the company, VAT number and Needed by in the quiet gray, then the route
   line, quiet when our insurer covers it and `--color-yellow-70` when not. **Start a sale** from it has the Country and City
   filled in. No board. Spec `e2e/unique-sales-pages.spec.ts`.
+- **UQ18 · The artist confirms (2026-12-15, on AR-201):** **Unique pieces** has a new tab, **Artist confirms**, after All
+  open; its rows say "answer by 17 Dec · reminded". A sale's progress starts with **Artist confirms**; its Next step says
+  until when the artist can answer and whether they were reminded, with an outline **Ask again…** beside **Release…**,
+  asked first (`AdminConfirmModal`, no icon, "Ask {artist} again?"). After a No or no answer, Next step says the piece is
+  Unavailable until the artist sets it back. No board. Spec `e2e/unique-sale-artist.spec.ts`,
+  `e2e/unique-sales-pages.spec.ts`.
 
 | F1 | **Gallery › Feedback** (owner 2026-11-14): new menu item and page `/admin/feedback`, a table of every visitor feedback, newest first, filter Home page / 3D rooms, delete each one (asks first). No schema change. | `feedback-list.md` · `designs/admin-feedback-*.dc.html` | — | Built | See Built notes (F1). Pager: Q165. |
 | P1 | **Sales › Pricing** (owner 2026-11-18): new menu item and page `/admin/pricing`, the gallery commission as a setting (no longer hardcoded), Save asks first. Schema: 3 new `SiteSettings` columns. | `pricing.md` · `designs/admin-pricing*.dc.html` | — | Built | See Built notes (P1). Open points: Q-PR1. |

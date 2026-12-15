@@ -14,6 +14,7 @@ import {
 import { signInAsPlainAdmin } from './plain-admin-helpers'
 import {
   approvedPiece,
+  artistSaysYes,
   BANK,
   BUYER,
   CITY,
@@ -178,6 +179,12 @@ test('an inquiry starts a sale with its buyer and its piece filled in', async ()
   await expect(page.getByRole('heading', { level: 1, name: /^UP-\d{4}$/ })).toBeVisible()
   const sale = await theSale()
   expect(page.url()).toContain(salePath(sale.id))
+  // Its artist confirms first (UQ18): no offer until they say yes.
+  await expect(page.getByRole('main')).toContainText('Artist confirms')
+  await expect(page.getByRole('main')).toContainText('They get one reminder after 24 hours.')
+  await expect(page.getByRole('button', { name: 'Ask again…' })).toBeVisible()
+  await artistSaysYes(page.request, sale.id)
+  await page.reload()
   await expect(page.getByRole('main')).toContainText('Awaiting payment')
 })
 

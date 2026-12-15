@@ -25,6 +25,14 @@ const MOVES: Partial<Record<SaleStatus, string>> = {
   delivered: 'Mark as delivered…',
 }
 
+/** "11:00", in the gallery's time. */
+const hour = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso))
+
 /** What happens now, in one line. */
 function sentence(sale: SaleView): ReactNode {
   const { facts, payment, buyer } = sale
@@ -32,7 +40,14 @@ function sentence(sale: SaleView): ReactNode {
   const ends = payment.offerValidUntil
     ? ` Not paid by ${shortDay(payment.offerValidUntil)}, it’s released.`
     : ''
+  const ask = sale.artistAsk
   switch (sale.phase) {
+    case 'awaiting_artist':
+      return `We asked ${sale.artist} whether it’s still available${
+        ask.answerBy ? `, by ${shortDay(ask.answerBy)} at ${hour(ask.answerBy)}` : ''
+      }. ${
+        ask.remindedAt ? 'They were reminded.' : 'They get one reminder after 24 hours.'
+      } If they say yes, send the offer to ${buyer.name}; without an answer, it’s released and the piece is Unavailable.`
     case 'awaiting_payment':
       return (
         missing ??
@@ -62,7 +77,11 @@ function sentence(sale: SaleView): ReactNode {
     case 'artist_paid':
       return 'Done: the artist is paid.'
     case 'released':
-      return 'This offer ended. The piece is available again.'
+      return ask.answer === 'not_available'
+        ? `${sale.artist} said it’s not available. The piece is Unavailable until they set it back.`
+        : ask.answer === 'no_answer'
+          ? `${sale.artist} didn’t answer in time. The piece is Unavailable until they set it back.`
+          : 'This offer ended. The piece is available again.'
     default:
       return ''
   }
@@ -71,6 +90,8 @@ function sentence(sale: SaleView): ReactNode {
 /** The way on from here, each move asked for first. */
 export function NextStep({ sale, change }: { sale: SaleView; change: ChangeSale }) {
   const [moving, setMoving] = useState<SaleStatus | null>(null)
+  const [asking, setAsking] = useState(false)
+  const asked = sale.status === 'awaiting_artist'
   // The artist is paid from their own panel, with how.
   const moves = sale.moves.filter(({ to }) => MOVES[to])
 
@@ -82,8 +103,17 @@ export function NextStep({ sale, change }: { sale: SaleView; change: ChangeSale 
           <p className={detail.nextStepSentence}>{sentence(sale)}</p>
           {!sale.canManage && <p className={detail.panelText}>{ORIGINAL_SALES_REFUSED}</p>}
         </div>
-        {sale.canManage && moves.length > 0 && (
+        {sale.canManage && (moves.length > 0 || asked) && (
           <div className={detail.ctaRow}>
+            {asked && (
+              <Button
+                variant="bare"
+                font="dashboard"
+                className={c(detail.btn, detail.btnOutline)}
+                label="Ask again…"
+                onClick={() => setAsking(true)}
+              />
+            )}
             {moves.map(({ to, why }) => (
               <Button
                 key={to}
@@ -101,7 +131,56 @@ export function NextStep({ sale, change }: { sale: SaleView; change: ChangeSale 
       {moving && (
         <MoveModal sale={sale} to={moving} change={change} onClose={() => setMoving(null)} />
       )}
+      {asking && <AskAgainModal sale={sale} change={change} onClose={() => setAsking(false)} />}
     </div>
+  )
+}
+
+/** A new email to the artist, with new links and 48 hours again: the earlier links stop working. */
+function AskAgainModal({
+  sale,
+  change,
+  onClose,
+}: {
+  sale: SaleView
+  change: ChangeSale
+  onClose: () => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const confirm = async () => {
+    setBusy(true)
+    const failed = await change(`${sale.ref}: ${sale.artist} asked again.`, 'POST', {
+      action: 'ask-artist',
+    })
+    setBusy(false)
+    if (failed) setError(failed)
+    else onClose()
+  }
+
+  return (
+    <AdminConfirmModal
+      icon={null}
+      title={`Ask ${sale.artist} again?`}
+      message={
+        <>
+          <p className={detail.nextStepSentence}>
+            They get a new email with 48 hours to answer, and one reminder. The links in the earlier
+            emails stop working.
+          </p>
+          {error && (
+            <p className={detail.panelText} role="alert">
+              {error}
+            </p>
+          )}
+        </>
+      }
+      confirmLabel="Ask again"
+      onConfirm={confirm}
+      onCancel={onClose}
+      busy={busy}
+    />
   )
 }
 

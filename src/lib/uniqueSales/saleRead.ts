@@ -54,6 +54,8 @@ const ROW = {
   shippingCents: true,
   paymentMethod: true,
   offerValidUntil: true,
+  artistAnswerBy: true,
+  artistRemindedAt: true,
   deliveryMethod: true,
   riskNote: true,
   insuranceRef: true,
@@ -66,6 +68,9 @@ const ROW = {
   },
 } as const satisfies Prisma.UniqueSaleSelect
 type StoredRow = Prisma.UniqueSaleGetPayload<{ select: typeof ROW }>
+
+const isAnswer = (value: string | null): value is 'available' | 'not_available' | 'no_answer' =>
+  value === 'available' || value === 'not_available' || value === 'no_answer'
 
 /** Where it goes: the city once there is an address. */
 const goesTo = (sale: StoredRow) =>
@@ -94,6 +99,8 @@ function toRow(sale: StoredRow, manages: boolean, now: Date): SaleRow {
         ...factsOf(sale),
         paymentMethod: sale.paymentMethod,
         offerValidUntil: sale.offerValidUntil,
+        artistAnswerBy: sale.artistAnswerBy,
+        artistRemindedAt: sale.artistRemindedAt,
       },
       now,
     ),
@@ -144,6 +151,9 @@ export async function readSale(
       deliveredAt: true,
       artistPaidAt: true,
       artistTransferId: true,
+      artistAnswer: true,
+      artistAnsweredAt: true,
+      pickupDate: true,
       artistUser: {
         select: {
           email: true,
@@ -210,6 +220,13 @@ export async function readSale(
       artistPaidAt: status === 'artist_paid' ? iso(sale.artistPaidAt) : null,
     },
     moves: nextStatuses(facts).map((to) => ({ to, why: whyNot(facts, to, now) })),
+    artistAsk: {
+      answerBy: iso(sale.artistAnswerBy),
+      remindedAt: iso(sale.artistRemindedAt),
+      answer: isAnswer(sale.artistAnswer) ? sale.artistAnswer : null,
+      answeredAt: iso(sale.artistAnsweredAt),
+      pickupDate: iso(sale.pickupDate),
+    },
     payment: {
       method: sale.paymentMethod as PaymentMethod | null,
       offerValidUntil: iso(sale.offerValidUntil),

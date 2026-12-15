@@ -1,6 +1,10 @@
 import type { APIRequestContext } from '@playwright/test'
 
+import { feedbackSecret } from '@/lib/feedback/feedbackToken'
+import { madridDate } from '@/lib/galleristCut/statementsView'
+import { signAnswerToken } from '@/lib/uniqueSales/artistAnswerLink'
 import type { BankTransfer } from '@/lib/uniqueSales/bankTransfer'
+import { addDays } from '@/lib/uniqueSales/sale'
 import { documentsOf } from '@/lib/uniqueSales/saleFiles'
 import { Prisma } from '@/generated/prisma'
 import prisma from '@/lib/prisma'
@@ -165,3 +169,42 @@ export async function payByLink(
 
 /** The smallest file that is a PDF by its first bytes. */
 export const PDF = Buffer.from('%PDF-1.4\n%%EOF\n')
+
+// ── The artist's answer (UQ18) ────────────────────────────────────────────
+
+/** The link of the artist's answer, as their latest email carries it. */
+export async function answerToken(saleId: string): Promise<string> {
+  const { artistAskedAt } = await prisma.uniqueSale.findUniqueOrThrow({
+    where: { id: saleId },
+    select: { artistAskedAt: true },
+  })
+  const secret = feedbackSecret()
+  if (!secret) throw new Error('AUTH_SECRET missing from the test env')
+  if (!artistAskedAt) throw new Error('The artist wasn’t asked')
+  return signAnswerToken(saleId, artistAskedAt, secret)
+}
+
+/** A day from today, in Madrid, as the answer's date field sends it. */
+export const dayFromToday = (days: number) => madridDate(addDays(new Date(), days))
+
+/** The artist answers, as the page their email opens does: no sign-in. */
+export async function artistAnswers(
+  api: APIRequestContext,
+  saleId: string,
+  answer: 'available' | 'not_available',
+  pickupDate = dayFromToday(2),
+) {
+  return api.post('/api/original-sale/answer', {
+    data: {
+      token: await answerToken(saleId),
+      answer,
+      ...(answer === 'available' && { pickupDate }),
+    },
+  })
+}
+
+/** The artist's Yes (UQ18): the sale moves on to Awaiting payment, as every sale's first step. */
+export async function artistSaysYes(api: APIRequestContext, saleId: string) {
+  const res = await artistAnswers(api, saleId, 'available')
+  if (res.status() !== 200) throw new Error(`The artist’s yes was refused: ${await res.text()}`)
+}
