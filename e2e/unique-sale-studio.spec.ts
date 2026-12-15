@@ -5,7 +5,9 @@ import sharp from 'sharp'
 import { formatDisplayPrice } from '@/lib/editions/formatDisplayPrice'
 import { madridDate } from '@/lib/galleristCut/statementsView'
 import prisma from '@/lib/prisma'
-import { getR2ObjectBuffer } from '@/lib/r2'
+import { deletePrivateR2Key, getR2ObjectBuffer } from '@/lib/r2'
+import { certificateDataOf, letterDataOf } from '@/lib/uniqueSales/saleDocumentData'
+import { saleStageMessages } from '@/lib/uniqueSales/saleMail'
 
 import {
   adminApi,
@@ -353,7 +355,9 @@ test('their invoice, once it has left; the documents they download are the galle
   const sale = await stored(id)
   expect(sale.artistInvoiceAt).not.toBeNull()
   // An invoice isn't one of the two documents they open: its id finds nothing.
-  const [invoice] = sale.documents as { id: string }[]
+  const invoice = (sale.documents as { id: string; kind: string }[]).find(
+    ({ kind }) => kind === 'artist_invoice',
+  )!
   expect(
     (
       await artist.request.get(`${studio(id)}/files?document=${invoice.id}`, { maxRedirects: 0 })
@@ -395,4 +399,117 @@ test('a piece our insurer approved: that packing comes first, with its photos', 
       select: { id: true },
     })
   }
+})
+
+type Doc = { id: string; kind: string; key: string; name: string }
+const documentsOfSale = async (id: string) => ((await stored(id)).documents ?? []) as Doc[]
+const makeDocuments = (id: string) =>
+  owner.request.post(`${SALES}/${id}`, { data: { action: 'make-documents' } })
+
+test('paid: the certificate and the thank-you letter, made once, for the artist and the record', async () => {
+  const id = await newSale()
+  await artistSaysYes(artist.request, id)
+  expect((await documentsOfSale(id)).length).toBe(0)
+  expect((await makeDocuments(id)).status()).toBe(409)
+  expect((await move(id, 'awaiting_payment', 'paid')).status()).toBe(200)
+
+  const made = await documentsOfSale(id)
+  expect(made.map(({ kind }) => kind).sort()).toEqual(['certificate', 'thank_you_letter'])
+  const { ref, events } = await stored(id)
+  const certificate = made.find(({ kind }) => kind === 'certificate')!
+  const letter = made.find(({ kind }) => kind === 'thank_you_letter')!
+  expect(certificate.name).toBe(`Certificate of authenticity, ${ref}.pdf`)
+  expect(letter.name).toBe(`Thank-you letter, ${ref}.pdf`)
+  expect(events.at(-1)).toMatchObject({ kind: 'document', actor: 'system' })
+
+  const pdf = async (api: APIRequestContext, url: string) => {
+    const link = await api.get(url, { maxRedirects: 0 })
+    expect([302, 303, 307]).toContain(link.status())
+    const file = await api.get(link.headers().location)
+    return (await file.body()).subarray(0, 5).toString('latin1')
+  }
+  expect(await pdf(artist.request, `${studio(id)}/files?document=${certificate.id}`)).toBe('%PDF-')
+  expect(await pdf(owner.request, `${SALES}/${id}/file?document=${letter.id}`)).toBe('%PDF-')
+  expect(
+    (
+      await other.request.get(`${studio(id)}/files?document=${certificate.id}`, {
+        maxRedirects: 0,
+      })
+    ).status(),
+  ).toBe(404)
+  const tab = await artist.newPage()
+  await seedCookieConsent(tab)
+  await tab.goto(page(id))
+  const toPrint = tab.getByRole('region', { name: 'To print and put in the parcel' })
+  await expect(
+    toPrint.getByRole('link', { name: 'Certificate of authenticity (PDF)' }),
+  ).toBeVisible()
+  await expect(toPrint.getByRole('link', { name: 'Thank-you letter (PDF)' })).toBeVisible()
+  await tab.close()
+
+  // Made once: asked again, the same two.
+  expect((await makeDocuments(id)).status()).toBe(200)
+  expect((await documentsOfSale(id)).map(({ id }) => id)).toEqual(made.map(({ id }) => id))
+  // Not made at payment: the record makes them.
+  await Promise.all(made.map(({ key }) => deletePrivateR2Key(key)))
+  await prisma.uniqueSale.update({ where: { id }, data: { documents: [] }, select: { id: true } })
+  expect((await makeDocuments(id)).status()).toBe(200)
+  expect((await documentsOfSale(id)).map(({ kind }) => kind).sort()).toEqual([
+    'certificate',
+    'thank_you_letter',
+  ])
+  // Nobody uploads one, nor makes them from the studio.
+  const upload = await owner.request.post(`${SALES}/${id}/documents`, {
+    multipart: {
+      kind: 'certificate',
+      file: { name: 'E2E fake.pdf', mimeType: 'application/pdf', buffer: PDF },
+    },
+  })
+  expect(upload.status()).toBe(400)
+  expect((await act(artist.request, id, { action: 'make-documents' })).status()).toBe(400)
+})
+
+test('the certificate knows nothing of the buyer, the letter their first name; the Sold email takes both to the artist alone', async () => {
+  const id = await newSale()
+  await artistSaysYes(artist.request, id)
+  const sale = { ...(await stored(id)), paidAt: new Date() }
+  const certificate = JSON.stringify(certificateDataOf(sale, null))
+  const letter = letterDataOf({ ...sale, buyerName: 'Clara Weber' })
+  expect(letter.buyerFirstName).toBe('Clara')
+  for (const secret of [
+    'Weber',
+    BUYER.email,
+    BUYER.phone,
+    BUYER.address.line1,
+    BUYER.address.postalCode,
+    formatDisplayPrice(PRICE),
+  ]) {
+    expect(certificate).not.toContain(secret)
+    expect(JSON.stringify(letter)).not.toContain(secret)
+  }
+
+  const files = [{ filename: 'E2E certificate.pdf', content: PDF }]
+  expect((await move(id, 'awaiting_payment', 'paid')).status()).toBe(200)
+  const [toArtist, toGallerist, ...rest] = await saleStageMessages(id, 'sold', files)
+  expect(rest).toEqual([])
+  expect(toArtist.attachments).toEqual(files)
+  expect(toArtist.html).toContain('Attached:')
+  expect(toArtist.html).toContain('photograph the work')
+  expect(toGallerist.to).toBe(fx.galleristEmail)
+  expect(toGallerist.attachments).toBeUndefined()
+  // None to attach: the artist finds them on the page.
+  const [without] = await saleStageMessages(id, 'sold')
+  expect(without.attachments).toBeUndefined()
+  expect(without.html).toContain('On the sale’s page:')
+  // Only the Sold email carries them.
+  const [shipped] = await saleStageMessages(id, 'shipped', files)
+  expect(shipped.attachments).toBeUndefined()
+
+  // Handed over in person: nothing to pack.
+  const collected = await newSale('collect')
+  await artistSaysYes(artist.request, collected)
+  const [inPerson] = await saleStageMessages(collected, 'sold', files)
+  expect(inPerson.subject).not.toContain('pack')
+  expect(inPerson.html).toContain('hand both over with the work')
+  expect(inPerson.html).not.toContain('photograph')
 })

@@ -450,13 +450,18 @@ test('from the payment to the delivery, each stage needs what it needs', async (
     'shipped',
     'delivered',
   ])
-  // Each line signed by whoever did it: the owner, and the artist for their own answer (UQ18).
-  expect(
-    sale.events.map(({ actor, actorName }) => [actor.split(':')[0], Boolean(actorName)]),
-  ).toEqual([
-    ['admin', true],
-    ['artist', true],
-    ...Array(sale.events.length - 2).fill(['admin', true]),
+  // Each line signed by whoever did it: the owner, the artist for their own answer (UQ18), and the
+  // gallery itself for the certificate and the letter it made at payment (UQ20).
+  const signers = sale.events.map(({ actor, actorName, kind }) => [
+    actor.split(':')[0],
+    Boolean(actorName),
+    kind === 'document' && actor === 'system',
+  ])
+  expect(signers.filter(([who]) => who === 'system')).toEqual([['system', true, true]])
+  expect(signers.filter(([who]) => who !== 'system')).toEqual([
+    ['admin', true, false],
+    ['artist', true, false],
+    ...Array(sale.events.length - 3).fill(['admin', true, false]),
   ])
   const logged = await prisma.auditEvent.count({
     where: { recordId: artworkId, action: 'sale.move' },
@@ -521,6 +526,11 @@ test('a payment link is paid once, for its amount, and sells the piece', async (
   expect(sale.events.filter(({ kind, toStatus }) => kind === 'payment' && toStatus)).toHaveLength(1)
   expect(await statusOfPiece()).toBe('sold')
   expect(await prisma.printOrder.count({ where: { paymentIntentId: payment.id } })).toBe(orders)
+  // The certificate and the letter, made once (UQ20).
+  expect(((sale.documents ?? []) as { kind: string }[]).map(({ kind }) => kind).sort()).toEqual([
+    'certificate',
+    'thank_you_letter',
+  ])
 })
 
 test('a payment that doesn’t match its sale is written down and changes nothing', async () => {

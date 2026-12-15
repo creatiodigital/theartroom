@@ -243,6 +243,8 @@ test('it isn’t ready for pickup without its insurance, nor shipped without its
   await page.getByLabel(/^Courier/).fill('E2E Courier')
   await page.getByLabel('Tracking number').fill('E2E123')
   await page.getByRole('button', { name: 'Save the tracking' }).click()
+  // Saved before the next change: two at once, and the second is told the sale changed.
+  await expect(page.getByText('The tracking is saved.')).toBeVisible()
   await expect(shipped).toBeDisabled()
   await addFile('buyer_invoice', 'E2E invoice.pdf')
   await expect(page.getByRole('link', { name: 'E2E invoice.pdf' })).toBeVisible()

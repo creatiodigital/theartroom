@@ -860,3 +860,19 @@ deleted. A photo that can't be read is refused. It covers Objects and the galler
   - Tests: `e2e/unique-sale-studio.spec.ts` (the list and page, nobody else's, the gallerist answering for the artist,
     the pickup day, the packing and its photos' metadata, in person, the invoice), the rule in
     `e2e/unique-sale-rules.spec.ts`, the older sale specs pack first.
+- **UQ20 · Certificate of authenticity and thank-you letter.** Made by the server when the buyer pays, by hand or by
+  link (`src/lib/uniqueSales/saleDocuments.ts`): two PDFs kept with the sale's documents, as **Certificate of
+  authenticity, UP-0042.pdf** and **Thank-you letter, UP-0042.pdf**, on the timeline as "Made: …" by itself. They are
+  the gallery's: nobody uploads one (`isDocumentKind` refuses them), and they are made once.
+  - What they say comes from the sale as it was frozen (`saleDocumentData.ts`): the certificate has no buyer and no
+    price; the letter has the buyer's first name only (the first word of the name). The artwork's picture goes on the
+    certificate as a JPEG; if it can't be read, the certificate goes without it.
+  - The artist's "Sold" email has both attached (Resend attachments, `sendEmail`'s new fourth argument); their
+    gallerist's copy has neither. Handed over in person, the email has no packing, only "hand both over with the work".
+    If they couldn't be made, the email says they're on the sale's page.
+  - The artist downloads them on their sale page (**To print and put in the parcel**, or **To print and hand over**); the
+    admin on the record's **Documents**, with **Make the certificate and the letter** when either is missing.
+  - The sale's email links now open the artist's own sale page.
+  - Tests: `e2e/unique-sale-studio.spec.ts` (made at payment, once, downloaded by the artist and the admin and nobody
+    else, made again from the record, never uploaded; nothing of the buyer, the first name; the attachments), the link
+    payment in `e2e/unique-sales.spec.ts`.

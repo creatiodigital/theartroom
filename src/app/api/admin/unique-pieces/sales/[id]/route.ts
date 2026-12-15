@@ -1,6 +1,8 @@
 import type { NextRequest } from 'next/server'
 
 import { isSaleStatus } from '@/lib/uniqueSales/sale'
+import { ensureSaleDocuments } from '@/lib/uniqueSales/saleDocuments'
+import { signerOf } from '@/lib/uniqueSales/saleEvents'
 import { cancelPaymentLink, createPaymentLink } from '@/lib/uniqueSales/salePayment'
 import { markArtistPaid, releaseSalePayout } from '@/lib/uniqueSales/salePayout'
 import { bodyOf, changeSale } from '@/lib/uniqueSales/saleRoute'
@@ -21,6 +23,7 @@ export async function PATCH(request: NextRequest, context: Context) {
  * POST { action }: what the record's buttons do (docs/unique-sales UQ11–UQ13). The super admin only.
  * - move { from, to, deliveredOn? } · note { message } · create-link · close-link
  * - ask-artist: ask the artist again whether it's available (UQ18)
+ * - make-documents: the certificate and the thank-you letter, if they weren't made at payment (UQ20)
  * - pay-by-stripe · paid-by-hand { method, reference? }: the artist's share
  */
 export async function POST(request: NextRequest, context: Context) {
@@ -37,6 +40,10 @@ export async function POST(request: NextRequest, context: Context) {
         return addSaleNote(actor, id, input.message)
       case 'ask-artist':
         return askArtistAgain(actor, id)
+      case 'make-documents': {
+        const made = await ensureSaleDocuments(id, await signerOf(actor))
+        return made.ok ? { ok: true } : made
+      }
       case 'create-link':
         return createPaymentLink(actor, id)
       case 'close-link':

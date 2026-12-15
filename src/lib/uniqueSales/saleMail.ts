@@ -5,13 +5,14 @@ import {
   type SaleStage,
 } from '@/lib/emails/originalSale'
 import { ADMIN_EMAIL_TO } from '@/lib/emails/recipients'
-import { sendEmail } from '@/lib/emails/sendEmail'
+import { sendEmail, type Attachment } from '@/lib/emails/sendEmail'
 import { feedbackSecret } from '@/lib/feedback/feedbackToken'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 
 import { signAnswerToken } from './artistAnswerLink'
 import { saleChecklist } from './packingChecklist'
+import { shipsAsParcel, type DeliveryMethod } from './sale'
 
 /**
  * Who is told at each stage of an original's sale (docs/unique-sales UQ18, UQ22): the artist, their
@@ -20,7 +21,8 @@ import { saleChecklist } from './packingChecklist'
  * only, no sign-in code: the hourly job and the tests run it.
  */
 
-export type SaleMessage = { to: string; subject: string; html: string }
+export type SaleAttachment = Attachment
+export type SaleMessage = { to: string; subject: string; html: string; attachments?: Attachment[] }
 
 /** The gallery's alert when the artist answers, or doesn't. */
 export type SaleMailKind = SaleStage | 'gallery'
@@ -34,10 +36,14 @@ const ALERT: Partial<Record<string, 'available' | 'not_available' | 'no_answer'>
 export const answerUrl = (token: string) =>
   `${EMAIL_BRAND.siteUrl}/original-sale/answer?token=${token}`
 
-/** What each would get, in order: the artist, then their gallerist. */
+/**
+ * What each would get, in order: the artist, then their gallerist. `attachments` go to the artist's
+ * "Sold" email only: the certificate and the thank-you letter (UQ20).
+ */
 export async function saleStageMessages(
   saleId: string,
   kind: SaleMailKind,
+  attachments: Attachment[] = [],
 ): Promise<SaleMessage[]> {
   const person = { name: true, lastName: true, email: true } as const
   const sale = await prisma.uniqueSale.findUnique({
@@ -51,6 +57,7 @@ export async function saleStageMessages(
       artistAnswer: true,
       pickupDate: true,
       returnsUntil: true,
+      deliveryMethod: true,
       galleristCents: true,
       galleristUser: { select: { ...person, galleristStatus: true } },
       artwork: { select: { packingApprovedAt: true } },
@@ -98,7 +105,9 @@ export async function saleStageMessages(
     pickupDate: sale.pickupDate,
     returnsUntil: sale.returnsUntil,
     checklist: kind === 'sold' ? saleChecklist(sale).map(({ label }) => label) : undefined,
+    parcel: shipsAsParcel(sale.deliveryMethod as DeliveryMethod),
   }
+  const attach = kind === 'sold' ? attachments : []
 
   // Frozen at payment; before that, whoever manages the artist now.
   const manager = sale.galleristUser ?? sale.artistUser.managedBy
@@ -111,8 +120,10 @@ export async function saleStageMessages(
         ...shared,
         to: { name: sale.artistUser.name, reader: 'artist' },
         answerUrl: token ? answerUrl(token) : null,
-        pageUrl: `${EMAIL_BRAND.siteUrl}/dashboard/sales`,
+        pageUrl: `${EMAIL_BRAND.siteUrl}/dashboard/sales/originals/${saleId}`,
+        attached: attach.length > 0,
       }),
+      ...(attach.length > 0 && { attachments: attach }),
     })
   }
   if (gallerist?.email) {
@@ -133,15 +144,20 @@ export async function saleStageMessages(
  * Sends a stage's emails, and the gallery's alert after an answer. Never throws: a sale never waits
  * for an email, and one that fails is reported.
  */
-export async function sendSaleStage(saleId: string, stage: SaleStage): Promise<void> {
+export async function sendSaleStage(
+  saleId: string,
+  stage: SaleStage,
+  attachments: Attachment[] = [],
+): Promise<void> {
   try {
     const kinds: SaleMailKind[] =
       stage === 'confirmed' || stage === 'not_available' || stage === 'no_answer'
         ? [stage, 'gallery']
         : [stage]
     for (const kind of kinds) {
-      for (const { to, subject, html } of await saleStageMessages(saleId, kind)) {
-        const sent = await sendEmail(to, subject, html)
+      for (const message of await saleStageMessages(saleId, kind, attachments)) {
+        const { to, subject, html } = message
+        const sent = await sendEmail(to, subject, html, message.attachments)
         if (!sent.ok) {
           captureError(new Error(sent.error), {
             flow: 'admin',

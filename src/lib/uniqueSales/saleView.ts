@@ -61,15 +61,25 @@ export function parseShipping(input: string): number | null | undefined {
 
 // ── Documents ─────────────────────────────────────────────────────────────
 
-/** What the owner uploads. The certificate and the thank-you letter are made by the gallery (phase 3). */
+/** What the owner uploads. */
 export const DOCUMENT_KINDS = [
   { id: 'buyer_invoice', label: 'Buyer’s invoice' },
   { id: 'artist_invoice', label: 'Artist’s invoice' },
   { id: 'other', label: 'Other document' },
 ] as const
-export type DocumentKind = (typeof DOCUMENT_KINDS)[number]['id']
-export const isDocumentKind = (value: unknown): value is DocumentKind =>
+/** What the gallery makes once the buyer has paid (UQ20): the artist prints both for the buyer. */
+export const MADE_DOCUMENT_KINDS = [
+  { id: 'certificate', label: 'Certificate of authenticity' },
+  { id: 'thank_you_letter', label: 'Thank-you letter' },
+] as const
+export type UploadKind = (typeof DOCUMENT_KINDS)[number]['id']
+export type MadeKind = (typeof MADE_DOCUMENT_KINDS)[number]['id']
+export type DocumentKind = UploadKind | MadeKind
+/** Only what may be uploaded: the gallery's own two are never. */
+export const isDocumentKind = (value: unknown): value is UploadKind =>
   DOCUMENT_KINDS.some(({ id }) => id === value)
+export const documentLabel = (kind: DocumentKind) =>
+  [...DOCUMENT_KINDS, ...MADE_DOCUMENT_KINDS].find(({ id }) => id === kind)?.label ?? 'Document'
 
 /** Under what one request may carry on the server. */
 export const DOCUMENT_MAX_BYTES = 4 * 1024 * 1024

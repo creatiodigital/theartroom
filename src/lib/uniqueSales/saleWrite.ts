@@ -39,7 +39,7 @@ import {
 } from './salePayment'
 import { ROUTE_NOT_COVERED, routeIsCovered } from './saleStart'
 import { getSaleTerms } from './saleTerms'
-import { DOCUMENT_KINDS, DOCUMENT_MAX_BYTES, type DocumentKind } from './saleView'
+import { documentLabel, DOCUMENT_MAX_BYTES, type UploadKind } from './saleView'
 
 /**
  * What the owner does on a sale's record (docs/unique-sales UQ11): moves it on, fills it in, adds
@@ -171,7 +171,10 @@ async function markPaidByHand(actor: Actor, sale: StoredSale): Promise<SaleResul
     await signerOf(actor),
     'Bank transfer received, marked as paid by hand.',
   )
-  return paid ? { ok: true } : refuse(409, CHANGED)
+  if (!paid) return refuse(409, CHANGED)
+  const { afterPaid } = await import('./saleDocuments')
+  await afterPaid(sale.id)
+  return { ok: true }
 }
 
 /** Packing to Delivered. */
@@ -379,7 +382,7 @@ export async function addSaleNote(actor: Actor, id: string, value: unknown): Pro
 export async function addSaleDocument(
   actor: Actor,
   id: string,
-  kind: DocumentKind,
+  kind: UploadKind,
   file: { name: string; bytes: Buffer },
   now = new Date(),
 ): Promise<SaleResult> {
@@ -390,7 +393,7 @@ export async function addSaleDocument(
 export async function storeSaleDocument(
   signer: Signer,
   id: string,
-  kind: DocumentKind,
+  kind: UploadKind,
   file: { name: string; bytes: Buffer },
   now = new Date(),
 ): Promise<SaleResult> {
@@ -443,7 +446,7 @@ export async function storeSaleDocument(
     await dropFiles([key])
     return refuse(409, CHANGED)
   }
-  const label = DOCUMENT_KINDS.find((one) => one.id === kind)?.label ?? 'Document'
+  const label = documentLabel(kind)
   await prisma.uniqueSaleEvent.create({
     data: {
       saleId: id,

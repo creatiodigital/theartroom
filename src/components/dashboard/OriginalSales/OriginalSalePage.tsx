@@ -92,9 +92,12 @@ export function OriginalSalePage({ sale }: { sale: ArtistSaleView }) {
       )}
       {sale.packing && <PackingPanel sale={sale} send={send} busy={busy} />}
       {sale.documents.length > 0 && (
-        <Panel title="To print and put in the parcel">
+        <Panel title={sale.packing ? 'To print and put in the parcel' : 'To print and hand over'}>
           <div className={styles.body}>
-            <p className={styles.hint}>Sign the certificate. Both go inside, with the work.</p>
+            <p className={styles.hint}>
+              Sign the certificate. Both go{' '}
+              {sale.packing ? 'inside, with the work' : 'with the work'}.
+            </p>
             <div className={styles.files}>
               {sale.documents.map((document) => (
                 <a

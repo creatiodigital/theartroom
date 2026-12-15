@@ -27,6 +27,17 @@ export function DocumentsPanel({ sale, change }: { sale: SaleView; change: Chang
   const open = sale.canManage && sale.status !== 'released'
   const paid = sale.facts.paidAt !== null
 
+  // Made when the buyer pays (UQ20); made here if that didn't work.
+  const unmade = paid && (of('certificate').length === 0 || of('thank_you_letter').length === 0)
+  const make = async () => {
+    setBusy('certificate')
+    setError(
+      await change('The certificate and the letter are made.', 'POST', {
+        action: 'make-documents',
+      }),
+    )
+    setBusy(null)
+  }
   const upload = async (kind: DocumentKind, file: File) => {
     if (file.size > DOCUMENT_MAX_BYTES) {
       setError('Keep the file under 4 MB.')
@@ -62,8 +73,21 @@ export function DocumentsPanel({ sale, change }: { sale: SaleView; change: Chang
           'Needed before the artist is paid',
           open && paid && sale.status !== 'artist_paid',
         )}
+        {paid && row('certificate', 'Certificate of authenticity, PDF', 'Not made yet', false)}
+        {paid && row('thank_you_letter', 'Thank-you letter, PDF', 'Not made yet', false)}
         {row('other', 'Others, PDF or image', 'None yet', open)}
       </div>
+      {open && unmade && (
+        <Button
+          variant="bare"
+          font="dashboard"
+          className={c(detail.btn, detail.btnCompact, detail.btnOutline)}
+          disabled={busy !== null}
+          onClick={() => void make()}
+        >
+          {busy === 'certificate' ? 'Making them…' : 'Make the certificate and the letter'}
+        </Button>
+      )}
       {error && (
         <p role="alert" className={detail.error}>
           {error}

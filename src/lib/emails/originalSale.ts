@@ -57,6 +57,10 @@ export type SaleStageEmailArgs = {
   returnsUntil?: Date | null
   /** sold: the packing checklist's items. */
   checklist?: readonly string[]
+  /** sold: false when the buyer collects it or it's handed over in person, with nothing to pack. */
+  parcel?: boolean
+  /** sold: false when the certificate and the letter couldn't be attached: they're on the sale's page. */
+  attached?: boolean
 }
 
 const ZONE = 'Europe/Madrid'
@@ -163,28 +167,40 @@ function artistParts(a: SaleStageEmailArgs): Parts {
           `The sale of ${piece} didn’t go ahead. The piece is on sale again; nothing to do on your side.`,
         ),
       }
-    case 'sold':
+    case 'sold': {
+      const parcel = a.parcel !== false
+      const documents =
+        a.attached === false
+          ? '<strong>On the sale’s page:</strong> the certificate of authenticity and the thank-you letter.'
+          : '<strong>Attached:</strong> the certificate of authenticity and the thank-you letter.'
       return {
-        subject: `“${a.title}” is sold: time to pack it`,
+        subject: parcel ? `“${a.title}” is sold: time to pack it` : `“${a.title}” is sold`,
         heading: 'Sold',
         body:
           emailParagraph(`${piece} is sold and paid for.`) +
           emailDetailRows([
             { label: 'You receive', value: `<strong>${earns}</strong>` },
-            { label: 'Packed and ready on', value: pickup ?? 'the day you gave' },
+            ...(parcel
+              ? [{ label: 'Packed and ready on', value: pickup ?? 'the day you gave' }]
+              : []),
           ]) +
-          emailParagraph(
-            '<strong>Attached:</strong> the certificate of authenticity and the thank-you letter. Print both, sign the certificate, and put both in the parcel.',
-          ) +
-          emailParagraph(
-            'Then, on the sale’s page, photograph the work and the packed parcel, and tick:',
-          ) +
-          emailNotice(
-            'info',
-            (a.checklist ?? []).map((item) => `☐ ${escapeHtml(item)}`).join('<br>'),
-          ) +
-          emailParagraph('Pack it the way the list says: our insurer covers it only then.'),
+          (parcel
+            ? emailParagraph(
+                `${documents} Print both, sign the certificate, and put both in the parcel.`,
+              ) +
+              emailParagraph(
+                'Then, on the sale’s page, photograph the work and the packed parcel, and tick:',
+              ) +
+              emailNotice(
+                'info',
+                (a.checklist ?? []).map((item) => `☐ ${escapeHtml(item)}`).join('<br>'),
+              ) +
+              emailParagraph('Pack it the way the list says: our insurer covers it only then.')
+            : emailParagraph(
+                `${documents} Print both, sign the certificate, and hand both over with the work, as agreed.`,
+              )),
       }
+    }
     case 'ready_for_pickup':
       return {
         subject: `“${a.title}”: the courier comes${pickup ? ` on ${pickup}` : ''}`,
@@ -256,7 +272,9 @@ function galleristParts(a: SaleStageEmailArgs): Parts {
     ],
     sold: [
       `“${a.title}” by ${a.artistName} is sold`,
-      `${piece} is sold and paid for. ${artist} packs it${pickup ? ` by ${pickup}` : ''}.`,
+      a.parcel === false
+        ? `${piece} is sold and paid for. ${artist} hands it over as agreed.`
+        : `${piece} is sold and paid for. ${artist} packs it${pickup ? ` by ${pickup}` : ''}.`,
     ],
     ready_for_pickup: [
       `“${a.title}” by ${a.artistName} is ready for pickup`,

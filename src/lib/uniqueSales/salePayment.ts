@@ -298,7 +298,12 @@ export async function onSalePaid(pi: SalePayment): Promise<void> {
   const right = pi.currency === 'eur' && pi.amount_received === expected
   if (right) {
     const message = `Paid by link: ${formatDisplayPrice(expected)}.`
-    if (await settlePaid(saleId, STRIPE, message, pi.id)) return
+    if (await settlePaid(saleId, STRIPE, message, pi.id)) {
+      // Loaded here: the PDF code stays out of everything that imports this file.
+      const { afterPaid } = await import('./saleDocuments')
+      await afterPaid(saleId)
+      return
+    }
     // The same message twice at the same moment: the other one did it.
     const now = await prisma.uniqueSale.findUnique({
       where: { id: saleId },

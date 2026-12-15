@@ -1277,6 +1277,10 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
   The work then The packed parcel, as links. **Ready for pickup…** stays off until the artist has clicked **It’s
   packed**; Next step says so. The artist's side is in the studio (`/dashboard/sales/originals/<id>`), not here. No board.
   Spec `e2e/unique-sale-studio.spec.ts`, `e2e/unique-sales-pages.spec.ts`.
+- **UQ20 · The certificate and the letter (2026-12-15, on AR-201):** a paid sale's **Documents** panel has two more rows,
+  **Certificate of authenticity, PDF** and **Thank-you letter, PDF**, made by the gallery when the buyer pays ("Not made
+  yet" otherwise, no upload). When either is missing, an outline **Make the certificate and the letter** under the rows
+  makes them. No board. Spec `e2e/unique-sale-studio.spec.ts`.
 
 | F1 | **Gallery › Feedback** (owner 2026-11-14): new menu item and page `/admin/feedback`, a table of every visitor feedback, newest first, filter Home page / 3D rooms, delete each one (asks first). No schema change. | `feedback-list.md` · `designs/admin-feedback-*.dc.html` | — | Built | See Built notes (F1). Pager: Q165. |
 | P1 | **Sales › Pricing** (owner 2026-11-18): new menu item and page `/admin/pricing`, the gallery commission as a setting (no longer hardcoded), Save asks first. Schema: 3 new `SiteSettings` columns. | `pricing.md` · `designs/admin-pricing*.dc.html` | — | Built | See Built notes (P1). Open points: Q-PR1. |
