@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { DownloadSimple, LockSimple, Receipt } from '@phosphor-icons/react'
 import c from 'classnames'
 
@@ -159,10 +159,12 @@ type Props = {
   today: YearMonth
   /** The gallerist is an artist too: the link to their own studio's Sales. */
   ownStudioSales: boolean
+  /** Her artists' originals while we sell them (docs/unique-sales UQ21), above what was sold. */
+  originals?: ReactNode
 }
 
 /** /gallerist/sales (docs/gallerist-cut GC5; gallerist-sales.dc.html, gallerist-sales-phone.dc.html). */
-export function GalleristSales({ rows, today, ownStudioSales }: Props) {
+export function GalleristSales({ rows, today, ownStudioSales, originals }: Props) {
   const [year, setYear] = useState<SalesYear>(today.year)
   const [artistId, setArtistId] = useState('all')
 
@@ -278,6 +280,8 @@ export function GalleristSales({ rows, today, ownStudioSales }: Props) {
           />
         </div>
       </div>
+
+      {originals}
 
       {rows.length === 0 || months.length === 0 ? (
         <section aria-label="Sales" className={c(sales.panel, sales.empty)}>

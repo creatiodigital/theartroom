@@ -876,3 +876,17 @@ deleted. A photo that can't be read is refused. It covers Objects and the galler
   - Tests: `e2e/unique-sale-studio.spec.ts` (made at payment, once, downloaded by the artist and the admin and nobody
     else, made again from the record, never uploaded; nothing of the buyer, the first name; the attachments), the link
     payment in `e2e/unique-sales.spec.ts`.
+- **UQ21 · The gallerist's side.** Gallerist › Sales starts with **Originals in progress**
+  (`src/lib/uniqueSales/galleristSale.ts`, `GalleristOriginals`): her artists' sales not yet released or paid out, the
+  artist's turn first, each with its stage in the artist's words, what the artist has to do next and by when ("… answers
+  by …", "… packs it by …, with the checklist and the photos", "… sends us their invoice"), and **Your cut** once the
+  buyer has paid ("Your cut is fixed when the buyer pays" before). **Open as {artist}** opens that sale's page in their
+  studio (`openAs`), to answer or pack for them, signed and logged as herself (UQ19). Hers: a sale whose cut was fixed
+  for her, or not fixed and of an artist she manages now. Never the buyer, where it goes or the pickup address: the list
+  doesn't read them.
+  - Her cut off, she has no Sales page (docs/gallerist-cut): her emails' button then says **Open your artists** and opens
+    her home. See open points: she has no way to a sale then.
+  - Guide: **Working for your artists**, the Sales note.
+  - Tests: `e2e/unique-sale-studio.spec.ts` (her list, nobody else's artist, nothing of the buyer even in what the page
+    carries, Open as, her cut once paid, her email's button with the cut on and off). Five rules broken on purpose,
+    five caught.

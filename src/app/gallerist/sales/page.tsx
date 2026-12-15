@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
+import { GalleristOriginals } from '@/components/gallerist/GalleristOriginals'
 import { GalleristSales } from '@/components/gallerist/GalleristSales'
 import { getGalleristView } from '@/lib/gallerists/actor'
 import { loadCutLedger } from '@/lib/galleristCut/ledger'
 import { madridToday, toSaleRow } from '@/lib/galleristCut/salesView'
+import { listGalleristOriginalSales } from '@/lib/uniqueSales/galleristSale'
 
 export const metadata: Metadata = { title: 'Sales', robots: { index: false } }
 
@@ -18,12 +20,16 @@ export default async function GalleristSalesPage() {
   if (!view) redirect('/dashboard')
   // Their cut is off: no Sales page (docs/gallerist-cut, the cut switch).
   if (!view.gallerist.galleristCutEnabled) redirect('/gallerist')
-  const entries = await loadCutLedger(view.gallerist.id)
+  const [entries, originals] = await Promise.all([
+    loadCutLedger(view.gallerist.id),
+    listGalleristOriginalSales(view.gallerist.id),
+  ])
   return (
     <GalleristSales
       rows={entries.map(toSaleRow)}
       today={madridToday()}
       ownStudioSales={view.gallerist.userType === 'artist'}
+      originals={<GalleristOriginals rows={originals} />}
     />
   )
 }

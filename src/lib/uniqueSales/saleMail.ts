@@ -59,10 +59,13 @@ export async function saleStageMessages(
       returnsUntil: true,
       deliveryMethod: true,
       galleristCents: true,
-      galleristUser: { select: { ...person, galleristStatus: true } },
+      galleristUser: { select: { ...person, galleristStatus: true, galleristCutEnabled: true } },
       artwork: { select: { packingApprovedAt: true } },
       artistUser: {
-        select: { ...person, managedBy: { select: { ...person, galleristStatus: true } } },
+        select: {
+          ...person,
+          managedBy: { select: { ...person, galleristStatus: true, galleristCutEnabled: true } },
+        },
       },
     },
   })
@@ -133,7 +136,10 @@ export async function saleStageMessages(
         ...shared,
         to: { name: gallerist.name, reader: 'gallerist' },
         galleristCents: sale.galleristCents,
-        pageUrl: `${EMAIL_BRAND.siteUrl}/gallerist/sales`,
+        // Her cut off, she has no Sales page (docs/gallerist-cut): her artists instead.
+        ...(gallerist.galleristCutEnabled
+          ? { pageUrl: `${EMAIL_BRAND.siteUrl}/gallerist/sales` }
+          : { pageUrl: `${EMAIL_BRAND.siteUrl}/gallerist`, pageLabel: 'Open your artists' }),
       }),
     })
   }

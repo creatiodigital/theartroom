@@ -51,6 +51,8 @@ export type SaleStageEmailArgs = {
   answerUrl?: string | null
   /** The sale in the artist's studio, or the gallerist's Sales page. */
   pageUrl: string
+  /** The button's words, when not "Open the sale" / "Open your sales". */
+  pageLabel?: string
   /** The day it's packed and collected, as the artist gave it (a day, kept at midnight UTC). */
   pickupDate?: Date | null
   /** delivered: the end of the buyer's return window. */
@@ -300,7 +302,7 @@ export function renderSaleStageEmail(args: SaleStageEmailArgs): { subject: strin
   const { subject, heading, body } =
     args.to.reader === 'artist' ? artistParts(args) : galleristParts(args)
   const open = emailButton(
-    args.to.reader === 'artist' ? 'Open the sale' : 'Open your sales',
+    args.pageLabel ?? (args.to.reader === 'artist' ? 'Open the sale' : 'Open your sales'),
     escapeHtml(args.pageUrl),
   )
   const html =

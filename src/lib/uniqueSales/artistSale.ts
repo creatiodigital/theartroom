@@ -47,7 +47,7 @@ export const dayText = (date: Date) =>
   }).format(date)
 
 /** A moment, in the gallery's day: "December 18". */
-const madridDay = (date: Date) =>
+export const madridDay = (date: Date) =>
   new Intl.DateTimeFormat('en-US', {
     timeZone: 'Europe/Madrid',
     month: 'long',
@@ -83,7 +83,7 @@ export function artistStage({ status, deliveryMethod, packedAt }: StageFacts): A
   }
 }
 
-const SELECT = {
+export const ARTIST_SALE_SELECT = {
   id: true,
   ref: true,
   createdAt: true,
@@ -114,8 +114,10 @@ const SELECT = {
     },
   },
 } as const
-type Stored = NonNullable<Awaited<ReturnType<typeof readStored>>>
-const readStored = (id: string) => prisma.uniqueSale.findUnique({ where: { id }, select: SELECT })
+export type StoredArtistSale = NonNullable<Awaited<ReturnType<typeof readStored>>>
+type Stored = StoredArtistSale
+const readStored = (id: string) =>
+  prisma.uniqueSale.findUnique({ where: { id }, select: ARTIST_SALE_SELECT })
 
 export type ArtistSaleRow = {
   id: string
@@ -133,7 +135,7 @@ export type ArtistSaleRow = {
   theirTurn: boolean
 }
 
-function rowOf(sale: Stored, now: Date): ArtistSaleRow {
+export function artistSaleRow(sale: Stored, now: Date): ArtistSaleRow {
   const piece = sale.piece as { title?: string; year?: string | null }
   const stage = artistStage(sale)
   const pickup = sale.pickupDate ? dayText(sale.pickupDate) : null
@@ -195,9 +197,9 @@ export async function listArtistOriginalSales(
   const sales = await prisma.uniqueSale.findMany({
     where: { artistUserId },
     orderBy: { createdAt: 'desc' },
-    select: SELECT,
+    select: ARTIST_SALE_SELECT,
   })
-  const rows = sales.map((sale) => rowOf(sale, now))
+  const rows = sales.map((sale) => artistSaleRow(sale, now))
   return [...rows.filter((row) => row.theirTurn), ...rows.filter((row) => !row.theirTurn)]
 }
 
@@ -244,7 +246,7 @@ export async function readArtistOriginalSale(
 ): Promise<ArtistSaleView | null> {
   const sale = await readStored(saleId)
   if (!sale || sale.artistUserId !== artistUserId) return null
-  const row = rowOf(sale, now)
+  const row = artistSaleRow(sale, now)
   const status = sale.status as SaleStatus
   const method = sale.deliveryMethod as DeliveryMethod
   const firstDay = madridDate(addDays(now, 1))

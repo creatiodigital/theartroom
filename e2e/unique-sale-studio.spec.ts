@@ -1,4 +1,10 @@
-import { expect, test, type APIRequestContext, type BrowserContext } from '@playwright/test'
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Browser,
+  type BrowserContext,
+} from '@playwright/test'
 import bcrypt from 'bcryptjs'
 import sharp from 'sharp'
 
@@ -23,6 +29,7 @@ import { publicBody } from './public-body'
 import {
   approvedPiece,
   artistSaysYes,
+  deleteSales,
   BUYER,
   CITY,
   dayFromToday,
@@ -55,11 +62,11 @@ let other: BrowserContext
 let gallerist: Awaited<ReturnType<typeof signInAsGallerist>>
 let restoreTerms: () => Promise<void>
 
-async function newSale(deliveryMethod = 'courier') {
-  await approvedPiece(artworkId, { packingType: 'framed' })
+async function newSale(deliveryMethod = 'courier', piece = artworkId) {
+  await approvedPiece(piece, { packingType: 'framed' })
   const res = await owner.request.post(SALES, {
     data: {
-      artworkId,
+      artworkId: piece,
       buyer: BUYER,
       priceCents: PRICE,
       shippingCents: 4350,
@@ -512,4 +519,86 @@ test('the certificate knows nothing of the buyer, the letter their first name; t
   expect(inPerson.subject).not.toContain('pack')
   expect(inPerson.html).toContain('hand both over with the work')
   expect(inPerson.html).not.toContain('photograph')
+})
+
+/** A browser on the gallerist's session. */
+const galleristBrowser = async (browser: Browser) =>
+  browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    storageState: await gallerist.request.storageState(),
+  })
+
+test('Gallerist › Sales: her artists’ originals in progress, what they do next, and their page as them', async ({
+  browser,
+}) => {
+  const id = await newSale()
+  const { piece } = await stored(id)
+  const title = (piece as { title: string }).title
+  // An artist she doesn't manage: never hers to see.
+  const outside = await newSale('courier', fx.outsideArtworkId)
+  const outsideTitle = ((await stored(outside)).piece as { title: string }).title
+  const context = await galleristBrowser(browser)
+  const tab = await context.newPage()
+  await seedCookieConsent(tab)
+  await tab.goto('/gallerist/sales')
+  const originals = tab.getByRole('region', { name: 'Originals in progress' })
+  await expect(originals).toContainText(title)
+  await expect(originals).toContainText('answers by')
+  await expect(originals).toContainText('Your cut is fixed when the buyer pays')
+  await expect(originals.getByRole('listitem')).toHaveCount(1)
+  await expect(originals).not.toContainText(outsideTitle)
+  await deleteSales([fx.outsideArtworkId])
+  // Nothing of the buyer, nor of where the piece is picked up, even in what the page carries.
+  const html = await tab.content()
+  for (const secret of [BUYER.name, BUYER.email, BUYER.phone, BUYER.address.line1, STREET, CITY]) {
+    expect(html).not.toContain(secret)
+  }
+
+  await originals.getByRole('button', { name: /^Open as / }).click()
+  await tab.waitForURL(`**${page(id)}`)
+  await expect(tab.getByRole('main')).toContainText('Is it still available?')
+  await context.request.delete('/api/admin/impersonation?only=artist')
+
+  // Paid: her cut, fixed.
+  await artistSaysYes(artist.request, id)
+  expect((await move(id, 'awaiting_payment', 'paid')).status()).toBe(200)
+  // Never read unless asked for by name (src/lib/prisma.ts).
+  const { galleristCents } = await prisma.uniqueSale.findUniqueOrThrow({
+    where: { id },
+    select: { galleristCents: true },
+  })
+  await tab.goto('/gallerist/sales')
+  await expect(originals).toContainText(`Your cut ${formatDisplayPrice(galleristCents!)}`)
+  await expect(originals).toContainText('packs it')
+  await context.close()
+})
+
+test('her email opens her Sales, or her artists while she takes no cut', async ({ browser }) => {
+  const id = await newSale()
+  // The ask has no button; the next ones do.
+  const [, withCut] = await saleStageMessages(id, 'confirmed')
+  expect(withCut.to).toBe(fx.galleristEmail)
+  expect(withCut.html).toContain('/gallerist/sales"')
+  await prisma.user.update({
+    where: { id: fx.galleristId },
+    data: { galleristCutEnabled: false },
+    select: { id: true },
+  })
+  try {
+    const [, withoutCut] = await saleStageMessages(id, 'confirmed')
+    expect(withoutCut.html).not.toContain('/gallerist/sales')
+    expect(withoutCut.html).toContain('Open your artists')
+    // No Sales page for her then.
+    const context = await galleristBrowser(browser)
+    const tab = await context.newPage()
+    await tab.goto('/gallerist/sales')
+    await tab.waitForURL((url) => !url.pathname.startsWith('/gallerist/sales'))
+    await context.close()
+  } finally {
+    await prisma.user.update({
+      where: { id: fx.galleristId },
+      data: { galleristCutEnabled: true },
+      select: { id: true },
+    })
+  }
 })
