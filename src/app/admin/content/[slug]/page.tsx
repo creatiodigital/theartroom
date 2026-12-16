@@ -31,6 +31,7 @@ type PageContent = {
 // The Content list's names (sentence case): "Content / About us", "About us page".
 const slugLabels: Record<string, string> = {
   about: 'About us',
+  originals: 'Originals',
   prints: 'Prints',
   terms: 'Terms and conditions',
   privacy: 'Privacy policy',
@@ -39,16 +40,16 @@ const slugLabels: Record<string, string> = {
 }
 
 // Pages that expose a top banner image in the editor + public view.
-// Currently only the Prints page — other pages keep bannerImageUrl null.
-const SLUGS_WITH_BANNER = new Set(['prints'])
+// Originals and Prints: other pages keep bannerImageUrl null.
+const SLUGS_WITH_BANNER = new Set(['originals', 'prints'])
 
-// The public Prints page renders its text with RichText's default variant; About and
-// the legal pages use `page` (StaticPageContent). The editor mirrors each.
-const SLUGS_WITH_DEFAULT_TEXT = new Set(['prints'])
+// The public Originals and Prints pages render their text with RichText's default variant; About
+// and the legal pages use `page` (StaticPageContent). The editor mirrors each.
+const SLUGS_WITH_DEFAULT_TEXT = SLUGS_WITH_BANNER
 
-// What the title reaches on the public site (questions.md Q78): only the Prints
-// banner's alt text; the other pages' headings are fixed in their components.
-const TITLE_HELP_PRINTS = "Read by screen readers as the banner's description."
+// What the title reaches on the public site (questions.md Q78): only the banner's
+// alt text; every page's heading is fixed in its component.
+const TITLE_HELP_BANNER = "Read by screen readers as the banner's description."
 const TITLE_HELP_OTHERS = 'Not shown on the page, whose heading is fixed.'
 
 // Q82: no page, no editor (an empty one could be saved over the live page).
@@ -80,7 +81,7 @@ export default function PageContentEditor({ params }: PageProps) {
   const [saved, setSaved] = useState(false)
   const [uploadingBanner, setUploadingBanner] = useState(false)
   const [bannerError, setBannerError] = useState('')
-  // questions.md Q82: Remove takes the banner off /prints at once, so it asks first.
+  // questions.md Q82: Remove takes the banner off the public page at once, so it asks first.
   const [removeBannerOpen, setRemoveBannerOpen] = useState(false)
   // NEW (gallery.md §2c): what "unsaved" is measured against. `baseline` is the
   // last loaded or accepted values; `editorForm` is the editor's own HTML for the
@@ -311,7 +312,8 @@ export default function PageContentEditor({ params }: PageProps) {
               Banner image
             </h2>
             <p className={styles.sub}>
-              A wide image at the top of the Prints page, as prominent as the homepage hero.
+              An image at the top of the {label} page, beside the text. It is shown whole, in its
+              own proportions.
             </p>
           </div>
           <ImageUploader
@@ -323,6 +325,7 @@ export default function PageContentEditor({ params }: PageProps) {
             loadingText="Uploading…"
             error={bannerError}
             aspectRatio="16 / 9"
+            objectFit="contain"
             note={
               <>
                 <span>JPG or PNG, up to 1 MB.</span>
@@ -346,7 +349,7 @@ export default function PageContentEditor({ params }: PageProps) {
           onChange={(e) => setPage({ ...page, title: e.target.value })}
         />
         <p id="title-help" className={styles.help}>
-          {showBanner ? TITLE_HELP_PRINTS : TITLE_HELP_OTHERS}
+          {showBanner ? TITLE_HELP_BANNER : TITLE_HELP_OTHERS}
         </p>
       </section>
 
@@ -381,7 +384,7 @@ export default function PageContentEditor({ params }: PageProps) {
       {removeBannerOpen && (
         <AdminConfirmModal
           title="Remove the banner?"
-          message="It comes off the Prints page at once."
+          message={`It comes off the ${label} page at once.`}
           confirmLabel="Remove"
           destructive
           onConfirm={() => {

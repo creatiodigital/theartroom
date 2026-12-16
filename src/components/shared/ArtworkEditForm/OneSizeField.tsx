@@ -13,6 +13,7 @@ import {
   type ImageMeta,
   type PrintLongEdgeBounds,
 } from '@/lib/print-providers/printspace'
+import { useStudioUnits } from '@/lib/units/useStudioUnits'
 
 import styles from './ArtworkEditForm.module.scss'
 
@@ -36,6 +37,7 @@ export const OneSizeField = ({
   restrictions,
   onChange,
 }: OneSizeFieldProps) => {
+  const { unit } = useStudioUnits()
   const size = getFixedPrintSize(restrictions, imageMeta)
   const setLongCm = (longCm: number | null) => onChange?.(withFixedLongCm(restrictions, longCm))
   return (
@@ -56,6 +58,7 @@ export const OneSizeField = ({
           customSize={size}
           disabled={false}
           showSlider={false}
+          unit={unit}
           onChange={({ widthCm, heightCm }) => setLongCm(Math.max(widthCm, heightCm))}
         />
       )}

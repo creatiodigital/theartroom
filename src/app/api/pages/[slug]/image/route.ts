@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 import { revalidateTag, revalidatePath } from 'next/cache'
 
 import { requireAdmin } from '@/lib/authUtils'
+import { defaultPage } from '@/lib/cms/pageDefaults'
 import { PAGE_ROUTE_BY_SLUG } from '@/lib/cms/pageRoutes'
 import { MAX_UPLOAD_SIZE } from '@/lib/imageConfig'
 import { processImage, isValidImageType } from '@/lib/imageProcessor'
@@ -53,12 +54,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     await prisma.pageContent.upsert({
       where: { slug },
       update: { bannerImageUrl: url },
-      create: {
-        slug,
-        title: slug.charAt(0).toUpperCase() + slug.slice(1),
-        content: '<p>Content coming soon...</p>',
-        bannerImageUrl: url,
-      },
+      create: { ...defaultPage(slug), bannerImageUrl: url },
     })
 
     if (existing?.bannerImageUrl) {

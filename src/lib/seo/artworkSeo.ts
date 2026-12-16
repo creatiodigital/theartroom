@@ -1,5 +1,6 @@
 import { plainParagraphsOf } from '@/lib/richText/headingAnchors'
 import { SITE_URL } from '@/lib/siteUrl'
+import type { OriginalStatus } from '@/lib/uniqueSales/publicOriginal'
 
 import { clip, metaTextOf } from './metaText'
 import { SITE_NAME } from './pageMetadata'
@@ -15,6 +16,8 @@ type PrintSale = {
 
 type ArtworkSeoInput = {
   slug: string
+  /** The page it describes, when it isn't the work's own: its original's. */
+  path?: string
   title: string
   year: string | null
   technique: string | null
@@ -23,8 +26,10 @@ type ArtworkSeoInput = {
   /** The display copy (never the print master). */
   imageUrl: string | null
   artist: { name: string; handler: string }
-  /** Null when no print is on sale (not for sale, an Object, a unique piece). */
+  /** Null when no print is on sale, and on the original's page. */
   sale: PrintSale | null
+  /** The original, while it's approved for sale, on its own page. Never its price: it can't be bought online yet. */
+  original?: OriginalStatus | null
 }
 
 const absolute = (pathOrUrl: string) => new URL(pathOrUrl, SITE_URL).toString()
@@ -40,8 +45,11 @@ const saleSentence = (sale: PrintSale | null) => {
     : 'Available as a fine-art print, approved by the artist.'
 }
 
+const originalSentence = (original: OriginalStatus | null | undefined) =>
+  original === 'available' ? 'The original is for sale, a unique work.' : ''
+
 /**
- * The artwork page's meta description (AR-193): who made it, whether a print can be ordered, then
+ * The artwork page's meta description (AR-193): who made it, what can be bought, then
  * the artist's note as plain text, cut to a search result's length. It used to be the note's raw
  * HTML ("<p></p>") or, without a note, only "Title" by Artist.
  */
@@ -49,7 +57,11 @@ export function artworkMetaDescription(input: ArtworkSeoInput): string {
   // A note is often a fragment ("Matera, Italy"): it ends as a sentence after the other two.
   const note = metaTextOf(input.description, 1000)
   const noteSentence = note && !/[.!?…]$/.test(note) ? `${note}.` : note
-  return clip([opening(input), saleSentence(input.sale), noteSentence].filter(Boolean).join(' '))
+  return clip(
+    [opening(input), originalSentence(input.original), saleSentence(input.sale), noteSentence]
+      .filter(Boolean)
+      .join(' '),
+  )
 }
 
 /**
@@ -57,10 +69,11 @@ export function artworkMetaDescription(input: ArtworkSeoInput): string {
  * is on sale, the print (Product) with its price, so a search result can show it and Google
  * Merchant Center can list it. The price is the one the page shows (shipping and VAT added at
  * checkout). A sold-out edition or a work not sold as a print has no Product: Google requires a
- * price on an offer.
+ * price on an offer. Nor has an original: until it can be bought online, it's only described.
  */
 export function artworkJsonLd(input: ArtworkSeoInput) {
-  const url = absolute(`/artworks/${input.slug}`)
+  const work = absolute(`/artworks/${input.slug}`)
+  const url = input.path ? absolute(input.path) : work
   const image = input.imageUrl ? absolute(input.imageUrl) : undefined
   const note = metaTextOf(input.description, 5000) || undefined
   const creator = {
@@ -71,7 +84,8 @@ export function artworkJsonLd(input: ArtworkSeoInput) {
 
   const artwork = {
     '@type': 'VisualArtwork',
-    '@id': `${url}#artwork`,
+    // The same work on both of its pages.
+    '@id': `${work}#artwork`,
     name: input.title,
     url,
     image,
@@ -97,7 +111,7 @@ export function artworkJsonLd(input: ArtworkSeoInput) {
     image,
     description: artworkMetaDescription(input),
     brand: { '@type': 'Brand', name: SITE_NAME },
-    subjectOf: { '@id': `${url}#artwork` },
+    subjectOf: { '@id': `${work}#artwork` },
     offers: {
       '@type': 'AggregateOffer',
       priceCurrency: 'EUR',

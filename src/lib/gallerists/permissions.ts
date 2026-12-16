@@ -68,6 +68,13 @@ export const PERMISSIONS = {
    */
   'limited.change': ['admin'],
   /**
+   * docs/unique-sales UQ4 (owner, 2026-12-13): an original's status (Available, Sold), Show Buy original,
+   * and once it is on sale its price and taking it off sale. Stricter than a print's price: not a
+   * gallerist either. Switching it between Available and Not available is also its artist's
+   * (`setOriginalAvailability`, owner 2026-12-14).
+   */
+  'original.control': ['admin'],
+  /**
    * Mark ready to publish, and take it back to draft (owner, 2026-12-04): whoever prepares it in the
    * studio, the artist on their own or their gallerist (as the artist), on records they may edit.
    */
@@ -129,6 +136,51 @@ export type ActorLike = {
   as: { id: string } | null
 }
 
+/**
+ * The terms of originals (docs/unique-sales UQ2; owner, 2026-12-13): their general commission, the
+ * Buy original cap, and each artist's gallerist cut on them. The super admin only: another admin reads
+ * them. Not in the matrix, whose roles don't tell the two admins apart.
+ */
+export const canSetOriginalsTerms = (actor: Pick<ActorLike, 'role' | 'userType'>): boolean =>
+  actor.role === 'admin' && actor.userType === 'superAdmin'
+
+/** What anyone else is told. */
+export const ORIGINALS_TERMS_REFUSED = 'Only the super admin can change this.'
+
+/**
+ * Deleting an inquiry for good, when who sent it asks us to (owner, 2026-12-15: a GDPR request). The
+ * super admin only; another admin reads and ticks them.
+ */
+export const canDeleteInquiries = (actor: Pick<ActorLike, 'role' | 'userType'>): boolean =>
+  actor.role === 'admin' && actor.userType === 'superAdmin'
+
+/** What anyone else is told. */
+export const DELETE_INQUIRY_REFUSED = 'Only the super admin can delete an inquiry.'
+
+/**
+ * Approving an original for sale, or sending it back with a note (docs/unique-sales UQ5; owner,
+ * 2026-12-13): the super admin only. Another admin reads what is waiting. Never the owner while
+ * viewing as a gallerist: the actor is then her.
+ */
+export const canApproveOriginals = (actor: Pick<ActorLike, 'role' | 'userType'>): boolean =>
+  actor.role === 'admin' && actor.userType === 'superAdmin'
+
+/** What anyone else is told. */
+export const APPROVE_ORIGINALS_REFUSED = 'Only the super admin can approve it or send it back.'
+/** UQ8: the insurer's approval of its packing, the same person's. */
+export const PACKING_APPROVAL_REFUSED = 'Only the super admin adds the insurer’s approval.'
+
+/**
+ * The sales of originals (docs/unique-sales UQ10–UQ13; AdminUniqueSales: "Only you change statuses"):
+ * the super admin starts them, moves them on and pays the artist. Another admin reads them, without
+ * where the piece ships from or whether its commission is its own.
+ */
+export const canManageOriginalSales = (actor: Pick<ActorLike, 'role' | 'userType'>): boolean =>
+  actor.role === 'admin' && actor.userType === 'superAdmin'
+
+/** What anyone else is told. */
+export const ORIGINAL_SALES_REFUSED = 'Only the super admin can change a sale of an original.'
+
 /** The account a request acts on: the one viewed as, else the person's own. */
 export const effectiveIdOf = (actor: ActorLike) => actor.as?.id ?? actor.id
 
@@ -189,6 +241,40 @@ export function canWorkOnArtist(
   if (artist.id === actor.id) return true
   return actor.role === 'gallerist' && artist.managedById === actor.id
 }
+
+/**
+ * The address an artist's originals ship from (docs/unique-sales UQ3, UQ4), to read or to change:
+ * that artist, on their own account, and the super admin. Never their gallerist, nor the owner
+ * viewing as that gallerist (they see what she sees), nor another admin, viewing as the artist or
+ * not. `person` is who is really signed in, `artistId` whose address it is.
+ */
+export function canSeePickupAddress(
+  actor: ActorLike & { person: { id: string; userType: string } },
+  artistId: string,
+): boolean {
+  if (actor.role === 'gallerist' && actor.as !== null) return false
+  if (actor.person.userType === 'superAdmin') return true
+  return actor.as === null && actor.person.id === artistId
+}
+
+/** What anyone else is told. */
+export const PICKUP_ADDRESS_REFUSED = 'Only the artist and the super admin can see this address.'
+
+/**
+ * The unique-piece terms (docs/unique-sales UQ4): the artist, from their own account, or the super
+ * admin for them (owner, 2026-12-14), logged under the super admin's own name. Never a gallerist, nor
+ * the owner viewing as one, nor another admin.
+ */
+export const canAcceptUniqueTerms = (
+  actor: ActorLike & { person: { id: string } },
+  artistId: string,
+): boolean =>
+  canSetOriginalsTerms(actor) ||
+  (actor.as === null && actor.id === artistId && actor.person.id === artistId)
+
+/** What anyone else is told. */
+export const UNIQUE_TERMS_REFUSED =
+  'Only the artist, from their own account, or the super admin can accept these terms.'
 
 /**
  * Stripe payouts (connect, disconnect, the Stripe dashboard) are the artist's own banking: only the

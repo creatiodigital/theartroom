@@ -83,7 +83,7 @@ async function collectReferencedKeys(): Promise<Set<string>> {
   // Keep this list in sync with schema.prisma — any new *Url column
   // that targets R2 needs to be added here or its files become
   // orphan candidates on the next run. Checked against the schema
-  // 2026-12-11: every file column is here (the JSON ones too —
+  // 2026-12-14: every file column is here (the JSON ones too —
   // printPresentation, exhibitionSound, bake, publishedSnapshot's bake and sound). Not files:
   // trackingUrl (a carrier's page), Exhibition.url, Slide.exhibitionUrl.
   const [
@@ -98,6 +98,7 @@ async function collectReferencedKeys(): Promise<Set<string>> {
     pages,
     announcements,
     issues,
+    originalSales,
   ] = await Promise.all([
     prisma.artwork.findMany({
       select: {
@@ -109,6 +110,12 @@ async function collectReferencedKeys(): Promise<Set<string>> {
         modelUrl: true,
         // Print presentations (`<env>/presentations/{artworkId}/…`): both stored sizes.
         printPresentation: true,
+        // Raw KEYS of private files, as the invoices' below: a master, a raw 3D scan, and how an
+        // original is packed with the insurer's approval (docs/unique-sales UQ8).
+        originalKey: true,
+        rawModelKey: true,
+        packingPhotoKeys: true,
+        packingApprovalKey: true,
       },
     }),
     // An artwork page's extra images and videos.
@@ -138,6 +145,8 @@ async function collectReferencedKeys(): Promise<Set<string>> {
     prisma.announcement.findMany({ select: { imageUrl: true } }),
     // A newsletter's own pictures, inside its blocks (docs/newsletter N5).
     prisma.newsletterIssue.findMany({ select: { blocks: true } }),
+    // The sale of an original keeps its own private files, by KEY (docs/unique-sales UQ9, UQ11).
+    prisma.uniqueSale.findMany({ select: { conditionPhotos: true, documents: true } }),
   ])
 
   const referenced = new Set<string>()
@@ -153,6 +162,9 @@ async function collectReferencedKeys(): Promise<Set<string>> {
     add(a.soundUrl)
     add(a.videoUrl)
     add(a.modelUrl)
+    for (const key of [a.originalKey, a.rawModelKey, a.packingApprovalKey, ...a.packingPhotoKeys]) {
+      if (key) referenced.add(key)
+    }
     if (isPrintPresentationRecord(a.printPresentation)) {
       add(a.printPresentation.urls.large)
       add(a.printPresentation.urls.small)
@@ -171,6 +183,11 @@ async function collectReferencedKeys(): Promise<Set<string>> {
   for (const o of orders) add(o.certificateUrl)
   for (const i of orderItems) add(i.certificateUrl)
   for (const inv of invoices) if (inv.r2Key) referenced.add(inv.r2Key)
+  for (const sale of originalSales) {
+    for (const files of [sale.conditionPhotos, sale.documents]) {
+      for (const { key } of (files ?? []) as { key: string }[]) referenced.add(key)
+    }
+  }
   for (const e of exhibitions) {
     add(e.thumbnailUrl)
     add(e.bannerUrl)

@@ -6,177 +6,30 @@
   margin: 0 auto;
 }
 
-// The banner on the left (the board's wider column), the copy on the right; stacked below lg.
-// Side by side, the banner runs the copy's full height, top to bottom, so its edges line up with
-// the text however long the editor's paragraphs are (owner, 2026-11-12: it sat centered and small
-// beside a taller column); never shorter than 3:2.
-.intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 56px;
-  align-items: stretch;
-  padding-bottom: 72px;
-  // The banner's 3:2 floor is worked out from this width (cqw).
-  container-type: inline-size;
-
-  @include media-down(lg) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
-    padding-bottom: var(--space-12);
-  }
-}
-
-.banner {
-  position: relative;
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-  background: var(--public-render-wall);
-
-  @include media-up(lg) {
-    // As tall as the copy, never under 3:2 of its column ((width − gap) × 1.1 / 2.1 / 1.5). The ratio
-    // itself is off here: with a stretched height it would set the width and overflow the column.
-    aspect-ratio: auto;
-    width: 100%;
-    min-height: calc((100cqw - 56px) * 1.1 / 2.1 / 1.5);
-  }
-}
-
-.bannerImage {
-  object-fit: cover;
-}
-
-.description {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
 // Take a peek under the two kinds, across the column, after a hairline (designs/PrintsPlacement).
-// Under `.description`: wins over Button `bare`'s padding reset in any stylesheet order.
-.description .peek {
+// Under `.page`: wins over Button `bare`'s padding reset in any stylesheet order.
+.page .peek {
   align-self: stretch;
   margin-top: var(--space-3);
   padding-top: var(--space-6);
   border-top: 1px solid var(--color-gray-25);
 }
 
-// Small gray caps (Q-P12: the secondary gray).
-.eyebrow {
-  font-family: var(--font-sans), var(--font-sans-fallback);
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
-}
-
-.descriptionTitle {
-  margin: 0;
-  font-family: var(--font-serif), var(--font-serif-fallback);
-  font-size: 36px;
-  font-weight: var(--font-regular);
-  line-height: 1.15;
-  color: var(--public-text);
-
-  @include media-down(md) {
-    font-size: 28px;
-  }
-}
-
-// The page editor's paragraphs: Lato 16 / 1.75 (prints.md §2), at the reading measure
-// (readable-text.md).
-.descriptionText {
-  max-width: var(--measure);
-
-  p {
-    font-size: 16px;
-    line-height: 1.75;
-    color: var(--public-body);
-  }
-
-  a {
-    font-weight: var(--font-bold);
-    color: var(--public-text);
-  }
-}
-
-// The Artist menu and the Editions switch on the left, the count on the right; stacked on phones.
-.filters {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-6) 0;
-  border-top: 1px solid var(--color-gray-30);
-
-  @include media-down(md) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
-.filterControls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-
-  @include media-down(md) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
-.artistMenu {
-  @include media-down(md) {
-    width: 100%;
-  }
-}
-
-// A segmented control on the field gray; the chosen segment white with a hairline shadow.
-.editionSwitch {
-  display: inline-flex;
-  padding: 3px;
-  background: var(--public-field);
-  border: 1px solid var(--color-gray-30);
-}
-
-// Two classes: Button's bare reset would win over one.
-.editionSwitch .segment {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 38px;
-  padding: 0 var(--space-4);
-  font-family: var(--font-sans), var(--font-sans-fallback);
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-
-  @include media-down(md) {
-    flex: 1 1 0;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--public-text);
-    outline-offset: 1px;
-  }
-}
-
-.editionSwitch .segmentOn {
-  background: var(--color-white);
-  box-shadow: 0 0 0 1px var(--color-gray-30);
-  color: var(--public-text);
-}
-
 .artistLink {
-  margin-bottom: var(--space-6);
+  margin-top: var(--space-6);
 }
 
+// As far under the filters as on Originals.
 .results {
-  padding-top: var(--space-4);
+  padding-top: var(--space-10);
+
+  @include media-down(md) {
+    padding-top: var(--space-8);
+  }
 }
 
 .emptyResults {
-  padding: var(--space-10) 0;
+  margin-bottom: var(--space-18);
 }
 
 .selectionEmpty {

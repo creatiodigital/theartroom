@@ -30,6 +30,8 @@ interface ArtworkDetailPageProps {
   presentation?: PresentationView | null
   /** Other works from the artist's page, for "More by the artist". */
   more?: PublicArtistArtwork[]
+  /** The page of its original, when that is for sale too. */
+  originalHref?: string | null
 }
 
 export const ArtworkDetailPage = ({
@@ -40,6 +42,7 @@ export const ArtworkDetailPage = ({
   neighbors,
   presentation,
   more = [],
+  originalHref,
 }: ArtworkDetailPageProps) => {
   return (
     <PageLayout>
@@ -51,6 +54,7 @@ export const ArtworkDetailPage = ({
           commerce={commerce}
           neighbors={neighbors}
           presentation={presentation}
+          originalHref={originalHref}
           technique={artwork.technique ? <ArtworkTechnique technique={artwork.technique} /> : null}
         />
         <ArtworkBelowTheWork

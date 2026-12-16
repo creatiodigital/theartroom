@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import c from 'classnames'
 
 import { Input } from '@/components/ui/Input'
 import {
@@ -33,6 +34,10 @@ type AddressAutocompleteProps = {
   onUnavailable: (reason: LookupFailure) => void
   invalid?: boolean
   inputId: string
+  /** The field's own look; the checkout's by default. */
+  inputClassName?: string
+  /** checkout (default): squared, the public font; studio: the dashboard's corners and font. */
+  tone?: 'checkout' | 'studio'
 }
 
 /**
@@ -56,6 +61,8 @@ export const AddressAutocomplete = ({
   onUnavailable,
   invalid,
   inputId,
+  inputClassName = styles.fieldInput,
+  tone = 'checkout',
 }: AddressAutocompleteProps) => {
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([])
   const [open, setOpen] = useState(false)
@@ -172,12 +179,12 @@ export const AddressAutocomplete = ({
   }
 
   return (
-    <div className={styles.autocomplete} ref={containerRef}>
+    <div className={c(styles.autocomplete, tone === 'studio' && styles.studio)} ref={containerRef}>
       <Input
         id={inputId}
         name="address1"
         size="bare"
-        inputClassName={styles.fieldInput}
+        inputClassName={inputClassName}
         type="text"
         // NOT "off". Chrome has deliberately ignored autocomplete="off" for
         // autofill since 2014, so "off" here would still let its own address

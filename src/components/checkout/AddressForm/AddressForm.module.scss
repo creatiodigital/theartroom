@@ -177,6 +177,19 @@
   color: var(--color-text-secondary);
 }
 
+// In the artist studio (Pickup address for originals, docs/unique-sales UQ3): its corners and font.
+.studio {
+  .suggestions {
+    border-radius: var(--radius-sm);
+  }
+
+  .suggestionPrimary,
+  .suggestionSecondary,
+  .autocompleteStatus {
+    font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  }
+}
+
 // Pinned right, under the field's trailing edge; bold, no underline (the design).
 .form .manualEntryLink {
   align-self: flex-end;

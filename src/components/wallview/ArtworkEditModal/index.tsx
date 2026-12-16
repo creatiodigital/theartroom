@@ -291,8 +291,9 @@ export const ArtworkEditModal = ({ artworkId }: ArtworkEditModalProps) => {
       // the PUT route expects (raw formData would drop the price). Also drop
       // exhibitionIds — this modal has no Exhibitions picker (see the render
       // below), so it must never touch membership; omitting the key is what
-      // the PUT route treats as "leave membership untouched".
-      const { printPriceEuros, exhibitionIds: _exhibitionIds, ...rest } = formData
+      // the PUT route treats as "leave membership untouched". Sell as unique piece too: the studio
+      // page's alone (docs/unique-sales UQ4).
+      const { printPriceEuros, exhibitionIds: _exhibitionIds, unique: _unique, ...rest } = formData
       const parsed = Number(printPriceEuros)
       const printPriceCents =
         printPriceEuros.trim() === '' || !Number.isFinite(parsed) || parsed < 0

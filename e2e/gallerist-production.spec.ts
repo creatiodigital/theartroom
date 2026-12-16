@@ -17,6 +17,7 @@ import {
   viewAs,
   type GalleristFixture,
 } from './gallerist-helpers'
+import { putOriginalsOnSale } from './originals-switch'
 
 /**
  * docs/gallerists G4, at the API: the production stage. A gallerist (as her artist) uploads a raw
@@ -26,6 +27,16 @@ import {
  */
 
 test.describe.configure({ mode: 'serial' })
+
+// Originals on sale to visitors while this runs (docs/unique-sales UQ16); the owner's value is put
+// back after.
+let restoreOriginalsSwitch: (() => Promise<void>) | undefined
+test.beforeAll(async () => {
+  restoreOriginalsSwitch = await putOriginalsOnSale()
+})
+test.afterAll(async () => {
+  await restoreOriginalsSwitch?.()
+})
 
 let fx: GalleristFixture
 let gallerist: APIRequestContext

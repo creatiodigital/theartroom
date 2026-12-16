@@ -6,13 +6,16 @@ import { usePathname } from 'next/navigation'
 import { List, X } from '@phosphor-icons/react'
 
 import { CartIcon } from '@/components/cart/CartIcon'
+import { useOriginalsOnSale } from '@/components/providers/OriginalsOnSale'
 import { Button } from '@/components/ui/Button'
 import Logo from '@/icons/logo.svg'
 import styles from './Navigation.module.scss'
 
+/** Explicit, in the owner's order (13 Dec 2026, docs/unique-sales). */
 const navItems = [
-  { label: 'Artists', href: '/artists' },
   { label: 'Exhibitions', href: '/exhibitions' },
+  { label: 'Artists', href: '/artists' },
+  { label: 'Originals', href: '/originals' },
   { label: 'Prints', href: '/prints' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
@@ -21,6 +24,9 @@ const navItems = [
 export const Navigation = () => {
   const pathname = usePathname()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  // No Originals item until originals are on sale to buyers (docs/unique-sales UQ16).
+  const onSale = useOriginalsOnSale()
+  const items = onSale ? navItems : navItems.filter(({ href }) => href !== '/originals')
 
   // Close menu when route changes
   useEffect(() => {
@@ -51,13 +57,14 @@ export const Navigation = () => {
         {/* Desktop Navigation */}
         <nav className={styles.navigation}>
           <ul className={styles.navList}>
-            {navItems.map((item) => {
+            {items.map((item) => {
               const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`)
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
                     className={`${styles.navLink} ${isActive ? styles.active : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
                   >
                     {item.label}
                   </Link>
@@ -103,13 +110,14 @@ export const Navigation = () => {
         </div>
         <nav className={styles.mobileNav}>
           <ul className={styles.mobileNavList}>
-            {navItems.map((item) => {
+            {items.map((item) => {
               const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`)
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
                     className={`${styles.mobileNavLink} ${isActive ? styles.active : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => setIsMenuOpen(false)}
                   >
                     {item.label}

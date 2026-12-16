@@ -36,6 +36,8 @@ import {
   objectMediaSummary,
 } from '@/lib/artwork/objectArtwork'
 
+import type { TObjectMediaRole } from '@/types/artwork'
+
 import styles from './ObjectMediaManager.module.scss'
 import { measureMedia, uploadArtworkMediaFile } from './uploadArtworkMedia'
 
@@ -46,10 +48,14 @@ import { measureMedia, uploadArtworkMediaFile } from './uploadArtworkMedia'
  * immediate, like the image artworks' supplementary media, with the Object limits
  * (`mediaLimitsFor`): 40 photos and 6 videos; a reel (vertical) up to 60 s, a landscape video
  * up to 3 min.
+ *
+ * Also the photos of a piece sold as unique (docs/unique-sales UQ4), an image's too, with that
+ * type's limits: `views` adds a dashed tile for each one still missing. Every dashed tile takes a
+ * click or files dropped on it, and a view's tile gives them its label (owner, 2026-12-14).
  */
-const ACCEPT = 'image/jpeg,image/png,image/webp,video/mp4,video/webm'
-const ACCEPTED_TYPES = ACCEPT.split(',')
-const LIMITS = mediaLimitsFor('object')
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const VIDEO_TYPES = ['video/mp4', 'video/webm']
+const ACCEPTED_TYPES = [...PHOTO_TYPES, ...VIDEO_TYPES]
 const MAX_REEL_SECONDS = 60
 const MAX_VIDEO_SECONDS = 180
 const EDIT_TITLE_ID = 'object-media-edit-title'
@@ -140,16 +146,112 @@ function MediaTile({
   )
 }
 
-export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
+/** A photo to ask for. `video`: any video. */
+export type MediaView = {
+  role: TObjectMediaRole | 'video'
+  label: string
+  /** What it should show, in a few words. */
+  hint: string
+  required: boolean
+}
+
+/** What a tile takes, and how a refusal says it. The last tile (no view) takes anything. */
+const takenBy = (view: MediaView | null) => {
+  if (!view) return { types: ACCEPTED_TYPES, formats: 'JPG, PNG, WebP, MP4 or WebM only' }
+  return view.role === 'video'
+    ? { types: VIDEO_TYPES, formats: `${view.label} takes a video: MP4 or WebM` }
+    : { types: PHOTO_TYPES, formats: `${view.label} takes a photo: JPG, PNG or WebP` }
+}
+
+/** A dashed tile to add files with: click it to pick them, or drop them on it. */
+function AddTile({
+  label,
+  hint,
+  note,
+  dropHint,
+  required = false,
+  uploading,
+  disabled,
+  onPick,
+  onFiles,
+}: {
+  label: string
+  hint?: string
+  /** "Required", "Limit reached". */
+  note?: string
+  dropHint?: string
+  required?: boolean
+  uploading: boolean
+  disabled: boolean
+  onPick: () => void
+  onFiles: (files: File[]) => void
+}) {
+  const [dragging, setDragging] = useState(false)
+
+  const onDragOver = (event: DragEvent<HTMLElement>) => {
+    if (disabled || !event.dataTransfer.types.includes('Files')) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+    setDragging(true)
+  }
+  const onDragLeave = (event: DragEvent<HTMLElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false)
+  }
+  const onDrop = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault()
+    setDragging(false)
+    if (!disabled) onFiles(Array.from(event.dataTransfer.files))
+  }
+
+  return (
+    <li className={styles.item} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
+      <Button
+        variant="bare"
+        font="dashboard"
+        className={c(styles.add, required && styles.addRequired, dragging && styles.addActive)}
+        disabled={disabled}
+        onClick={onPick}
+      >
+        <Plus size={22} weight="light" aria-hidden />
+        <strong>{uploading ? 'Uploading…' : label}</strong>
+        {hint && <span>{hint}</span>}
+        {note && <span className={styles.addNote}>{note}</span>}
+        {dropHint && <span className={styles.dropHint}>{dropHint}</span>}
+      </Button>
+    </li>
+  )
+}
+
+type ObjectMediaManagerProps = {
+  artworkId: string
+  artworkType?: string
+  views?: readonly MediaView[]
+  /** Every photo keeps a label (the server's rule for an artist's photos of an image). */
+  labelRequired?: boolean
+  /** What is stored, after each load. Keep its identity: a new one loads again. */
+  onMediaChange?: (media: ArtworkMediaItem[]) => void
+}
+
+export const ObjectMediaManager = ({
+  artworkId,
+  artworkType = 'object',
+  views = [],
+  labelRequired = false,
+  onMediaChange,
+}: ObjectMediaManagerProps) => {
+  const LIMITS = mediaLimitsFor(artworkType)
   const [media, setMedia] = useState<ArtworkMediaItem[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [dragging, setDragging] = useState(false)
+  /** The tile its files are being sent from: a view's role, or 'any' for the last one. */
+  const [sendingTo, setSendingTo] = useState<MediaView['role'] | 'any' | null>(null)
   const [editing, setEditing] = useState<ArtworkMediaItem | null>(null)
   const [editRole, setEditRole] = useState('')
   const [editCaption, setEditCaption] = useState('')
   const [editError, setEditError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  /** The tile the file picker was opened from; null: the last one, for anything. */
+  const pickingRef = useRef<MediaView | null>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -158,20 +260,69 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/artwork-media?artworkId=${artworkId}`)
-    if (res.ok) setMedia((await res.json()).media)
-  }, [artworkId])
+    if (!res.ok) return
+    const stored: ArtworkMediaItem[] = (await res.json()).media
+    setMedia(stored)
+    onMediaChange?.(stored)
+  }, [artworkId, onMediaChange])
 
   useEffect(() => {
     void load()
   }, [load])
 
+  // Let go beside a tile, the browser would open the file in this tab and lose what isn't saved.
+  useEffect(() => {
+    const keepPage = (event: globalThis.DragEvent) => {
+      if (event.defaultPrevented || !event.dataTransfer?.types.includes('Files')) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'none'
+    }
+    window.addEventListener('dragover', keepPage)
+    window.addEventListener('drop', keepPage)
+    return () => {
+      window.removeEventListener('dragover', keepPage)
+      window.removeEventListener('drop', keepPage)
+    }
+  }, [])
+
   const counts = countObjectMedia(media)
   const videoCount = counts.videos + counts.reels
   const full = counts.photos >= LIMITS.maxImages && videoCount >= LIMITS.maxVideos
 
-  const upload = async (files: File[]) => {
-    setBusy(true)
+  const missing = views.filter(
+    ({ role }) =>
+      !media.some((item) =>
+        role === 'video' ? item.kind === 'video' : item.kind === 'image' && item.role === role,
+      ),
+  )
+  const pick = (view: MediaView | null) => {
+    const input = inputRef.current
+    if (!input) return
+    pickingRef.current = view
+    input.accept = takenBy(view).types.join(',')
+    input.click()
+  }
+
+  /** Files picked or dropped on a tile: what it takes is sent, the rest is named. */
+  const add = async (files: File[], view: MediaView | null) => {
+    const { types, formats } = takenBy(view)
+    const taken = files.filter((file) => types.includes(file.type))
+    const other = files.filter((file) => !types.includes(file.type))
     setError(null)
+    const refused = taken.length > 0 ? await upload(taken, view) : []
+    const lines = [
+      refused.length > 0 && `Not added: ${refused.join('; ')}.`,
+      other.length > 0 && `Not added: ${other.map(({ name }) => name).join(', ')} (${formats}).`,
+    ].filter(Boolean)
+    if (lines.length > 0) setError(lines.join(' '))
+    if (inputRef.current) inputRef.current.value = ''
+  }
+
+  /** Sends them one by one. What was refused, and why. */
+  const upload = async (files: File[], view: MediaView | null): Promise<string[]> => {
+    const photoRole = view && view.role !== 'video' ? view.role : null
+    setBusy(true)
+    setSendingTo(view?.role ?? 'any')
     let photos = counts.photos
     let videos = videoCount
     const refused: string[] = []
@@ -202,7 +353,7 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
           file,
           width,
           height,
-          role: isVideo && vertical ? 'reel' : null,
+          role: isVideo ? (vertical ? 'reel' : null) : photoRole,
         })
         if (isVideo) videos += 1
         else photos += 1
@@ -211,10 +362,10 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
       }
     }
 
-    if (refused.length > 0) setError(`Not added: ${refused.join('; ')}.`)
     await load()
     setBusy(false)
-    if (inputRef.current) inputRef.current.value = ''
+    setSendingTo(null)
+    return refused
   }
 
   const onDragEnd = async ({ active, over }: DragEndEvent) => {
@@ -277,26 +428,6 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
     await load()
   }
 
-  const canDrop = !busy && !full
-  const onDragOver = (event: DragEvent<HTMLElement>) => {
-    if (!canDrop || !event.dataTransfer.types.includes('Files')) return
-    event.preventDefault()
-    setDragging(true)
-  }
-  const onDrop = async (event: DragEvent<HTMLElement>) => {
-    event.preventDefault()
-    setDragging(false)
-    if (!canDrop) return
-    const files = Array.from(event.dataTransfer.files)
-    const accepted = files.filter((file) => ACCEPTED_TYPES.includes(file.type))
-    const other = files.filter((file) => !ACCEPTED_TYPES.includes(file.type))
-    if (accepted.length > 0) await upload(accepted)
-    if (other.length > 0) {
-      const line = `Not added: ${other.map((file) => file.name).join(', ')} (JPG, PNG, WebP, MP4 or WebM only).`
-      setError((prev) => (prev ? `${prev} ${line}` : line))
-    }
-  }
-
   const summary = objectMediaSummary(counts)
   const roleOptions = OBJECT_MEDIA_ROLES.filter(
     (role) => role !== 'reel' || editing?.kind === 'video',
@@ -305,18 +436,20 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
   return (
     <div className={styles.manager}>
       <p className={styles.count}>
-        {summary ? `${summary} · ` : ''}up to {LIMITS.maxImages} photos and {LIMITS.maxVideos}{' '}
+        {summary ? `${summary} · up` : 'Up'} to {LIMITS.maxImages} photos and {LIMITS.maxVideos}{' '}
         videos
       </p>
 
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPT}
+        accept={ACCEPTED_TYPES.join(',')}
         multiple
         className={styles.input}
         tabIndex={-1}
-        onChange={(e) => e.target.files?.length && upload(Array.from(e.target.files))}
+        onChange={(e) =>
+          e.target.files?.length && add(Array.from(e.target.files), pickingRef.current)
+        }
       />
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -325,27 +458,29 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
             {media.map((item, i) => (
               <MediaTile key={item.id} item={item} position={i + 1} onEdit={openEditor} />
             ))}
-            {/* The add tile also takes dropped files: the same upload, after the picker's types. */}
-            <li
-              className={styles.item}
-              onDragOver={onDragOver}
-              onDragLeave={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
-              }}
-              onDrop={onDrop}
-            >
-              <Button
-                variant="bare"
-                font="dashboard"
-                className={c(styles.add, dragging && styles.addActive)}
+            {missing.map((view) => (
+              <AddTile
+                key={view.role}
+                label={view.label}
+                hint={view.hint}
+                note={view.required ? 'Required' : 'Recommended'}
+                dropHint="or drop it here"
+                required={view.required}
+                uploading={sendingTo === view.role}
                 disabled={busy || full}
-                onClick={() => inputRef.current?.click()}
-              >
-                <Plus size={22} weight="light" aria-hidden />
-                <strong>{busy ? 'Uploading…' : 'Add photos or videos'}</strong>
-                <span>{full ? 'Limit reached' : 'or drop them here'}</span>
-              </Button>
-            </li>
+                onPick={() => pick(view)}
+                onFiles={(files) => add(files, view)}
+              />
+            ))}
+            <AddTile
+              label="Add photos or videos"
+              note={full ? 'Limit reached' : undefined}
+              dropHint={full ? undefined : 'or drop them here'}
+              uploading={sendingTo === 'any'}
+              disabled={busy || full}
+              onPick={() => pick(null)}
+              onFiles={(files) => add(files, null)}
+            />
           </ul>
         </SortableContext>
       </DndContext>
@@ -353,8 +488,8 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
 
       <div className={styles.note}>
         <span>
-          <strong>Label each one</strong> (Front, Back, Side, Detail, In a room, Process). Labels
-          help visitors and screen readers.
+          <strong>Label each one</strong> (Front, Back, Side, Detail, Marks or flaws, In a room,
+          Signature, Process). Labels help visitors and screen readers.
         </span>
         <span>
           <strong>Reels</strong>: vertical 9:16 videos up to 60 s play silently as they scroll by.
@@ -393,7 +528,7 @@ export const ObjectMediaManager = ({ artworkId }: { artworkId: string }) => {
               value={editRole}
               onChange={setEditRole}
             >
-              <option value="">No label</option>
+              {(!labelRequired || !editing.role) && <option value="">No label</option>}
               {roleOptions.map((role) => (
                 <option key={role} value={role}>
                   {OBJECT_MEDIA_ROLE_LABEL[role]}

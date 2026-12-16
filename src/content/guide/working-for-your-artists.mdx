@@ -5,13 +5,14 @@ export const meta = {
   order: 12,
   summary: 'Open an artist’s studio, what you can and can’t do, and who is editing.',
   minutes: 2,
-  reviewed: '2026-12-11',
+  reviewed: '2026-12-15',
   thumb: 'gallerist-artists',
   covers: [
     'src/components/gallerist/**',
     'src/components/dashboard/shell/ImpersonationCard.tsx',
     'src/components/dashboard/shell/StudioTopBar.tsx',
     'src/lib/gallerists/permissions.ts',
+    'src/lib/uniqueSales/galleristSale.ts',
   ],
 }
 
@@ -22,7 +23,11 @@ export const meta = {
 </Step>
 
 <Step title="Work as them" shot="studio-viewing-as">
-Their studio says **Viewing as** with their name. Everything in this guide works the same.
+Their studio says **Viewing as** with their name. Everything in this guide works the same, except
+two things only they can do: add their **Pickup address** and accept the **Unique-piece terms**. See
+**Selling an original**.
+
+When an original is approved or sent back, you both get the email.
 
 **Stop impersonating** brings you back to your pages.
 
@@ -42,5 +47,12 @@ It opens again as soon as they’re done.
 </Step>
 
 </Steps>
+
+<Note>
+  **Sales**, in your menu while you earn a cut, lists the prints and the originals of your artists.
+  An original appears once the buyer can no longer return it and your artist has sent us their
+  invoice. Before that, **Originals in progress** says what your artist has to do next, and by when.
+  **Open as** opens the sale in their studio, to answer or pack for them.
+</Note>
 
 <Tip>A card that says **…is editing** has someone in it now.</Tip>

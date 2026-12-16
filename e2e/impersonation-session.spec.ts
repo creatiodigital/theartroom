@@ -77,6 +77,46 @@ test('a stale login cookie written back after Stop cannot bring the impersonatio
   expect(session?.impersonating).toBeUndefined()
 })
 
+// The owner, 2026-12-15: an admin is not an artist and never uses a studio of their own. Their
+// home is the admin dashboard; the studio is only ever someone else's, viewed as them.
+test('an admin viewing as nobody goes to the admin dashboard, from the studio Home too', async ({
+  page,
+  context,
+}) => {
+  // The server sends them on, before any of the studio is drawn.
+  const answer = await context.request.get('/dashboard', { maxRedirects: 0 })
+  expect(answer.status()).toBe(307)
+  expect(new URL(answer.headers().location ?? '', 'http://x').pathname).toBe('/admin/dashboard')
+
+  await page.goto('/dashboard')
+  await expect(page).toHaveURL((url) => url.pathname === '/admin/dashboard')
+
+  // Any other studio page the admin reaches as themselves (an email's link): Home leaves it.
+  await page.goto('/dashboard/guide')
+  await page.getByRole('navigation', { name: 'Artist' }).getByRole('link', { name: 'Home' }).click()
+  await expect(page).toHaveURL((url) => url.pathname === '/admin/dashboard')
+})
+
+test('Home while viewing as an artist is the artist’s; Stop is the admin dashboard', async ({
+  page,
+}) => {
+  const artist = await anArtist()
+  await impersonate(page, artist)
+
+  await page.goto('/dashboard/guide')
+  await page.getByRole('navigation', { name: 'Artist' }).getByRole('link', { name: 'Home' }).click()
+  await page.waitForURL((url) => url.pathname === '/dashboard')
+  await expect(page.getByRole('status').filter({ hasText: 'Viewing as' })).toContainText(artist)
+
+  await page.getByRole('button', { name: 'Stop impersonating' }).first().click()
+  await page.waitForURL((url) => url.pathname === '/admin/dashboard')
+  await page.waitForLoadState('networkidle')
+  await expect(page).toHaveURL((url) => url.pathname === '/admin/dashboard')
+  // And nothing sends them back to a studio of their own afterwards.
+  await page.goBack()
+  await expect(page).not.toHaveURL((url) => url.pathname === '/dashboard')
+})
+
 test('closing the browser ends the impersonation but keeps the admin logged in', async ({
   page,
   context,

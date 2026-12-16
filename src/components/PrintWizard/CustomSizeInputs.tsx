@@ -27,7 +27,7 @@ interface CustomSizeInputsProps {
    *  diagram). The dashboard variant editor passes false — inputs only. */
   showSlider?: boolean
   /** The unit the fields and labels are written in. The buyer's wizard passes the visitor's choice
-   *  (units.md); the artist's variant editor leaves it at cm. Whatever is shown, `onChange` and the
+   *  (units.md); the artwork editor passes the artist's (useStudioUnits). Whatever is shown, `onChange` and the
    *  clamps work in cm: what is typed is converted, and every field is written from the stored cm,
    *  so switching units never drifts the size. */
   unit?: Unit

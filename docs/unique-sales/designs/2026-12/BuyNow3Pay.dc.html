@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buy now, step 3: total and payment</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&amp;family=Lato:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+.serif{font-family:'EB Garamond',Georgia,serif}
+.caps{font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+a{color:#1a1a1a;text-decoration:none}a:hover{color:#000}
+.chk{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.5;color:#333;padding:12px 0;border-top:1px solid #ececec}
+.chk input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:#1a1a1a}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#555}
+.box{font-size:15px;color:#999;border:1px solid #d6d6d6;min-height:48px;display:flex;align-items:center;padding:0 14px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1200px; box-sizing: border-box; font-family: Lato, -apple-system, sans-serif; color: #1a1a1a; background: #ffffff; display: flex; flex-direction: column">
+<header style="height: 72px; flex: none; border-bottom: 1px solid #ececec; display: flex; align-items: center; justify-content: space-between; padding: 0 32px">
+<span class="serif" style="font-size: 22px; letter-spacing: 0.04em; color: #bd1622">THE ART ROOM</span>
+<span style="font-size: 14px; color: #555">Buy this original<span style="margin: 0 10px; color: #bbb">·</span><i class="serif" style="font-size: 17px; color: #1a1a1a">Tidal Study III</i>, Ana Ferreira</span>
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px"><svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M204.24,195.76a6,6,0,1,1-8.48,8.48L128,136.49,60.24,204.24a6,6,0,0,1-8.48-8.48L119.51,128,51.76,60.24a6,6,0,0,1,8.48-8.48L128,119.51l67.76-67.75a6,6,0,0,1,8.48,8.48L136.49,128Z"></path></svg>Close</a>
+</header>
+<nav aria-label="Steps" style="flex: none; display: flex; padding: 0 32px; border-bottom: 1px solid #ececec">
+<a href="BuyNow1Piece.dc.html" style="padding: 16px 24px 14px 0; font-size: 14px; color: #555">1 Your piece</a>
+<a href="BuyNow2Delivery.dc.html" style="padding: 16px 24px 14px; font-size: 14px; color: #555">2 Delivery</a>
+<span aria-current="step" style="padding: 16px 24px 14px; font-size: 14px; font-weight: 700; border-bottom: 2px solid #1a1a1a">3 Total and payment</span>
+<span style="padding: 16px 24px 14px; font-size: 14px; color: #888">4 On hold</span>
+</nav>
+
+<div style="flex: 1 1 auto; min-height: 0; display: flex">
+<main style="flex: 1 1 auto; min-width: 0; padding: 32px 64px; box-sizing: border-box">
+<div style="max-width: 680px; display: flex; flex-direction: column; gap: 22px">
+<h1 class="serif" style="margin: 0; font-weight: 400; font-size: 34px">Your total</h1>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="background: #f8f8f6; padding: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.5"><span style="display: flex; justify-content: space-between"><span class="caps" style="font-size: 11px; color: #888">Delivery to</span><a href="BuyNow2Delivery.dc.html" style="font-size: 13px; border-bottom: 1px solid rgba(26,26,26,.35)">Change</a></span><span>Clara Weber</span><span>Kastanienallee 12, 3rd floor, rear building</span><span>10435 Berlin, Germany</span></div>
+<div style="background: #f8f8f6; padding: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.5"><span class="caps" style="font-size: 11px; color: #888">Shipping</span><span>DHL Express, collected from the artist's studio in Lisbon, insured for its full value at our cost</span><span style="color: #555">Expected delivery: about 8 to 12 working days, including 2 days to confirm and pack</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column">
+<span style="font-size: 15px; font-weight: 700; padding-bottom: 4px">Before you pay, please confirm</span>
+<label class="chk"><input type="checkbox" checked><span>I understand my payment is <strong>held, not taken</strong>, until The Art Room confirms the piece with the artist, within 2 working days. If it can't be sold or shipped to me, the hold is released and I'm never charged.</span></label>
+<label class="chk"><input type="checkbox" checked><span>I can return the piece within <strong>14 days of delivery</strong> without giving a reason, paying the return shipping (estimated <strong>€58</strong> to Lisbon).</span></label>
+<label class="chk"><input type="checkbox" checked><span>I'll <strong>film and photograph the unpacking</strong>, and report any damage within 48 hours of delivery.</span></label>
+<label class="chk" style="border-bottom: 1px solid #ececec"><input type="checkbox"><span>I accept the <a href="#" style="border-bottom: 1px solid rgba(26,26,26,.35)">Online terms of sale (originals)</a> and have read <a href="HowToBuy.dc.html" style="border-bottom: 1px solid rgba(26,26,26,.35)">how to buy</a>.</span></label>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 class="serif" style="margin: 0; font-weight: 400; font-size: 30px">Payment</h2>
+<span style="font-size: 12px; color: #888; margin-top: -6px">Stripe's payment form, the same one as the prints checkout.</span>
+<div role="radiogroup" aria-label="Payment method" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button type="button" role="radio" aria-checked="true" style="font: inherit; text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 64px; padding: 12px 18px; border: 2px solid #1a1a1a; background: #fff; font-size: 14px; font-weight: 700"><svg width="20" height="20" viewBox="0 0 256 256" fill="#1a1a1a" aria-hidden="true"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,48H32V64H224Zm-32,72H168a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16Z"></path></svg>Card</button>
+<button type="button" role="radio" aria-checked="false" style="font: inherit; text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 64px; padding: 12px 18px; border: 1px solid #d6d6d6; background: #fff; font-size: 14px; font-weight: 700; color: #444"><span style="font-size: 15px; font-weight: 800; color: #1a3d7c; font-style: italic">P</span>PayPal</button>
+</div>
+<div class="fld">Card number<span class="box" style="justify-content: space-between">1234 1234 1234 1234<span style="display: inline-flex; gap: 4px"><span style="font-size: 9px; font-weight: 700; letter-spacing: .04em; color: #555; border: 1px solid #ddd; border-radius: 3px; padding: 3px 5px; background: #fafafa">VISA</span><span style="font-size: 9px; font-weight: 700; letter-spacing: .04em; color: #555; border: 1px solid #ddd; border-radius: 3px; padding: 3px 5px; background: #fafafa">MC</span><span style="font-size: 9px; font-weight: 700; letter-spacing: .04em; color: #555; border: 1px solid #ddd; border-radius: 3px; padding: 3px 5px; background: #fafafa">AMEX</span><span style="font-size: 9px; font-weight: 700; letter-spacing: .04em; color: #555; border: 1px solid #ddd; border-radius: 3px; padding: 3px 5px; background: #fafafa">DISC</span></span></span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div class="fld">Expiration date<span class="box">MM / YY</span></div>
+<div class="fld">Security code<span class="box" style="justify-content: space-between">CVC<svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><rect x="0.5" y="0.5" width="21" height="15" rx="2" fill="none" stroke="#999"></rect><rect x="0.5" y="3.5" width="21" height="2.5" fill="#999"></rect><text x="13" y="13" font-size="5" fill="#777" font-family="Lato, sans-serif">123</text></svg></span></div>
+</div>
+<a href="BuyNow4OnHold.dc.html" style="margin-top: 8px; min-height: 52px; background: #1a1a1a; color: #fff; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; display: inline-flex; align-items: center; justify-content: center; gap: 10px"><svg width="15" height="15" viewBox="0 0 256 256" fill="#ffffff" aria-hidden="true"><path d="M208,82H174V56a46,46,0,0,0-92,0V82H48A14,14,0,0,0,34,96V208a14,14,0,0,0,14,14H208a14,14,0,0,0,14-14V96A14,14,0,0,0,208,82ZM94,56a34,34,0,0,1,68,0V82H94ZM210,208a2,2,0,0,1-2,2H48a2,2,0,0,1-2-2V96a2,2,0,0,1,2-2H208a2,2,0,0,1,2,2Z"></path></svg>Place [TOTAL] on hold</a>
+<p style="margin: 0; font-size: 13px; line-height: 1.6; color: #666">All payments are processed securely by Stripe. Your card details never touch our servers. We hold your card now and charge it only once we've confirmed the piece with the artist, within 2 working days. If we can't, the hold is released.</p>
+<a href="BuyNow2Delivery.dc.html" style="display: inline-flex; align-items: center; gap: 10px; font-size: 15px; align-self: flex-start"><svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M222,128a6,6,0,0,1-6,6H54.49l61.75,61.76a6,6,0,1,1-8.48,8.48l-72-72a6,6,0,0,1,0-8.48l72-72a6,6,0,0,1,8.48,8.48L54.49,122H216A6,6,0,0,1,222,128Z"></path></svg>Back to delivery</a>
+</div>
+</div>
+</main>
+
+<aside style="flex: 0 0 380px; border-left: 1px solid #ececec; background: #fafaf8; padding: 32px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<div data-picture-slot style="width: 88px; height: 110px; flex: none; background: #ececea; color: #888; display: flex; align-items: center; justify-content: center; font-size: 11px">Photo</div>
+<div style="display: flex; flex-direction: column; gap: 3px"><span class="serif" style="font-size: 20px"><i>Tidal Study III</i></span><span style="font-size: 13px; color: #555">Ana Ferreira, 2025</span><span class="caps" style="font-size: 10px; color: #888">Original · unique work</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 16px 0; border-top: 1px solid #e4e4e0; font-size: 14px">
+<span style="display: flex; justify-content: space-between"><span>Piece</span><span>€1,450</span></span>
+<span style="display: flex; justify-content: space-between"><span>Shipping, DHL Express, signature on delivery</span><span>€43.50</span></span>
+<span style="display: flex; justify-content: space-between"><span>VAT</span><span>[TO CONFIRM]</span></span>
+<span style="display: flex; justify-content: space-between; color: #555"><span>Import duties</span><span>None, within the EU</span></span>
+<span style="font-size: 13px; color: #555; display: flex; align-items: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 256 256" fill="#1a1a1a" aria-hidden="true"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.27,47,25.53a8,8,0,0,0,4.2,0c1-.26,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm-34.34,69.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>Insured for its full value, door to door: included</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; border-top: 1px solid #1a1a1a"><span style="font-size: 15px; font-weight: 700">Total</span><span class="serif" style="font-size: 30px">[TOTAL]</span></div>
+
+<span style="margin-top: auto; font-size: 12px; line-height: 1.5; color: #666">Held, not charged, until we confirm. Shipping quoted live for your address, valid 30 minutes.</span>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

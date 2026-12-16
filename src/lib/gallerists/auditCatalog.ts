@@ -14,6 +14,7 @@ export const AUDIT_GROUPS = {
   gallerists: 'Gallerist management',
   cuts: 'Gallerist cuts',
   prices: 'Prices and unblocks',
+  sales: 'Sales of originals',
   newsletter: 'Newsletter',
 } as const
 
@@ -46,6 +47,10 @@ export const AUDIT_ACTIONS = {
   'artist.create': { label: 'Created', group: 'edits' },
   'artist.update': { label: 'Updated', group: 'edits' },
   'artist.delete': { label: 'Deleted', group: 'edits' },
+  // docs/unique-sales UQ3: that it changed, never the address.
+  'artist.pickup-address': { label: 'Changed the pickup address', group: 'edits' },
+  // UQ4: the artist accepted the unique-piece terms (once). `uniqueTermsAcceptedAt` reads it.
+  'artist.unique-terms': { label: 'Accepted the unique-piece terms', group: 'edits' },
   'artwork.create': { label: 'Created', group: 'edits' },
   'artwork.update': { label: 'Updated', group: 'edits' },
   'artwork.upload': { label: 'Uploaded', group: 'edits' },
@@ -86,6 +91,33 @@ export const AUDIT_ACTIONS = {
   // and every unblock (open edition, limited work, limited size).
   'artwork.price': { label: 'Set or changed a price', group: 'prices' },
   'artwork.unblock': { label: 'Unblocked', group: 'prices' },
+
+  // docs/unique-sales UQ4: one piece's own commission (old → new, never the note), its status, and
+  // the piece sent for approval.
+  'original.commission': { label: 'Changed an original’s commission', group: 'prices' },
+  'original.status': { label: 'Changed an original’s status', group: 'prices' },
+  'original.submit': { label: 'Sent an original for approval', group: 'review' },
+  // UQ5: at which price, and the note it was sent back with.
+  'original.approve': { label: 'Approved an original for sale', group: 'review' },
+  'original.send-back': { label: 'Sent an original back', group: 'review' },
+  // UQ8: the insurer's written approval of how a piece is packed.
+  'original.packing-approve': { label: 'Added an approval of packing', group: 'review' },
+  'original.packing-remove': { label: 'Removed an approval of packing', group: 'review' },
+
+  // docs/unique-sales UQ2: the commission on originals and the Buy original cap (old → new).
+  'pricing.originals': { label: 'Changed the originals’ terms', group: 'prices' },
+
+  // docs/unique-sales UQ11: a sale started, each move (from → to), and the artist paid for it. The
+  // sale's own timeline has the rest.
+  'sale.start': { label: 'Started a sale of an original', group: 'sales' },
+  'sale.move': { label: 'Moved a sale of an original', group: 'sales' },
+  'sale.ask-artist': { label: 'Asked an artist again about a sale', group: 'sales' },
+  // A gallerist, or an admin, viewing a studio as its artist (UQ21): answered or packed for them.
+  'sale.for-artist': { label: 'Acted for an artist on a sale', group: 'sales' },
+  'sale.payout': { label: 'Paid the artist for an original', group: 'sales' },
+  // An inquiry deleted for good, when who sent it asked (owner, 2026-12-15): on which artwork and
+  // when it was asked, never who asked or what.
+  'inquiry.delete': { label: 'Deleted an inquiry', group: 'sales' },
 
   // docs/newsletter N5: how many, never an address.
   'subscribers.delete': { label: 'Deleted subscribers', group: 'newsletter' },

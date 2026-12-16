@@ -35,9 +35,10 @@ export function ArtworkInfoColumn({
   artistHandler?: string | null
   title: string | null
   year?: string | null
-  /** The size line, in the visitor's unit: an Object's "29 × 39 × 14 cm · 15 kg", or the sizes of
-   *  an image work that is not for sale (one for sale says them in its print details). */
-  size?: string | null
+  /** The size, in the visitor's unit: an Object's "29 × 39 × 14 cm · 15 kg", or the sizes of an image
+   *  work that is not for sale (one for sale says them in its print details). An original has a line
+   *  for the work and one for its frame. */
+  size?: string | readonly string[] | null
   /** The price and Order a print (ArtworkPurchase), or Inquire. */
   action?: ReactNode
   /** The technical lines, already rendered (ArtworkTechnique). */
@@ -48,6 +49,7 @@ export function ArtworkInfoColumn({
   children?: ReactNode
 }) {
   const hasRest = Children.toArray(children).length > 0
+  const sizes = typeof size === 'string' ? [size] : (size ?? [])
   return (
     <aside className={c(styles.info, className)}>
       <div className={styles.identity}>
@@ -66,10 +68,14 @@ export function ArtworkInfoColumn({
 
       {action && <div className={styles.action}>{action}</div>}
 
-      {(technique || size) && (
+      {(technique || sizes.length > 0) && (
         <div className={styles.making}>
           {technique}
-          {size && <p className={styles.makingSize}>{size}</p>}
+          {sizes.map((line) => (
+            <p key={line} className={styles.makingSize}>
+              {line}
+            </p>
+          ))}
         </div>
       )}
 

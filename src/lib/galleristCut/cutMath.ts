@@ -20,6 +20,15 @@ export const NO_CUT: CutStamp = {
   galleristCents: null,
 }
 
+/**
+ * Which cut (GalleristCutChange.kind; docs/unique-sales UQ2): an artist's gallerist has one on
+ * prints and one on originals, set apart (owner, 2026-12-13).
+ */
+export type CutKind = 'prints' | 'originals'
+
+export const isCutKind = (value: unknown): value is CutKind =>
+  value === 'prints' || value === 'originals'
+
 /** What a cut field says when `parseCutPct` refuses it (admin-cut-states §3), on Save, never live. */
 export const INVALID_CUT = 'Enter a percentage from 0 to 100.'
 

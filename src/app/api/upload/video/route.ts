@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server'
 import { auth } from '@/auth'
 import { actorFromSession, seesOwnerView } from '@/lib/gallerists/actor'
 import { editLockError } from '@/lib/gallerists/editLocks'
+import { withoutLocation } from '@/lib/artwork/withoutLocation'
 import { captureError } from '@/lib/observability/captureError'
 import { isValidVideoType } from '@/lib/videoType'
 import prisma from '@/lib/prisma'
@@ -11,8 +12,10 @@ import {
   getPresignedUploadUrl,
   deleteFromR2,
   deleteR2KeyDirect,
+  getPublicBucketObjectBuffer,
   getR2ObjectSize,
   buildArtworkVideoKey,
+  uploadToR2,
 } from '@/lib/r2'
 
 /**
@@ -171,29 +174,34 @@ export async function POST(request: NextRequest) {
         console.error('[POST /api/upload/video] R2_PUBLIC_URL is not configured')
         return NextResponse.json({ error: 'Upload failed' }, { status: 500 })
       }
-      // Rebuilt from the validated key — we never store a client-supplied
-      // value, so `videoUrl` is always this artwork's own object and the
-      // delete-old-video call below can only target one of ours.
-      const url = `${r2PublicUrl}/${key}`
 
       // The allowlist above checks the content-type the CLIENT declared, which
       // is just a string it chose. These objects sit in a public bucket on our
       // own domain, so an HTML or SVG file uploaded as `video/mp4` would be
-      // fetchable and executable from a host we control. Read only the header —
-      // enough for a container signature, and it never pulls the whole file
-      // into memory. The image route has always done this; the video route did
-      // not.
-      const headResponse = await fetch(url, { headers: { Range: 'bytes=0-63' } })
-      const header = headResponse.ok
-        ? Buffer.from(await headResponse.arrayBuffer())
-        : Buffer.alloc(0)
-      if (!isValidVideoType(header)) {
+      // fetchable and executable from a host we control. Read from the storage
+      // and never by its public address, which would keep a copy of it.
+      const file = await getPublicBucketObjectBuffer(key).catch(() => Buffer.alloc(0))
+      if (!isValidVideoType(file)) {
         await deleteR2KeyDirect(key).catch(() => {})
         return NextResponse.json(
           { error: 'Invalid file type. Please upload an MP4 or WebM video.' },
           { status: 400 },
         )
       }
+
+      // Rebuilt from the validated key — we never store a client-supplied
+      // value, so `videoUrl` is always this artwork's own object and the
+      // delete-old-video call below can only target one of ours.
+      let url = `${r2PublicUrl}/${key}`
+      // Cleaned: a new file, and the one that says where it was taken goes.
+      const clean = await withoutLocation('video', file)
+      if (clean) {
+        const ext = key.endsWith('.webm') ? 'webm' : 'mp4'
+        const cleanKey = await buildArtworkVideoKey(artwork.userId, artworkId, ext)
+        url = await uploadToR2(cleanKey, clean, `video/${ext}`)
+        await deleteR2KeyDirect(key)
+      }
+
       // Update artwork with new video URL
       await prisma.artwork.update({
         where: { id: artworkId },

@@ -9,6 +9,7 @@ import {
 import prisma from '@/lib/prisma'
 
 import type { RowPaid } from './monthStates'
+import { loadOriginalCuts, type OriginalSplit } from './originalCuts'
 import { madridYearMonth } from './panelView'
 
 /**
@@ -18,6 +19,7 @@ import { madridYearMonth } from './panelView'
  *
  *  - A **cut** entry: a line whose order is Done (the artist's Sales rows, rule 3) with a stored
  *    cut; or one already paid on a statement, even if refunded since (what was paid stays paid).
+ *    An original's cut counts from the moment the artist's share is payable (./originalCuts).
  *  - A **refund** entry (negative): a line paid on a statement and refunded since (or its artist
  *    payout reversed). It is taken off the gallerist's next statement.
  *  - A refund before the gallerist was paid: no entry at all (canceled with the sale).
@@ -29,12 +31,17 @@ import { madridYearMonth } from './panelView'
  * later statement (Q-GC4, ./monthStates) still shows under its own month.
  */
 
+/** What was sold: a cart line, a legacy single-print order, or an original's sale. */
+export type SoldLine = { itemId: string | null; orderId: string | null; saleId: string | null }
+
+/** A print's edition, or the original itself. */
+export type SoldEdition = ArtistSaleEdition | { kind: 'original' }
+
 export type LedgerEntry = {
   /** `cut:item:<id>`, `refund:order:<id>`… */
   key: string
   kind: 'cut' | 'refund'
-  /** The sold line: a cart line, or a legacy single-print order. */
-  line: { itemId: string | null; orderId: string | null }
+  line: SoldLine
   galleristId: string
   artistId: string
   artistName: string
@@ -59,7 +66,9 @@ export type LedgerEntry = {
   artworkId: string
   artworkTitle: string
   artworkImageUrl: string | null
-  edition: ArtistSaleEdition
+  edition: SoldEdition
+  /** An original's whole split, open to its gallerist (docs/unique-sales, owner 2026-12-13). */
+  split: OriginalSplit | null
 }
 
 const ARTIST = { select: { id: true, name: true, lastName: true } } as const
@@ -78,7 +87,7 @@ const fullName = (u: { name: string; lastName: string }) => `${u.name} ${u.lastN
 
 type Raw = {
   key: string
-  line: { itemId: string | null; orderId: string | null }
+  line: SoldLine
   galleristId: string
   artist: { id: string; name: string; lastName: string }
   paidOutAt: Date
@@ -90,7 +99,8 @@ type Raw = {
   cutCents: number
   currency: string
   artwork: { id: string; title: string; imageUrl: string | null }
-  edition: ArtistSaleEdition
+  edition: SoldEdition
+  split?: OriginalSplit
   lines: {
     kind: string
     statement: { id: string; year: number; month: number; paidAt: Date; method: string }
@@ -105,7 +115,7 @@ export async function loadCutLedger(
   now = new Date(),
 ): Promise<LedgerEntry[]> {
   const gallerist = galleristId ?? { not: null }
-  const [items, singles, paidStatements] = await Promise.all([
+  const [items, singles, originals, paidStatements] = await Promise.all([
     prisma.printOrderItem.findMany({
       where: {
         galleristUserId: gallerist,
@@ -159,6 +169,7 @@ export async function loadCutLedger(
         galleristStatementLines: STATEMENT_LINES,
       },
     }),
+    loadOriginalCuts(galleristId, now),
     prisma.galleristStatement.findMany({
       where: galleristId ? { galleristId } : {},
       select: { id: true, galleristId: true, year: true, month: true, currency: true },
@@ -183,7 +194,7 @@ export async function loadCutLedger(
   const raws: Raw[] = [
     ...items.map((it) => ({
       key: `item:${it.id}`,
-      line: { itemId: it.id, orderId: null },
+      line: { itemId: it.id, orderId: null, saleId: null },
       galleristId: it.galleristUserId!,
       artist: it.artistUser,
       paidOutAt: it.paidOutAt!,
@@ -200,7 +211,7 @@ export async function loadCutLedger(
     })),
     ...singles.map((o) => ({
       key: `order:${o.id}`,
-      line: { itemId: null, orderId: o.id },
+      line: { itemId: null, orderId: o.id, saleId: null },
       galleristId: o.galleristUserId!,
       artist: o.artistUser,
       paidOutAt: o.paidOutAt!,
@@ -214,6 +225,25 @@ export async function loadCutLedger(
       artwork: o.artwork,
       edition: editionOf(o.editionNumber ? [o.editionNumber] : []),
       lines: o.galleristStatementLines,
+    })),
+    ...originals.map((sale) => ({
+      key: `original:${sale.id}`,
+      line: { itemId: null, orderId: null, saleId: sale.id },
+      galleristId: sale.galleristId,
+      artist: sale.artist,
+      // Counted from here: a print's cut once the artist is paid, an original's once they can be.
+      paidOutAt: sale.payableAt,
+      deliveredAt: sale.deliveredAt.toISOString(),
+      refunded: sale.refundedAt !== null,
+      refundedAt: sale.refundedAt,
+      quantity: 1,
+      cutPct: sale.cutPct,
+      cutCents: sale.cutCents,
+      currency: 'eur',
+      artwork: sale.artwork,
+      edition: { kind: 'original' as const },
+      split: sale.split,
+      lines: sale.lines,
     })),
   ]
 
@@ -262,6 +292,7 @@ export async function loadCutLedger(
       artworkTitle: raw.artwork.title,
       artworkImageUrl: raw.artwork.imageUrl,
       edition: raw.edition,
+      split: raw.split ?? null,
     }
     if (!raw.refunded || paidCut) {
       const at = place(raw, raw.paidOutAt, paidCut?.id ?? null)

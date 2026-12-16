@@ -769,6 +769,8 @@ _Meanwhile:_ no dot (artist.md). If you want the dot: add one boolean to the use
 
 _Meanwhile:_ that. When step 15 redesigns Home: keep the link there, or add an **Admin dashboard** row to the menu foot for admins, on every studio page?
 
+_Answered (owner, 2026-12-15):_ neither. An admin is not an artist and never uses a studio of their own, so an admin viewing as nobody never sees one: `/dashboard` sends them to `/admin/dashboard` (`proxy.ts`; Home sends them on too, for Back after Stop). The link is gone. Viewing as an artist, Home stays the artist's; an admin viewing as a gallerist keeps her studio.
+
 **Q100 · Code Claude → owner / Design Claude: should Change password move into the frame (and hide the menu while `mustChangePassword` is set)?** `/dashboard/change-password` is also the forced first-login screen ("Set Your Password … replace the temporary one"), for artists and admins. The menu's **Change password** row now leads to that full-screen card, which has no way back except the browser's Back button. Inside the frame it would need copy that fits both ways in, and an 880 px column instead of its full-screen centering. The page isn't drawn.
 
 _Meanwhile:_ outside the frame, as today (the layout passes it through bare, like login).
@@ -1345,6 +1347,29 @@ and says the price is rounded up to a whole euro. Card sub: "Added on top of eac
 Open and limited editions each have their own." Until the first save of both, the limited field shows the open value
 (the column is empty and limited prices follow it). Please design the two-field card (desktop + phone) or confirm.
 
+**Q-PR3 (Code Claude, 2026-12-13): Originals on Sales › Pricing and Team › Gallerists (UQ2).** Built without a board, the
+conservative way; please confirm or adjust.
+- Pricing: the prints' card is now titled "Prints" (it was "Gallery commission"). The Originals card repeats its layout;
+  its "Saved." bar sits inside the card, because the top of the page is off screen from there on a phone.
+- The commission not set yet: an empty field and the line "Not set yet. No original can be approved for sale until the
+  general commission is saved.", with no example box.
+- Another admin: the two values as plain text, no fields and no Save, and "Only the super admin can change these."
+- Gallerists: an originals cut that isn't set shows only a "Set cut" button, without the amber "No cut set" tag, and
+  isn't counted in "Artists without a prints cut": no original is on sale yet. Should it turn amber once they are?
+- Editing an originals cut on the list puts Save and Cancel beside the field, in its own column.
+
+**Q-UP1 (Code Claude, 2026-12-13): Sales › Unique pieces, approving an original (UQ5).** The board (AdminUniqueSales)
+draws the sales and a "To approve" tab, not what is in the tab. Built the conservative way; please confirm or adjust.
+- The list: Sent, Artwork (thumbnail and title), Artist (with "Managed by …"), Price, and a Review button. No search yet.
+- A piece's own page: status and who sent it, then one panel each for Photos and video, Price, The piece, Display and
+  care, Condition, Ships from, and Your decision at the end, with Approve… and Send back…, each with a dialog.
+- "To approve" is the only tab. The sales' tabs and their search come in phase 2.
+- The menu says "Unique pieces", with the board's red count. "Orders" keeps its name (the board says "Print orders"), and
+  Inquiries ("Inquiries" once built: American English) and Shipping and insurance aren't there yet.
+- The red "Original · Changes requested" in the artwork's header isn't on a board either.
+- **Packing** (UQ8, 2026-12-14), no board either: a panel on the piece's page (description, photos, the insurer's approval
+  to add or remove), and **How it's packed** in the artist's section, after Display and care.
+
 **Q-AN2 (Code Claude, 2026-11-20): Analytics, cleaning the numbers (owner: "let's tackle" the fixes after reading the
 prod page).** Built without a board, the conservative way; please confirm or adjust the look.
 - Meta's crawlers are left out of every panel. They show as a 2000×2000 screen, or a phone in a Meta data-center town
@@ -1358,3 +1383,17 @@ prod page).** Built without a board, the conservative way; please confirm or adj
 - Artworks: a 40 px thumbnail (the web image, `--radius-sm`, gray while missing) before each title, through BarList's new
   `media`. Ten works are titled "La memoria de las puertas". Open: is a thumbnail right here, and should
   Dashboard › Most viewed artworks get one too?
+
+**Q-UP2 (Code Claude, 2026-12-13): Admin › Content › Originals, built without a board.** The Originals page (AR-201, UQ6)
+has a banner and a text like Prints, so Content › Pages lists **Originals** above Prints and opens the same editor, with
+its banner. It starts from the text visitors already read, not "Content coming soon…". How to buy isn't there: its
+wording follows what's built, and it's changed in code.
+
+**Q-UP3 (Code Claude, 2026-12-14): the sales of originals, what has no board (UQ10–UQ13).** Built the conservative way;
+please confirm or adjust.
+- **Start a sale** (`/admin/unique-pieces/sales/new`): three panels, The piece, The buyer, Delivery and payment.
+- **Inquiries**: To answer and Handled, each inquiry whole with its message, Start a sale and Mark as handled. PLAN.md rev 205
+  asks for more in the form (delivery country, city) and for "whether the route works" at a glance: both need new columns.
+- **Pricing › Selling an original**: the insurance rate and the bank details.
+- On the record: no Status menu (one way on at a time), the gallerist's cut in Money, and Artist's share as its own panel.
+- The eleven tabs go on two lines at 1440 px. Are On hold and Returns worth a tab before phases 5 and 6 fill them?

@@ -6,10 +6,10 @@
  * (Europe/Madrid, the month the order was Done): the month the gallerist is paid for, unless the
  * month carried into a later one (Q-GC4, ./monthStates), whose state the page reads.
  *
- * Never the buyer, the sale price or the artist's earnings: a row has none of them.
+ * Never the buyer; of a print, neither the sale price nor the artist's earnings. An original's whole
+ * split is open to its gallerist (`split`; docs/unique-sales, owner 2026-12-13).
  */
 
-import type { ArtistSaleEdition } from '@/lib/artistSales/listArtistSales'
 import {
   editionNumbersText,
   formatDay,
@@ -19,9 +19,11 @@ import {
 } from '@/lib/artistSales/salesView'
 import { csvField, csvTextField } from '@/lib/csv'
 
-import type { LedgerEntry } from './ledger'
+import type { LedgerEntry, SoldEdition } from './ledger'
 import { monthIndex, type MonthState, type RowPaid, type YearMonth } from './monthStates'
+import type { OriginalSplit } from './originalCuts'
 import { addMoney, madridYearMonth } from './panelView'
+import type { SoldCount } from './soldCount'
 
 export type { SalesYear, YearMonth }
 
@@ -49,7 +51,9 @@ export type GalleristSaleRow = {
   currency: string
   artworkTitle: string
   artworkImageUrl: string | null
-  edition: ArtistSaleEdition
+  edition: SoldEdition
+  /** An original's price, commission and the artist's share; null on a print. */
+  split: OriginalSplit | null
 }
 
 /** A ledger entry as the gallerist's page gets it: no ids of lines, statements or gallerists. */
@@ -72,6 +76,7 @@ export function toSaleRow(entry: LedgerEntry): GalleristSaleRow {
     artworkTitle: entry.artworkTitle,
     artworkImageUrl: entry.artworkImageUrl,
     edition: entry.edition,
+    split: entry.split,
   }
 }
 
@@ -120,20 +125,28 @@ export function saleArtists(rows: GalleristSaleRow[]): { id: string; name: strin
 }
 
 /**
- * The prints on a month's rows: the cut rows (a line of two numbered copies is two). A refund row
+ * The prints and the originals on a month's rows: the cut rows (a line of two numbered copies is two). A refund row
  * is money only. Month headers and the statements' Prints (Q-GC5: the month rows stay as built).
  */
-export const salePrints = (rows: GalleristSaleRow[]): number =>
-  rows.reduce((sum, r) => sum + (r.kind === 'cut' ? r.quantity : 0), 0)
+export const saleCount = (rows: GalleristSaleRow[]): SoldCount =>
+  rows.reduce(
+    (sum, r) => {
+      if (r.kind !== 'cut') return sum
+      return r.edition.kind === 'original'
+        ? { ...sum, originals: sum.originals + r.quantity }
+        : { ...sum, prints: sum.prints + r.quantity }
+    },
+    { prints: 0, originals: 0 },
+  )
 
 /**
- * Prints sold in a year (the Prints sold card, the Home card): the cut rows less the prints
+ * What sold in a year (the first card, the Home card): the cut rows less the ones
  * refunded since (Q-GC5, owner 2026-12-04), so the yearly count isn't overstated.
  */
-export const soldPrints = (rows: GalleristSaleRow[]): number =>
-  salePrints(rows.filter((r) => !r.refunded))
+export const soldCount = (rows: GalleristSaleRow[]): SoldCount =>
+  saleCount(rows.filter((r) => !r.refunded))
 
-/** How many artists those sold prints are of. */
+/** How many artists those are of. */
 export const saleArtistCount = (rows: GalleristSaleRow[]): number =>
   new Set(rows.filter((r) => r.kind === 'cut' && !r.refunded).map((r) => r.artistId)).size
 
@@ -342,12 +355,12 @@ export function refundText(row: GalleristSaleRow, paymentMonth: YearMonth = row)
 
 /** The Home card's figures (gallerist-home-sales.dc.html); null before the first sale. */
 export type HomeSales = {
-  /** ISO. The last print delivered. */
+  /** ISO. The last one delivered. */
   lastDeliveredAt: string
   year: number
-  /** This year's earnings, per currency, and prints. */
+  /** This year's earnings, per currency, and what sold. */
   totals: CurrencyTotal[]
-  prints: number
+  sold: SoldCount
 }
 
 export function homeSales(rows: GalleristSaleRow[], year: number): HomeSales | null {
@@ -360,15 +373,15 @@ export function homeSales(rows: GalleristSaleRow[], year: number): HomeSales | n
     year,
     totals: saleTotals(thisYear),
     // Q-GC5: as the Prints sold card, without prints refunded since.
-    prints: soldPrints(thisYear),
+    sold: soldCount(thisYear),
   }
 }
 
-/** The Home card's line: "Your cut on prints of your artists. Last print delivered on 3 December." */
+/** The Home card's line: "Your cut on your artists' sales. The last one was delivered on 3 December." */
 export function homeSalesText(sales: HomeSales | null): string {
-  if (!sales) return 'Your cut on every print of your artists will be listed here.'
+  if (!sales) return 'Your cut on every sale of your artists will be listed here.'
   const otherYear = new Date(sales.lastDeliveredAt).getFullYear() !== sales.year
-  return `Your cut on prints of your artists. Last print delivered on ${formatLongDay(sales.lastDeliveredAt, otherYear)}.`
+  return `Your cut on your artists’ sales. The last one was delivered on ${formatLongDay(sales.lastDeliveredAt, otherYear)}.`
 }
 
 const CSV_HEADERS = [
@@ -435,7 +448,7 @@ export function galleristSalesToCsv(
         csvField(localDate(row.deliveredAt)),
         csvTextField(row.artworkTitle),
         csvTextField(row.artistName),
-        csvField(limited ? 'Limited' : 'Open'),
+        csvField(limited ? 'Limited' : row.edition.kind === 'original' ? 'Original' : 'Open'),
         csvTextField(limited?.variantName ?? ''),
         csvField(limited ? editionNumbersText(limited.numbers) : ''),
         csvField(limited ? String(limited.editionSize) : ''),

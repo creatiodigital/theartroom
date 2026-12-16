@@ -1,10 +1,15 @@
 'use client'
 
+import type { ChangeEvent } from 'react'
+
 import { Input } from '@/components/ui/Input'
 import { objectDimensionsText } from '@/lib/artwork/objectArtwork'
+import { useStudioUnits } from '@/lib/units/useStudioUnits'
 
 import formStyles from './ArtworkEditForm.module.scss'
 import styles from './ObjectFields.module.scss'
+import { RequiredMark } from './RequiredMark'
+import { useLengthField } from './useLengthField'
 
 /**
  * An Object's own form fields (docs/objects "What an Object has"), as the editor holds them:
@@ -45,27 +50,37 @@ type FieldsProps = {
   onChange: (field: keyof ObjectFormFields, value: string | boolean) => void
 }
 
+type UnitFieldProps = {
+  id: string
+  label: string
+  unit: string
+  /** As a screen reader says it. */
+  unitName: string
+  value: string
+  required: boolean
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void
+  onBlur?: () => void
+}
+
 function UnitField({
   id,
   label,
   unit,
   unitName,
   value,
+  required,
   onChange,
-}: {
-  id: string
-  label: string
-  unit: string
-  unitName: string
-  value: string
-  onChange: (value: string) => void
-}) {
+  onBlur,
+}: UnitFieldProps) {
   return (
     <div className={styles.unitField}>
-      <label htmlFor={id} className={formStyles.help}>
-        {label}
-        <span className="sr-only"> in {unitName}</span>
-      </label>
+      <div className={formStyles.labelRow}>
+        <label htmlFor={id} className={formStyles.help}>
+          {label}
+          <span className="sr-only"> in {unitName}</span>
+        </label>
+        {required && !value.trim() && <RequiredMark />}
+      </div>
       <span className={styles.unit}>
         <Input
           id={id}
@@ -75,7 +90,9 @@ function UnitField({
           className={styles.unitControl}
           inputClassName={styles.unitInput}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          required={required}
+          onChange={onChange}
+          onBlur={onBlur}
         />
         <span aria-hidden className={styles.unitName}>
           {unit}
@@ -85,11 +102,35 @@ function UnitField({
   )
 }
 
+/** A size: kept in cm, typed in the unit chosen at the top of the editor. */
+function SizeField({
+  cm,
+  onChange,
+  ...field
+}: Pick<UnitFieldProps, 'id' | 'label' | 'required'> & {
+  cm: string
+  onChange: (cm: string) => void
+}) {
+  const { unit } = useStudioUnits()
+  const input = useLengthField({ cm, unit, onChange })
+  return <UnitField {...field} {...input} unit={unit} unitName={unit === 'in' ? 'inches' : 'cm'} />
+}
+
 /**
  * Details › Size (objects-editor.dc.html). No Edition: an Object is always sold as a unique piece
  * (owner, 2026-11-25), so there are no edition numbers or artist's proofs.
  */
-export function ObjectSize({ fields, onChange }: FieldsProps) {
+export function ObjectSize({
+  fields,
+  onChange,
+  help,
+  required = false,
+}: FieldsProps & {
+  /** Each field says so until it's filled in (a unique piece: the courier needs all four). */
+  required?: boolean
+  /** Instead of how visitors read the size. */
+  help?: string
+}) {
   const size = objectDimensionsText({
     heightCm: typed(fields.heightCm),
     widthCm: typed(fields.widthCm),
@@ -100,28 +141,25 @@ export function ObjectSize({ fields, onChange }: FieldsProps) {
       <fieldset className={styles.group}>
         <legend className={formStyles.label}>Size</legend>
         <div className={styles.sizeRow}>
-          <UnitField
+          <SizeField
             id="object-height"
             label="Height"
-            unit="cm"
-            unitName="cm"
-            value={fields.heightCm}
+            cm={fields.heightCm}
+            required={required}
             onChange={(v) => onChange('heightCm', v)}
           />
-          <UnitField
+          <SizeField
             id="object-width"
             label="Width"
-            unit="cm"
-            unitName="cm"
-            value={fields.widthCm}
+            cm={fields.widthCm}
+            required={required}
             onChange={(v) => onChange('widthCm', v)}
           />
-          <UnitField
+          <SizeField
             id="object-depth"
             label="Depth"
-            unit="cm"
-            unitName="cm"
-            value={fields.depthCm}
+            cm={fields.depthCm}
+            required={required}
             onChange={(v) => onChange('depthCm', v)}
           />
           <UnitField
@@ -130,13 +168,18 @@ export function ObjectSize({ fields, onChange }: FieldsProps) {
             unit="kg"
             unitName="kg"
             value={fields.weightKg}
-            onChange={(v) => onChange('weightKg', v)}
+            required={required}
+            onChange={(e) => onChange('weightKg', e.target.value)}
           />
         </div>
-        {size && (
-          <span className={formStyles.help}>
-            Visitors see it as {size}, or in inches if they switch.
-          </span>
+        {help ? (
+          <span className={formStyles.help}>{help}</span>
+        ) : (
+          size && (
+            <span className={formStyles.help}>
+              Visitors see it as {size}, or in inches if they switch.
+            </span>
+          )
         )}
       </fieldset>
     </>

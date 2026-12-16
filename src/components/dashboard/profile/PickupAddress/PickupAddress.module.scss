@@ -1,0 +1,26 @@
+@use '@/styles/mixins' as *;
+
+// Pickup address for originals (docs/unique-sales UQ3, StudioPickupAddress.dc.html). The column, the
+// panels and the fields come from ../../StudioPanel; only this page's own rows are here.
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+
+  @include media-up(tablet) {
+    gap: var(--space-5);
+  }
+}
+
+// Two classes: StudioPanel's own gap is one class in another module.
+.form .panel {
+  gap: var(--space-5);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}

@@ -5,22 +5,24 @@ import {
   editionOf,
   FIRST_DELIVERY,
   PAID,
-  type ArtistSaleEdition,
 } from '@/lib/artistSales/listArtistSales'
 import prisma from '@/lib/prisma'
+
+import type { SoldEdition } from './ledger'
+import { loadOriginalCuts } from './originalCuts'
 
 /**
  * The gallerists' counted cuts (docs/gallerist-cut, rule 3): exactly the rows of the artist's
  * Print sales (/dashboard/sales, listArtistSales: the payout stamped, not reversed, the order not
  * refunded; legacy single-print orders the same way), and then only a line that stored a cut for a
  * gallerist when the buyer paid. So a cut counts once the order is Done (delivered and the artist
- * paid), never before. Prints only: unique pieces are sold elsewhere and never reach these tables.
+ * paid), never before. An original's counts once the artist's share is payable (./originalCuts).
  *
  * Never the buyer: every relation is read with an explicit `select`. Server only.
  */
 
 export type DoneCutLine = {
-  /** `item:<PrintOrderItem id>`, or `order:<PrintOrder id>` for a legacy single-print order. */
+  /** `item:<PrintOrderItem id>`, `order:<PrintOrder id>` (legacy), `original:<UniqueSale id>`. */
   key: string
   galleristId: string
   artistId: string
@@ -39,7 +41,7 @@ export type DoneCutLine = {
   artworkId: string
   artworkTitle: string
   artworkImageUrl: string | null
-  edition: ArtistSaleEdition
+  edition: SoldEdition
 }
 
 const ARTIST = { select: { id: true, name: true, lastName: true } } as const
@@ -49,7 +51,7 @@ const fullName = (u: { name: string; lastName: string }) => `${u.name} ${u.lastN
 /** Every counted cut, or one gallerist's. Newest Done first. */
 export async function loadDoneCutLines(galleristId?: string): Promise<DoneCutLine[]> {
   const gallerist = galleristId ?? { not: null }
-  const [items, singles] = await Promise.all([
+  const [items, singles, originals] = await Promise.all([
     prisma.printOrderItem.findMany({
       where: {
         ...PAID,
@@ -94,6 +96,7 @@ export async function loadDoneCutLines(galleristId?: string): Promise<DoneCutLin
         editionNumber: EDITION_NUMBER,
       },
     }),
+    loadOriginalCuts(galleristId),
   ])
 
   const lines: DoneCutLine[] = [
@@ -131,6 +134,25 @@ export async function loadDoneCutLines(galleristId?: string): Promise<DoneCutLin
       artworkImageUrl: o.artwork.imageUrl,
       edition: editionOf(o.editionNumber ? [o.editionNumber] : []),
     })),
+    ...originals
+      .filter((sale) => sale.refundedAt === null)
+      .map((sale) => ({
+        key: `original:${sale.id}`,
+        galleristId: sale.galleristId,
+        artistId: sale.artist.id,
+        artistName: fullName(sale.artist),
+        doneAt: sale.payableAt.toISOString(),
+        deliveredAt: sale.deliveredAt.toISOString(),
+        quantity: 1,
+        galleryCents: sale.split.commissionCents,
+        cutPct: sale.cutPct,
+        cutCents: sale.cutCents,
+        currency: 'eur',
+        artworkId: sale.artwork.id,
+        artworkTitle: sale.artwork.title,
+        artworkImageUrl: sale.artwork.imageUrl,
+        edition: { kind: 'original' as const },
+      })),
   ]
   return lines.sort((a, b) => b.doneAt.localeCompare(a.doneAt) || a.key.localeCompare(b.key))
 }

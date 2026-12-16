@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import { useState, useEffect, useCallback, useId } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useSession } from 'next-auth/react'
-import c from 'classnames'
 
 import { Bank, Cube, Images, Plus, Receipt, User } from '@phosphor-icons/react'
 
@@ -56,7 +55,6 @@ import { spaceOptions } from './constants'
 import { ShortcutCard, type Shortcut } from './ShortcutCard'
 import { StudioMessageBox } from './StudioMessageBox'
 import { StageMoveModal } from '@/components/gallerist/StageMoveModal'
-import dashboardStyles from './DashboardLayout/DashboardLayout.module.scss'
 import styles from './Home.module.scss'
 
 /** A row of the exhibitions list: every GET /api/exhibitions row carries its featured image. */
@@ -285,10 +283,16 @@ export const DashboardPage = () => {
     [router, userHandler],
   )
 
-  // Show "Back to Admin Dashboard" for admins/superadmins using test dashboard
+  // An admin is not an artist (owner, 2026-12-15): viewing as nobody, their home is the admin
+  // dashboard. The server sends them there (app/dashboard/page.tsx); this covers Back after Stop,
+  // which shows this page from the browser's cache without asking the server. An admin viewing as
+  // a gallerist is her (role gallerist), so her own studio stays.
   const userType = session?.user?.userType
   const isAdminOrSuperAdmin = userType === 'admin' || userType === 'superAdmin'
-  const showBackToAdmin = isAdminOrSuperAdmin && !isImpersonating
+  const adminAsSelf = isAdminOrSuperAdmin && !isImpersonating
+  useEffect(() => {
+    if (adminAsSelf) router.replace('/admin/dashboard')
+  }, [adminAsSelf, router])
   const hideSales = isImpersonating && sessionRole(session) === 'gallerist'
 
   // ── Render-only ──
@@ -297,16 +301,11 @@ export const DashboardPage = () => {
   const greetingName = userData?.name ?? effectiveUser?.name ?? ''
   const listed = exhibitions.length > 0
 
+  // On the way to the admin dashboard: never a flash of a studio of their own.
+  if (adminAsSelf) return null
+
   return (
     <div className={styles.page}>
-      {/* The old frame's header link, kept in the page: its target isn't in the
-          studio menu (questions.md Q99). */}
-      {showBackToAdmin && (
-        <Link href="/admin/dashboard" className={c(dashboardStyles.backLink, styles.backLink)}>
-          ← Back to Admin Dashboard
-        </Link>
-      )}
-
       <header className={styles.header}>
         <h1 className={styles.greeting}>{greetingName ? `Hello, ${greetingName}` : 'Hello'}</h1>
         <p className={styles.sub}>

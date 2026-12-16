@@ -45,6 +45,15 @@
     color: var(--color-black);
   }
 
+  &:disabled {
+    cursor: not-allowed;
+  }
+
+  // Locked, what wasn't chosen steps back.
+  &:disabled:not(.pressed) {
+    opacity: 0.5;
+  }
+
   @include media-up(tablet) {
     min-height: 32px;
   }

@@ -71,7 +71,8 @@ const TOPICS: Topic[] = [
     id: 'unique',
     icon: Diamond,
     title: 'Unique pieces',
-    text: "Original works are sold by inquiry, separately from prints, and agreed with you one by one. They're not part of Print sales.",
+    // docs/unique-sales: out of an original's price, on top of a print's. Never a rate here.
+    text: "You set the price buyers pay, and our commission is taken out of it. For prints, it's added on top. We approve every original before it goes on sale, and you're paid about one month after it sells. Originals aren't part of Print sales.",
   },
 ]
 

@@ -19,12 +19,14 @@ import {
 import StoreProvider from '@/app/storeProvider'
 import { EmailLinkTracker, GoogleAnalytics, InternalTrafficMarker } from '@/components/analytics'
 import { AuthProvider } from '@/components/providers/AuthProvider'
+import { OriginalsOnSaleProvider } from '@/components/providers/OriginalsOnSale'
 import { ImageProtection } from '@/components/providers/ImageProtection'
 import { CookieBanner } from '@/components/ui/CookieBanner'
 import { NavigationProgressBar } from '@/components/ui/NavigationProgressBar'
 import { VersionGuard } from '@/components/observability/VersionGuard'
 import { CartProvider } from '@/lib/cart/useCart'
 import { UnitsProvider } from '@/lib/units/UnitsProvider'
+import { originalsOnSale } from '@/lib/settings'
 import { SOCIAL_LINKS } from '@/lib/socialLinks'
 import { SITE_DESCRIPTION } from '@/lib/seo/pageMetadata'
 import { Analytics } from '@vercel/analytics/next'
@@ -75,7 +77,10 @@ const jsonLd = {
   sameAs: [SOCIAL_LINKS.instagram, SOCIAL_LINKS.facebook, SOCIAL_LINKS.pinterest],
 }
 
-export default function RootLayout({ children }: RootLayoutProps) {
+export default async function RootLayout({ children }: RootLayoutProps) {
+  // The launch switch (docs/unique-sales UQ16), for the menu and the footer. Its save refreshes
+  // every page already made, so none keeps the old menu.
+  const onSale = await originalsOnSale()
   return (
     <html
       lang="en"
@@ -101,9 +106,11 @@ export default function RootLayout({ children }: RootLayoutProps) {
           <StoreProvider>
             <CartProvider>
               <UnitsProvider>
-                <ImageProtection />
-                <header></header>
-                {children}
+                <OriginalsOnSaleProvider onSale={onSale}>
+                  <ImageProtection />
+                  <header></header>
+                  {children}
+                </OriginalsOnSaleProvider>
               </UnitsProvider>
             </CartProvider>
           </StoreProvider>

@@ -65,6 +65,12 @@ const CONTENT_GROUPS: ContentGroup[] = [
     pages: [
       { name: 'About us', hint: 'Title and text', href: '/admin/content/about', icon: Article },
       {
+        name: 'Originals',
+        hint: 'Banner image, title and text',
+        href: '/admin/content/originals',
+        icon: Article,
+      },
+      {
         name: 'Prints',
         hint: 'Banner image, title and text',
         href: '/admin/content/prints',

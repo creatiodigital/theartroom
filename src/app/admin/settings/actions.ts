@@ -1,13 +1,26 @@
 'use server'
 
 /**
- * Site-wide settings the admin changes: the purchases kill switch (dashboard) and the gallery's
- * commissions (Sales › Pricing) — see SiteSettings in schema.prisma.
+ * Site-wide settings the admin changes: the purchases kill switch (dashboard), the gallery's
+ * commissions on prints and the originals' terms (Sales › Pricing) — see SiteSettings in
+ * schema.prisma.
  */
+import { revalidatePath } from 'next/cache'
+
 import { requireAdminAction } from '@/lib/authUtils'
+import { getActor } from '@/lib/gallerists/actor'
 import { isValidGalleryCommissionPct } from '@/lib/galleryCommission'
 import { getPurchasesPaused, setGalleryCommissions, setPurchasesPaused } from '@/lib/settings'
 import { captureError } from '@/lib/observability/captureError'
+import { saveSaleTerms, type SaveSaleTermsResult } from '@/lib/uniqueSales/saleTerms'
+import {
+  saveOriginalsOnSale,
+  type SaveOriginalsOnSaleResult,
+} from '@/lib/uniqueSales/saveOriginalsOnSale'
+import {
+  saveOriginalsPricing,
+  type SaveOriginalsPricingResult,
+} from '@/lib/uniqueSales/saveOriginalsPricing'
 
 type SettingsResult = { ok: true; paused: boolean } | { ok: false; error: string }
 
@@ -64,5 +77,53 @@ export async function saveGalleryCommission(pcts: {
   } catch (err) {
     captureError(err, { flow: 'admin', stage: 'save-gallery-commission' })
     return { ok: false, error: 'The commission wasn’t saved. Please try again.' }
+  }
+}
+
+/**
+ * Sales › Pricing › Originals (docs/unique-sales UQ2): the general commission, taken out of the
+ * piece's price, and the Buy original cap. The super admin only (checked in saveOriginalsPricing).
+ */
+export async function saveOriginalsTerms(input: {
+  commissionPct: number | null
+  buyNowCapCents: number
+}): Promise<SaveOriginalsPricingResult> {
+  try {
+    return await saveOriginalsPricing(await getActor(), input)
+  } catch (err) {
+    captureError(err, { flow: 'admin', stage: 'save-originals-pricing' })
+    return { ok: false, error: 'The originals’ terms weren’t saved. Please try again.' }
+  }
+}
+
+/**
+ * Sales › Pricing › Selling an original (docs/unique-sales UQ9): the insurance rate, a cost of the
+ * gallery, and the bank details buyers pay to. The super admin only (checked in saveSaleTerms).
+ */
+export async function saveOriginalsSaleTerms(input: {
+  insurancePct: number | null
+  bank: { accountName: string; iban: string; bic: string; bankName: string }
+}): Promise<SaveSaleTermsResult> {
+  try {
+    return await saveSaleTerms(await getActor(), input)
+  } catch (err) {
+    captureError(err, { flow: 'admin', stage: 'save-sale-terms' })
+    return { ok: false, error: 'It wasn’t saved. Please try again.' }
+  }
+}
+
+/**
+ * Sales › Pricing › Selling an original, Originals on sale (docs/unique-sales UQ16): the launch
+ * switch. The super admin only (checked in saveOriginalsOnSale). Every page already made is made
+ * again, so the menu, the footer and the sitemap follow at once.
+ */
+export async function setOriginalsOnSale(onSale: boolean): Promise<SaveOriginalsOnSaleResult> {
+  try {
+    const res = await saveOriginalsOnSale(await getActor(), onSale)
+    if (res.ok) revalidatePath('/', 'layout')
+    return res
+  } catch (err) {
+    captureError(err, { flow: 'admin', stage: 'save-originals-on-sale' })
+    return { ok: false, error: 'It wasn’t saved. Please try again.' }
   }
 }

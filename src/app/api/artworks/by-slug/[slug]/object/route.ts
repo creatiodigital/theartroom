@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-import { getArtworkMedia } from '@/lib/artwork/artworkMedia'
+import { getPublicArtworkMedia } from '@/lib/artwork/artworkMedia'
 import { getMoreByArtist } from '@/lib/queries/getMoreByArtist'
 import prisma from '@/lib/prisma'
+import { getPublicOriginal } from '@/lib/uniqueSales/publicOriginals'
 
 /**
  * An Object's page as data (docs/objects O6): what the 3D room's window shows when a visitor
@@ -40,9 +41,10 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ sl
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
   const { user, modelStatus, modelUrl, ...artwork } = row
-  const [media, more] = await Promise.all([
-    getArtworkMedia(row.id),
+  const [media, more, original] = await Promise.all([
+    getPublicArtworkMedia(row.id),
     getMoreByArtist(user.handler, slug),
+    getPublicOriginal(row.id),
   ])
   return NextResponse.json({
     artwork: {
@@ -52,5 +54,6 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ sl
     artist: { name: user.name, lastName: user.lastName, handler: user.handler },
     media,
     more,
+    original,
   })
 }

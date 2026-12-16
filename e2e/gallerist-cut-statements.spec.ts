@@ -140,7 +140,12 @@ test('only the admin sees statements or marks one paid', async () => {
 
 test('Mark paid: checked, exactly the month’s lines, once, logged', async () => {
   const february = await statementOf(2024, 2)
-  expect(february).toMatchObject({ status: 'to-pay', prints: 2, totalCents: 2200, paid: null })
+  expect(february).toMatchObject({
+    status: 'to-pay',
+    sold: { prints: 2, originals: 0 },
+    totalCents: 2200,
+    paid: null,
+  })
   expect(readyToPay([february!])?.title).toBe('1 February statement is ready to pay:')
 
   // Refused: a month not over, a total that changed, a bad method or day.
@@ -232,7 +237,7 @@ test('a refund after payment comes off the next statement; a negative month carr
   expect(await statementOf(2024, 4)).toMatchObject({
     status: 'carried',
     totalCents: -1200,
-    prints: 0,
+    sold: { prints: 0, originals: 0 },
     carriedTo: madridToday(),
     settle: null,
   })
@@ -250,7 +255,11 @@ test('a refund after payment comes off the next statement; a negative month carr
   orderIds.push(o.orderId)
   await markLineDone(o.orderId, o.itemIds[0], new Date('2024-04-15T12:00:00Z'))
   const april = await statementOf(2024, 4)
-  expect(april).toMatchObject({ status: 'to-pay', totalCents: 800, prints: 1 })
+  expect(april).toMatchObject({
+    status: 'to-pay',
+    totalCents: 800,
+    sold: { prints: 1, originals: 0 },
+  })
   expect(statementsToCsv([april!]).split('\r\n')[1]).toMatch(/^2024-04,/)
 
   expect(
@@ -288,7 +297,7 @@ test('Q-GC4: carried months, payable only above zero, never sweeping an earlier 
   expect(await statementOf(2024, 7)).toMatchObject({
     status: 'carried',
     totalCents: -600,
-    prints: 1,
+    sold: { prints: 1, originals: 0 },
     carriedIn: { from: { year: 2024, month: 6 }, cents: -1000 },
     carriedTo: madridToday(),
   })
@@ -307,7 +316,7 @@ test('Q-GC4: carried months, payable only above zero, never sweeping an earlier 
   expect(aug).toMatchObject({
     status: 'to-pay',
     totalCents: 200,
-    prints: 1,
+    sold: { prints: 1, originals: 0 },
     carriedIn: { from: { year: 2024, month: 7 }, cents: -600 },
   })
   expect((await statementOf(2024, 7))?.carriedTo).toEqual({ year: 2024, month: 8 })

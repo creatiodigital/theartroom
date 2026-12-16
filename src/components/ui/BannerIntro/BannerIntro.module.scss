@@ -1,0 +1,73 @@
+@use '@/styles/mixins' as *;
+
+// The banner on the left (the board's wider column), the copy on the right; stacked below lg.
+// The banner is always whole, in its own proportions: as wide as its column, as tall as that makes
+// it, its top level with the copy's (owner, 2026-12-14; until then it was cut to the copy's height).
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+  padding-bottom: 72px;
+
+  @include media-down(lg) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    padding-bottom: var(--space-12);
+  }
+}
+
+.banner {
+  background: var(--public-render-wall);
+}
+
+.bannerImage {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.description {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+// Small gray caps (Q-P12: the secondary gray).
+.eyebrow {
+  font-family: var(--font-sans), var(--font-sans-fallback);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif), var(--font-serif-fallback);
+  font-size: 36px;
+  font-weight: var(--font-regular);
+  line-height: 1.15;
+  color: var(--public-text);
+
+  @include media-down(md) {
+    font-size: 28px;
+  }
+}
+
+// The page editor's paragraphs: Lato 16 / 1.75 (prints.md §2), at the reading measure
+// (readable-text.md).
+.text {
+  max-width: var(--measure);
+
+  p {
+    font-size: 16px;
+    line-height: 1.75;
+    color: var(--public-body);
+  }
+
+  a {
+    font-weight: var(--font-bold);
+    color: var(--public-text);
+  }
+}

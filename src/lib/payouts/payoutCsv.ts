@@ -26,6 +26,16 @@ const HEADERS = [
   'Order',
 ]
 
+const SOURCES: Record<AdminPayoutRow['source'], string> = {
+  item: 'Cart line',
+  header: 'Order',
+  original: 'Original',
+}
+
+/** The order's reference, or the original's sale's: "UP-0001". */
+export const payoutRef = (row: Pick<AdminPayoutRow, 'orderId' | 'ref'>): string =>
+  row.ref ?? formatOrderRef(row.orderId)
+
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
 /** YYYY-MM-DD in the viewer's time zone: the same calendar day the table shows. */
@@ -44,12 +54,12 @@ export function payoutsToCsv(rows: AdminPayoutRow[]): string {
         csvTextField(row.artistName),
         csvTextField(row.artistEmail),
         csvTextField(row.artworkTitle),
-        csvField(row.source === 'item' ? 'Cart line' : 'Order'),
+        csvField(SOURCES[row.source]),
         csvField(row.transferId ? 'Stripe' : 'Manual'),
         csvField(row.transferId ?? ''),
         csvField((row.amountCents / 100).toFixed(2)), // e.g. 65000 → "650.00"
         csvField(row.currency.toUpperCase()),
-        csvField(formatOrderRef(row.orderId)), // the reference shown on screen
+        csvField(payoutRef(row)), // the reference shown on screen
       ].join(','),
     )
   }

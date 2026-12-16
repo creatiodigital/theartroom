@@ -13,5 +13,6 @@ export const PAGE_ROUTE_BY_SLUG: Record<string, string> = {
   'sale-terms': '/terms-of-sale',
   privacy: '/privacy-policy',
   accessibility: '/accessibility-policy',
+  originals: '/originals',
   prints: '/prints',
 }

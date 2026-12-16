@@ -3,7 +3,12 @@ import { test, expect } from '@playwright/test'
 import { getGallerySelection, getGallerySelectionForAdmin } from '@/lib/queries/getGallerySelection'
 import prisma from '@/lib/prisma'
 
-import { setupLimitedFixture, teardownLimitedFixture } from './edition-helpers'
+import {
+  setupLimitedFixture,
+  setupOpenFixture,
+  teardownLimitedFixture,
+  teardownOpenFixture,
+} from './edition-helpers'
 
 test.use({ storageState: 'e2e/.auth/admin.json' })
 
@@ -282,11 +287,11 @@ test('/prints renders the selection in order, and nothing else', async ({ page }
       page.getByText('A selection of prints from our artists', { exact: false }),
     ).toBeVisible()
 
-    // The filters (Artist menu, Editions switch) are hidden for now (owner,
-    // 2026-11-12): the page shows the whole selection. The cart moved up to the
+    // Originals' filter bar, here Artist and Edition (owner, 2026-12-16). The cart moved up to the
     // site header (AR-154), so it is there on every page, this one included.
-    await expect(page.getByText('All artists')).toHaveCount(0)
-    await expect(page.getByRole('group', { name: 'Editions' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Artist/ })).toContainText('All artists')
+    await expect(page.getByRole('button', { name: /^Edition/ })).toContainText('All editions')
+    await expect(page.getByText('Available only')).toHaveCount(0)
     await expect(
       page.getByRole('banner').getByRole('link', { name: /^Cart, \d+ items?$/ }),
     ).toBeVisible()
@@ -306,5 +311,50 @@ test('/prints renders the selection in order, and nothing else', async ({ page }
   } finally {
     await prisma.selectedPrint.deleteMany({ where: { artworkId: fx.artworkId } })
     await teardownLimitedFixture(fx)
+  }
+})
+
+test('/prints filters by artist and by edition', async ({ page }) => {
+  const limited = await setupLimitedFixture(3)
+  const open = await setupOpenFixture()
+  const limitedTitle = `E2E Filter Limited ${limited.slug}`
+  const openTitle = `E2E Filter Open ${open.slug}`
+  const [limitedArtist, openArtist] = [`E2E Artist ${limited.slug}`, `E2E Artist ${open.slug}`]
+  try {
+    await prisma.artwork.update({
+      where: { id: limited.artworkId },
+      data: { title: limitedTitle, author: limitedArtist },
+    })
+    await prisma.artwork.update({
+      where: { id: open.artworkId },
+      data: { title: openTitle, author: openArtist },
+    })
+    await select(limited.artworkId)
+    await select(open.artworkId, 1)
+    await page.goto('/prints')
+    const card = (name: string) => page.getByRole('heading', { level: 3, name })
+    await expect(card(limitedTitle)).toBeVisible()
+    await expect(card(openTitle)).toBeVisible()
+
+    const choose = async (menu: RegExp, name: string) => {
+      await page.getByRole('button', { name: menu }).click()
+      await page.getByRole('option', { name, exact: true }).getByRole('button').click()
+    }
+    await choose(/^Edition/, 'Limited edition')
+    await expect(card(limitedTitle)).toBeVisible()
+    await expect(card(openTitle)).toHaveCount(0)
+
+    await choose(/^Artist/, openArtist)
+    await expect(page.getByText('No prints match these filters.')).toBeVisible()
+
+    await choose(/^Edition/, 'Open edition')
+    await expect(card(openTitle)).toBeVisible()
+    await expect(card(limitedTitle)).toHaveCount(0)
+  } finally {
+    await prisma.selectedPrint.deleteMany({
+      where: { artworkId: { in: [limited.artworkId, open.artworkId] } },
+    })
+    await teardownLimitedFixture(limited)
+    await teardownOpenFixture(open)
   }
 })

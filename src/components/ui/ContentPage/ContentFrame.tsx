@@ -8,8 +8,8 @@ import styles from './ContentPage.module.scss'
 type ContentFrameProps = {
   /** Sentence case. */
   title: string
-  subtitle?: string
-  /** Beside "On this page" (ContentPage only). */
+  subtitle?: ReactNode
+  /** Beside "On this page" (ContentPage, How to buy). */
   withList?: boolean
   children: ReactNode
 }

@@ -18,6 +18,11 @@ applies (visitor UI).
 edit mode (its many dimensions), the 2D wall editor, the studio, the artist dashboard, the admin. The visitor's
 saved choice never changes what an editor sees, even in the same browser.
 
+> **Owner, 2026-12-14: the artwork editor has its own cm | in switch**, at the top right ("for American artists, cm will
+> be difficult"). Its choice is saved apart from the visitor's, so the last sentence above still holds. The 3D wall
+> view, the 2D wall editor and the rest of the admin stay cm only. Details: `docs/unique-sales/BUILD.md`, "The form, after
+> the owner tried it".
+
 > **Owner, 2026-12-11: the footer switch is removed** ("Remove the Sizes in from the footer. Too much info on that
 > footer now"). The print wizard keeps its own switch (below), which sets the same preference for the whole site. The
 > footer row, its hairlines and the footer E2E step go; cm stays the default. Spec of the footer change:

@@ -9,13 +9,14 @@ import styles from './FileInput.module.scss'
 type FileInputProps = {
   id: string
   accept?: string
+  multiple?: boolean
   onInput?: FormEventHandler<HTMLInputElement>
   onChange?: ChangeEventHandler<HTMLInputElement>
   className?: string
 }
 
 const FileInput = forwardRef<HTMLInputElement, FileInputProps>(
-  ({ id, accept = 'image/*', onInput, onChange, className }, ref) => {
+  ({ id, accept = 'image/*', multiple, onInput, onChange, className }, ref) => {
     return (
       <input
         ref={ref}
@@ -23,6 +24,7 @@ const FileInput = forwardRef<HTMLInputElement, FileInputProps>(
         className={c(styles.input, className)}
         type="file"
         accept={accept}
+        multiple={multiple}
         onInput={onInput}
         onChange={onChange}
       />

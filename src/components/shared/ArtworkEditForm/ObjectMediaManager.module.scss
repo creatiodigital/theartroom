@@ -192,6 +192,22 @@
   }
 }
 
+// A photo a unique piece can't be sent without.
+.item .addRequired {
+  border-color: var(--color-red-50);
+
+  .addNote {
+    color: var(--color-red-50);
+  }
+}
+
+// Nothing is dropped with a finger.
+.dropHint {
+  @media (hover: none) {
+    display: none;
+  }
+}
+
 .item .addActive {
   border-color: var(--color-dark-surface);
   background: var(--studio-nav-active);

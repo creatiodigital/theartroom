@@ -1,8 +1,9 @@
 import { recordAudit } from '@/lib/gallerists/audit'
 import type { Actor } from '@/lib/gallerists/actor'
+import { canSetOriginalsTerms, ORIGINALS_TERMS_REFUSED } from '@/lib/gallerists/permissions'
 import prisma from '@/lib/prisma'
 
-import { INVALID_CUT, parseCutPct } from './cutMath'
+import { INVALID_CUT, parseCutPct, type CutKind } from './cutMath'
 import { cutChangeText } from './cutHistory'
 
 /**
@@ -11,11 +12,28 @@ import { cutChangeText } from './cutHistory'
  * the cut it stored when the buyer paid. One history row and one audit line per change. The caller
  * checks `gallerist.cuts`. Server only.
  *
+ * Two cuts per artist, set apart (docs/unique-sales UQ2): on prints, and on originals, which only
+ * the super admin changes. Same rules, same history (`kind`), same audit line.
+ *
  * `was` is the cut the admin saw: if it changed meanwhile (another tab, another admin), nothing is
  * written and they reload, so a confirm dialog's "instead of 20%" is always true.
  */
 
 const fullName = (u: { name: string; lastName: string }) => `${u.name} ${u.lastName}`.trim()
+
+/** The artist's fields for a cut of this kind. */
+const cutFields = (kind: CutKind, pct: number, now: Date, byId: string) =>
+  kind === 'originals'
+    ? {
+        galleristOriginalsCutPct: pct,
+        galleristOriginalsCutChangedAt: now,
+        galleristOriginalsCutChangedById: byId,
+      }
+    : {
+        galleristCutPct: pct,
+        galleristCutChangedAt: now,
+        galleristCutChangedById: byId,
+      }
 
 export type SetCutResult =
   | { ok: true; pct: number; changed: boolean }
@@ -24,14 +42,20 @@ export type SetCutResult =
 export async function setArtistCut({
   actor,
   artistId,
+  kind = 'prints',
   pct: input,
   was,
 }: {
   actor: Actor
   artistId: string
+  kind?: CutKind
   pct: unknown
   was: number | null | undefined
 }): Promise<SetCutResult> {
+  const originals = kind === 'originals'
+  if (originals && !canSetOriginalsTerms(actor)) {
+    return { ok: false, status: 403, error: ORIGINALS_TERMS_REFUSED }
+  }
   const pct = parseCutPct(input)
   if (pct === null) return { ok: false, status: 400, error: INVALID_CUT }
 
@@ -42,6 +66,7 @@ export async function setArtistCut({
       name: true,
       lastName: true,
       galleristCutPct: true,
+      galleristOriginalsCutPct: true,
       managedBy: {
         select: {
           id: true,
@@ -73,26 +98,26 @@ export async function setArtistCut({
       error: `${fullName(gallerist)}’s cut is off. Turn it on first.`,
     }
   }
-  if (was !== undefined && was !== artist.galleristCutPct) {
-    return {
-      ok: false,
-      status: 409,
-      error: `${fullName(artist)}’s cut changed meanwhile. Reload the page and try again.`,
-    }
+  const current = originals ? artist.galleristOriginalsCutPct : artist.galleristCutPct
+  const changedMeanwhile = {
+    ok: false as const,
+    status: 409,
+    error: `${fullName(artist)}’s ${originals ? 'originals cut' : 'cut'} changed meanwhile. Reload the page and try again.`,
   }
-  if (artist.galleristCutPct === pct) return { ok: true, pct, changed: false }
+  if (was !== undefined && was !== current) return changedMeanwhile
+  if (current === pct) return { ok: true, pct, changed: false }
 
   const now = new Date()
   const by = actor.person
   const written = await prisma.$transaction(async (tx) => {
     // Only if nothing moved since we read it: the gallerist and the cut.
     const updated = await tx.user.updateMany({
-      where: { id: artist.id, managedById: gallerist.id, galleristCutPct: artist.galleristCutPct },
-      data: {
-        galleristCutPct: pct,
-        galleristCutChangedAt: now,
-        galleristCutChangedById: by.id,
+      where: {
+        id: artist.id,
+        managedById: gallerist.id,
+        ...(originals ? { galleristOriginalsCutPct: current } : { galleristCutPct: current }),
       },
+      data: cutFields(kind, pct, now, by.id),
     })
     if (updated.count !== 1) return false
     await tx.galleristCutChange.create({
@@ -101,7 +126,8 @@ export async function setArtistCut({
         at: now,
         galleristId: gallerist.id,
         galleristName: fullName(gallerist),
-        oldPct: artist.galleristCutPct,
+        kind,
+        oldPct: current,
         newPct: pct,
         byId: by.id,
         byName: by.name,
@@ -109,19 +135,13 @@ export async function setArtistCut({
     })
     return true
   })
-  if (!written) {
-    return {
-      ok: false,
-      status: 409,
-      error: `${fullName(artist)}’s cut changed meanwhile. Reload the page and try again.`,
-    }
-  }
+  if (!written) return changedMeanwhile
 
   await recordAudit(actor, {
     action: 'artist.cut',
     record: { type: 'artist', id: artist.id, label: fullName(artist) },
     details: {
-      cut: cutChangeText(artist.galleristCutPct, pct),
+      [originals ? 'originalsCut' : 'cut']: cutChangeText(current, pct),
       cutGallerist: fullName(gallerist),
     },
   })

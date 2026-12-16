@@ -36,6 +36,7 @@ import { LimitedVariantsEditor } from './LimitedVariantsEditor'
 import { ArtworkMediaManager } from './ArtworkMediaManager'
 import { ObjectSize, objectFormFields, type ObjectFormFields } from './ObjectFields'
 import { ObjectMediaManager } from './ObjectMediaManager'
+import { RequiredMark } from './RequiredMark'
 import { ObjectSpaceChip } from '@/components/dashboard/artworks/ObjectSpaceChip'
 import { AskUsDialog } from '@/components/dashboard/StudioMessageBox/AskUsDialog'
 import { euroAmount } from '@/lib/artwork/onSale'
@@ -43,12 +44,17 @@ import { can, type Role } from '@/lib/gallerists/permissions'
 import { ObjectSpaceSection, type ObjectModelState } from '@/components/objects/ObjectSpaceSection'
 import { OriginalPanel } from '@/components/originals/OriginalPanel'
 import type { OriginalInfo } from '@/lib/originals/originalInfo'
+import { hasText } from '@/lib/uniqueSales/piece'
+import type { UniquePieceView } from '@/lib/uniqueSales/pieceView'
 import { EditorPanel } from './EditorPanel'
 import { LockNote } from './LockNote'
 import { OneSizeField } from './OneSizeField'
 import { OptionChips } from './OptionChips'
 import { SectionNav } from './SectionNav'
 import { SecondTextField, type TextRoom } from './SecondTextField'
+import { NO_UNIQUE_FORM, uniqueFormFrom, type UniqueForm } from './uniqueForm'
+import { UniquePieceSection, type UniquePage } from './UniquePieceSection'
+import { useUniqueErrors } from './useUniqueErrors'
 import {
   ARTWORK_EDIT_FORM_ID,
   ARTWORK_SECTION,
@@ -166,6 +172,8 @@ export type Artwork = {
   widthCm?: number | null
   depthCm?: number | null
   weightKg?: number | null
+  /** docs/unique-sales UQ4 (the editor's own read); null for a type that can't be one. */
+  uniquePiece?: UniquePieceView | null
 }
 
 /** The form's fields; an Object's own (`ObjectFormFields`) are empty for the other types. */
@@ -215,6 +223,8 @@ export type ArtworkFormData = ObjectFormFields & {
   /** Section per exhibition, keyed by exhibition id. Only ticked exhibitions'
    *  entries are applied on save. */
   exhibitionSections: Record<string, string | null>
+  /** "Sell as unique piece": saved as its own part of the request (`uniquePayload`). */
+  unique: UniqueForm
 }
 
 export const getInitialFormData = (): ArtworkFormData => ({
@@ -241,6 +251,7 @@ export const getInitialFormData = (): ArtworkFormData => ({
   printRecommendations: null,
   exhibitionIds: [],
   exhibitionSections: {},
+  unique: NO_UNIQUE_FORM,
   ...objectFormFields({}),
 })
 
@@ -274,6 +285,7 @@ export const populateFormData = (data: Artwork): ArtworkFormData => ({
   printRecommendations: data.printRecommendations ?? null,
   exhibitionIds: data.exhibitionIds ?? [],
   exhibitionSections: data.exhibitionSections ?? {},
+  unique: uniqueFormFrom(data.uniquePiece),
   ...objectFormFields(data),
 })
 
@@ -387,6 +399,8 @@ type ArtworkEditFormProps = {
   objectModel?: ObjectModelState
   /** The model changed there (asked for, uploaded): saved already, by its own routes. */
   onObjectModelChange?: (next: ObjectModelState) => void
+  /** docs/unique-sales UQ4: Sell as unique piece (the studio page, images and Objects). */
+  unique?: Omit<UniquePage, 'busy'>
   /**
    * docs/gallerists G5: the image's master, for the Original received card (the studio page);
    * null while none is in. Leave out where the card isn't shown.
@@ -603,6 +617,7 @@ export const ArtworkEditForm = ({
   canSendUploadLink = false,
   objectModel,
   onObjectModelChange,
+  unique,
 }: ArtworkEditFormProps) => {
   const soundInputRef = useRef<HTMLInputElement>(null)
   const videoInputRef = useRef<HTMLInputElement>(null)
@@ -617,15 +632,20 @@ export const ArtworkEditForm = ({
   // via the native bubble; the server only sanitizes, it doesn't reject empty).
   const [titleError, setTitleError] = useState<string>()
 
+  const uniqueErrors = useUniqueErrors(formData.unique)
+
+  /** Fit to save; if not, the first error is brought into view. */
+  const checkForm = () => {
+    const titled = formData.title.trim() !== ''
+    setTitleError(titled ? undefined : 'Please enter a title.')
+    const fit = uniqueErrors.check() && titled
+    if (!fit) scrollToFirstError()
+    return fit
+  }
+
   const handleFormSubmit = (e: React.FormEvent) => {
-    if (!formData.title.trim()) {
-      e.preventDefault()
-      setTitleError('Please enter a title.')
-      scrollToFirstError()
-      return
-    }
-    setTitleError(undefined)
-    onSubmit(e)
+    if (checkForm()) onSubmit(e)
+    else e.preventDefault()
   }
   // If server has original file info, use that directly instead of reading from CDN image
   const serverMeta = useMemo<ImageMeta | null>(() => {
@@ -821,7 +841,12 @@ export const ArtworkEditForm = ({
   const hasArtDetails = isImageOrVideo || isObject
   const showOpenPrintOptions = isImage && formData.printEnabled && formData.editionType === 'open'
   const showExhibitions = !!exhibitions && exhibitions.length > 0 && (isImage || isObject)
-  const showSupplementary = isAdmin && !!artworkId && !isObject
+  // docs/unique-sales UQ4: the studio page only. While it's on, the section asks for the materials,
+  // the size and every photo of the piece, so nothing below asks for them again.
+  const showUnique = variant === 'page' && !!unique && !!artworkId && (isImage || isObject)
+  const uniqueOn = showUnique && formData.unique.enabled
+  const showSupplementary = isAdmin && !!artworkId && !isObject && !uniqueOn
+  const showObjectMedia = isObject && !!artworkId && !uniqueOn
   // In the 3D space (docs/objects O4): right after the cover, where the .glb goes (owner,
   // 2026-11-25: "the most important part"); its actions save on their own, outside the form.
   // Everyone who edits the Object since docs/gallerists G4: the artist (or a gallerist as them)
@@ -836,12 +861,37 @@ export const ArtworkEditForm = ({
       ? ARTWORK_SECTION.cover
       : ARTWORK_SECTION.image
 
+  const techniqueEditor = (label: string, required = false) => (
+    <>
+      <div className={styles.labelRow}>
+        <span id="technique-label" className={styles.label}>
+          {label}
+        </span>
+        {required && !hasText(formData.technique) && <RequiredMark />}
+      </div>
+      <RichTextEditor
+        tone="admin"
+        editable={!readOnly}
+        labelledBy="technique-label"
+        content={formData.technique}
+        onChange={(content) => onFormChange('technique', content)}
+        onReady={(html) => onRichTextReady?.('technique', html)}
+        placeholder={
+          isObject
+            ? 'e.g. Bronze, lost-wax cast, brown patina…'
+            : 'e.g. Oil on canvas, mixed media…'
+        }
+      />
+    </>
+  )
+
   const rendered: (ArtworkSection | false)[] = [
+    showUnique && ARTWORK_SECTION.unique,
     isImage && ARTWORK_SECTION.printSales,
     isVideo && ARTWORK_SECTION.videoFile,
     (isImageOrVideo || isObject) && imageSection,
     showSpace && ARTWORK_SECTION.space,
-    isObject && !!artworkId && ARTWORK_SECTION.objectMedia,
+    showObjectMedia && ARTWORK_SECTION.objectMedia,
     showOpenPrintOptions && ARTWORK_SECTION.ready,
     formData.artworkType === 'sound' && ARTWORK_SECTION.audioFile,
     ARTWORK_SECTION.details,
@@ -876,6 +926,30 @@ export const ArtworkEditForm = ({
         )}
 
         <div className={styles.column}>
+          {/* The original first, its prints as the complement (docs/unique-sales). */}
+          {showUnique && unique && artworkId && (
+            <UniquePieceSection
+              {...unique}
+              form={formData.unique}
+              artworkId={artworkId}
+              artworkType={formData.artworkType}
+              title={formData.title}
+              technique={formData.technique}
+              sizes={formData}
+              onSizeChange={onFormChange}
+              viewer={viewerRole}
+              errorOf={uniqueErrors.errorOf}
+              check={checkForm}
+              materials={techniqueEditor('Materials', true)}
+              askToChange={isArtistView ? askToChange : undefined}
+              onAsk={isArtistView ? setAskMessage : undefined}
+              busy={saving}
+              onSave={() => {
+                if (checkForm()) unique.onSave()
+              }}
+            />
+          )}
+
           {/* Print Sales — pinned to the top for image artworks so artists see
               the sell-as-print decision before scrolling into metadata.
               The enable toggle gates everything else: provider, price and
@@ -901,8 +975,8 @@ export const ArtworkEditForm = ({
               }
             >
               <p id="print-sales-description" className={styles.help}>
-                Let buyers order a physical print of this artwork. We&apos;ll show a &quot;Buy
-                Printable&quot; button next to &quot;Inquire&quot; on the public page.
+                Let buyers order a physical print of this artwork. Its page shows an &quot;Order a
+                print&quot; button.
               </p>
               {!printEligible && !imageMeta && (
                 <p className={styles.help}>
@@ -1475,7 +1549,7 @@ export const ArtworkEditForm = ({
           )}
 
           {/* An Object's Photos & reels: uploads are immediate, so only once it exists. */}
-          {isObject && artworkId && (
+          {showObjectMedia && artworkId && (
             <EditorPanel
               section={ARTWORK_SECTION.objectMedia}
               description="Show it from every side, up close and in a room. Visitors swipe through these on the artwork page. Drag to change the order."
@@ -1690,30 +1764,16 @@ export const ArtworkEditForm = ({
                 </div>
               )}
 
-              {/* Technique / Medium (an Object's materials) */}
-              {hasArtDetails && (
+              {/* Technique / Medium (an Object's materials). Sell as unique piece asks for it, and for
+                  the size, while it's on (docs/unique-sales). */}
+              {hasArtDetails && !uniqueOn && (
                 <div className={styles.field}>
-                  <span id="technique-label" className={styles.label}>
-                    {isObject ? 'Materials / technique' : 'Technique / medium'}
-                  </span>
-                  <RichTextEditor
-                    tone="admin"
-                    editable={!readOnly}
-                    labelledBy="technique-label"
-                    content={formData.technique}
-                    onChange={(content) => onFormChange('technique', content)}
-                    onReady={(html) => onRichTextReady?.('technique', html)}
-                    placeholder={
-                      isObject
-                        ? 'e.g. Bronze, lost-wax cast, brown patina…'
-                        : 'e.g. Oil on canvas, mixed media…'
-                    }
-                  />
+                  {techniqueEditor(isObject ? 'Materials / technique' : 'Technique / medium')}
                 </div>
               )}
 
               {/* An Object's size and edition: the structured size is the truth (docs/objects). */}
-              {isObject && <ObjectSize fields={formData} onChange={onFormChange} />}
+              {isObject && !uniqueOn && <ObjectSize fields={formData} onChange={onFormChange} />}
 
               {/* No Dimensions field (owner, 2026-11-17): every work is a print, and its size line is
                   worked out from the file or the limited variants (`getArtworkSizes`). The stored

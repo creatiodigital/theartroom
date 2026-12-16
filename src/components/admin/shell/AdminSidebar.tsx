@@ -6,15 +6,13 @@ import c from 'classnames'
 
 import { AdminNavItem } from './AdminNavItem'
 import { AdminUserCard } from './AdminUserCard'
-import { useAttentionCounts } from './AdminShellContext'
-import { useReviewBadge } from './useReviewBadge'
+import { useNavBadges } from './useNavBadges'
 import {
   ADMIN_DASHBOARD_ITEM,
   ADMIN_DEVELOPER_SECTION,
   ADMIN_HOME,
   ADMIN_NAV_SECTIONS,
   isNavItemActive,
-  ordersBadge,
   showsDeveloperSection,
 } from './adminNav'
 import { ShellSidebar } from './ShellSidebar'
@@ -26,9 +24,7 @@ import styles from './AdminSidebar.module.scss'
 /** The dark side menu, 900 px and up. dashboard.dc.html, `<nav aria-label="Admin">`. */
 export function AdminSidebar() {
   const pathname = usePathname() ?? ''
-  const { metrics } = useAttentionCounts()
-  const badge = ordersBadge(metrics)
-  const reviewBadge = useReviewBadge()
+  const badges = useNavBadges()
   const { data: session } = useSession()
   const showsDeveloper = showsDeveloperSection(session?.user?.userType)
 
@@ -51,7 +47,7 @@ export function AdminSidebar() {
               key={item.href}
               item={item}
               active={isNavItemActive(pathname, item.href)}
-              badge={item.showsOrdersBadge ? badge : item.showsReviewBadge ? reviewBadge : null}
+              badge={item.badge ? badges[item.badge] : null}
             />
           ))}
         </div>

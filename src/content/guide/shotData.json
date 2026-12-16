@@ -10,6 +10,17 @@
       }
     ]
   },
+  "artwork-sell-original": {
+    "width": 1688,
+    "height": 632,
+    "v": "a8fc9d40",
+    "markers": [
+      {
+        "x": 88.4,
+        "y": 12.2
+      }
+    ]
+  },
   "bake-out-of-date": {
     "width": 1480,
     "height": 1240,
@@ -144,7 +155,7 @@
   "gallerist-permissions": {
     "width": 1760,
     "height": 1100,
-    "v": "c69ff037",
+    "v": "7461f1e7",
     "markers": []
   },
   "home-live-pending": {
@@ -271,6 +282,36 @@
       }
     ]
   },
+  "original-available": {
+    "width": 1688,
+    "height": 364,
+    "v": "cdd0c71f",
+    "markers": []
+  },
+  "original-photos": {
+    "width": 1688,
+    "height": 1258,
+    "v": "ef5f04bf",
+    "markers": []
+  },
+  "original-price": {
+    "width": 1102,
+    "height": 152,
+    "v": "df322b20",
+    "markers": []
+  },
+  "original-send": {
+    "width": 1120,
+    "height": 456,
+    "v": "55f00d8e",
+    "markers": []
+  },
+  "original-sent-back": {
+    "width": 1688,
+    "height": 344,
+    "v": "2646d3f7",
+    "markers": []
+  },
   "panels-panel": {
     "width": 768,
     "height": 1736,
@@ -340,6 +381,12 @@
     "width": 496,
     "height": 1800,
     "v": "e8473d60",
+    "markers": []
+  },
+  "studio-pickup-address": {
+    "width": 1760,
+    "height": 1100,
+    "v": "b9a84c01",
     "markers": []
   },
   "studio-profile": {

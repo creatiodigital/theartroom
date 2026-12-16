@@ -40,6 +40,7 @@ import { renderInvoicePdf } from '@/lib/invoices/renderInvoicePdf'
 import { buildInvoiceKey, deletePrivateR2Key, uploadPrivateToR2, r2ObjectExists } from '@/lib/r2'
 import prisma from '@/lib/prisma'
 import { stripe } from '@/lib/stripe/client'
+import { paidSales } from '@/lib/uniqueSales/salePayout'
 
 export type AdminOrderRow = {
   id: string
@@ -295,12 +296,17 @@ export type AdminOrderDetail = AdminOrderRow & {
 
 export type AdminPayoutRow = {
   /** Stable React key. Per-order for legacy header payouts, per-item for
-   *  cart payouts (so one cart order can contribute several rows). transferId
+   *  cart payouts (so one cart order can contribute several rows), per-sale for
+   *  originals. transferId
    *  is unsuitable as a key because manual payouts leave it null. */
   rowKey: string
-  /** 'header' = legacy single-print order payout; 'item' = one cart line. */
-  source: 'header' | 'item'
+  /** 'header' = legacy single-print order payout; 'item' = one cart line; 'original' = a sale of an
+   *  original (docs/unique-sales UQ13). */
+  source: 'header' | 'item' | 'original'
+  /** The order, or the sale of the original. */
   orderId: string
+  /** An original's own reference, "UP-0001". */
+  ref?: string
   paidOutAt: string
   artistName: string
   artistEmail: string | null
@@ -321,7 +327,8 @@ export type AdminPayoutRow = {
  *   - legacy single-print orders, where the payout is stamped on the
  *     PrintOrder header, and
  *   - cart orders, where each PrintOrderItem is paid independently and the
- *     payout is stamped per line.
+ *     payout is stamped per line,
+ * and the sales of originals, each with one payout of its own (UQ13).
  *
  * "Money actually moved" = paidOutAt set. This is the universal paid signal
  * for both Stripe Connect transfers (transferId set) and out-of-band manual
@@ -399,11 +406,27 @@ export async function listArtistPayouts(): Promise<
     transferStatus: it.transferStatus,
   }))
 
+  const originalPayouts: AdminPayoutRow[] = (await paidSales(PAYOUT_PAGE)).map((sale) => ({
+    rowKey: `original:${sale.id}`,
+    source: 'original',
+    orderId: sale.id,
+    ref: sale.ref,
+    paidOutAt: (sale.artistPaidAt ?? new Date(0)).toISOString(),
+    artistName: `${sale.artistUser.name} ${sale.artistUser.lastName}`.trim(),
+    artistEmail: sale.artistUser.email ?? null,
+    artworkTitle: (sale.piece as { title?: string }).title || '(untitled)',
+    artworkSlug: null,
+    amountCents: sale.artistCents,
+    currency: 'eur',
+    transferId: sale.artistTransferId,
+    transferStatus: sale.artistTransferId ? 'paid' : 'paid_manual',
+  }))
+
   // Merge, globally re-sort, then slice to a true global newest-N. Slicing
   // after the merged sort (rather than relying on each source's own take)
   // guarantees the cutoff is global: if one source has > PAYOUT_PAGE rows we
   // still drop only the genuinely-oldest payouts across both sources.
-  const payouts = [...headerPayouts, ...itemPayouts]
+  const payouts = [...headerPayouts, ...itemPayouts, ...originalPayouts]
     .sort((a, b) => Date.parse(b.paidOutAt) - Date.parse(a.paidOutAt))
     .slice(0, PAYOUT_PAGE)
 

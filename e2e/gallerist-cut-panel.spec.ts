@@ -183,6 +183,7 @@ test('the panel counts the stored cuts of Done orders only, by the year they wer
   expect(now.artist).toMatchObject({ current: true, pct: 50 })
   expect(now.artist?.totals).toEqual({
     prints: 1,
+    originals: 0,
     commission: [{ currency: 'eur', cents: 6000 }],
     got: [{ currency: 'eur', cents: 1200 }],
     kept: [{ currency: 'eur', cents: 4800 }],

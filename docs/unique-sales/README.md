@@ -1,10 +1,65 @@
 # Unique pieces: selling originals (paintings, sculptures, Object editions)
 
+> **⚠ Superseded (owner, 2026-12-12): read `PLAN.md` in this folder first.** It is the agreed plan for selling
+> unique pieces (Order print / Buy now under a €2,000 cap / Enquire to buy, one artwork with both switches, the
+> Collect menu, Easyship for shipping only, separate insurance, statuses, artists and gallerists). Wherever this
+> README differs from PLAN.md, PLAN.md wins: in particular the 23 Nov "Inquire only, no price", the 25 Nov "one way
+> of selling per artwork", negotiated commission on every sale, the two-tab editor (U3), `saleMode` as one value
+> (U1, dev DB only: to be replaced by a "Sell as unique piece" flag beside `printEnabled`), and Arta / Convelio
+> (ruled out). Don't build from this README until it is rewritten from PLAN.md.
+
+
 Owner's decisions, 2026-11-23. Planned with Design Claude. **Status: approved by the owner 2026-11-23, ready to build
 (steps U1–U5 below; U7 later; one way of selling per artwork, 2026-11-25). Branch per the owner's instructions.**
 Designs in `designs/`: `unique-sales-list.dc.html` (Admin › Sales › Unique pieces, interactive tabs),
 `unique-sale-record.dc.html` (one sale), `unique-availability.dc.html` (Available / Reserved / Sold everywhere), `unique-sales-tab.dc.html` (editor Sales tab).
 
+
+## Decision 2026-12-12 (owner): originals first, prints as the complement. Supersedes 2026-11-25 and 2026-12-09
+> "We will privilege from now on, selling unique pieces. Prints will be a nice complementary option. Every unique
+> artwork will have the option to be bought as a print. Even a sculpture can have a nice high res photo that could be
+> printed. But more likely prints will come from digital photos and paintings."
+
+- **Unique pieces are the gallery's main offer.** Prints complement them.
+- **One artwork, never created twice.** The original and its prints live on the same artwork, with two independent
+  switches: **Sell the original** and **Sell prints**. This replaces the 2026-11-25 rule (one way of selling per
+  artwork, prints of an original as a separate artwork) and the 2026-12-09 idea of two linked records.
+- **Any unique piece can also sell prints**, Objects included: a sculpture can sell prints of a high-resolution
+  photo of it. So Objects need a print image of their own (the cancelled U6 comes back in some form).
+- Works with no physical original (digital photos) keep selling prints only, as today.
+- **Editor (owner, 2026-12-12): no new tab.** Each artwork's admin page gets a new section **Sell as unique piece**
+  on the same page as today's sections (Print sales, Artwork image, Details…), with its own options. This replaces
+  U3's two-tab editor (Artwork / Sales) and its "How it is sold" choice.
+- **The section holds everything about the physical piece (owner, 2026-12-12):** price, real dimensions, weight,
+  materials, all specified here. Plus a **toggle: still available / sold**.
+- **A second toggle (owner, 2026-12-12): show or hide the "Buy this piece" option**, at any time, whatever the
+  piece's status or price. What visitors see while it is hidden: to confirm (Inquire, or nothing).
+- Today these partly exist elsewhere: `technique` and `dimensions` (free text, Details) and, for Objects, structured
+  `heightCm/widthCm/depthCm/weightKg`. Never ask for the same fact twice (owner: "we don't want to repeat
+  ourselves"): one structured set of fields, shown in this section. How Details and the 3D room's real size read
+  them is for the rewritten spec.
+- Still to decide (see the 2026-12-11 brainstorm): Buy now cap and countries, Request this piece flow, phasing,
+  fixed vs negotiated commission when a price is public. The spec below must be rewritten to match before any
+  building; U1's `saleMode` (one value) no longer fits two switches.
+
+## Admin and buyer flow (owner, 2026-12-12): a full, separate flow for unique pieces. A large build, no rush
+> "We will have a max cap for value… buyers will be able to buy a unique piece using a checkout process, until the end
+> where they pay. For pieces whose price is higher than this max cap, buyers will need to personally enquire."
+
+- **A full separate admin flow** for selling unique pieces (not the print order pipeline).
+- **Price cap** (example €1,000, the owner's setting): at or under it, the buyer goes through a checkout to the end,
+  payment included. Above it, the buyer enquires personally.
+- **Preparation time** (unlike prints, which are fast and automated): before shipping, the owner confirms
+  availability with the artist, that the piece can be shipped to the buyer's country / city, packing needs, etc.
+- **The buyer is shown a very specific step-by-step of what will happen**, so the whole process is clear.
+- **Artists pack their artworks** (not the gallery, not a shipping company). So: very clear packing guidance, like
+  Saatchi Art's, because insurance won't pay for damage on a badly packed work.
+- **Shipping: a service like Easyship**, connected through its API, for real-time quotes in the automatic flow.
+- Open (Claude's notes, to confirm): pay = card authorized at checkout, charged once confirmed (hold ~7 days);
+  quotes need the packed box's size and weight (derive from the piece + the packing guide); origin = the artist's
+  address; duties outside the EU (DDP or DDU); Easyship insurance (InsureShip) covers artwork up to USD 10,000 per
+  shipment; photo proof of condition and packing before pickup; the 14-day right of withdrawal for originals bought
+  online (gestor / lawyer).
 
 > **Brainstorm (owner, by voice, 2026-12-11), for the unique-pieces session, not decided yet:**
 > - Originals become the gallery's main offer; prints are the complement ("order a print of this").

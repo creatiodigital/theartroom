@@ -188,6 +188,30 @@ test('a work with no render reads "Missing"', async ({ page }) => {
   await expect(statusOf(page)).toHaveText('Missing')
 })
 
+test('a work sold only as an original is not on the page, until it sells prints too', async ({
+  page,
+}) => {
+  // Its buyer gets the original, never a framed print of it (owner, 2026-12-14): not here, not in
+  // the count of works to render, and a render it already had shows nowhere on the site.
+  const setSale = (uniqueEnabled: boolean, printEnabled: boolean) =>
+    prisma.artwork.update({ where: { id: artworkId }, data: { uniqueEnabled, printEnabled } })
+  await setRecord(record)
+  const row = page.locator(`[data-artwork-id="${artworkId}"]`)
+  try {
+    await setSale(true, false)
+    expect(await loadPresentationSources({ ids: [artworkId] })).toEqual([])
+    await openPage(page)
+    await expect(page.locator('[data-artwork-id]').first()).toBeVisible()
+    await expect(row).toHaveCount(0)
+
+    await setSale(true, true)
+    await openPage(page)
+    await expect(row).toHaveCount(1)
+  } finally {
+    await setSale(false, false)
+  }
+})
+
 test('an image work of unknown shape reads "Not eligible"', async ({ page }) => {
   // No original size and no web image to measure — the fixture artist's: the page shows one artist.
   const unknown = await prisma.artwork.findFirst({

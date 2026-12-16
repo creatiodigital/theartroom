@@ -1,3 +1,5 @@
+import { cache } from 'react'
+
 import {
   DEFAULT_GALLERY_COMMISSION_PCT,
   isValidGalleryCommissionPct,
@@ -5,6 +7,7 @@ import {
 } from '@/lib/galleryCommission'
 import prisma from '@/lib/prisma'
 import { captureError } from '@/lib/observability/captureError'
+import { DEFAULT_ORIGINALS_BUY_NOW_CAP_CENTS } from '@/lib/uniqueSales/originalsPricing'
 
 // Single-row SiteSettings accessors (row id 1). Absence of the row means
 // every flag sits at its default — the first toggle creates it.
@@ -72,6 +75,27 @@ export async function setPrintPresentationsEnabled(enabled: boolean): Promise<vo
     select: { id: true }, // as setPurchasesPaused: never read columns it doesn't use
   })
 }
+
+/**
+ * The launch switch (docs/unique-sales UQ16): are originals on sale to buyers? Off until the owner
+ * turns it on, in Admin › Sales › Pricing. Every public read of an original asks this one function,
+ * so none can forget it; read once per request.
+ *
+ * FAILS CLOSED (false): if the read errors (e.g. the column isn't there yet because a deploy landed
+ * before the schema sync), visitors see no original, never one before the owner opened them.
+ */
+export const originalsOnSale = cache(async (): Promise<boolean> => {
+  try {
+    const settings = await prisma.siteSettings.findUnique({
+      where: { id: 1 },
+      select: { originalsOnSale: true },
+    })
+    return settings?.originalsOnSale ?? false
+  } catch (err) {
+    captureError(err, { flow: 'content', stage: 'originals-on-sale-read', level: 'warning' })
+    return false
+  }
+})
 
 /**
  * Last values read successfully in this server instance: what a failed read falls back to before
@@ -164,4 +188,38 @@ export async function setGalleryCommissions(
   })
   lastKnownCommission = { ...pcts }
   return changedAt
+}
+
+export type OriginalsPricing = {
+  /** The general commission on originals, in percent OF the piece's price; null = not set yet. */
+  commissionPct: number | null
+  /** Buy original is for pieces priced at or under this. */
+  buyNowCapCents: number
+  /** The read failed and the values are the fallback. */
+  readFailed: boolean
+}
+
+/**
+ * The originals' terms (docs/unique-sales UQ2), read per request. FAILS SAFE: a failed read says
+ * "not set", with which no original can be approved or sold, never a made-up commission.
+ */
+export async function getOriginalsPricing(): Promise<OriginalsPricing> {
+  try {
+    const settings = await prisma.siteSettings.findUnique({
+      where: { id: 1 },
+      select: { originalsCommissionPct: true, originalsBuyNowCapCents: true },
+    })
+    return {
+      commissionPct: settings?.originalsCommissionPct ?? null,
+      buyNowCapCents: settings?.originalsBuyNowCapCents ?? DEFAULT_ORIGINALS_BUY_NOW_CAP_CENTS,
+      readFailed: false,
+    }
+  } catch (err) {
+    captureError(err, { flow: 'checkout', stage: 'originals-pricing-read', level: 'error' })
+    return {
+      commissionPct: null,
+      buyNowCapCents: DEFAULT_ORIGINALS_BUY_NOW_CAP_CENTS,
+      readFailed: true,
+    }
+  }
 }

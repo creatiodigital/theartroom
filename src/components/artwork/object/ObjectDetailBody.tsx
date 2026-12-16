@@ -15,13 +15,21 @@ import {
 } from '@/components/artwork/detail/ArtworkViews'
 import { SHOW_NEIGHBOR_ARROWS } from '@/components/artwork/detail/neighborArrows'
 import { useViewsStrip } from '@/components/artwork/detail/useViewsStrip'
+import { BuyPrint, OriginalNotes, OriginalOffer } from '@/components/artwork/original'
 import { ModelViewer } from '@/components/objects/ModelViewer'
 import { Button } from '@/components/ui/Button'
 import { InquireSidebar } from '@/components/ui/InquireSidebar'
+import { usePurchasesPaused } from '@/hooks/usePurchasesPaused'
 import { track } from '@/lib/analytics/track'
 import { formatObjectSize, formatWeight } from '@/lib/units/format'
 import { useUnits } from '@/lib/units/UnitsProvider'
 import { SITE_URL } from '@/lib/siteUrl'
+import {
+  artworkPath,
+  originalPath,
+  type InquiryAbout,
+  type PublicOriginal,
+} from '@/lib/uniqueSales/publicOriginal'
 
 import detail from '@/components/artwork/detail/ArtworkDetail.module.scss'
 import styles from './ObjectDetail.module.scss'
@@ -45,6 +53,9 @@ export type ObjectPageArtwork = {
   model: { url: string } | null
 }
 
+/** The print of a work whose original is for sale, on its own page; an Object never has one. */
+export type PiecePrint = { soldOut: boolean }
+
 /** One of the Object's photos, shown in the box after the cover. */
 export type ObjectPhoto = {
   id: string
@@ -61,14 +72,20 @@ export type ObjectPhoto = {
  * "The differences: a 3D viewer and a cover. The rest SHOULD BE the same"). The gray box holds the
  * cover, the photos (owner, 2026-11-25: "add them to the top carousel, and thumbnails on the side
  * bar"), then the 3D model when it is ready ("Make the 3D view last"); the image page's view tiles
- * switch between them, as soon as there are two. The info column is the image page's: Inquire under the year's divider,
- * the materials and the size, then the tiles. No price and no Order print: Objects never sell
- * prints.
+ * switch between them, as soon as there are two. The info column is the image page's: Inquire under
+ * the year's divider, the materials and the size, then the tiles.
+ *
+ * Also the page of any original for sale (docs/unique-sales UQ6), a painting as much as an Object:
+ * then the original's offer leads, and the views are the original's own photos; only an Object's
+ * uploaded model is shown in 3D (owner, 2026-12-14: "Artist's real photos will suffice"). Its print
+ * has its own page, one button away (never mixed).
  */
 export function ObjectDetailBody({
   artwork,
   artist,
   photos = [],
+  original = null,
+  print = null,
   technique,
   neighbors,
   surface = 'page',
@@ -77,6 +94,9 @@ export function ObjectDetailBody({
   artist: { name: string; lastName: string; handler: string }
   /** The photos, in the editor's order (the cover is not one of them). */
   photos?: ObjectPhoto[]
+  /** Its original, once approved for sale. */
+  original?: PublicOriginal | null
+  print?: PiecePrint | null
   /** The materials, already rendered (ArtworkTechnique); null when there are none. */
   technique: ReactNode
   neighbors?: ArtworkNeighbors | null
@@ -85,15 +105,28 @@ export function ObjectDetailBody({
 }) {
   const { unit } = useUnits()
   const [inquireOpen, setInquireOpen] = useState(false)
+  const [about, setAbout] = useState<InquiryAbout>()
   const [resetKey, setResetKey] = useState(0)
+  const purchasesPaused = usePurchasesPaused()
+  const printOnSale = print !== null && !print.soldOut && !purchasesPaused
 
   const title = artwork.title || artwork.name || 'Artwork'
   const author = artwork.author || `${artist.name} ${artist.lastName}`.trim()
-  const shareUrl = `${SITE_URL}/artworks/${artwork.slug}`
+  const shareUrl = `${SITE_URL}${originalPath(artwork.slug, print !== null)}`
 
   const size = formatObjectSize(artwork, unit)
   const weight = artwork.weightKg ? formatWeight(artwork.weightKg) : null
-  const sizeLine = [size, weight].filter(Boolean).join(' · ') || null
+  const sizeLine = [size, weight].filter(Boolean).join(' · ')
+
+  const openInquire = (subject?: InquiryAbout) => {
+    track('inquire_open', {
+      item_id: artwork.slug,
+      surface,
+      for_sale: printOnSale || original?.status === 'available' || original?.status === 'reserved',
+    })
+    setAbout(subject)
+    setInquireOpen(true)
+  }
 
   // As an image work's picture: a portrait cover gets the taller box (4:5 on phones).
   const isPortrait =
@@ -189,14 +222,16 @@ export function ObjectDetailBody({
           artistHandler={artist.handler}
           title={title}
           year={artwork.year}
-          size={sizeLine}
+          size={sizeLine ? [sizeLine] : []}
           action={
-            <ArtworkInquire
-              onClick={() => {
-                track('inquire_open', { item_id: artwork.slug, surface, for_sale: false })
-                setInquireOpen(true)
-              }}
-            />
+            original ? (
+              <>
+                <OriginalOffer original={original} onInquire={openInquire} />
+                {printOnSale && <BuyPrint href={artworkPath(artwork.slug)} />}
+              </>
+            ) : (
+              <ArtworkInquire onClick={() => openInquire()} />
+            )
           }
           technique={technique}
           shareUrl={shareUrl}
@@ -211,6 +246,7 @@ export function ObjectDetailBody({
               className={detail.viewsGrid}
             />
           )}
+          {original && <OriginalNotes original={original} />}
         </ArtworkInfoColumn>
 
         <div className={c(detail.imageArea, isPortrait && detail.imageAreaPortrait)}>
@@ -266,6 +302,7 @@ export function ObjectDetailBody({
       <InquireSidebar
         isOpen={inquireOpen}
         onClose={() => setInquireOpen(false)}
+        about={about}
         artwork={{
           slug: artwork.slug,
           title,

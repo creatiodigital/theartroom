@@ -72,6 +72,8 @@ export const GoogleAnalytics = () => {
               .replace(/[?&](#|$)/, '$1');
             // The newsletter's links carry a private token (docs/newsletter N7): never its query.
             if (/^\\/newsletter\\//.test(window.location.pathname)) safe = here.split('?')[0];
+            // So does the answer link of an original's sale (docs/unique-sales UQ18).
+            if (/^\\/original-sale\\//.test(window.location.pathname)) safe = here.split('?')[0];
             if (safe !== here) config.page_location = safe;
             gtag('config', '${GA_MEASUREMENT_ID}', config);
             var queued = window.__arEvents || [];
