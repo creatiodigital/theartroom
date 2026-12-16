@@ -1,18 +1,7 @@
 import { unstable_cache } from 'next/cache'
 
+import { defaultPage } from '@/lib/cms/pageDefaults'
 import prisma from '@/lib/prisma'
-
-const TITLES: Record<string, string> = {
-  about: 'About Us',
-  terms: 'Terms and Conditions',
-  privacy: 'Privacy Policy',
-  accessibility: 'Accessibility Policy',
-  'sale-terms': 'Online Terms of Sale',
-  prints: 'Prints',
-}
-
-const formatSlugToTitle = (slug: string): string =>
-  TITLES[slug] || slug.charAt(0).toUpperCase() + slug.slice(1)
 
 /**
  * Reads a CMS page row by slug. Mirrors the upsert-on-miss behavior of
@@ -25,13 +14,7 @@ export const getStaticPageContent = (slug: string) =>
     async () => {
       let page = await prisma.pageContent.findUnique({ where: { slug } })
       if (!page) {
-        page = await prisma.pageContent.create({
-          data: {
-            slug,
-            title: formatSlugToTitle(slug),
-            content: '<p>Content coming soon...</p>',
-          },
-        })
+        page = await prisma.pageContent.create({ data: defaultPage(slug) })
       }
       return page
     },

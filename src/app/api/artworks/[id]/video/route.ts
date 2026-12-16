@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
+import { withoutLocation } from '@/lib/artwork/withoutLocation'
 import { requireOwnership } from '@/lib/authUtils'
 import { getActor } from '@/lib/gallerists/actor'
 import { editLockError } from '@/lib/gallerists/editLocks'
@@ -80,9 +81,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       )
     }
 
-    // Upload to Cloudflare R2
+    // Upload to Cloudflare R2, without where it was taken
     const key = await buildArtworkVideoKey(artwork.userId, id, ext)
-    const url = await uploadToR2(key, buffer, file.type)
+    const clean = await withoutLocation('video', buffer)
+    const url = await uploadToR2(key, clean ?? buffer, file.type)
 
     // Update artwork with new video URL
     await prisma.artwork.update({

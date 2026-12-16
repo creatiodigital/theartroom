@@ -17,9 +17,9 @@ import { ListPanel } from '@/components/admin/ui/ListPanel'
 import { StatCard } from '@/components/admin/ui/StatCard'
 import { StatusPill } from '@/components/admin/ui/StatusPill'
 import { Button } from '@/components/ui/Button'
-import { formatOrderRef } from '@/lib/orders/orderRef'
-import { payoutsCsvFilename, payoutsToCsv } from '@/lib/payouts/payoutCsv'
+import { payoutRef, payoutsCsvFilename, payoutsToCsv } from '@/lib/payouts/payoutCsv'
 import { formatEuro } from '@/lib/print-providers/format'
+import { salePath, UNIQUE_PIECES_PATH } from '@/lib/uniqueSales/saleView'
 
 import { listArtistPayouts, type AdminPayoutRow } from '@/app/admin/orders/actions'
 
@@ -80,7 +80,12 @@ const shortTransferId = (id: string) => (id.length > 15 ? `${id.slice(0, 10)}…
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export const AdminPayouts = () => {
+export const AdminPayouts = ({
+  originalsWaiting,
+}: {
+  /** Sales of originals whose artist can be paid today (docs/unique-sales UQ13). */
+  originalsWaiting: number
+}) => {
   const { data: session, status: sessionStatus } = useSession()
   const router = useRouter()
   const { metrics } = useAttentionCounts()
@@ -204,6 +209,27 @@ export const AdminPayouts = () => {
         </Callout>
       )}
 
+      {originalsWaiting > 0 && (
+        <Callout
+          tone="amber"
+          icon={HandCoins}
+          title={
+            originalsWaiting === 1
+              ? '1 original is waiting for its artist payout.'
+              : `${originalsWaiting} originals are waiting for their artist payout.`
+          }
+          action={
+            <Link href={`${UNIQUE_PIECES_PATH}?tab=artist-to-pay`} className={styles.reminderLink}>
+              Open Unique pieces
+              <ArrowRight size={16} weight="light" aria-hidden />
+            </Link>
+          }
+        >
+          The return window has passed and the artist’s invoice is there.{' '}
+          {originalsWaiting === 1 ? 'Pay it from its sale.' : 'Pay them from their sales.'}
+        </Callout>
+      )}
+
       <section aria-label="Summary" className={styles.cards}>
         <StatCard
           label="Released"
@@ -300,6 +326,9 @@ export const AdminPayouts = () => {
                       {/* Cart orders contribute one row per line — flag the
                           source so a multi-row order reads clearly. */}
                       {p.source === 'item' && <span className={styles.cartLine}> · cart line</span>}
+                      {p.source === 'original' && (
+                        <span className={styles.cartLine}> · original</span>
+                      )}
                     </td>
                     <td className={styles.cellMethod}>
                       {p.transferId ? (
@@ -317,9 +346,18 @@ export const AdminPayouts = () => {
                       {formatEuro(p.amountCents)}
                     </td>
                     <td className={styles.cellOrder}>
-                      <Link href={`/admin/orders/${p.orderId}`} className={styles.ref}>
-                        <span className={styles.phoneOnly}>Order </span>
-                        {formatOrderRef(p.orderId)}
+                      <Link
+                        href={
+                          p.source === 'original'
+                            ? salePath(p.orderId)
+                            : `/admin/orders/${p.orderId}`
+                        }
+                        className={styles.ref}
+                      >
+                        <span className={styles.phoneOnly}>
+                          {p.source === 'original' ? 'Sale ' : 'Order '}
+                        </span>
+                        {payoutRef(p)}
                       </Link>
                     </td>
                   </tr>

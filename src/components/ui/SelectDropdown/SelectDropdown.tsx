@@ -46,6 +46,8 @@ interface SelectDropdownProps<V extends string = string> {
   inlineLabel?: string
   /** Mark the control invalid: red border + `aria-invalid`. */
   invalid?: boolean
+  /** The control's id, for a visible `<label htmlFor>` that names it. */
+  id?: string
 }
 
 /**
@@ -64,6 +66,7 @@ export const SelectDropdown = <V extends string = string>({
   variant = 'boxed',
   inlineLabel,
   invalid,
+  id,
 }: SelectDropdownProps<V>) => {
   const [open, setOpen] = useState(false)
   const wrapperRef = useRef<HTMLDivElement | null>(null)
@@ -153,6 +156,7 @@ export const SelectDropdown = <V extends string = string>({
     >
       {label && <span className={styles.label}>{label}</span>}
       <Button
+        id={id}
         variant="bare"
         className={`${styles.control} ${variant === 'plain' ? styles.controlPlain : ''} ${variant === 'field' ? styles.controlField : ''} ${open ? styles.controlOpen : ''} ${invalid ? styles.invalid : ''}`}
         onClick={() => !disabled && setOpen((v) => !v)}

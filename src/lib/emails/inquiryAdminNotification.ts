@@ -1,5 +1,8 @@
 import { Resend } from 'resend'
 
+import type { InquiryDelivery } from '@/lib/inquiry/validateInquiry'
+import { getCountryName } from '@/lib/print-providers/dialCodes'
+import { INQUIRY_ABOUT, type InquiryAbout } from '@/lib/uniqueSales/publicOriginal'
 import { escapeHtml } from '@/utils/escapeHtml'
 import {
   emailDetailRows,
@@ -21,6 +24,31 @@ export type InquiryAdminNotificationArgs = {
   artworkTitle: string
   artworkArtist: string
   artworkSlug?: string
+  about?: InquiryAbout
+  /** An original's inquiry (docs/unique-sales UQ17): where it goes, and what may help. */
+  delivery?: InquiryDelivery
+}
+
+const DAY = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+})
+
+/** Every value typed by the visitor, so escaped. */
+function deliveryRows(delivery: InquiryDelivery) {
+  return [
+    {
+      label: 'Ships to',
+      value: escapeHtml(`${delivery.city}, ${getCountryName(delivery.country)}`),
+    },
+    ...(delivery.company ? [{ label: 'Company', value: escapeHtml(delivery.company) }] : []),
+    ...(delivery.vatNumber ? [{ label: 'VAT number', value: escapeHtml(delivery.vatNumber) }] : []),
+    ...(delivery.neededBy
+      ? [{ label: 'Needed by', value: DAY.format(new Date(`${delivery.neededBy}T00:00:00Z`)) }]
+      : []),
+  ]
 }
 
 /**
@@ -44,6 +72,7 @@ export function renderInquiryAdminNotificationEmail(args: InquiryAdminNotificati
   const artworkRows = [
     { label: 'Artwork', value: safeArtworkTitle },
     { label: 'Artist', value: safeArtworkArtist },
+    ...(args.about ? [{ label: 'About', value: INQUIRY_ABOUT[args.about] }] : []),
     ...(safeArtworkSlug ? [{ label: 'Artwork Ref', value: safeArtworkSlug }] : []),
   ]
 
@@ -64,6 +93,9 @@ export function renderInquiryAdminNotificationEmail(args: InquiryAdminNotificati
     emailEyebrow('Contact Information') +
     emailDetailRows(contactRows) +
     emailDivider() +
+    (args.delivery
+      ? emailEyebrow('Delivery') + emailDetailRows(deliveryRows(args.delivery)) + emailDivider()
+      : '') +
     emailEyebrow('Message') +
     emailNotice('info', safeMessage) +
     emailParagraph(

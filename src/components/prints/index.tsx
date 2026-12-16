@@ -2,13 +2,12 @@ import Link from 'next/link'
 
 import { ArrowLink, ArrowLinkDivider, ArrowLinkRow } from '@/components/ui/ArrowLink'
 import { Band } from '@/components/ui/Band'
+import { BannerIntro } from '@/components/ui/BannerIntro'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { PageLayout } from '@/components/ui/PageLayout'
-import { RichText } from '@/components/ui/RichText'
 import { TakeAPeek } from '@/components/ui/TakeAPeek'
 import type { GallerySelectionCard } from '@/lib/queries/getGallerySelection'
 
-import { PrintsBanner } from './PrintsBanner'
 import { PrintsSelection } from './PrintsSelection'
 import styles from './prints.module.scss'
 import type { PrintsPageContent } from './types'
@@ -25,9 +24,6 @@ interface PrintsPageProps {
  * (the intro line, the count, the closing band). Data, admin selection and links as before.
  */
 export const PrintsPage = ({ selection, pageContent }: PrintsPageProps) => {
-  const hasDescription =
-    !!pageContent?.content && pageContent.content.trim() !== '' && pageContent.content !== '<p></p>'
-
   return (
     <PageLayout>
       <div className={styles.page}>
@@ -36,23 +32,18 @@ export const PrintsPage = ({ selection, pageContent }: PrintsPageProps) => {
           subtitle="A selection of prints from our artists. Many more works are available as prints on each exhibition and artist page."
         />
 
-        <section className={styles.intro}>
-          <PrintsBanner
-            imageUrl={pageContent?.bannerImageUrl ?? null}
-            alt={pageContent?.title || 'Fine-art prints'}
-          />
-          <div className={styles.description}>
-            <span className={styles.eyebrow}>Fine-art prints</span>
-            <h2 className={styles.descriptionTitle}>Two kinds of prints</h2>
-            {/* The paragraphs are the page editor's (Admin › Content › Prints), as before. */}
-            {hasDescription && (
-              <RichText content={pageContent!.content} className={styles.descriptionText} />
-            )}
-            {/* What arrives at your door (docs/take-a-peek, P5): under the two kinds; its window
-                has no button here (this is where Discover the prints leads). */}
-            <TakeAPeek size="full" placement="prints" className={styles.peek} />
-          </div>
-        </section>
+        {/* The paragraphs are the page editor's (Admin › Content › Prints), as before. */}
+        <BannerIntro
+          imageUrl={pageContent?.bannerImageUrl ?? null}
+          alt={pageContent?.title || 'Fine-art prints'}
+          eyebrow="Fine-art prints"
+          title="Two kinds of prints"
+          content={pageContent?.content ?? null}
+        >
+          {/* What arrives at your door (docs/take-a-peek, P5): under the two kinds; its window has no
+              button here (this is where Discover the prints leads). */}
+          <TakeAPeek size="full" placement="prints" className={styles.peek} />
+        </BannerIntro>
 
         {selection.length === 0 ? (
           /* A legitimate state — nothing selected yet, or everything selected has

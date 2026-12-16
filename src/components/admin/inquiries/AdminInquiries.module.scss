@@ -1,0 +1,79 @@
+@use '@/styles/mixins' as *;
+
+// /admin/inquiries (docs/unique-sales UQ10): each inquiry whole, message included, then what to do.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  font-family: var(--font-dashboard), var(--font-dashboard-fallback);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inquiry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-4);
+
+  & + & {
+    border-top: 1px solid var(--color-gray-20);
+  }
+
+  @include media-up(tablet) {
+    padding: var(--space-4) var(--space-6);
+  }
+}
+
+.text {
+  flex: 1 1 var(--space-80);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+
+  strong {
+    font-weight: var(--font-semibold);
+    color: var(--color-black);
+  }
+}
+
+.quiet {
+  color: var(--color-text-secondary);
+}
+
+// The route our insurer doesn't cover (UQ17): read before starting a sale.
+.notCovered {
+  color: var(--color-yellow-70);
+}
+
+// <p>: size and line height pinned (globals.scss gives every <p> 16–18px).
+.message {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  white-space: pre-line;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

@@ -58,17 +58,17 @@ model User {
   // Gallerists (docs/gallerists, G1). A role ON TOP of the account, not a userType: a gallerist
   // is usually also an artist, and her own artist account stays an ordinary artist (public pages,
   // studio, sales). null = not a gallerist. Every rule about it lives in src/lib/gallerists.
-  galleristStatus GalleristStatus?
-  galleristSince  DateTime?
+  galleristStatus     GalleristStatus?
+  galleristSince      DateTime?
   // docs/gallerists G6: when galleristStatus last changed ("Invite sent 29 Nov", "Deactivated 3 Nov").
-  galleristStatusAt DateTime?
+  galleristStatusAt   DateTime?
   // docs/gallerist-cut, the cut switch (owner, 2026-12-07). Does this gallerist get a cut of the
   // gallery commission? Off: no sale of their artists stores a cut, and their dashboard shows
   // nothing about sales. The admin turns it on or off at any time; sales already paid keep theirs.
-  galleristCutEnabled Boolean @default(false)
+  galleristCutEnabled Boolean          @default(false)
   // docs/gallerists G6, Deactivate gallerist: sessions that signed in before this end at their next
   // request (src/auth.ts).
-  sessionsRevokedAt DateTime?
+  sessionsRevokedAt   DateTime?
 
   // The gallerist who manages this artist; null = The Art Room (the admin). Artists always belong
   // to The Art Room: this only decides which gallerist may see them and work on them.
@@ -90,6 +90,19 @@ model User {
   galleristCutChangedAt   DateTime?
   galleristCutChangedById String?
 
+  // docs/unique-sales UQ1. The same on originals: its own percentage of the gallery commission,
+  // separate from the prints' one above (owner, 2026-12-13). null = no cut set.
+  galleristOriginalsCutPct         Float?
+  galleristOriginalsCutChangedAt   DateTime?
+  galleristOriginalsCutChangedById String?
+
+  // docs/unique-sales UQ1. Where the courier collects this artist's originals: { contactName, line1,
+  // line2?, city, postalCode, region?, country, phone, accessNotes? }. Only for the artist, The Art
+  // Room and the courier, never gallerists or the public: the client leaves it out of every query
+  // unless one names it (`PRIVATE_USER_OMIT`, src/lib/userFields.ts).
+  pickupAddress          Json?
+  pickupAddressUpdatedAt DateTime?
+
   // docs/gallerists G3. The last heartbeat of any signed-in page: "Active now" (the last 2 minutes)
   // and "Last active". `editVersion` goes up with each profile form save (the stale-save check);
   // not `updatedAt`, which background writes change too.
@@ -109,6 +122,8 @@ model User {
   galleristCutChanges GalleristCutChange[]
   galleristCutItems   PrintOrderItem[]     @relation("OrderItemGallerist")
   galleristCutOrders  PrintOrder[]         @relation("OrderGallerist")
+  uniqueSales         UniqueSale[]         @relation("UniqueSaleArtist")
+  galleristCutSales   UniqueSale[]         @relation("UniqueSaleGallerist")
   galleristStatements GalleristStatement[]
 
   @@index([managedById])
@@ -190,6 +205,8 @@ model GalleristCutChange {
   // The gallerist managing the artist from then on; null = The Art Room (no cut).
   galleristId   String?
   galleristName String?
+  // Which cut changed: "prints" | "originals" (docs/unique-sales UQ1).
+  kind          String   @default("prints")
   // The cut before and after; null = no cut set.
   oldPct        Float?
   newPct        Float?
@@ -231,22 +248,26 @@ model GalleristStatement {
 }
 
 /// One line of a paid statement: a sold line's cut, or a refund taking a paid cut back (decision 13).
-/// Exactly one of orderItemId (a cart line) or orderId (a legacy single-print order). A cut is paid
+/// Exactly one of orderItemId (a cart line), orderId (a legacy single-print order) or uniqueSaleId (an
+/// original). A cut is paid
 /// once and taken back once at most (the unique pairs).
 model GalleristStatementLine {
-  id          String             @id @default(uuid())
-  statementId String
-  statement   GalleristStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
-  orderItemId String?
-  orderItem   PrintOrderItem?    @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
-  orderId     String?
-  order       PrintOrder?        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  id           String             @id @default(uuid())
+  statementId  String
+  statement    GalleristStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  orderItemId  String?
+  orderItem    PrintOrderItem?    @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  orderId      String?
+  order        PrintOrder?        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  uniqueSaleId String?
+  uniqueSale   UniqueSale?        @relation(fields: [uniqueSaleId], references: [id], onDelete: Restrict)
   // "cut" (the line's galleristCents) | "refund" (minus it: the sale was refunded after the cut was paid)
-  kind        String
-  cents       Int
+  kind         String
+  cents        Int
 
   @@unique([orderItemId, kind])
   @@unique([orderId, kind])
+  @@unique([uniqueSaleId, kind])
   @@index([statementId])
 }
 
@@ -385,22 +406,22 @@ model Artwork {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  name                  String
-  slug                  String         @unique
-  artworkType           String         @default("image")
-  title                 String         @default("Untitled")
-  author                String?
-  year                  String?
-  technique             String?
-  dimensions            String?
-  description           String?
-  imageUrl              String? // Web-optimized image (CDN)
-  originalImageUrl      String? // High-res original for print fulfillment (no CDN)
-  originalWidth         Int? // Original image width in pixels
-  originalHeight        Int? // Original image height in pixels
-  originalDpi           Int? // Image DPI from EXIF metadata
-  originalFormat        String? // Original file format (JPEG, PNG, etc.)
-  originalSizeBytes     Int? // Original file size in bytes
+  name                   String
+  slug                   String         @unique
+  artworkType            String         @default("image")
+  title                  String         @default("Untitled")
+  author                 String?
+  year                   String?
+  technique              String?
+  dimensions             String?
+  description            String?
+  imageUrl               String? // Web-optimized image (CDN)
+  originalImageUrl       String? // High-res original for print fulfillment (no CDN)
+  originalWidth          Int? // Original image width in pixels
+  originalHeight         Int? // Original image height in pixels
+  originalDpi            Int? // Image DPI from EXIF metadata
+  originalFormat         String? // Original file format (JPEG, PNG, etc.)
+  originalSizeBytes      Int? // Original file size in bytes
   // docs/gallerists G5 (decision 7): a master uploaded since G5 lives in the PRIVATE bucket under
   // `originalKey` (left out of every query: only the admin's download signs it); `originalImageUrl`
   // stays for the masters from before, until they're moved. The card shows the rest.
@@ -408,18 +429,18 @@ model Artwork {
   originalFileName       String?
   originalUploadedAt     DateTime?
   originalUploadedByName String?
-  textContent           String? // Fixed text content for stencil/text artworks
+  textContent            String? // Fixed text content for stencil/text artworks
   // AR-182: the second-language version of `textContent`, shown in the 3D room when the
   // exhibition's second language is on. Null/empty = same as English. `textContentSecondLang`
   // is the language code it was written for (taken from the exhibition; never shown).
-  textContentSecond     String?
-  textContentSecondLang String?
-  soundUrl              String? // Audio file URL for sound artworks
-  videoUrl              String? // Video file URL for video artworks
-  media                 ArtworkMedia[]
-  featured              Boolean        @default(false)
-  hiddenFromExhibition  Boolean        @default(false)
-  order                 Int            @default(0)
+  textContentSecond      String?
+  textContentSecondLang  String?
+  soundUrl               String? // Audio file URL for sound artworks
+  videoUrl               String? // Video file URL for video artworks
+  media                  ArtworkMedia[]
+  featured               Boolean        @default(false)
+  hiddenFromExhibition   Boolean        @default(false)
+  order                  Int            @default(0)
 
   // Print sales (theprintspace fulfillment). `printEnabled` gates the
   // "Order Print" CTA + the /print wizard; when false the artwork page
@@ -487,19 +508,21 @@ model Artwork {
   // image fields above (imageUrl, originalImageUrl, originalWidth/Height). Objects never sell
   // prints: printEnabled stays false (enforced by every write route). `dimensions` above keeps a
   // "64 × 38 × 31 cm" copy of the structured size for older displays; these fields are the truth.
-  heightCm       Float?
-  widthCm        Float?
-  depthCm        Float?
-  weightKg       Float?
+  // Since docs/unique-sales UQ1 they are also the real size and weight of any unique piece
+  // (paintings, drawings, photographs), with framed*Cm below.
+  heightCm               Float?
+  widthCm                Float?
+  depthCm                Float?
+  weightKg               Float?
   // The 3D model: one cleaned .glb uploaded by the gallery team (step O4), stored in R2 under
   // the artwork. Written only by the dedicated model routes, never by the artwork routes.
-  modelUrl       String?
-  modelSizeBytes Int?
-  modelBoundsCm  Json? // { h, w, d } read from the GLB on upload
-  modelStatus    String    @default("none") // "none" | "ready"
-  modelReadyAt   DateTime?
+  modelUrl               String?
+  modelSizeBytes         Int?
+  modelBoundsCm          Json? // { h, w, d } read from the GLB on upload
+  modelStatus            String    @default("none") // "none" | "ready"
+  modelReadyAt           DateTime?
   // "optimized by Eduardo, 27 Nov" on the optimized model (docs/gallerists G4).
-  modelUploadedByName String?
+  modelUploadedByName    String?
   // A raw 3D scan an artist or gallerist uploaded (docs/gallerists G4). Kept in the private bucket
   // until the admin uploads the optimized model; the room only ever shows modelUrl. "Needs
   // optimization" = a raw scan and no optimized model newer than it. The key never leaves the
@@ -511,23 +534,64 @@ model Artwork {
   rawModelUploadedAt     DateTime?
   rawModelUploadedByName String?
 
-  // ── Selling (docs/unique-sales/README.md) ──
-  // One way of selling per artwork (owner, 2026-11-25): "prints" (image works only: the print
-  // pipeline above) | "unique" (an original sold by inquiry: image works and Objects) | "none"
-  // (not for sale, Inquire only). `printEnabled` stays in step with "prints", so the print
-  // pipeline reads exactly what it read before (src/lib/artwork/saleMode.ts).
-  saleMode                String    @default("none")
-  // A unique piece's private prices: the artist's suggested price (the artist and the gallery see
-  // it) and the lowest the gallery accepts (admin only). Neither is EVER shown to the public, and
-  // the artist never sees the lowest. The client leaves both out of every query unless a query
-  // names them (`PRIVATE_ARTWORK_OMIT`, src/lib/prisma.ts).
-  suggestedPriceCents     Int?
-  lowestPriceCents        Int?
+  // ── Sell as unique piece (docs/unique-sales/PLAN.md, BUILD.md UQ1) ──
+  // The original is for sale. Independent of `printEnabled`: one artwork can sell both (owner,
+  // 2026-12-12).
+  uniqueEnabled Boolean @default(false)
+
+  // What the buyer pays for the piece; the gallery's commission is taken OUT of it (unlike prints,
+  // where it is added on top). Public only once the piece is approved and at or under the Buy now
+  // cap, so the client leaves it out of every query unless one names it, with the other private
+  // fields here (`PRIVATE_ARTWORK_OMIT`, src/lib/artworkFields.ts).
+  priceCents             Int?
+  // The lowest the gallery accepts in an Inquire to buy negotiation. Admin only: never the artist,
+  // their gallerist or the public.
+  lowestPriceCents       Int?
+  // This piece's own commission, in percent of its price, and why. Super admin only. NULL = the
+  // general rate (SiteSettings.originalsCommissionPct).
+  commissionPctOverride  Float?
+  commissionOverrideNote String?
+  // The owner's switch to hide Buy now at any time; Inquire to buy stays.
+  buyNowShown            Boolean @default(true)
+
+  // Approval: "draft" | "submitted" | "changes_requested" | "approved". Nothing is public before
+  // "approved". The note is the gallery's, to the artist and their gallerist.
+  uniqueReview       String    @default("draft")
+  uniqueReviewNote   String?
+  uniqueSubmittedAt  DateTime?
+  uniqueApprovedAt   DateTime?
+  uniqueApprovedById String?
+
+  // PACKING_TYPES (src/lib/uniqueSales/piece.ts): how much the packing adds to size and weight.
+  packingType             String?
+  // Fragile pieces (UQ8): how the artist packs it and the photos, then the insurer's written approval,
+  // uploaded by the super admin. R2 keys of the private bucket. Private.
+  packingPlan             String?
+  packingPhotoKeys        String[]  @default([])
+  packingApprovalKey      String?
+  packingApprovalFileName String?
+  packingApprovedAt       DateTime?
+  // Display and care, as choice ids ("ready_to_hang", "needs_pedestal", "indoor_only", …), each with
+  // its note if it has one ("framed:Oak, natural"), and the condition. Read and written only with
+  // readAnswers / writeAnswers (src/lib/uniqueSales/piece.ts).
+  displayCare             String[]  @default([])
+  // Marks, signs of age, repairs.
+  conditionNote           String?
+  // Where this piece ships from, when not the artist's `User.pickupAddress` (same shape). Private.
+  shipFromAddress         Json?
+
+  // Replaced by `uniqueEnabled` and `priceCents` (UQ1) and gone from the Prisma client. The columns
+  // stay until the release with UQ1 is live everywhere: the version before it still reads them.
+  // Then delete these two lines.
+  saleMode            String @default("none") @ignore
+  suggestedPriceCents Int?   @ignore
+
   // The framed size, optional, for images and Objects ("… (framed)" on its own line).
   framedHeightCm          Float?
   framedWidthCm           Float?
   framedDepthCm           Float?
-  // A unique piece's availability: "available" | "reserved" | "sold". Set by its sale record
+  // A unique piece's availability: "available" | "unavailable" (switched off by its artist) |
+  // "reserved" | "sold". Set by its sale record
   // (Agreed → reserved, Paid → sold, Cancelled / Refunded → available) and by hand in the admin
   // editor; a manual Reserved has a reminder date, never released automatically.
   originalStatus          String    @default("available")
@@ -745,7 +809,18 @@ model Inquiry {
   artwork                Artwork?    @relation(fields: [artworkId], references: [id], onDelete: SetNull)
   name                   String
   email                  String
+  phone                  String?
   message                String?
+  // From an original's page: what they asked about (InquiryAbout, src/lib/uniqueSales/publicOriginal.ts).
+  about                  String?
+  // Where the original would go (docs/unique-sales UQ17): asked on an original's inquiry only, then
+  // required. An ISO country code, and a city or postcode as typed.
+  deliveryCountry        String?
+  deliveryCity           String?
+  // Optional: a company and its VAT number for a business invoice, and the day they need it by.
+  company                String?
+  vatNumber              String?
+  neededBy               DateTime?
   artworkStatusAtInquiry String?
   // Ticked by the gallery in Admin › Sales › Inquiries.
   handledAt              DateTime?
@@ -758,9 +833,9 @@ model Inquiry {
   @@index([createdAt])
 }
 
-// A unique piece's sale, recorded by hand by the gallery (docs/unique-sales U5). Outside the print
-// pipeline: never a PrintOrder, a cart, checkout or TPS. Seller of record: The Art Room Gallery SL
-// (Q-U1). A sale keeps its work: an artwork with a sale record cannot be deleted (Restrict).
+// A unique piece's sale (docs/unique-sales BUILD.md UQ9). Outside the print pipeline: never a
+// PrintOrder, a cart or TPS. Seller of record: The Art Room Gallery SL (Q-U1). A sale keeps its work:
+// an artwork with a sale record cannot be deleted (Restrict).
 model UniqueSale {
   id        String  @id @default(uuid())
   // "UP-0001": the gallery's reference, also the bank transfer reference.
@@ -768,58 +843,111 @@ model UniqueSale {
   artworkId String
   artwork   Artwork @relation(fields: [artworkId], references: [id], onDelete: Restrict)
 
-  // agreed | paid | shipped | delivered | closed | cancelled | refund_requested | refunded
-  status String @default("agreed")
+  // How it started: "inquiry" | "manual" (by hand) | "buy_now" (phase 5).
+  source String @default("manual")
+  // "awaiting_artist" (phase 3) | "on_hold" (phase 5) | "awaiting_payment" | "paid" | "packing" | "ready_for_pickup" | "shipped" |
+  // "delivered" | "artist_paid" | "released", and in phase 6 "return_requested" | "refunded" |
+  // "lost_or_damaged". "Return window" and "Artist to pay" are read from the dates, never stored.
+  status String @default("awaiting_payment")
 
-  buyerName    String
-  buyerEmail   String
-  buyerPhone   String?
-  buyerCountry String? // denormalised from the address for list views
+  // The piece as it was sold: a later edit of the artwork changes nothing here. `piece` = { title,
+  // artistName, year, medium, sizes in cm, weight, packing }; the photos are copies of the files,
+  // [{ key, label }], R2 keys of the private bucket.
+  piece           Json
+  conditionNote   String?
+  conditionPhotos Json?
+
+  artistUserId String
+  artistUser   User   @relation("UniqueSaleArtist", fields: [artistUserId], references: [id], onDelete: Restrict)
+
+  buyerName     String
+  buyerEmail    String
+  buyerPhone    String?
+  buyerCountry  String? // denormalised from the address for list views
   // { line1, line2?, city, state?, postalCode, country }: the OffPlatformOrder snapshot pattern.
-  buyerAddress Json?
+  buyerAddress  Json?
+  deliveryNotes String?
 
-  // The agreed price; the commission is negotiated per sale (Q-U2), so the split is frozen here.
-  priceCents    Int
-  commissionPct Float
-  artistCents   Int
-  galleryCents  Int
+  // Frozen when the sale starts. The commission comes out of the price: artistCents + galleryCents =
+  // priceCents. commissionSource: "general" | "override" (the piece's own; super admin only).
+  priceCents       Int
+  commissionPct    Float
+  commissionSource String
+  artistCents      Int
+  galleryCents     Int
+  // The insurance, a cost of the gallery: never charged to the buyer, never out of the artist's share.
+  // Null = no insurance (the buyer collects, the artist delivers).
+  insurancePct     Float?
+  insuranceCents   Int?
+  // What the buyer pays for shipping. Not commissioned.
+  shippingCents    Int?
+  // Null = to be confirmed with the gestor (Q-U7): shown as such and in no total.
+  vatCents         Int?
 
-  // stripe_link | bank_transfer | other
-  paymentMethod       String?
-  stripePaymentLinkId String?
-  paymentIntentId     String?   @unique
-  paidAt              DateTime?
+  // Frozen when the buyer pays, as on prints: the gallerist then managing the artist and their cut on
+  // originals, a percentage of galleryCents. All null = no cut. NEVER shown to the artist.
+  galleristUserId String?
+  galleristUser   User?   @relation("UniqueSaleGallerist", fields: [galleristUserId], references: [id], onDelete: Restrict)
+  galleristCutPct Float?
+  galleristCents  Int?
 
-  // collect | artist_delivers | artist_ships | arta: decides who carries the risk.
-  deliveryMethod String?
+  // "bank_transfer" | "stripe_link"
+  paymentMethod        String?
+  offerValidUntil      DateTime?
+  stripePaymentLinkId  String?   @unique
+  stripePaymentLinkUrl String?
+  paymentIntentId      String?   @unique
+  paidAt               DateTime?
+
+  // Asking the artist (UQ18): when, until when, the one reminder, and their answer: "available" |
+  // "not_available" | "no_answer" (released by itself at the deadline).
+  artistAskedAt    DateTime?
+  artistAnswerBy   DateTime?
+  artistRemindedAt DateTime?
+  artistAnswer     String?
+  artistAnsweredAt DateTime?
+  // The day it is packed and can be collected: the artist gives it when they confirm.
+  pickupDate       DateTime?
+  // Packing (UQ19): the checklist items ticked (ids, src/lib/uniqueSales/packingChecklist.ts) and the
+  // photos, R2 keys of the private bucket: [{ step: "work" | "parcel", key, uploadedAt }]. packedAt:
+  // the artist said it is packed, everything in.
+  packingChecked   String[]  @default([])
+  packingPhotos    Json?
+  packedAt         DateTime?
+
+  // "courier" | "collect" | "artist_delivers" | "artist_ships": decides who carries the risk.
+  deliveryMethod String    @default("courier")
   riskNote       String?
-  shippingCents  Int?
-  shippingPaidBy String? // buyer | gallery | artist
+  // The insurer's reference for this parcel: no Ready for pickup without it.
+  insuranceRef   String?
   carrier        String?
   trackingRef    String?
   trackingUrl    String?
-  artaRequestId  String?
-  artaShipmentId String?
   shippedAt      DateTime?
   deliveredAt    DateTime?
-  closedAt       DateTime?
+  returnsUntil   DateTime? // set with deliveredAt: the end of the return window
 
-  // The artist's share paid (manual tick): feeds Payouts, like OffPlatformOrder.artistPaidAt.
-  artistPaidAt DateTime?
+  // The artist's share is payable from the later of returnsUntil and artistInvoiceAt; the gallerist's
+  // cut counts in that month. artistTransferId: the Stripe transfer, null when paid by hand.
+  artistInvoiceAt  DateTime?
+  artistPaidAt     DateTime?
+  artistTransferId String?   @unique
 
-  // Buyer invoice, certificate, shipping receipt, condition photos, other: R2 keys, never URLs.
-  // [{ kind: "invoice" | "certificate" | "shipping_receipt" | "condition" | "other", key, name,
-  //    uploadedAt }]
+  // Private files, R2 keys, never URLs: [{ kind: "buyer_invoice" | "artist_invoice" | "certificate" |
+  // "thank_you_letter" | "shipping_receipt" | "other", key, name, uploadedAt }]
   documents Json?
 
-  inquiries Inquiry[]
-  events    UniqueSaleEvent[]
+  inquiries               Inquiry[]
+  events                  UniqueSaleEvent[]
+  galleristStatementLines GalleristStatementLine[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([artworkId])
+  @@index([artistUserId])
+  @@index([galleristUserId])
 }
 
 // A unique sale's timeline: one row per status change, payment, document or note.
@@ -833,6 +961,8 @@ model UniqueSaleEvent {
   kind       String
   // 'admin:<userId>' | 'stripe' | 'system'
   actor      String
+  // Their name then, for the timeline.
+  actorName  String?
   fromStatus String?
   toStatus   String?
   message    String?
@@ -1594,6 +1724,22 @@ model SiteSettings {
   // first save.
   galleryCommissionChangedAt   DateTime?
   galleryCommissionChangedById String?
+
+  // Originals (docs/unique-sales UQ1). The general commission, a percentage OF the piece's price,
+  // taken out of it, not added on top as for prints. NULL = not set yet: no original can be approved
+  // for sale until the owner sets it. One piece can have its own (Artwork.commissionPctOverride).
+  originalsCommissionPct  Float?
+  // Buy now is for originals priced at or under this; above it, Inquire to buy.
+  originalsBuyNowCapCents Int    @default(200000)
+  // What insuring an original costs the gallery, in percent of its price. NULL = not set yet.
+  originalsInsurancePct   Float?
+  // Where a buyer pays by bank transfer: { accountName, iban, bic, bankName? }. Super admin only, every
+  // change in the audit log. NULL = no transfer can be offered.
+  bankTransfer            Json?
+  // The launch switch (UQ16): until it is on, no visitor sees an original anywhere: no menu item,
+  // page, price, button or sitemap entry. Artists, gallerists and admins still prepare and approve.
+  // The super admin's, logged.
+  originalsOnSale         Boolean @default(false)
 
   updatedAt DateTime @updatedAt
 }

@@ -41,7 +41,7 @@ From the request (2026-12-04):
    through the shop's checkout.
 6. **Only completed sales, exactly like the artist's Print sales**: a sale appears, and its cut counts, only when the
    order is **Done** (the print delivered and the artist paid). No pending rows, no statuses. (Owner, 2026-12-04.)
-7. **Prints only.** Unique pieces stay out until the owner decides.
+7. **Prints only.** Unique pieces stay out until the owner decides. *(Owner 2026-12-12: gallerists will get a cut on unique pieces too, same rules; see `docs/unique-sales/PLAN.md`. Not built yet.)*
 
 Design Claude's defaults, 2026-12-04, approved with the designs the same day (the owner skipped the questions; each
 is the recommended option):

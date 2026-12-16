@@ -637,7 +637,8 @@ rules); e2e: two impersonation lines, two comments, new `studio-shell.spec.ts`.
 6. **Content width**: 1080 px for Home, Artworks and the artwork editor, 880 px for Profile, Payouts and Exhibition
    settings (the frame picks it from the path). Bottom padding stays 200 px until step 15's row menu (Q6 / Q101 d).
 7. **Back links**: "← Back to Dashboard" and "← Back to Library" are gone (the menu lights the page). Home's
-   "← Back to Admin Dashboard" for an admin in their own studio stays as a plain in-page link (Q99).
+   "← Back to Admin Dashboard" for an admin in their own studio stays as a plain in-page link (Q99). Gone 2026-12-15:
+   an admin viewing as nobody is sent to the admin dashboard instead (Q99, answered).
 8. **Phone** (not drawn, Q94): light sticky top bar (stacked wordmark, the pill, 44 px menu button), white full-screen
    drawer with the card on top, 48 px items, the foot at the bottom; focus returns to whatever opened it.
 
@@ -1223,7 +1224,70 @@ The wheel over the toolbar scrolls it (no longer walks the room); every Save pan
 - **EO2 · Gallery › Exhibitions, Featured on the site (2026-12-11, on AR-200):** a card over the table with the
   exhibitions the site shows first (drag, keyboard, ×), an amber Featured tag in the table, and ⋮ Feature on the site /
   Stop featuring. Spec, Built notes and Q-EO2: `docs/exhibition-order/README.md`. Look: `/admin/exhibitions`.
+- **UQ2 · Originals' commission, Buy now cap and gallerist cut (2026-12-13, on AR-201):** Pricing has an info `Callout`
+  first (prints add the commission on top, originals take it out), then two cards, Prints and Originals
+  (`OriginalsCard.tsx`). Gallerists has two cut columns, Prints cut and Originals cut, with the same field, example,
+  dialog and history (`CutEditing.tsx`, by `kind`). Super admin only; another admin reads the values. Details:
+  `docs/unique-sales/BUILD.md`, Built, UQ2. Differences: Q-PR3. Look: `/admin/pricing`, `/admin/gallerists`, desktop and
+  phone.
+- **UQ3 · Artist studio, Pickup address for originals (2026-12-13, on AR-201):** a row `StudioPanel` at the foot of
+  Profile opens `/dashboard/profile/pickup-address`, an 880 px form page with Cancel and Save at its end (the board), not
+  the fixed save bar. Artist and super admin only. Details and differences: `docs/unique-sales/BUILD.md`, Built, UQ3.
+  Look: both pages, desktop and phone.
+- **UQ4 · Artwork editor, Sell as unique piece (2026-12-13, on AR-201):** the first panel of the artwork page (images and
+  Objects), with its switch, checklist, price and split, a super-admin commission block, the piece, its answers, photos,
+  address, terms and Send for approval. While it's on, Details stops asking for the technique and the size, and the
+  photos' own panel moves in. The header says "Original · 3 of 8 steps left". Details, who does what and differences:
+  `docs/unique-sales/BUILD.md`, Built, UQ4. Look: an image and an Object, as the artist, the gallerist and the super
+  admin, desktop and phone.
+- **UQ5 · Sales › Unique pieces, To approve (2026-12-13, on AR-201):** a new menu item (`PaintBrush`) with a red count,
+  a list of the originals waiting (one tab so far) and a page per piece with everything its artist filled in, then
+  Approve… and Send back…. Only the super admin has the buttons and the place it ships from. A fragile piece has a
+  **Packing** panel too (UQ8, 2026-12-14): how it's packed, and the insurer's approval to add. Details and who does what:
+  `docs/unique-sales/BUILD.md`, Built, UQ5. Differences: Q-UP1. Spec `e2e/unique-approval.spec.ts`. Look:
+  `/admin/unique-pieces`, empty and with pieces, one piece, both dialogs, and the note in the artist's section, desktop
+  and phone.
+- **UQ9–UQ13 · Sales of originals (2026-12-14, on AR-201):** Unique pieces has the sales' tabs beside To approve, a search
+  and **Start a sale**; each sale has its page, laid out as an order's (`orders/detail` styles): progress, next step, payment,
+  delivery, insurance, documents, timeline, and Money, Buyer, Artist and The piece at the side. New menu item **Inquiries**
+  (`ChatsCircle`, red count) and page `/admin/inquiries`. Pricing has a third card, **Selling an original**. Payouts lists
+  the originals with the prints ("· original"), with a callout when one waits. Only the super admin has buttons. Who does
+  what, rules and differences: `docs/unique-sales/BUILD.md`, Built, Phase 2. Open points: Q-UP3. Specs
+  `e2e/unique-sales.spec.ts`, `e2e/unique-sales-pages.spec.ts`. Look: the list, Start a sale, a sale at Awaiting payment,
+  Packing and Artist to pay, Inquiries, Pricing and Payouts, desktop and phone.
+  2026-12-15: on **Inquiries**, the super admin has **Delete** on each one (a ghost button after Mark as handled), with
+  "Delete this inquiry?" first (`AdminConfirmModal`, destructive, focus on Cancel). Another admin doesn't see it.
+- **UQ16 · Originals on sale, the launch switch (2026-12-15, on AR-201):** Pricing › **Selling an original** starts with
+  **Originals on sale**, its line under the name and the admin `Toggle` at the end, above a hairline; turning it either way
+  asks first (`AdminConfirmModal`, no icon). Another admin reads **On** or **Off**. While off, **Unique pieces** has an info
+  `Callout` under the header, "Originals are off for buyers.", with **Turn them on** (to the switch). No board: the card's
+  existing look. Spec `e2e/originals-switch.spec.ts`, `e2e/originals-pricing.spec.ts`.
+- **UQ17 · An inquiry's delivery details (2026-12-15, on AR-201):** on **Inquiries**, an original's inquiry has two more
+  lines under "About …": "To Berlin, Germany" with the company, VAT number and Needed by in the quiet gray, then the route
+  line, quiet when our insurer covers it and `--color-yellow-70` when not. **Start a sale** from it has the Country and City
+  filled in. No board. Spec `e2e/unique-sales-pages.spec.ts`.
+- **UQ18 · The artist confirms (2026-12-15, on AR-201):** **Unique pieces** has a new tab, **Artist confirms**, after All
+  open; its rows say "answer by 17 Dec · reminded". A sale's progress starts with **Artist confirms**; its Next step says
+  until when the artist can answer and whether they were reminded, with an outline **Ask again…** beside **Release…**,
+  asked first (`AdminConfirmModal`, no icon, "Ask {artist} again?"). After a No or no answer, Next step says the piece is
+  Unavailable until the artist sets it back. No board. Spec `e2e/unique-sale-artist.spec.ts`,
+  `e2e/unique-sales-pages.spec.ts`.
+- **UQ19 · Packing (2026-12-15, on AR-201):** a sale's record, once paid, has a **Packing** panel for a parcel (our courier
+  or the artist's own), before Insurance: "Packed by the artist on … / Not packed yet", the ready-for-pickup day, a link
+  "Compare with the packing our insurer approved" for a piece that has one, the checklist (✓ / ○) and each photo by step,
+  The work then The packed parcel, as links. **Ready for pickup…** stays off until the artist has clicked **It’s
+  packed**; Next step says so. The artist's side is in the studio (`/dashboard/sales/originals/<id>`), not here. No board.
+  Spec `e2e/unique-sale-studio.spec.ts`, `e2e/unique-sales-pages.spec.ts`.
+- **UQ20 · The certificate and the letter (2026-12-15, on AR-201):** a paid sale's **Documents** panel has two more rows,
+  **Certificate of authenticity, PDF** and **Thank-you letter, PDF**, made by the gallery when the buyer pays ("Not made
+  yet" otherwise, no upload). When either is missing, an outline **Make the certificate and the letter** under the rows
+  makes them. No board. Spec `e2e/unique-sale-studio.spec.ts`.
 
 | F1 | **Gallery › Feedback** (owner 2026-11-14): new menu item and page `/admin/feedback`, a table of every visitor feedback, newest first, filter Home page / 3D rooms, delete each one (asks first). No schema change. | `feedback-list.md` · `designs/admin-feedback-*.dc.html` | — | Built | See Built notes (F1). Pager: Q165. |
 | P1 | **Sales › Pricing** (owner 2026-11-18): new menu item and page `/admin/pricing`, the gallery commission as a setting (no longer hardcoded), Save asks first. Schema: 3 new `SiteSettings` columns. | `pricing.md` · `designs/admin-pricing*.dc.html` | — | Built | See Built notes (P1). Open points: Q-PR1. |
 | N5 | **Gallery › Subscribers** and **Gallery › Newsletter** (owner 2026-12-11): the newsletter's list and its editor. Schema: 3 new tables. | `docs/newsletter/README.md` · `docs/newsletter/designs/admin-*.dc.html` | — | Built | See Built notes (N5). |
+| UQ2 | **Sales › Pricing**, an Originals card, and **Team › Gallerists**, an originals cut per artist (owner 2026-12-13): super admin only. No schema change. | `docs/unique-sales/BUILD.md` (no board) | — | Built | See Built notes (UQ2). Open points: Q-PR3. |
+| UQ3 | **Artist studio › Profile › Pickup address for originals** (owner 2026-12-13): private, the artist and the super admin only. No schema change. | `docs/unique-sales/designs/2026-12/StudioPickupAddress.dc.html` | — | Built | See Built notes (UQ3). |
+| UQ4 | **Artist studio › an artwork › Sell as unique piece** (owner 2026-12-13): the original, beside its prints. The commission for one piece is the super admin's alone. No schema change. | `docs/unique-sales/designs/2026-12/StudioSellUnique.dc.html` | — | Built | See Built notes (UQ4). |
+| UQ5 | **Sales › Unique pieces**, To approve (owner 2026-12-13): new menu item and page `/admin/unique-pieces`; the super admin approves an original or sends it back with a note. No schema change. | `docs/unique-sales/designs/2026-12/AdminUniqueSales.dc.html` (the list; no board for a piece's page) | — | Built | See Built notes (UQ5). Open points: Q-UP1. |
+| UQ9–UQ13 | **Sales › Unique pieces**, the sales of originals with a page each; **Sales › Inquiries**; a third card in **Pricing**; originals in **Payouts** (owner 2026-12-14). Schema: `UniqueSale` reshaped, `UniqueSaleEvent`, `Inquiry`, 2 `SiteSettings` columns. | `docs/unique-sales/designs/2026-12/AdminUniqueSales.dc.html` · `AdminSaleRecord.dc.html` (no board for Start a sale, Inquiries or the Pricing card) | — | Built | See Built notes (UQ9–UQ13). Open points: Q-UP3. |

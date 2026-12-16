@@ -81,6 +81,21 @@ export default auth((request) => {
     }
   }
 
+  // An admin is not an artist (owner, 2026-12-15): viewing as nobody, the studio's Home is the
+  // admin dashboard. Viewing as an artist, it is the artist's; an admin viewing as a gallerist is
+  // her (`session.user`), so her own studio stays. Here rather than in the page, so the answer is
+  // a redirect before anything is drawn. Page loads only: the page's server actions post to the
+  // same address. Back after Stop is the page's own (components/dashboard).
+  if (
+    request.method === 'GET' &&
+    nextUrl.pathname === '/dashboard' &&
+    session?.user &&
+    !session.impersonating &&
+    ADMIN_ROLES.includes(session.user.userType as (typeof ADMIN_ROLES)[number])
+  ) {
+    return NextResponse.redirect(new URL('/admin/dashboard', nextUrl.origin))
+  }
+
   // The gallerist pages (docs/gallerists) need a login; who may see them is the pages' own check.
   if (nextUrl.pathname === '/gallerist' || nextUrl.pathname.startsWith('/gallerist/')) {
     if (!session?.user) {

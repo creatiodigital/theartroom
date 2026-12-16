@@ -5,6 +5,7 @@ import { auth } from '@/auth'
 import { actorFromSession, seesOwnerView } from '@/lib/gallerists/actor'
 import { getArtworkMedia, mediaLimitsFor } from '@/lib/artwork/artworkMedia'
 import { isObjectMediaRole } from '@/lib/artwork/objectArtwork'
+import { withoutLocation } from '@/lib/artwork/withoutLocation'
 import { isValidImageType } from '@/lib/imageProcessor'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
@@ -13,7 +14,10 @@ import {
   deleteFromR2,
   deleteR2KeyDirect,
   getPresignedUploadUrl,
+  getPublicBucketObjectBuffer,
   getR2ObjectSize,
+  publicUrlForKey,
+  uploadToR2,
 } from '@/lib/r2'
 import { rateLimit } from '@/lib/rateLimit'
 import { isValidVideoType } from '@/lib/videoType'
@@ -23,9 +27,10 @@ import { sanitizeLine } from '@/utils/sanitizeLine'
  * Supplementary artwork media — upload and removal.
  *
  * Admins, for any artwork: the gallery's sales presentation, deliberately
- * narrower than the main image beside it (artist-or-admin). The one exception is
- * an Object (docs/objects): its photos and reels are how the artist shows the
- * piece, so its own artist manages them too.
+ * narrower than the main image beside it (artist-or-admin). The exceptions: an
+ * Object (docs/objects) and a unique piece (docs/unique-sales UQ4). Their photos
+ * are how the artist shows the real thing, so its own artist manages them too,
+ * and each one has a label (Front, Back…).
  *
  * Modeled on /api/upload/image, which is the house pattern: ownership checked
  * on BOTH steps, a MIME allowlist, the declared size AND the real one, a key
@@ -39,6 +44,9 @@ const ALLOWED = {
   'video/mp4': { ext: 'mp4', kind: 'video' as const, max: 20 * 1024 * 1024 },
   'video/webm': { ext: 'webm', kind: 'video' as const, max: 20 * 1024 * 1024 },
 }
+
+/** Reading a large photo back and saving it again takes a few seconds. */
+export const maxDuration = 60
 
 /**
  * Keys we minted, and no others:
@@ -62,28 +70,39 @@ const MB = 1024 * 1024
 const maxBytesFor = (kind: 'image' | 'video', artworkType: string) =>
   kind === 'image' ? 25 * MB : artworkType === 'object' ? 50 * MB : 20 * MB
 
+/** Its photos show the real thing, each labeled by its view: an Object, or a piece sold as unique. */
+const showsThePiece = (artwork: { artworkType: string; uniqueEnabled: boolean }) =>
+  artwork.artworkType === 'object' || artwork.uniqueEnabled
+
+/**
+ * An image's media with no label is the gallery's, public at once (`getPublicArtworkMedia`): an
+ * artist's photo of the original always carries one, so it waits for the approval.
+ */
+const needsLabel = (gate: { isAdmin: boolean; artwork: { artworkType: string } }) =>
+  !gate.isAdmin && gate.artwork.artworkType !== 'object'
+
 /**
  * Who may manage this artwork's media: an admin, or the artist for their own
- * Object. Checked against the artwork the request names (or the row's artwork).
+ * Object or unique piece. Checked against the artwork the request names (or the row's artwork).
  */
 async function requireMediaAccess(artworkId: string) {
   const session = await auth()
   if (!session?.user?.id) return { error: 'Not authenticated', status: 401 as const }
   const artwork = await prisma.artwork.findUnique({
     where: { id: artworkId },
-    select: { userId: true, artworkType: true },
+    select: { userId: true, artworkType: true, uniqueEnabled: true },
   })
   if (!artwork) return { error: 'Artwork not found', status: 404 as const }
-  // The owner (or whoever views as them, lib/gallerists/actor) for their own Object; an admin for any.
+  // The owner (or whoever views as them, lib/gallerists/actor) for their own piece; an admin for any.
   const actor = actorFromSession(session)
   const isAdmin = actor?.role === 'admin'
-  const ownObject = seesOwnerView(actor, artwork.userId) && artwork.artworkType === 'object'
-  if (!isAdmin && !ownObject) return { error: 'Not authorized', status: 403 as const }
-  return { userId: session.user.id, artwork }
+  const ownPiece = seesOwnerView(actor, artwork.userId) && showsThePiece(artwork)
+  if (!isAdmin && !ownPiece) return { error: 'Not authorized', status: 403 as const }
+  return { userId: session.user.id, isAdmin, artwork }
 }
 
 /** The artwork's media, for the editor's manager. The public page reads the same
- *  rows through `getArtworkMedia`. */
+ *  rows through `getPublicArtworkMedia`. */
 export async function GET(request: NextRequest) {
   const artworkId = new URL(request.url).searchParams.get('artworkId')
   if (!artworkId) return NextResponse.json({ error: 'Missing artworkId' }, { status: 400 })
@@ -192,27 +211,28 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      const r2PublicUrl = process.env.R2_PUBLIC_URL
-      if (!r2PublicUrl) {
-        console.error('[POST /api/artwork-media] R2_PUBLIC_URL is not configured')
-        return NextResponse.json({ error: 'Upload failed' }, { status: 500 })
-      }
-      // Rebuilt from the validated key. A client-supplied URL here would be an
-      // SSRF primitive and a substitution vector both.
-      const url = `${r2PublicUrl}/${key}`
-
       // What the client DECLARED is a string it chose; these objects sit in a
       // public bucket on a domain we own, so HTML uploaded as `image/png` would
-      // be fetchable and executable from our own host. Only the header is read.
-      const head = await fetch(url, { headers: { Range: 'bytes=0-63' } })
-      const magic = head.ok ? Buffer.from(await head.arrayBuffer()) : Buffer.alloc(0)
-      const valid = kind === 'video' ? isValidVideoType(magic) : isValidImageType(magic)
-      if (!valid) {
+      // be fetchable and executable from our own host. Read from the storage and
+      // never by its public address, which would keep a copy of it.
+      const file = await getPublicBucketObjectBuffer(key).catch(() => Buffer.alloc(0))
+      const valid = kind === 'video' ? isValidVideoType(file) : isValidImageType(file)
+      const clean = valid ? await withoutLocation(kind, file).catch(() => 'unreadable') : null
+      if (!valid || typeof clean === 'string') {
         await deleteR2KeyDirect(key).catch(() => {})
         return NextResponse.json(
           { error: 'That file is not a valid image or video.' },
           { status: 400 },
         )
+      }
+
+      // Cleaned: a new file, and the one that says where it was taken goes.
+      let url = publicUrlForKey(key)
+      if (clean) {
+        const cleanKey = await buildArtworkSupplementaryKey(artwork.userId, artworkId, ext)
+        const contentType = Object.entries(ALLOWED).find(([, spec]) => spec.ext === ext)?.[0]
+        url = await uploadToR2(cleanKey, clean, contentType as string)
+        await deleteR2KeyDirect(key)
       }
 
       const last = await prisma.artworkMedia.findFirst({
@@ -231,8 +251,13 @@ export async function POST(request: NextRequest) {
           // Plain text only — never HTML.
           caption:
             typeof caption === 'string' && caption.trim() ? caption.trim().slice(0, 300) : null,
-          // Objects only: the view's label (Front, Reel…).
-          role: artwork.artworkType === 'object' && isObjectMediaRole(role) ? role : null,
+          // The view's label (Front, Reel…).
+          role:
+            showsThePiece(artwork) && isObjectMediaRole(role)
+              ? role
+              : needsLabel(gate)
+                ? 'detail'
+                : null,
           order: (last?.order ?? -1) + 1,
         },
         select: {
@@ -347,7 +372,7 @@ export async function PATCH(request: NextRequest) {
     }
     const row = await prisma.artworkMedia.findUnique({
       where: { id },
-      select: { artworkId: true },
+      select: { artworkId: true, role: true },
     })
     if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     const gate = await requireMediaAccess(row.artworkId)
@@ -357,8 +382,11 @@ export async function PATCH(request: NextRequest) {
 
     const data: { role?: string | null; caption?: string | null } = {}
     if (role !== undefined) {
-      if (role !== null && (gate.artwork.artworkType !== 'object' || !isObjectMediaRole(role))) {
+      if (role !== null && (!showsThePiece(gate.artwork) || !isObjectMediaRole(role))) {
         return NextResponse.json({ error: 'Unknown label.' }, { status: 400 })
+      }
+      if (role === null && row.role !== null && needsLabel(gate)) {
+        return NextResponse.json({ error: 'Choose a label.' }, { status: 400 })
       }
       data.role = role
     }

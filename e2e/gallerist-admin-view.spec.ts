@@ -231,6 +231,15 @@ test('in the browser: her pages, her artist as her, and back to the admin', asyn
   await expect(adminLine).toBeVisible()
   expect((await session()).user?.id).toBe(fx.galleristId)
 
+  // Her own studio stays hers: only an admin viewing as nobody is sent to the admin dashboard.
+  const studio = await page.request.get('/dashboard', { maxRedirects: 0 })
+  expect(studio.status()).toBe(200)
+  await page.goto('/dashboard')
+  await expect(page.getByRole('heading', { level: 1, name: /^Hello/ })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await expect(page).toHaveURL((url) => url.pathname === '/dashboard')
+  await expect(adminLine).toBeVisible()
+
   // An admin page ends the view and loads as the admin.
   await page.goto('/admin/dashboard')
   await expect.poll(async () => (await session()).user?.id, { timeout: 15_000 }).toBe(adminId)

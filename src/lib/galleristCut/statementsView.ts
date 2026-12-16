@@ -10,6 +10,7 @@ import { formatMoneyCents } from '@/lib/money'
 
 import type { MonthStatus, YearMonth } from './monthStates'
 import { galleristSalesToCsv, monthLabel, monthName, type GalleristSaleRow } from './salesView'
+import type { SoldCount } from './soldCount'
 
 /** How the admin paid (the dialog's Method); the row shows the short name. */
 export const PAY_METHODS = [
@@ -58,8 +59,8 @@ export type StatementRow = {
   year: number
   month: number
   currency: string
-  /** Prints on its own rows (refund rows are money only). */
-  prints: number
+  /** What sold on its own rows (refund rows are money only). */
+  sold: SoldCount
   /** Cuts minus refunds taken back, with the carry it starts with: the statement's amount. */
   totalCents: number
   /** The artists whose prints it covers, by name. */
@@ -253,6 +254,7 @@ const CSV_HEADERS = [
   'Gallerist',
   'Email',
   'Prints',
+  'Originals',
   'Cuts',
   'Currency',
   'Status',
@@ -287,7 +289,8 @@ export function statementsToCsv(rows: StatementRow[]): string {
         csvField(`${r.year}-${String(r.month).padStart(2, '0')}`),
         csvTextField(r.gallerist.name),
         csvTextField(r.gallerist.email ?? ''),
-        csvField(String(r.prints)),
+        csvField(String(r.sold.prints)),
+        csvField(String(r.sold.originals)),
         csvField((r.totalCents / 100).toFixed(2)),
         csvField(r.currency.toUpperCase()),
         csvTextField(statusText(r)),

@@ -12,11 +12,13 @@ import {
 } from '@/components/artwork/detail/ArtworkDetailBody'
 import { ArtworkBelowTheWork } from '@/components/artwork/detail/ArtworkBelowTheWork'
 import { ArtworkTechnique } from '@/components/artwork/detail/ArtworkRichText'
+import { ObjectPageContent } from '@/components/artwork/object/ObjectDetailPage'
 import type { ArtworkMediaItem } from '@/lib/artwork/artworkMediaTypes'
 import type { PublicArtistArtwork } from '@/lib/queries/getPublicArtistByHandler'
 import { Button } from '@/components/ui/Button'
 import { track } from '@/lib/analytics/track'
 import type { PresentationView } from '@/lib/printPresentation/record'
+import type { PublicOriginal } from '@/lib/uniqueSales/publicOriginal'
 import { closeArtworkModal } from '@/redux/slices/dashboardSlice'
 import type { RootState } from '@/redux/store'
 
@@ -32,6 +34,8 @@ type FetchedDetail = {
   media: ArtworkMediaItem[]
   /** Other works from the artist's page ("More by the artist"). */
   more?: PublicArtistArtwork[]
+  /** Its original, once approved for sale (docs/unique-sales UQ6). */
+  original?: PublicOriginal | null
 }
 
 interface ArtworkModalProps {
@@ -122,25 +126,58 @@ export const ArtworkModal = ({ presentation }: ArtworkModalProps) => {
           two-column zone, then the story (its own full-width section), then
           the imagery. */}
       <div className={styles.content}>
-        <div className={styles.body}>
-          <ArtworkDetailBody
-            artwork={artwork}
-            artist={artist}
-            commerce={fetched?.commerce}
-            presentation={presentation}
-            surface="room"
-            technique={
-              artwork.technique ? <ArtworkTechnique technique={artwork.technique} /> : null
-            }
-          />
-        </div>
+        {fetched?.original ? (
+          // Its original is for sale: the original's page, its print one button away.
+          <div className={styles.body}>
+            <ObjectPageContent
+              artwork={{
+                id: artwork.id,
+                slug: artwork.slug,
+                name: artwork.name,
+                title: artwork.title ?? null,
+                author: artwork.author ?? null,
+                year: artwork.year ?? null,
+                technique: artwork.technique ?? null,
+                description: artwork.description ?? null,
+                imageUrl: artwork.imageUrl ?? null,
+                originalWidth: artwork.originalWidth ?? null,
+                originalHeight: artwork.originalHeight ?? null,
+                artworkType: 'image',
+                ...fetched.original.size,
+                weightKg: fetched.original.weightKg,
+                model: null,
+              }}
+              artist={artist}
+              media={fetched.media}
+              more={fetched.more ?? []}
+              original={fetched.original}
+              print={fetched.commerce && { soldOut: fetched.commerce.minPriceCents === null }}
+              surface="room"
+            />
+          </div>
+        ) : (
+          <>
+            <div className={styles.body}>
+              <ArtworkDetailBody
+                artwork={artwork}
+                artist={artist}
+                commerce={fetched?.commerce}
+                presentation={presentation}
+                surface="room"
+                technique={
+                  artwork.technique ? <ArtworkTechnique technique={artwork.technique} /> : null
+                }
+              />
+            </div>
 
-        <ArtworkBelowTheWork
-          description={artwork.description}
-          media={fetched?.media ?? []}
-          more={fetched?.more ?? []}
-          artist={artist}
-        />
+            <ArtworkBelowTheWork
+              description={artwork.description}
+              media={fetched?.media ?? []}
+              more={fetched?.more ?? []}
+              artist={artist}
+            />
+          </>
+        )}
       </div>
     </div>
   )

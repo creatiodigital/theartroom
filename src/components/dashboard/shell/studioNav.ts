@@ -59,6 +59,8 @@ export const CHANGE_PASSWORD_ITEM: AdminNavItemDef = {
 }
 
 export const PROFILE_PATH = '/dashboard/profile'
+/** docs/unique-sales UQ3. Profile stays lit in the menu (the prefix rule). */
+export const PICKUP_ADDRESS_PATH = `${PROFILE_PATH}/pickup-address`
 
 const EXHIBITIONS_PREFIX = '/dashboard/exhibitions/'
 
@@ -75,7 +77,11 @@ export function isStudioItemActive(pathname: string, href: string): boolean {
   return isNavItemActive(pathname, href)
 }
 
-const FORM_PAGES: ReadonlySet<string> = new Set([PROFILE_PATH, '/dashboard/payouts'])
+const FORM_PAGES: ReadonlySet<string> = new Set([
+  PROFILE_PATH,
+  PICKUP_ADDRESS_PATH,
+  '/dashboard/payouts',
+])
 const EXHIBITION_SETTINGS = /^\/dashboard\/exhibitions\/[^/]+\/settings$/
 /** A guide article reads in the 880px column (designs/guide-article.dc.html). */
 export const GUIDE_ARTICLE = /^\/(dashboard|gallerist)\/guide\/[^/]+$/

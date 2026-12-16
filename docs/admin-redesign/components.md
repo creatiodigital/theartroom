@@ -269,7 +269,8 @@ like the real Pause switch). Logic and dialogs unchanged.
 - **Built** · `ui/StageTabs.tsx` · `{ label; groups: { label; tabs: { id; label; count; step?; countTone?: 'red' | 'amber' }[] }[];
   selected: string | null; onSelect(id) }`. One `role="tablist"` per group, roving tabindex, arrow keys /
   Home / End across all groups, scrolls the selected tab into view under 900 px. `selected: null` = no
-  tab selected (searching). Count: gray at 0, `--color-gray-25` above, dark when selected; tone wins.
+  tab selected (searching). Count: gray at 0, `--color-gray-25` above, dark when selected; tone wins. From tablets up, a
+  group's tabs that don't fit go on a second line (UQ10).
 
 ### `Callout`
 - **Built** · `ui/Callout.tsx` · `{ tone: 'info' | 'plain' | 'amber' | 'red'; icon?: Icon; role?: 'note' | 'alert'; title?; children?; action? }`
@@ -574,11 +575,33 @@ like the real Pause switch). Logic and dialogs unchanged.
   "3D model in preparation" (`requested`), else nothing; library rows and the artwork editor's header.
 - **Removed 2026-11-25** · `shared/ArtworkEditForm/ObjectCover.tsx` (`CoverCropFrame`, `CoverPreviews`): an Object's
   cover is the image upload itself (owner: "it's a cover image, same as the rest"), shown whole everywhere.
-- **Built** · `shared/ArtworkEditForm/ObjectFields.tsx` · `ObjectSize { fields; onChange }` (2026-11-25: no Edition, no Technical info)
-  and `objectFormFields(stored)`.
+- **Built** · `shared/ArtworkEditForm/ObjectFields.tsx` · `ObjectSize { fields; onChange; help?; required? }` (2026-11-25: no Edition, no Technical info;
+  2026-12-14: `FramedSize` removed, sizes typed in the editor's unit) and `objectFormFields(stored)`.
+- **Built** · `shared/ArtworkEditForm/RequiredMark` (2026-12-14): the red "Required" beside an empty mandatory field's
+  label; `OptionChips` takes `required?` for it.
+- **Built** · `shared/ArtworkEditForm/useLengthField` · `{ cm; unit; onChange; toCm? }` → an input's `value`, `onChange`,
+  `onBlur` (2026-12-14): a length kept in cm, typed in the unit of `lib/units/useStudioUnits` (the `SegmentedControl`
+  cm | in in the artwork editor's `AdminPageHeader` actions). `LimitedVariantsEditor/LengthInput` is built on it.
 - **Built** · `shared/ArtworkEditForm/ObjectMediaManager.tsx` · `{ artworkId }`: Photos & reels (labels, captions, drag to
   reorder, the Object limits). Upload helpers in `uploadArtworkMedia.ts` (`uploadArtworkMediaFile`, `measureMedia`),
-  shared with `ArtworkMediaManager`.
+  shared with `ArtworkMediaManager`. UQ4 (originals): `artworkType?` (its limits), `views?` (`{ role; label; hint; required }[]`,
+  a dashed tile for each photo still missing, which takes a file dropped on it), `labelRequired?`, `onMediaChange?`.
+- **Built** · `shared/ArtworkEditForm/UniquePieceSection.tsx` (UQ4) · Sell as unique piece, the artwork page's first
+  panel: `UniqueRow` (title left, fields right), `UniquePrice`, `UniqueCommission`, `UniqueCare`, `UniqueShipsFrom`,
+  `UniqueTerms`. Its form state and payload: `uniqueForm.ts`; errors only on Save: `useUniqueErrors.ts`.
+- **Built** · `dashboard/PickupAddressFields` (UQ4) · `CollectFields { form; onChange; fieldError; countries; autocomplete;
+  addressKnown }` and `AccessFields { form; onChange; fieldError }`: the pickup address' fields, in the Profile and in an
+  original's own address.
+- **Built** · `admin/unique-pieces/UniquePieces` · `{ pieces; sales; tab; commissionSet; canManage }` (UQ10), with `SalesTable`
+  · `{ sales; label; query; onQuery }`; `admin/unique-pieces/StartSale` · `{ pieces; missing; inquiry }` and
+  `admin/unique-pieces/sale/SaleRecord` · `{ sale }` (UQ11), one file a panel in `sale/`; `sale/Field` · `Field`, `NoteField`.
+  Types: `lib/uniqueSales/saleView.ts`. `admin/inquiries/AdminInquiries` · `{ inquiries; canStart }`.
+  `admin/pricing/SaleTermsCard` · `{ canEdit; terms }`. `admin/payouts` · `AdminPayouts { originalsWaiting }`.
+- **Built** · `admin/unique-pieces/ToApprove` · `{ pieces }`, `CommissionNotSet` and `admin/unique-pieces/PieceReviewPage` ·
+  `{ piece; materials }` (UQ5): the originals waiting, and one to approve or send back. `admin/unique-pieces/PackingPanel` ·
+  `{ piece; check }` (UQ8): how a fragile piece is packed, and the insurer's approval. Types: `lib/uniqueSales/approvalView.ts`.
+- **Built** · `shared/ArtworkEditForm/OptionChips` takes `locked` (UQ8): the choice shows and can't change. `ui/FileInput`
+  takes `multiple`.
 - **Built** · `objects/ModelViewer` · `{ url; onResult?; resetKey?; hint?; className? }` (next/dynamic, client-only):
   an Object's .glb to turn and zoom, with the 3D room's loaders; `onResult` reports load / compile / bounds for the
   checker. Reused by O5's artwork page.
@@ -616,7 +639,12 @@ like the real Pause switch). Logic and dialogs unchanged.
   `gallerist/StageNote` · `{ title; when; byName; byRole; note }`. `gallerist/StageMoveModal` · `{ exhibitionId; move;
   title; message; noteLabel; noteHelp?; confirmLabel?; onClose }` + `postStageMove(id, move, note)`.
   `gallerist/GalleristExhibitionStatus` · `{ detail; openSubmit }`. `admin/exhibitions/AdminExhibitionReview` ·
-  `{ review }`. `gallerist/ExhibitionList` gained `toolbar?`. Admin menu: `showsReviewBadge` (`useReviewBadge`).
+  `{ review }`. `gallerist/ExhibitionList` gained `toolbar?`. Admin menu: an item's `badge?` (`'orders' | 'exhibitions' |
+  'originals' | 'inquiries'`, UQ5, UQ10) names its count in `useNavBadges()` (was `showsReviewBadge`, `useReviewBadge`); a page that changes
+  a count while it stays open calls `recountNavBadges()`.
+- **Built** · `admin/ui/NoteModal` (UQ5, out of `StageMoveModal`, which now wraps it) · `{ title; message; noteLabel?;
+  noteHelp?; required?; confirmLabel; onConfirm(note); onClose }`: a decision with a note. `onConfirm` resolves to what
+  went wrong, shown under the field, or null.
 - **G3** · `gallerist/locks`: `useEditLock({ recordType; recordId; enabled?; onRegained?; onTakenOver? })` →
   `{ state; editable; takeOver(); startEditing() }`; `useGuardedEditor({ recordType; recordId; recordLabel; enabled?;
   reload; draftFields(); applyDraft(fields); compact? })` → `{ lock; readOnly; saveBlocked; notices; refused(body);

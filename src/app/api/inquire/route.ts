@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getClientIp } from '@/lib/getClientIp'
+import { storeInquiry } from '@/lib/inquiry/inquiries'
 import { validateInquiry } from '@/lib/inquiry/validateInquiry'
 import { rateLimit } from '@/lib/rateLimit'
+import { originalsOnSale } from '@/lib/settings'
+import { isInquiryAbout } from '@/lib/uniqueSales/publicOriginal'
 import { sendInquiryAdminNotificationEmail } from '@/lib/emails/inquiryAdminNotification'
 
 /**
@@ -49,6 +52,11 @@ export async function POST(request: NextRequest) {
     if (!perIp.success) return tooManyRequests()
 
     const body = await request.json()
+    // About an original (or works like a sold one): only while originals are on sale to buyers
+    // (docs/unique-sales UQ16). No page offers it then; this stops one sent by hand.
+    if (isInquiryAbout(body?.about) && !(await originalsOnSale())) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    }
     const result = validateInquiry(body)
 
     if (!result.ok) {
@@ -69,6 +77,9 @@ export async function POST(request: NextRequest) {
       windowSeconds: DAY_SECONDS,
     })
     if (!daily.success) return tooManyRequests()
+
+    // First: an email that doesn't go out must not lose who asked (Admin › Sales › Inquiries).
+    await storeInquiry(result.value)
 
     // Sanitized but not yet escaped — the renderer escapes internally, and it
     // must, because these values are attacker-controlled by definition.

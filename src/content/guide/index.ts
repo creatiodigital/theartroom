@@ -11,6 +11,7 @@ import Lighting, { meta as lighting } from './lighting.mdx'
 import MovingAround, { meta as movingAround } from './moving-around.mdx'
 import ObjectsAndFloor, { meta as objectsAndFloor } from './objects-and-the-floor-plan.mdx'
 import ReadyToPublish, { meta as readyToPublish } from './ready-to-publish.mdx'
+import SellingAnOriginal, { meta as sellingAnOriginal } from './selling-an-original.mdx'
 import { isClipId, isShotId } from './shots'
 import TakingToProduction, {
   meta as takingToProduction,
@@ -72,6 +73,7 @@ function article(slug: string, Content: GuideContent, meta: GuideArticleMeta): G
 export const GUIDE_ARTICLES: readonly GuideArticle[] = [
   article('how-the-art-room-works', HowItWorks, howItWorks),
   article('your-studio', YourStudio, yourStudio),
+  article('selling-an-original', SellingAnOriginal, sellingAnOriginal),
   article('create-an-exhibition', CreateAnExhibition, createAnExhibition),
   article('moving-around', MovingAround, movingAround),
   article('hanging-works-on-a-wall', HangingWorks, hangingWorks),

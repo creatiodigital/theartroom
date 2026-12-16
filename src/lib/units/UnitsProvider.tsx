@@ -3,52 +3,16 @@
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 
 import type { Unit } from './format'
+import { createUnitStore } from './unitStore'
 
 /**
- * The visitor's unit for sizes, cm (default) or in (docs/public-redesign/units.md). Chosen only by
- * the visitor — never from IP, country, locale or browser language — and kept in this browser.
- *
- * The server and the first client render both see cm (`getServerSnapshot`), so hydration matches;
- * React then re-renders with the saved choice. The size text keeps its place: only the numbers
- * change. Storage is read and written in try/catch: when it is blocked (private windows, blocked
- * site data) the choice still holds in memory for the visit, and a fresh load starts at cm.
+ * The visitor's unit for sizes, cm (default) or in (docs/public-redesign/units.md). The size text
+ * keeps its place when it changes: only the numbers do. The artwork editor has its own choice
+ * (useStudioUnits).
  */
 export const UNITS_STORAGE_KEY = 'tar.units'
 
-let current: Unit | null = null
-const listeners = new Set<() => void>()
-
-function readSaved(): Unit {
-  try {
-    return window.localStorage.getItem(UNITS_STORAGE_KEY) === 'in' ? 'in' : 'cm'
-  } catch {
-    return 'cm'
-  }
-}
-
-function getSnapshot(): Unit {
-  if (current === null) current = readSaved()
-  return current
-}
-
-const getServerSnapshot = (): Unit => 'cm'
-
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-
-function setUnit(unit: Unit) {
-  current = unit
-  try {
-    window.localStorage.setItem(UNITS_STORAGE_KEY, unit)
-  } catch {
-    // Storage blocked: the choice lives in memory until the page is left.
-  }
-  listeners.forEach((listener) => listener())
-}
+const { subscribe, getSnapshot, getServerSnapshot, setUnit } = createUnitStore(UNITS_STORAGE_KEY)
 
 type UnitsContextValue = { unit: Unit; setUnit: (unit: Unit) => void }
 

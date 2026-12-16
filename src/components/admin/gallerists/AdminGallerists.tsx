@@ -28,8 +28,9 @@ import { StatCard } from '@/components/admin/ui/StatCard'
 import { Button } from '@/components/ui/Button'
 import { formatTotals } from '@/lib/artistSales/salesView'
 import { formatCutPct } from '@/lib/galleristCut/cutMath'
-import type { CutArtist, CutGroup, CutHistoryEntry, CutPanelData } from '@/lib/galleristCut/panel'
+import type { CutArtist, CutGroup, CutPanelData } from '@/lib/galleristCut/panel'
 import { cutsToCsv, sinceLine, type CutTotals } from '@/lib/galleristCut/panelView'
+import { soldLabel, soldNumber } from '@/lib/galleristCut/soldCount'
 import { ago, shortDay } from '@/lib/gallerists/stageLine'
 import type { GalleristStatus } from '@/lib/gallerists/team'
 
@@ -116,15 +117,19 @@ function nameSuffix(group: CutGroup): string {
 
 /**
  * Admin › Team › Gallerists (docs/gallerist-cut GC2, admin-cuts.dc.html; docs/gallerists G6): every
- * gallerist with the artists they manage and each artist's cut of the gallery commission, in one
- * table grouped by gallerist, with the year's money from the sales' stored cuts. The cut is edited
- * in place (the live example, then a confirm with the money). The group's ⋮ keeps the gallerist
- * menu (Open, Impersonate, Move artists…, audit log, Deactivate…; invites; Reactivate…).
+ * gallerist with the artists they manage and each artist's cut of the gallery commission, on prints
+ * and on originals (docs/unique-sales UQ2), in one table grouped by gallerist, with the year's money
+ * from the sales' stored cuts. The cut is edited in place (the live example, then a confirm with the
+ * money). The group's ⋮ keeps the gallerist menu (Open, Impersonate, Move artists…, audit log,
+ * Deactivate…; invites; Reactivate…).
  */
 export function AdminGallerists({
+  canSetOriginals,
   panel,
   targets,
 }: {
+  /** The super admin: the originals cuts are theirs to set; another admin reads them. */
+  canSetOriginals: boolean
   panel: CutPanelData
   /** Gallerists who can take artists ("Move to"). */
   targets: ReassignTarget[]
@@ -155,7 +160,7 @@ export function AdminGallerists({
     from: Gallerist
     to?: ReassignTarget
   } | null>(null)
-  const [history, setHistory] = useState<{ name: string; entries: CutHistoryEntry[] } | null>(null)
+  const [history, setHistory] = useState<CutArtist | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -242,6 +247,7 @@ export function AdminGallerists({
         current: a.current,
         pct: a.pct,
         since: a.since,
+        originalsPct: a.originals.pct,
         totals: a.totals,
       })),
     )
@@ -322,7 +328,7 @@ export function AdminGallerists({
 
   const artistMenu = (group: CutGroup, artist: CutArtist): RowMenuGroup[] => {
     const g = group.gallerist
-    const showHistory = () => setHistory({ name: artist.name, entries: artist.history })
+    const showHistory = () => setHistory(artist)
     // There is no admin page per artist: their studio, as on the gallerist's page.
     const openArtist = async () => {
       const failed = await viewAs(artist.id, '/dashboard')
@@ -343,7 +349,16 @@ export function AdminGallerists({
       {
         items: [
           ...(g.cutEnabled
-            ? [{ id: 'edit', label: 'Edit cut', onSelect: () => editor.start(artist) }]
+            ? [{ id: 'edit', label: 'Edit prints cut', onSelect: () => editor.start(artist) }]
+            : []),
+          ...(g.cutEnabled && canSetOriginals
+            ? [
+                {
+                  id: 'edit-originals',
+                  label: 'Edit originals cut',
+                  onSelect: () => editor.start(artist, 'originals'),
+                },
+              ]
             : []),
           { id: 'history', label: 'Cut history', onSelect: showHistory },
           { id: 'impersonate', label: 'Impersonate', onSelect: () => void openArtist() },
@@ -368,17 +383,18 @@ export function AdminGallerists({
 
   const amounts = (totals: CutTotals, noCut = false) => (
     <>
-      <td className={styles.num}>{totals.prints}</td>
+      <td className={styles.num}>{soldNumber(totals)}</td>
       <td className={styles.num}>{money(totals.commission)}</td>
       <td className={c(styles.num, styles.strong)}>
-        {noCut && totals.prints === 0 ? '—' : money(totals.got)}
+        {noCut && totals.prints + totals.originals === 0 ? '—' : money(totals.got)}
       </td>
       <td className={styles.num}>{money(totals.kept)}</td>
     </>
   )
 
   const artistRow = (group: CutGroup, artist: CutArtist) => {
-    const editing = artist.current && editor.editing?.id === artist.id
+    const editing = artist.current && editor.isEditing(artist.id, 'prints')
+    const editingOriginals = artist.current && editor.isEditing(artist.id, 'originals')
     const line = artist.current
       ? sinceLine(artist)
       : artist.nowWith === 'you'
@@ -419,11 +435,29 @@ export function AdminGallerists({
                 font="dashboard"
                 className={styles.sinceLine}
                 aria-label={`${line}. ${artist.name}’s cut history`}
-                onClick={() => setHistory({ name: artist.name, entries: artist.history })}
+                onClick={() => setHistory(artist)}
               >
                 {line}
               </Button>
             ) : null}
+          </td>
+          <td>
+            {editingOriginals ? (
+              <span className={styles.editInline}>
+                <CutInput editor={editor} />
+                <CutEditActions editor={editor} />
+              </span>
+            ) : artist.current ? (
+              <CutButton
+                artist={artist}
+                kind="originals"
+                off={!group.gallerist.cutEnabled}
+                canEdit={canSetOriginals}
+                onEdit={() => editor.start(artist, 'originals')}
+              />
+            ) : (
+              <span className={list.sub}>—</span>
+            )}
           </td>
           {amounts(artist.totals, artist.current && artist.pct === null)}
           <td className={list.actionCell}>
@@ -434,9 +468,9 @@ export function AdminGallerists({
             />
           </td>
         </tr>
-        {editing && (
+        {(editing || editingOriginals) && (
           <tr className={styles.exampleRow}>
-            <td colSpan={8}>
+            <td colSpan={9}>
               <CutExample
                 editor={editor}
                 gallerist={{ name: group.gallerist.name, firstName: group.gallerist.firstName }}
@@ -464,7 +498,7 @@ export function AdminGallerists({
             (g.status === 'deactivated' || group.former) && styles.muted,
           )}
         >
-          <td colSpan={3}>
+          <td colSpan={4}>
             <div className={styles.groupHead}>
               {canOpen ? (
                 <Button
@@ -501,7 +535,9 @@ export function AdminGallerists({
                   )}
                   <span className={styles.suffix}>· {nameSuffix(group)}</span>
                   {group.withoutCut > 0 && (
-                    <span className={styles.withoutTag}>{group.withoutCut} without a cut</span>
+                    <span className={styles.withoutTag}>
+                      {group.withoutCut} without a prints cut
+                    </span>
                   )}
                 </span>
                 <span className={list.sub}>{statusLine(group)}</span>
@@ -523,7 +559,7 @@ export function AdminGallerists({
             </td>
           ) : (
             <>
-              <td className={c(styles.num, styles.strong)}>{group.totals.prints}</td>
+              <td className={c(styles.num, styles.strong)}>{soldNumber(group.totals)}</td>
               <td className={c(styles.num, styles.strong)}>{money(group.totals.commission)}</td>
               <td className={c(styles.num, styles.strong)}>{money(group.totals.got)}</td>
               <td className={c(styles.num, styles.strong)}>{money(group.totals.kept)}</td>
@@ -548,7 +584,7 @@ export function AdminGallerists({
       <AdminPageHeader
         eyebrow="Team"
         title="Gallerists"
-        description="Who manages which artists, and each artist’s cut of the gallery commission."
+        description="Who manages which artists, and each artist’s cut of the gallery commission, on prints and on originals."
         actions={
           <>
             <Button
@@ -604,7 +640,7 @@ export function AdminGallerists({
               size="money"
               label={`Commission on gallerists’ artists, ${year}`}
               value={money(panel.totals.commission)}
-              hint={`${plural(panel.totals.prints, 'print', 'prints')}, open and limited`}
+              hint={soldLabel(panel.totals)}
             />
             <StatCard
               size="money"
@@ -619,7 +655,7 @@ export function AdminGallerists({
               hint="Commission minus their cuts"
             />
             <StatCard
-              label="Artists without a cut"
+              label="Artists without a prints cut"
               tone={withoutCutCount > 0 ? 'amber' : 'plain'}
               value={withoutCutCount}
               hint={
@@ -633,10 +669,19 @@ export function AdminGallerists({
           <p className={styles.rates}>
             <Percent size={16} weight="light" aria-hidden />
             <span>
-              Each cut is a share of the <strong>gallery commission</strong> on that artist’s
-              prints. The commission is now <strong>{formatCutPct(panel.rates.openPct)}</strong> on
-              open and <strong>{formatCutPct(panel.rates.limitedPct)}</strong> on limited editions,
-              on top of the artist’s price.{' '}
+              Each cut is a share of the <strong>gallery commission</strong> on that artist’s sales,
+              one for prints and one for originals. The commission is now{' '}
+              <strong>{formatCutPct(panel.rates.openPct)}</strong> on open and{' '}
+              <strong>{formatCutPct(panel.rates.limitedPct)}</strong> on limited editions, on top of
+              the artist’s price.{' '}
+              {panel.rates.originalsPct === null ? (
+                'On originals it isn’t set yet.'
+              ) : (
+                <>
+                  On originals it is <strong>{formatCutPct(panel.rates.originalsPct)}</strong>,
+                  taken out of the piece’s price.
+                </>
+              )}{' '}
               <Link href="/admin/pricing" className={styles.ratesLink}>
                 Sales › Pricing
               </Link>
@@ -659,7 +704,7 @@ export function AdminGallerists({
                   label="Cut"
                   options={[
                     { id: 'all', label: 'All' },
-                    { id: 'without', label: `Without a cut (${withoutCutCount})` },
+                    { id: 'without', label: `Without a prints cut (${withoutCutCount})` },
                   ]}
                   value={cutFilter}
                   onChange={(id) => setCutFilter(id as CutFilter)}
@@ -714,10 +759,11 @@ export function AdminGallerists({
                 <thead>
                   <tr>
                     <th scope="col">Artist</th>
-                    <th scope="col">Gallerist cut</th>
+                    <th scope="col">Prints cut</th>
                     <th scope="col">
-                      <span className="sr-only">Since</span>
+                      <span className="sr-only">Prints cut since</span>
                     </th>
+                    <th scope="col">Originals cut</th>
                     <th scope="col" className={styles.num}>
                       Prints {year}
                     </th>
@@ -738,10 +784,10 @@ export function AdminGallerists({
                 {shown.map(groupRows)}
                 <tfoot>
                   <tr>
-                    <th scope="row" colSpan={3}>
+                    <th scope="row" colSpan={4}>
                       All gallerists, {year}
                     </th>
-                    <td className={styles.num}>{panel.totals.prints}</td>
+                    <td className={styles.num}>{soldNumber(panel.totals)}</td>
                     <td className={styles.num}>{money(panel.totals.commission)}</td>
                     <td className={styles.num}>{money(panel.totals.got)}</td>
                     <td className={styles.num}>{money(panel.totals.kept)}</td>
@@ -761,8 +807,8 @@ export function AdminGallerists({
               </Link>
             </span>
             <span>
-              Amounts: prints whose order was Done in {year}. Each sale keeps the cut it was paid
-              with.
+              Amounts: prints whose order was Done in {year}, and originals whose artist can be
+              paid. Each sale keeps the cut it was paid with.
             </span>
           </div>
         </>
@@ -778,13 +824,7 @@ export function AdminGallerists({
           rates={panel.rates}
         />
       )}
-      {history && (
-        <CutHistoryModal
-          name={history.name}
-          history={history.entries}
-          onClose={() => setHistory(null)}
-        />
-      )}
+      {history && <CutHistoryModal artist={history} onClose={() => setHistory(null)} />}
       {inviting && <InviteGalleristModal onDone={done} onClose={() => setInviting(false)} />}
       {assigning && (
         <AssignArtistsModal

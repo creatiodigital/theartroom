@@ -1,8 +1,14 @@
-import { expect, request as playwrightRequest, test, type APIRequestContext } from '@playwright/test'
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+  type APIRequestContext,
+} from '@playwright/test'
 import sharp from 'sharp'
 
+import { withoutPosition } from '@/lib/artwork/withoutPosition'
 import prisma from '@/lib/prisma'
-import { getPrivateR2ObjectSize } from '@/lib/r2'
+import { getPrivateR2ObjectSize, getR2ObjectBuffer } from '@/lib/r2'
 
 import {
   adminApi,
@@ -42,9 +48,10 @@ async function uploadMaster(
   route: string,
   bytes: Buffer,
   extra: Record<string, unknown> = {},
+  contentType = 'image/png',
 ) {
   const started = await api.post(route, {
-    data: { type: 'request-upload', contentType: 'image/png', fileSize: bytes.length, ...extra },
+    data: { type: 'request-upload', contentType, fileSize: bytes.length, ...extra },
   })
   expect(started.status()).toBe(200)
   const { presignedUrl, originalKey } = (await started.json()) as {
@@ -54,7 +61,7 @@ async function uploadMaster(
   const put = await fetch(presignedUrl, {
     method: 'PUT',
     body: new Uint8Array(bytes),
-    headers: { 'Content-Type': 'image/png' },
+    headers: { 'Content-Type': contentType },
   })
   expect(put.status).toBe(200)
   const completed = await api.post(route, {
@@ -124,6 +131,61 @@ test('as her artist she uploads the image: the master goes private, the web imag
   expect(editor.hasOriginal).toBe(true)
   expect(editor).not.toHaveProperty('originalKey')
   expect(editor).not.toHaveProperty('originalImageUrl')
+})
+
+test('a master that says where it was taken loses only that on arrival', async () => {
+  expect((await viewAs(gallerist, fx.managedId)).status()).toBe(204)
+  // As a phone writes it: 41°23'17"N 2°10'11"E, with a color profile and a resolution.
+  const fromPhone = await sharp({
+    create: {
+      width: 900,
+      height: 600,
+      channels: 3,
+      background: '#8a5a2b',
+      noise: { type: 'gaussian', mean: 120, sigma: 40 },
+    },
+  })
+    .withIccProfile('p3')
+    .withMetadata({ density: 300 })
+    .withExifMerge({
+      IFD0: { Make: 'E2E Phone' },
+      IFD3: {
+        GPSLatitudeRef: 'N',
+        GPSLatitude: '41/1 23/1 4117/100',
+        GPSLongitudeRef: 'E',
+        GPSLongitude: '2/1 10/1 11/1',
+      },
+    })
+    .jpeg({ quality: 95 })
+    .toBuffer()
+  expect(withoutPosition(fromPhone)).not.toBeNull()
+
+  const { originalKey, completed } = await uploadMaster(
+    gallerist,
+    '/api/upload/image',
+    fromPhone,
+    { artworkId: fx.managedArtworkId },
+    'image/jpeg',
+  )
+  expect(completed.status()).toBe(200)
+
+  const stored = await getR2ObjectBuffer(originalKey)
+  expect(withoutPosition(stored)).toBeNull()
+  // Never saved again: the same size to the byte, picture, color profile and resolution.
+  expect(stored.length).toBe(fromPhone.length)
+  const looks = async (file: Buffer) => ({
+    pixels: (await sharp(file).raw().toBuffer()).toString('base64'),
+    ...(({ icc, density, width, height }) => ({
+      icc: icc?.toString('base64'),
+      density,
+      width,
+      height,
+    }))(await sharp(file).metadata()),
+  })
+  expect(await looks(stored)).toEqual(await looks(fromPhone))
+  expect(((await completed.json()) as { originalSizeBytes: number }).originalSizeBytes).toBe(
+    fromPhone.length,
+  )
 })
 
 test('she never downloads an original, as her artist or as herself; never uploads for another artist', async () => {
@@ -256,7 +318,9 @@ test('the upload link: no login, once, until it expires; a new one cancels the o
 
   // Never for an artist she doesn't manage; never an unknown token.
   expect(
-    (await gallerist.post(`/api/artworks/${fx.outsideArtworkId}/upload-link`, { data: {} })).status(),
+    (
+      await gallerist.post(`/api/artworks/${fx.outsideArtworkId}/upload-link`, { data: {} })
+    ).status(),
   ).toBe(404)
   expect(
     (

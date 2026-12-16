@@ -1,3 +1,4 @@
+import type { CutKind } from '@/lib/galleristCut/cutMath'
 import type { AssignChoices } from '@/lib/gallerists/team'
 
 /** The browser's side of Admin › Team › Gallerists (docs/gallerists G6). Errors come back as text. */
@@ -22,19 +23,21 @@ const post = async (url: string, body: object, fallback: string): Promise<string
 
 /**
  * An artist's cut (docs/gallerist-cut GC2): `was` is the cut the admin saw (null = no cut set), so
- * a change made meanwhile is refused instead of overwritten.
+ * a change made meanwhile is refused instead of overwritten. `kind`: on prints or on originals (the
+ * super admin's, docs/unique-sales UQ2).
  */
 export const setArtistCut = async (
   artistId: string,
   pct: string,
   was: number | null,
+  kind: CutKind,
 ): Promise<string | null> => {
   const fallback = 'The cut could not be saved. Please try again.'
   try {
     const response = await fetch(`/api/admin/gallerist-cuts/${artistId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pct, was }),
+      body: JSON.stringify({ pct, was, kind }),
     })
     return response.ok ? null : await errorText(response, fallback)
   } catch {

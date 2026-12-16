@@ -29,3 +29,26 @@ export async function cutsAtPayment(
   const byId = new Map(artists.map((a) => [a.id, a]))
   return lines.map((line) => cutFor(byId.get(line.artistUserId), line.galleryCents))
 }
+
+/**
+ * The same for an original (docs/unique-sales UQ9): the gallerist managing the artist when the buyer
+ * pays, at their cut on ORIGINALS then, set apart from the one on prints. Stored on the sale.
+ */
+export async function originalsCutAtPayment(
+  db: Db,
+  artistUserId: string,
+  galleryCents: number,
+): Promise<CutStamp> {
+  const artist = await db.user.findUnique({
+    where: { id: artistUserId },
+    select: {
+      id: true,
+      galleristOriginalsCutPct: true,
+      managedBy: { select: { id: true, galleristStatus: true, galleristCutEnabled: true } },
+    },
+  })
+  return cutFor(
+    artist && { ...artist, galleristCutPct: artist.galleristOriginalsCutPct },
+    galleryCents,
+  )
+}

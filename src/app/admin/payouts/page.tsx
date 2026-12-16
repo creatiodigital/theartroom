@@ -8,6 +8,7 @@ import { can } from '@/lib/gallerists/permissions'
 import { madridToday } from '@/lib/galleristCut/salesView'
 import { loadStatements } from '@/lib/galleristCut/statementList'
 import { madridDate } from '@/lib/galleristCut/statementsView'
+import { countPayableSales } from '@/lib/uniqueSales/salePayout'
 
 export const metadata: Metadata = {
   title: { absolute: 'Payouts — The Art Room Admin' },
@@ -25,8 +26,9 @@ export default async function AdminPayoutsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  if ((await searchParams).view !== 'gallerists') return <AdminPayouts />
   const actor = await getActor()
+  if ((await searchParams).view !== 'gallerists')
+    return <AdminPayouts originalsWaiting={actor ? await countPayableSales() : 0} />
   if (!actor || !can(actor.role, 'gallerist.cuts')) notFound()
   const now = new Date()
   const statements = await loadStatements(now)

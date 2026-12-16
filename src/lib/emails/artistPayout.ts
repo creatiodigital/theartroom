@@ -14,6 +14,8 @@ type ArtistPayoutArgs = {
   amountCents: number
   currency: string
   transferId: string
+  /** The work itself, not a print of it (docs/unique-sales UQ13). */
+  original?: boolean
 }
 
 /**
@@ -32,7 +34,9 @@ export function renderArtistPayoutEmail(args: ArtistPayoutArgs): {
     emailHeading('You made a sale') +
     emailParagraph(`Hi ${safeName},`) +
     emailParagraph(
-      `Someone bought a print of your work <strong>${safeArtwork}</strong>. The order has been produced, shipped and accepted &mdash; so we&rsquo;ve just released your share.`,
+      args.original
+        ? `Your original <strong>${safeArtwork}</strong> has a new owner. It was delivered, and the buyer can no longer return it &mdash; so we&rsquo;ve just released your share.`
+        : `Someone bought a print of your work <strong>${safeArtwork}</strong>. The order has been produced, shipped and accepted &mdash; so we&rsquo;ve just released your share.`,
     ) +
     emailDetailRows([
       { label: 'Your share', value: `<strong style="font-size:18px">${amount}</strong>` },
@@ -44,7 +48,9 @@ export function renderArtistPayoutEmail(args: ArtistPayoutArgs): {
     emailParagraph('<span style="color:#666;font-size:13px">&mdash; The Art Room</span>')
 
   return {
-    subject: 'Someone bought your print — we’ve sent your share',
+    subject: args.original
+      ? 'Your original is sold — we’ve sent your share'
+      : 'Someone bought your print — we’ve sent your share',
     html: renderEmailLayout({
       preheader: `Your share from the sale of “${args.artworkTitle}” has been released`,
       bodyHtml: body,

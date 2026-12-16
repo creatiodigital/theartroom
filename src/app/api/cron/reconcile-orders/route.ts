@@ -21,6 +21,7 @@ import { captureError } from '@/lib/observability/captureError'
 import { cleanupExpiredRateLimits } from '@/lib/rateLimit'
 import prisma from '@/lib/prisma'
 import { stripe } from '@/lib/stripe/client'
+import { releaseEndedOffers } from '@/lib/uniqueSales/salePayment'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -95,6 +96,8 @@ export async function GET(req: NextRequest) {
   await cleanupExpiredRateLimits()
   // The newsletter list's: addresses never confirmed (7 days) or unsubscribed (30).
   await cleanupNewsletterList()
+  // The offers of originals past their last day, not paid: the piece is available again.
+  await releaseEndedOffers()
 
   // 24h lookback. Stripe retries failed webhooks for up to 3 days; a 24h window
   // catches any orphan within a cron tick of it stabilising.

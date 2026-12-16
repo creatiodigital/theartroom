@@ -109,6 +109,36 @@
   pointer-events: none;
 }
 
+// The Buy original cap: € before the amount.
+.prefix {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  transform: translateY(-50%);
+  font-size: var(--text-md);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.inputWrap .inputEuro {
+  padding: 0 var(--space-3) 0 var(--space-8);
+}
+
+// The same two values, for an admin who only reads them.
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-10);
+  margin: 0;
+
+  dd {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-md);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-black);
+  }
+}
+
 // Two classes: Button's bare reset would win over one.
 .row .save {
   align-items: center;
@@ -133,6 +163,27 @@
   @include media-up(tablet) {
     height: 40px;
   }
+}
+
+// ── The launch switch (UQ16): its name and line, the switch at the end ──
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.switchText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.switchState {
+  font-size: var(--text-md);
+  color: var(--color-black);
 }
 
 .meta,
@@ -166,6 +217,11 @@
   border-radius: var(--radius-md);
   background: var(--color-gray-15);
   font-variant-numeric: tabular-nums;
+}
+
+// One amount column: an original has no editions.
+.exampleSingle {
+  grid-template-columns: 1fr auto;
 }
 
 .exampleTitle {
@@ -205,6 +261,26 @@
   grid-column: 1 / -1;
   font-size: 13px;
   color: var(--color-text-secondary);
+}
+
+.notSet {
+  margin: 0;
+  font-size: var(--text-sm);
+
+  strong {
+    font-weight: var(--font-semibold);
+    color: var(--color-black);
+  }
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  p {
+    margin: 0;
+  }
 }
 
 .footnote {

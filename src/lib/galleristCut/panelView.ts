@@ -7,20 +7,27 @@
 import type { CurrencyTotal } from '@/lib/artistSales/salesView'
 import { csvField, csvTextField } from '@/lib/csv'
 import { galleryCommissionCents } from '@/lib/galleryCommission'
+import { originalsSplit } from '@/lib/uniqueSales/originalsPricing'
 
 import { formatCutPct, galleristCutCents, youKeepCents } from './cutMath'
+import type { SoldCount } from './soldCount'
 
 export type { CurrencyTotal }
 
-/** Prints, the commission on them, the gallerists' cuts and what the gallery kept, per currency. */
-export type CutTotals = {
-  prints: number
+/** Prints and originals, the commission on them, the gallerists' cuts and what the gallery kept, per currency. */
+export type CutTotals = SoldCount & {
   commission: CurrencyTotal[]
   got: CurrencyTotal[]
   kept: CurrencyTotal[]
 }
 
-export const emptyTotals = (): CutTotals => ({ prints: 0, commission: [], got: [], kept: [] })
+export const emptyTotals = (): CutTotals => ({
+  prints: 0,
+  originals: 0,
+  commission: [],
+  got: [],
+  kept: [],
+})
 
 /** Add cents in one currency; never across currencies (rule 6). Euros first. */
 export function addMoney(list: CurrencyTotal[], currency: string, cents: number): CurrencyTotal[] {
@@ -37,10 +44,18 @@ export function addMoney(list: CurrencyTotal[], currency: string, cents: number)
 /** One counted line into a total: what the gallery kept is the rest of its commission (Q-GC3). */
 export function addLine(
   totals: CutTotals,
-  line: { quantity: number; galleryCents: number; cutCents: number; currency: string },
+  line: {
+    quantity: number
+    galleryCents: number
+    cutCents: number
+    currency: string
+    edition: { kind: string }
+  },
 ): CutTotals {
+  const original = line.edition.kind === 'original'
   return {
-    prints: totals.prints + line.quantity,
+    prints: totals.prints + (original ? 0 : line.quantity),
+    originals: totals.originals + (original ? line.quantity : 0),
     commission: addMoney(totals.commission, line.currency, line.galleryCents),
     got: addMoney(totals.got, line.currency, line.cutCents),
     kept: addMoney(totals.kept, line.currency, youKeepCents(line.galleryCents, line.cutCents)),
@@ -51,6 +66,7 @@ export function sumTotals(list: CutTotals[]): CutTotals {
   return list.reduce(
     (sum, t) => ({
       prints: sum.prints + t.prints,
+      originals: sum.originals + t.originals,
       commission: t.commission.reduce((m, x) => addMoney(m, x.currency, x.cents), sum.commission),
       got: t.got.reduce((m, x) => addMoney(m, x.currency, x.cents), sum.got),
       kept: t.kept.reduce((m, x) => addMoney(m, x.currency, x.cents), sum.kept),
@@ -94,6 +110,24 @@ export function cutExample(artistPriceCents: number, ratePct: number, pct: numbe
 /** The example's artist price: €200, as drawn. */
 export const EXAMPLE_ARTIST_PRICE_CENTS = 20000
 
+/**
+ * The same on an original at this price (docs/unique-sales UQ2): the commission comes out of the
+ * price, the gallerist's cut out of the commission; the artist's share doesn't change.
+ */
+export function originalsCutExample(priceCents: number, commissionPct: number, pct: number | null) {
+  const { commissionCents } = originalsSplit(priceCents, commissionPct)
+  const cut = pct === null ? 0 : galleristCutCents(commissionCents, pct)
+  return {
+    ratePct: commissionPct,
+    commission: commissionCents,
+    cut,
+    keep: youKeepCents(commissionCents, cut),
+  }
+}
+
+/** The example's original: €1,000, here and on the Pricing page. */
+export const EXAMPLE_ORIGINAL_PRICE_CENTS = 100_000
+
 /** The row's quiet line: "since 4 Dec · was 15%", "assigned 3 Dec", or nothing. */
 export function sinceLine(row: {
   pct: number | null
@@ -120,6 +154,8 @@ export type CutCsvRow = {
   current: boolean
   pct: number | null
   since: string | null
+  /** Their cut on originals (docs/unique-sales UQ2). */
+  originalsPct: number | null
   totals: CutTotals
 }
 
@@ -133,9 +169,11 @@ export function cutsToCsv(year: number, rows: CutCsvRow[]): string {
     'Gallerist status',
     'Artist',
     'Managed now',
-    'Cut %',
-    'Cut since',
+    'Prints cut %',
+    'Prints cut since',
+    'Originals cut %',
     `Prints ${year}`,
+    `Originals ${year}`,
     `Commission ${year}`,
     'Gallerist got',
     'You kept',
@@ -156,7 +194,9 @@ export function cutsToCsv(year: number, rows: CutCsvRow[]): string {
           csvField(row.current ? 'yes' : 'no'),
           csvField(row.current ? (row.pct === null ? 'no cut set' : row.pct) : ''),
           csvField(row.current && row.since ? row.since.slice(0, 10) : ''),
-          csvField(currencies.length > 1 && currency !== currencies[0] ? '' : row.totals.prints),
+          csvField(row.current ? (row.originalsPct ?? 'no cut set') : ''),
+          csvField(currency !== currencies[0] ? '' : row.totals.prints),
+          csvField(currency !== currencies[0] ? '' : row.totals.originals),
           csvField(centsToAmount(of(row.totals.commission))),
           csvField(centsToAmount(of(row.totals.got))),
           csvField(centsToAmount(of(row.totals.kept))),

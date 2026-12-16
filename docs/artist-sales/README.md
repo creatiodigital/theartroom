@@ -169,6 +169,8 @@ Add a "Built" note per step at the bottom of this file. Open points go in a **Qu
   title, browser title; the address stays `/dashboard/how-it-works`) and sits under Payouts after a divider, with
   Guide, as full-size rows. The foot keeps the artist's name, public page, Change password and Log out. Owner: the
   foot was too hidden, and "How it works" didn't say what works. The boards still show the old foot.
+- **2026-12-13 (docs/unique-sales UQ7):** **Unique pieces** now says how an original is priced, approved and paid, not "by
+  inquiry, agreed with you one by one". The board still shows the old words.
 
 ## Questions
 

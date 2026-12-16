@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { putOriginalsOnSale } from './originals-switch'
 
 /**
  * CMS / static content pages must render — never 500.
@@ -16,12 +17,24 @@ import { test, expect } from '@playwright/test'
  * against `next build && next start`.
  */
 
+// Originals on sale to visitors while this runs (docs/unique-sales UQ16); the owner's value is put
+// back after.
+let restoreOriginalsSwitch: (() => Promise<void>) | undefined
+test.beforeAll(async () => {
+  restoreOriginalsSwitch = await putOriginalsOnSale()
+})
+test.afterAll(async () => {
+  await restoreOriginalsSwitch?.()
+})
+
 const cmsPages: Array<{ label: string; path: string }> = [
   { label: 'About', path: '/about' },
   { label: 'Terms and Conditions', path: '/terms-and-conditions' },
   { label: 'Online Terms of Sale', path: '/terms-of-sale' },
   { label: 'Privacy Policy', path: '/privacy-policy' },
   { label: 'Accessibility Policy', path: '/accessibility-policy' },
+  { label: 'Originals', path: '/originals' },
+  { label: 'How to buy', path: '/how-to-buy' },
 ]
 
 for (const { label, path } of cmsPages) {

@@ -1,0 +1,113 @@
+@use '@/styles/mixins' as *;
+
+// /admin/unique-pieces/sales/[id] and /new (docs/unique-sales UQ11, AdminSaleRecord.dc.html): what the
+// order page's own styles don't have.
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  dt {
+    color: var(--color-text-secondary);
+  }
+
+  dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+}
+
+.rows .rule {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-gray-20);
+}
+
+.rows .strong dt,
+.rows .strong dd {
+  font-weight: var(--font-semibold);
+  color: var(--color-black);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-gray-15);
+  font-size: var(--text-sm);
+  white-space: pre-line;
+}
+
+.name {
+  color: var(--color-black);
+}
+
+// A document: what it is and its file, then what can be done with it.
+.document {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) 0;
+
+  & + & {
+    border-top: 1px solid var(--color-gray-20);
+  }
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.documentText {
+  flex: 1 1 var(--space-40);
+  min-width: 0;
+}
+
+// A field and its own button, on one baseline.
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+// Under a field: the label's size, without its weight.
+.help {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.photoLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.form {
+  max-width: 760px;
+}

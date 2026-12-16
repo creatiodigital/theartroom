@@ -28,8 +28,11 @@ import { estimateVariantMarginCents } from '@/lib/editions/variantMargin'
 import { nameLooksLikeSize } from '@/lib/editions/variantName'
 import { TPS_PAPERS, TPS_SIZE_BOUNDS, MIN_SHORT_EDGE_CM } from '@/lib/print-providers/printspace'
 import type { PrintLongEdgeBounds } from '@/lib/print-providers/printspace'
+import { toUnit } from '@/lib/units/format'
+import { useStudioUnits } from '@/lib/units/useStudioUnits'
 import { LockNote } from '../LockNote'
 import { getGalleryRateForEditor } from './galleryRateAction'
+import { LengthInput } from './LengthInput'
 import { remapIndexKeys } from './remapIndexKeys'
 
 import styles from './LimitedVariantsEditor.module.scss'
@@ -403,6 +406,12 @@ export const LimitedVariantsEditor = ({
   variants.forEach((v) => {
     if (v.widthCm > 0 && v.heightCm > 0) seen.set(sizeKey(v), (seen.get(sizeKey(v)) ?? 0) + 1)
   })
+  const { unit } = useStudioUnits()
+  /** A length in the unit the artist types in, without it. */
+  const length = (cm: number) => (unit === 'cm' ? formatCm(cm) : String(toUnit(cm, unit)))
+  /** A size, height first. */
+  const sizeOf = (heightCm: number, widthCm: number) =>
+    `${length(heightCm)} × ${length(widthCm)} ${unit}`
   const isDuplicate = (v: LimitedVariantDraft) =>
     v.widthCm > 0 && v.heightCm > 0 && (seen.get(sizeKey(v)) ?? 0) > 1
 
@@ -422,7 +431,7 @@ export const LimitedVariantsEditor = ({
     name: !v.name.trim() ? 'Name is required.' : null,
     size: !(v.widthCm > 0 && v.heightCm > 0) ? 'Set a print size.' : null,
     border: !(v.borderCm >= LIMITED_BORDER_MIN_CM)
-      ? `Border must be at least ${LIMITED_BORDER_MIN_CM} cm.`
+      ? `Border must be at least ${length(LIMITED_BORDER_MIN_CM)} ${unit}.`
       : null,
     editionSize: !(Number.isInteger(v.editionSize) && v.editionSize >= 1)
       ? 'Enter how many copies (at least 1).'
@@ -436,7 +445,7 @@ export const LimitedVariantsEditor = ({
       : !((v.sheetWidthCm ?? 0) > 0 && (v.sheetHeightCm ?? 0) > 0)
         ? 'Enter both sheet dimensions.'
         : !((v.sheetWidthCm as number) >= TPS_BORDER_REFERENCE_WIDTH_CM)
-          ? `The sheet must be at least ${TPS_BORDER_REFERENCE_WIDTH_CM} cm wide.`
+          ? `The sheet must be at least ${length(TPS_BORDER_REFERENCE_WIDTH_CM)} ${unit} wide.`
           : !(
                 v.borderCm <=
                 Math.min(v.sheetWidthCm as number, v.sheetHeightCm as number) *
@@ -447,7 +456,7 @@ export const LimitedVariantsEditor = ({
             : !(v.widthCm > 0 && v.heightCm > 0)
               ? 'That sheet and border leave no printable area.'
               : Math.min(v.widthCm, v.heightCm) < MIN_SHORT_EDGE_CM
-                ? `The derived print would be ${formatCm(v.heightCm)} × ${formatCm(v.widthCm)} cm — its shortest side must be at least ${MIN_SHORT_EDGE_CM} cm. Use a bigger sheet or a smaller border.`
+                ? `The derived print would be ${sizeOf(v.heightCm, v.widthCm)} — its shortest side must be at least ${length(MIN_SHORT_EDGE_CM)} ${unit}. Use a bigger sheet or a smaller border.`
                 : null,
   })
   const variantHasErrors = (v: LimitedVariantDraft, i: number) =>
@@ -738,48 +747,34 @@ export const LimitedVariantsEditor = ({
                       <div className={styles.twoCol}>
                         <div className={styles.field}>
                           <label htmlFor={`variant-${key}-sheet-height`} className={styles.label}>
-                            Sheet height (cm)
+                            Sheet height ({unit})
                           </label>
-                          <Input
+                          <LengthInput
                             id={`variant-${key}-sheet-height`}
-                            type="text"
-                            inputMode="decimal"
-                            size="bare"
-                            inputClassName={styles.input}
-                            value={variant.sheetHeightCm ? String(variant.sheetHeightCm) : ''}
+                            cm={variant.sheetHeightCm ?? 0}
+                            unit={unit}
                             disabled={variantLocked}
                             invalid={!!errFor('sheet')}
-                            onChange={(e) =>
-                              updateSheet(index, {
-                                sheetHeightCm: Number(e.target.value.replace(/[^0-9.]/g, '')) || 0,
-                              })
-                            }
+                            onChange={(sheetHeightCm) => updateSheet(index, { sheetHeightCm })}
                           />
                         </div>
                         <div className={styles.field}>
                           <label htmlFor={`variant-${key}-sheet-width`} className={styles.label}>
-                            Sheet width (cm)
+                            Sheet width ({unit})
                           </label>
-                          <Input
+                          <LengthInput
                             id={`variant-${key}-sheet-width`}
-                            type="text"
-                            inputMode="decimal"
-                            size="bare"
-                            inputClassName={styles.input}
-                            value={variant.sheetWidthCm ? String(variant.sheetWidthCm) : ''}
+                            cm={variant.sheetWidthCm ?? 0}
+                            unit={unit}
                             disabled={variantLocked}
                             invalid={!!errFor('sheet')}
-                            onChange={(e) =>
-                              updateSheet(index, {
-                                sheetWidthCm: Number(e.target.value.replace(/[^0-9.]/g, '')) || 0,
-                              })
-                            }
+                            onChange={(sheetWidthCm) => updateSheet(index, { sheetWidthCm })}
                           />
                         </div>
                       </div>
                     ) : (
                       <div className={styles.field}>
-                        <span className={styles.label}>Print size (cm)</span>
+                        <span className={styles.label}>Print size ({unit})</span>
                         <CustomSizeInputs
                           custom={SIZE_CUSTOM}
                           aspectRatio={aspectRatio}
@@ -787,6 +782,7 @@ export const LimitedVariantsEditor = ({
                           customSize={{ widthCm: variant.widthCm, heightCm: variant.heightCm }}
                           disabled={variantLocked}
                           showSlider={false}
+                          unit={unit}
                           onChange={(size) =>
                             update(index, { widthCm: size.widthCm, heightCm: size.heightCm })
                           }
@@ -806,25 +802,23 @@ export const LimitedVariantsEditor = ({
                     <div className={styles.twoCol}>
                       <div className={styles.field}>
                         <label htmlFor={`variant-${key}-border`} className={styles.label}>
-                          Border (cm)
+                          Border ({unit})
                         </label>
-                        <Input
+                        <LengthInput
                           id={`variant-${key}-border`}
-                          type="text"
-                          inputMode="numeric"
-                          size="bare"
-                          inputClassName={styles.input}
-                          value={variant.borderCm ? String(variant.borderCm) : ''}
+                          cm={variant.borderCm}
+                          unit={unit}
+                          whole
                           disabled={variantLocked}
                           invalid={!!errFor('border')}
-                          onChange={(e) => {
-                            const borderCm = Number(e.target.value.replace(/[^0-9]/g, '')) || 0
+                          onChange={(borderCm) => {
                             const next = { ...variant, borderCm }
                             update(index, { borderCm, ...withDerivedImage(next) })
                           }}
                         />
                         <span className={styles.hint}>
-                          min {LIMITED_BORDER_MIN_CM} cm, whole cm
+                          min {length(LIMITED_BORDER_MIN_CM)} {unit},{' '}
+                          {unit === 'cm' ? 'whole cm' : 'kept in whole cm'}
                         </span>
                         <ErrorText>{errFor('border')}</ErrorText>
                       </div>
@@ -871,12 +865,12 @@ export const LimitedVariantsEditor = ({
                         <div className={styles.layoutSummary}>
                           {/* Our own convention: height x width. */}
                           <p className={styles.layoutLine}>
-                            <strong>Sheet</strong> {formatCm(recipe.sheetHeightCm)} ×{' '}
-                            {formatCm(recipe.sheetWidthCm)} cm · <strong>Print</strong>{' '}
-                            {formatCm(recipe.expectedImageHeightCm)} ×{' '}
-                            {formatCm(recipe.expectedImageWidthCm)} cm · <strong>Borders</strong>{' '}
-                            {formatCm(recipe.expectedBorderYCm)} top/bottom,{' '}
-                            {formatCm(recipe.expectedBorderXCm)} left/right cm
+                            <strong>Sheet</strong>{' '}
+                            {sizeOf(recipe.sheetHeightCm, recipe.sheetWidthCm)} ·{' '}
+                            <strong>Print</strong>{' '}
+                            {sizeOf(recipe.expectedImageHeightCm, recipe.expectedImageWidthCm)} ·{' '}
+                            <strong>Borders</strong> {length(recipe.expectedBorderYCm)} top/bottom,{' '}
+                            {length(recipe.expectedBorderXCm)} left/right {unit}
                           </p>
                           {(() => {
                             // No hint until the rate is in (one request on mount).
@@ -1140,8 +1134,8 @@ export const LimitedVariantsEditor = ({
                 // template will not reproduce.
                 const size =
                   t.sheetWidthCm && t.sheetHeightCm
-                    ? `${formatCm(t.sheetHeightCm)} × ${formatCm(t.sheetWidthCm)} cm sheet`
-                    : `${formatCm(t.heightCm)} × ${formatCm(t.widthCm)} cm print`
+                    ? `${sizeOf(t.sheetHeightCm, t.sheetWidthCm)} sheet`
+                    : `${sizeOf(t.heightCm, t.widthCm)} print`
                 return {
                   value: String(i),
                   label: `${t.name} — ${size} · ${paper} · edition of ${t.editionSize} (from “${t.sourceArtworkTitle}”)`,

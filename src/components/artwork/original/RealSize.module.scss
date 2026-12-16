@@ -1,0 +1,101 @@
+@use '@/styles/mixins' as *;
+
+// The measured drawing (docs/unique-sales UQ6, Main.dc.html "Real size").
+.realSize {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-top: var(--space-18);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--color-gray-30);
+  font-family: var(--font-sans), var(--font-sans-fallback);
+
+  @include media-down(lg) {
+    margin-top: var(--space-12);
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-serif), var(--font-serif-fallback);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-regular);
+  line-height: 1.15;
+  color: var(--public-text);
+}
+
+.caption {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+// ── The drawing ───────────────────────────────────────────────────────────
+// One unit is 1 px, or less where the widest drawing (500 units) wouldn't fit, the same for every
+// view: they stay at one scale.
+.drawing {
+  --unit: min(1px, calc(100cqw / 500));
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-6) var(--space-12);
+  padding: var(--space-8) 0;
+  background: var(--public-off-white);
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.svg {
+  display: block;
+  width: calc(var(--units) * var(--unit));
+  height: auto;
+}
+
+.work {
+  fill: var(--color-white);
+  stroke: var(--color-gray-55);
+}
+
+.line {
+  stroke: var(--public-muted);
+}
+
+.arrow {
+  fill: var(--public-muted);
+}
+
+// In the drawing's units: larger where it is drawn smaller, so it reads the same.
+.label {
+  font-family: var(--font-sans), var(--font-sans-fallback);
+  font-size: 15px;
+  fill: var(--public-secondary);
+
+  @container (max-width: 480px) {
+    font-size: 20px;
+  }
+}
+
+.viewName {
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}

@@ -1,30 +1,7 @@
-import { Resend } from 'resend'
-
 import { escapeHtml } from '@/utils/escapeHtml'
 import { emailButton, emailHeading, emailParagraph } from './components'
 import { renderEmailLayout } from './layout'
-
-const resend = new Resend(process.env.RESEND_API_KEY)
-
-type Sent = { ok: true; id: string } | { ok: false; error: string }
-
-/** One send, skipped in e2e; resolves `{ ok: false }` rather than throwing. */
-async function send(to: string, subject: string, html: string): Promise<Sent> {
-  if (process.env.SKIP_EMAILS === 'true') return { ok: true, id: 'skipped-e2e' }
-  const fromEmail = process.env.FROM_EMAIL || 'contact@theartroom.gallery'
-  try {
-    const res = await resend.emails.send({
-      from: `The Art Room <${fromEmail}>`,
-      to,
-      subject,
-      html,
-    })
-    if (res.error) return { ok: false, error: res.error.message ?? 'resend error' }
-    return { ok: true, id: res.data?.id ?? '' }
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) }
-  }
-}
+import { sendEmail } from './sendEmail'
 
 const muted = (html: string) =>
   emailParagraph(`<span style="color:#595959;font-size:13px">${html}</span>`)
@@ -70,7 +47,7 @@ export const sendGalleristInviteEmail = (
   args: Parameters<typeof renderGalleristInviteEmail>[0],
 ) => {
   const { subject, html } = renderGalleristInviteEmail(args)
-  return send(to, subject, html)
+  return sendEmail(to, subject, html)
 }
 
 /**
@@ -122,7 +99,7 @@ export const sendArtistsChangedEmail = (
   args: Parameters<typeof renderArtistsChangedEmail>[0],
 ) => {
   const { subject, html } = renderArtistsChangedEmail(args)
-  return send(to, subject, html)
+  return sendEmail(to, subject, html)
 }
 
 /**
@@ -163,5 +140,5 @@ export const sendStatementPaidEmail = (
   args: Parameters<typeof renderStatementPaidEmail>[0],
 ) => {
   const { subject, html } = renderStatementPaidEmail(args)
-  return send(to, subject, html)
+  return sendEmail(to, subject, html)
 }

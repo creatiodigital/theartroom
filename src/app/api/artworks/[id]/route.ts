@@ -8,7 +8,6 @@ import { isArtworkKind } from '@/lib/artwork/artworkKinds'
 import { ON_SALE_MESSAGES, isOnSale, isSizeOnSale } from '@/lib/artwork/onSale'
 import { recordPriceChanges, type PriceChange } from '@/lib/artwork/priceAudit'
 import { OBJECT_PRINT_OFF, objectWriteData, parseObjectFields } from '@/lib/artwork/objectArtwork'
-import { saleModeAfterPrintSwitch } from '@/lib/artwork/saleMode'
 import { EDITOR_ONLY_FIELDS, PUBLIC_ARTWORK_OMIT } from '@/lib/artworkFields'
 import { floorArtworkIds, parseFloorLayout, withoutArtwork } from '@/lib/floor/floorLayout'
 import { saveLimitedVariants } from '@/lib/editions/saveLimitedVariants'
@@ -43,6 +42,8 @@ import prisma from '@/lib/prisma'
 import { secondLanguageOf, secondTextFields } from '@/lib/roomLanguage'
 import { recordSlugChange } from '@/lib/seo/slugRedirects'
 import { generateUniqueSlug } from '@/lib/slugify'
+import { isOriginalOnSale } from '@/lib/uniqueSales/piece'
+import { parseUniquePiece, readStoredPiece, readUniquePiece } from '@/lib/uniqueSales/pieceStore'
 import { sanitizeLine } from '@/utils/sanitizeLine'
 
 // Defense-in-depth: only persist printOptions whose shape matches what
@@ -148,9 +149,9 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     // on privilege rather than bolting on `requireOwnership`, which would break
     // the dashboard and wall-view loaders that legitimately depend on it.
     // The owner, whoever views as them, or an admin (lib/gallerists/actor).
-    const privileged = seesOwnerView(actorFromSession(await auth()), artwork.userId)
+    const viewer = actorFromSession(await auth())
 
-    if (!privileged) {
+    if (!viewer || !seesOwnerView(viewer, artwork.userId)) {
       // An unpublished artist's works are hidden from the public.
       if (!artwork.user.published) {
         return NextResponse.json({ error: 'Artwork not found' }, { status: 404 })
@@ -277,6 +278,8 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
       ...editorDetails,
       // Whether there is a file to print from: a row can know the pixels and have none.
       hasOriginal: Boolean(originalKey || originalImageUrl),
+      // "Sell as unique piece" (docs/unique-sales UQ4), each part only for who may see it.
+      uniquePiece: await readUniquePiece(viewer, artwork),
       textRooms,
       exhibitionIds: memberOf.map((m) => m.exhibitionId),
       // The section each show places this work in (null = no section), so the
@@ -315,7 +318,6 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         heightCm: true,
         widthCm: true,
         depthCm: true,
-        saleMode: true,
         editVersion: true,
       },
     })
@@ -355,6 +357,25 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       return NextResponse.json({ error: objectFields.error }, { status: 400 })
     }
     const objectData = objectFields?.ok ? objectWriteData(objectFields.data, existing) : {}
+
+    // docs/unique-sales UQ4: the "Sell as unique piece" section, from the studio's editor only (the
+    // 3D editor's window doesn't send it). An image sold as one has real sizes and a weight too.
+    const unique =
+      body.unique === undefined || !actor
+        ? null
+        : parseUniquePiece(
+            actor,
+            body.unique,
+            { userId: existing.userId, artworkType: nextType },
+            await readStoredPiece(id),
+          )
+    if (unique && !unique.ok) {
+      return NextResponse.json({ error: unique.error }, { status: unique.status })
+    }
+    const pieceSizes = unique && !isObject ? parseObjectFields(body) : null
+    if (pieceSizes && !pieceSizes.ok) {
+      return NextResponse.json({ error: pieceSizes.error }, { status: 400 })
+    }
 
     // Sanitize single-line text fields. `description` and `textContent`
     // are rich-text HTML — left untouched here, DOMPurify cleans at
@@ -484,7 +505,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
 
     // Base update data (fields that definitely exist)
     // Sync name with title so all consumers see the updated label
-    const fieldsData = {
+    const baseData = {
       name: body.title || body.name,
       artworkType: body.artworkType,
       title: body.title,
@@ -512,12 +533,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
           ? Prisma.DbNull
           : (printRecommendations as unknown as Prisma.InputJsonValue),
       ...objectData,
-    }
-    // How it is sold follows the print switch until the editor's Sales tab writes it, so
-    // `printEnabled` and `saleMode` never disagree (docs/unique-sales U1).
-    const baseData = {
-      ...fieldsData,
-      saleMode: saleModeAfterPrintSwitch(existing.saleMode, fieldsData.printEnabled),
+      ...(pieceSizes?.ok && pieceSizes.data),
+      ...(unique?.ok && unique.data),
     }
 
     // Exhibition membership. The client sends the full desired set, so this is
@@ -744,11 +761,12 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
 
       await auditArtworkUpdate(artwork, body)
       await recordPriceChanges(actor, artwork, [openPriceChange, ...variantPrices])
+      if (unique?.ok) await unique.audit(artwork)
       return NextResponse.json(withoutOriginalLocation(actor, artwork))
     } catch (innerError) {
       if (versioned && isRecordNotFound(innerError)) return staleError()
       // If new field fails, try without it (fallback for schema mismatch)
-      console.warn('[PUT /api/artworks/[id]] retrying without new fields:', innerError)
+      console.warn('[PUT /api/artworks/[id]] retrying without new fields:', errorName(innerError))
       const artwork = await prisma.artwork.update({
         where: versionWhere,
         data: { ...baseData, ...versionBump },
@@ -762,12 +780,19 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
 
       await auditArtworkUpdate(artwork, body)
       await recordPriceChanges(actor, artwork, [openPriceChange])
+      if (unique?.ok) await unique.audit(artwork)
       return NextResponse.json(withoutOriginalLocation(actor, artwork))
     }
   } catch (error) {
-    console.error('[PUT /api/artworks/[id]] error:', error)
+    console.error('[PUT /api/artworks/[id]] error:', errorName(error))
     return NextResponse.json({ error: 'Failed to update artwork' }, { status: 500 })
   }
+}
+
+/** A database error quotes the values it was given, and a piece's address is private: its kind only. */
+const errorName = (error: unknown) => {
+  const { name, code } = (error ?? {}) as { name?: string; code?: string }
+  return [name, code].filter(Boolean).join(' ') || 'unknown'
 }
 
 /** One "Updated" per editing session of an artwork (docs/gallerists G1): field names only. */
@@ -804,6 +829,8 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
         title: true,
         // docs/price-lock P4: a work on sale is deleted only by the admin.
         editionLocked: true,
+        uniqueEnabled: true,
+        uniqueReview: true,
         imageUrl: true,
         originalImageUrl: true,
         soundUrl: true,
@@ -813,6 +840,9 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
         // The private bucket's: a master since G5, a raw 3D scan (docs/gallerists G4, G5).
         originalKey: true,
         rawModelKey: true,
+        // How an original is packed, and the insurer's approval (docs/unique-sales UQ8).
+        packingPhotoKeys: true,
+        packingApprovalKey: true,
         // Its extra images and videos: the rows cascade with the artwork, their files don't.
         media: { select: { url: true } },
       },
@@ -832,7 +862,10 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     }
     // docs/price-lock P4 (Q-G10): a work on sale, only the admin; her Unblock (unblock-edition)
     // takes it off sale, and then its artist may delete it. A work with orders: nobody (below).
-    if (isOnSale(artwork) && !can(actor.role, 'artwork.delete-on-sale')) {
+    if (
+      (isOnSale(artwork) || isOriginalOnSale(artwork)) &&
+      !can(actor.role, 'artwork.delete-on-sale')
+    ) {
       return NextResponse.json({ error: ON_SALE_MESSAGES.delete }, { status: 409 })
     }
 
@@ -932,6 +965,8 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     for (const [key, what] of [
       [artwork.originalKey, 'private master'],
       [artwork.rawModelKey, 'raw 3D scan'],
+      ...artwork.packingPhotoKeys.map((key) => [key, 'packing photo'] as const),
+      [artwork.packingApprovalKey, 'packing approval'],
     ] as const) {
       if (!key) continue
       try {

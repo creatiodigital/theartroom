@@ -11,8 +11,9 @@ import { SegmentedControl } from '@/components/admin/ui/SegmentedControl'
 import { StageChip } from '@/components/admin/ui/StageChip'
 import { ShortcutCard } from '@/components/dashboard/ShortcutCard'
 import { Button } from '@/components/ui/Button'
-import { formatTotals, printsLabel } from '@/lib/artistSales/salesView'
+import { formatTotals } from '@/lib/artistSales/salesView'
 import { homeSalesText, type HomeSales } from '@/lib/galleristCut/salesView'
+import { soldLabel } from '@/lib/galleristCut/soldCount'
 import type { GalleristExhibitionRow, GalleristOverview } from '@/lib/gallerists/overview'
 import { isSentBack } from '@/lib/gallerists/stageLine'
 import { STAGE_CHIPS, type DisplayStage } from '@/lib/gallerists/stages'
@@ -49,7 +50,7 @@ function SalesCard({ sales }: { sales: HomeSales | null }) {
             figures: sales
               ? {
                   amount: formatTotals(sales.totals),
-                  caption: `${printsLabel(sales.prints)} in ${sales.year}`,
+                  caption: `${soldLabel(sales.sold)} in ${sales.year}`,
                 }
               : undefined,
           }}

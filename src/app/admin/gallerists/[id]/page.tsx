@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { AdminGalleristDetail } from '@/components/admin/gallerists/AdminGalleristDetail'
 import { getActor } from '@/lib/gallerists/actor'
-import { can } from '@/lib/gallerists/permissions'
+import { can, canSetOriginalsTerms } from '@/lib/gallerists/permissions'
 import { loadAssignChoices, loadGalleristDetail } from '@/lib/gallerists/team'
 import { currentMadridYear, loadCutPanel } from '@/lib/galleristCut/panel'
 
@@ -37,6 +37,7 @@ export default async function GalleristPage({ params }: { params: Promise<{ id: 
     }))
   return (
     <AdminGalleristDetail
+      canSetOriginals={canSetOriginalsTerms(actor)}
       detail={detail}
       others={others}
       cuts={{

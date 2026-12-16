@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
 import { sendArtistsChangedEmail, sendGalleristInviteEmail } from '@/lib/emails/galleristEmails'
-import { cutChangeText, cutResetData, cutResetRows } from '@/lib/galleristCut/cutHistory'
+import { cutResetData, cutResetDetails, cutResetRows } from '@/lib/galleristCut/cutHistory'
 import { captureError } from '@/lib/observability/captureError'
 import prisma from '@/lib/prisma'
 
@@ -97,6 +97,7 @@ export async function setManagedBy({
       galleristStatus: true,
       managedById: true,
       galleristCutPct: true,
+      galleristOriginalsCutPct: true,
       managedBy: { select: { id: true, name: true, lastName: true, email: true } },
     },
   })
@@ -177,9 +178,7 @@ export async function setManagedBy({
       details: {
         from: artist.managedBy ? fullName(artist.managedBy) : THE_ART_ROOM,
         to: target ? fullName(target) : THE_ART_ROOM,
-        ...(artist.galleristCutPct !== null && {
-          cut: cutChangeText(artist.galleristCutPct, null),
-        }),
+        ...cutResetDetails(artist),
       },
     })
   }
@@ -205,7 +204,15 @@ export async function deactivateGallerist({
       id: true,
       name: true,
       lastName: true,
-      managedArtists: { select: { id: true, name: true, lastName: true, galleristCutPct: true } },
+      managedArtists: {
+        select: {
+          id: true,
+          name: true,
+          lastName: true,
+          galleristCutPct: true,
+          galleristOriginalsCutPct: true,
+        },
+      },
     },
   })
   if (!gallerist) return fail(409, 'Only an active gallerist can be deactivated.')
@@ -247,9 +254,7 @@ export async function deactivateGallerist({
       details: {
         from: fullName(gallerist),
         to: THE_ART_ROOM,
-        ...(artist.galleristCutPct !== null && {
-          cut: cutChangeText(artist.galleristCutPct, null),
-        }),
+        ...cutResetDetails(artist),
       },
     })
   }

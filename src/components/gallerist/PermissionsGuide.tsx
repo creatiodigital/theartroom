@@ -20,6 +20,9 @@ const YOU_CAN = [
   'Upload high-resolution originals, or send the artist a link to do it.',
   // docs/price-lock P1: once on sale, an open edition's price and type are final for the artist.
   'Change the price of an open edition that is on sale, switch it between open and limited, or unblock it, when your artist asks.',
+  // docs/unique-sales UQ4.
+  'Fill in an original for your artist (its price, its photos, how to care for it) and send it for approval. Your artist accepts the terms themselves.',
+  'Turn off Available for sale on an artist’s original when it sells elsewhere or they don’t want to sell it, and turn it on again.',
   SEE_CUT,
   'Keep your own artist studio, with the switch at the top of the menu.',
 ]
@@ -30,7 +33,11 @@ const ONLY_THE_ART_ROOM = [
   'Optimize 3D scans.',
   'Change or unblock a limited edition once one of its sizes is on sale.',
   'Download originals, and order prints.',
+  // docs/unique-sales UQ4 (`original.control`).
+  'Approve an original for sale. Once it’s on sale, change its price, mark it sold or take it off sale.',
   SEE_OTHERS,
+  // docs/unique-sales UQ3 (canSeePickupAddress).
+  'See where an artist’s originals are collected: their pickup address is private to them and The Art Room.',
   'Delete an artist, ever, even one you added yourself. Delete exhibitions or artworks.',
   'Move artists to another gallerist. The Art Room assigns artists and can take them back at any time.',
 ]
