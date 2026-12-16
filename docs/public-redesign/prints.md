@@ -18,6 +18,9 @@ page, and the page must say so:
    heading *"Every print, approved and signed by the artist."* (EB Garamond 36 / 28), then the three existing
    paragraphs (lightly edited, no dashes; see the design for the exact text), Lato 16 / 1.75.
 3. **Filters** (replace today's two small dropdowns):
+   - **As built since 2026-12-16 (owner):** Originals' filter bar (`src/components/artwork/ArtworkFilters/`), with two
+     menus, **Artist** and **Edition** (All editions / Limited edition / Open edition). It takes the place of the
+     segmented switch below. No Available only here (that one is Originals'), and no visible count.
    - **Artist** menu: 46 px field, background `#f5f5f3`, 1 px `#ececec` border (`#1a1a1a` when open), grey label
      "Artist" then the value, CaretDown light. The open list is a white panel with a soft shadow; the current
      choice has a Check. Options: All artists + each artist with prints here, by last name.
